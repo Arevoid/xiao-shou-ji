@@ -370,6 +370,10 @@
   .send-btn svg{width:18px;height:18px}
   .send-btn:disabled{opacity:.32}
   .send-btn.stop{background:var(--danger);color:#fff}
+  /* 已连发、等点发送触发回复时：按钮保持亮起并带一圈呼吸光晕 */
+  .send-btn.await{animation:send-await 1.6s ease-in-out infinite}
+  @keyframes send-await{0%,100%{box-shadow:0 0 0 0 var(--focus)}50%{box-shadow:0 0 0 6px transparent}}
+  @media (prefers-reduced-motion:reduce){.send-btn.await{animation:none;box-shadow:0 0 0 3px var(--focus)}}
   /* 线下：长剧情 */
   .off-card{background:var(--card);border-radius:28px;padding:18px;margin-bottom:13px;box-shadow:var(--card-shadow);cursor:pointer;width:100%;text-align:left}
   .off-card:active{transform:scale(.99)}
@@ -1310,12 +1314,15 @@
   .forum-board-chip{flex:none;white-space:nowrap;border-radius:999px;padding:8px 15px;font-size:14px;font-weight:500;background:var(--card);
     color:var(--ink2);box-shadow:var(--card-shadow);min-height:38px}
   .forum-board-chip.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+  /* 首页板块标签：小一号，排在排序栏（最新回复/最新发布…）下面 */
+  .forum-boards-home{gap:6px;margin:0 -18px 12px;padding:2px 18px 4px}
+  .forum-boards-home .forum-board-chip{padding:5px 11px;font-size:12.5px;min-height:30px}
   .forum-search{display:flex;align-items:center;gap:9px;background:var(--card);border-radius:999px;
     padding:0 17px;margin:0 0 12px;box-shadow:var(--card-shadow)}
   .forum-search svg{width:18px;height:18px;color:var(--ink3);flex:none}
   .forum-search input{flex:1;border:none;background:none;outline:none;height:48px;font-size:15px;color:var(--ink);min-width:0}
   .forum-search input::placeholder{color:var(--ink3)}
-  .forum-sort{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:var(--card-shadow);margin:0 0 14px}
+  .forum-sort{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:var(--card-shadow);margin:0 0 9px}
   .forum-sort button{flex:1;min-width:0;min-height:38px;border-radius:999px;font-size:13.5px;color:var(--ink2);font-weight:500;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
   .forum-sort button.on{background:var(--seg-on);color:var(--ink);font-weight:600}
@@ -1371,10 +1378,13 @@
   .forum-body{font-size:15.5px;line-height:1.85;color:var(--ink);white-space:pre-wrap;word-break:break-word;
     overflow-wrap:anywhere;margin-top:15px}
   .forum-body a{color:var(--blue);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
-  .forum-op-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
-  .forum-act-btn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:9px 15px;
-    background:var(--card2);font-size:13.5px;font-weight:600;color:var(--ink);min-height:40px}
-  .forum-act-btn svg{width:17px;height:17px}
+  /* 帖子详情操作：点赞/收藏/分享/私信一排小按钮 */
+  .forum-op-actions{display:flex;flex-wrap:nowrap;gap:6px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+  .forum-act-btn{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    border-radius:999px;padding:6px 4px;white-space:nowrap;
+    background:var(--card2);font-size:12.5px;font-weight:600;color:var(--ink);min-height:33px}
+  .forum-act-btn svg{width:15px;height:15px;flex:none}
+  .forum-op-views{margin-top:8px;text-align:right;font-size:12px;color:var(--ink3)}
   .forum-act-btn.on{color:var(--danger)}
   .forum-act-btn.on svg{fill:var(--danger);stroke:var(--danger)}
   .forum-act-btn.fav-on{color:#9a6a00}
@@ -4015,9 +4025,23 @@ function appendMyMessage(char,msg){
   save();
   if(room.charId===char.id&&$("#msgs")) renderMsgs();
 }
+/* 连发模式：我发出的任何消息（文字、语音、表情包、图片、转账、红包、
+   位置、分享卡片等）都只是发出，不自动触发回复；输入框为空时再点一次
+   发送，才让对方回复这一批。待回复 = 最后一条对方消息之后我发的消息，
+   按聊天记录推导，离开聊天或刷新页面后依然成立。 */
+function pendingMyMessages(msgs){
+  var out=[];
+  for(var i=(msgs||[]).length-1;i>=0;i--){
+    if(msgs[i].role==="assistant") break;
+    if(msgs[i].role==="me") out.unshift(msgs[i]);
+  }
+  return out;
+}
+function chatPendingCount(char){ return pendingMyMessages(S.chats[char.id]||[]).length; }
+function groupPendingCount(group){ return pendingMyMessages((S.groupChats||{})[group.id]||[]).length; }
 function afterMyMessage(char){
-  if(apiReadyFor(char)&&!cs(char).blocked) generateReply();
-  else if(!apiReadyFor(char)) toast("消息已发出；配置 API 后角色才能回复");
+  /* 只刷新输入栏状态（发送按钮亮起、提示文案），不触发回复 */
+  if(room.charId===char.id&&room.autosize) room.autosize();
 }
 function sendMoneyMessage(char,kind,amount,note){
   amount=Math.round((parseFloat(amount)||0)*100)/100;
@@ -4690,6 +4714,10 @@ function chatFormatBlock(char){
 function replyExtraSystem(char){
   var parts=[];
   var msgs=S.chats[char.id]||[];
+  var pendingCount=pendingMyMessages(msgs).length;
+  if(pendingCount>1){
+    parts.push("[连发] "+userNameFor(char)+" 刚才连着发了 "+pendingCount+" 条消息（文字、图片、语音、表情包等都算），你现在才看到。回复时把这几条都看完、都回应到，不要只回最后一条，也不要逐条复述。");
+  }
   var pending=null;
   msgs.forEach(function(m){ if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m; });
   if(pending){
@@ -6474,10 +6502,19 @@ function renderChatRoom(){
   function autosize(){
     input.style.height="auto";
     input.style.height=Math.min(input.scrollHeight,110)+"px";
-    sendBtn.disabled=room.generating?false:!input.value.trim();
+    var hasText=!!input.value.trim();
+    var pending=chatPendingCount(char);
+    /* 输入框为空但有连发的待回复消息时，发送按钮保持亮起：点它触发回复 */
+    var awaitReply=!room.generating&&!hasText&&pending>0;
+    sendBtn.disabled=room.generating?false:(st.blocked||(!hasText&&!pending));
     sendBtn.innerHTML=room.generating?ICONS.stop:ICONS.send;
     sendBtn.classList.toggle("stop",room.generating);
-    sendBtn.setAttribute("aria-label",room.generating?"停止生成":"发送");
+    sendBtn.classList.toggle("await",awaitReply);
+    sendBtn.setAttribute("aria-label",room.generating?"停止生成"
+      :(awaitReply?"让"+displayName(char)+"回复":"发送"));
+    if(!st.blocked) input.placeholder=awaitReply
+      ?"继续发，或点发送触发回复"
+      :"发消息给 "+displayName(char)+"…";
   }
   room.autosize=autosize;
   input.addEventListener("input",function(){ room.draft=input.value; autosize(); });
@@ -7027,12 +7064,20 @@ function renderMsgs(streamingText){
       generateReply();
     });
   });
+  if(room.autosize) room.autosize();
 }
 function sendMessage(){
   var char=charById(room.charId); if(!char||room.generating) return;
   if(cs(char).blocked){toast("已拉黑，无法发送消息");return;}
   var input=$("#composer-input");
-  var text=input.value.trim(); if(!text) return;
+  var text=input?input.value.trim():"";
+  if(!text){
+    /* 输入框为空时点发送 = 让对方回复连发的这一批消息 */
+    if(!chatPendingCount(char)) return;
+    if(apiReadyFor(char)) generateReply();
+    else toast("消息已发出；配置 API 后角色才能回复");
+    return;
+  }
   S.chatStarted[char.id]=true;
   if(char.isAlt&&!char.altRevealed&&/小号|是你吧|装陌生人|别装了|揭穿|大号/.test(text)){
     char.altRevealPending=true;
@@ -7046,10 +7091,10 @@ function sendMessage(){
   if(typeof xHandleChatDisclosure==="function") xHandleChatDisclosure(char,text,"chat");
   if(typeof forumHandleChatDisclosure==="function") forumHandleChatDisclosure(char,text);
   save();
-  input.value=""; room.draft=""; if(room.autosize)room.autosize();
+  input.value=""; room.draft="";
   renderMsgs();
-  if(apiReadyFor(char)) generateReply();
-  else toast("消息已发出；配置 API 后角色才能回复");
+  if(room.autosize)room.autosize();
+  /* 只发出，不触发回复；输入框为空时再点一次发送才让对方回复 */
 }
 function generateReply(prepared){
   var char=charById(room.charId); if(!char||(room.generating&&!prepared)) return;
@@ -7388,7 +7433,7 @@ function openAddGroupMembers(group){
     save();
     closeModal();
     toast(names+" 已加入群聊");
-    renderGroupSettings(group.id);
+    renderGroupSettings(group.id,true);
   });
 }
 /* ---- 群聊房间 ---- */
@@ -7516,10 +7561,19 @@ function renderGroupRoom(){
     input.style.height="auto";
     input.style.height=Math.min(input.scrollHeight,110)+"px";
     var busy=groupGen.busy&&groupGen.groupId===group.id;
-    sendBtn.disabled=busy?false:!input.value.trim();
+    var hasText=!!input.value.trim();
+    var pending=groupPendingCount(group);
+    /* 输入框为空但有连发的待回复消息时，发送按钮保持亮起：点它触发回复 */
+    var awaitReply=!busy&&!hasText&&pending>0;
+    sendBtn.disabled=busy?false:(!hasText&&!pending);
     sendBtn.innerHTML=busy?ICONS.stop:ICONS.send;
     sendBtn.classList.toggle("stop",busy);
-    sendBtn.setAttribute("aria-label",busy?"停止生成":"发送");
+    sendBtn.classList.toggle("await",awaitReply);
+    sendBtn.setAttribute("aria-label",busy?"停止生成"
+      :(awaitReply?"让群成员回复":"发送"));
+    input.placeholder=awaitReply
+      ?"继续发，或点发送触发回复"
+      :"发消息到「"+groupDisplayName(group)+"」…";
   }
   room.autosize=autosize;
   input.addEventListener("input",function(){ room.draft=input.value; autosize(); });
@@ -7760,6 +7814,7 @@ function renderGroupMsgs(streamingText){
       m.hideTranslation=!m.hideTranslation; save(); renderGroupMsgs();
     });
   });
+  if(room.autosize) room.autosize();
 }
 function toggleGroupVoicePlayback(group,m){
   if(!m||!safeAudioSrc(m.audio)){ toast("这条语音播放不了"); return; }
@@ -7785,8 +7840,8 @@ function appendMyGroupMessage(group,msg){
   if(isViewingGroup(group.id)) renderGroupMsgs();
 }
 function afterMyGroupMessage(group){
-  if(groupApiReady(group)) generateGroupReply();
-  else toast("消息已发出；配置 API 后群成员才能回复");
+  /* 只刷新输入栏状态（发送按钮亮起、提示文案），不触发回复 */
+  if(room.groupId===group.id&&room.autosize) room.autosize();
 }
 function sendGroupMessage(){
   var group=groupById(room.groupId); if(!group) return;
@@ -7795,7 +7850,14 @@ function sendGroupMessage(){
     return;
   }
   var input=$("#composer-input");
-  var text=input.value.trim(); if(!text) return;
+  var text=input?input.value.trim():"";
+  if(!text){
+    /* 输入框为空时点发送 = 让群成员回复连发的这一批消息 */
+    if(!groupPendingCount(group)) return;
+    if(groupApiReady(group)) generateGroupReply();
+    else toast("消息已发出；配置 API 后群成员才能回复");
+    return;
+  }
   var myMsg={id:uid("msg"),role:"me",text:text,ts:Date.now()};
   var quote=takeQuote(group);
   if(quote) myMsg.quote=quote;
@@ -7803,9 +7865,10 @@ function sendGroupMessage(){
   if(typeof xHandleChatDisclosure==="function"){
     groupMembers(group).forEach(function(m){ xHandleChatDisclosure(m,text,"group"); });
   }
-  input.value=""; room.draft=""; if(room.autosize) room.autosize();
+  input.value=""; room.draft="";
   renderGroupMsgs();
-  afterMyGroupMessage(group);
+  if(room.autosize) room.autosize();
+  /* 只发出，不触发回复；输入框为空时再点一次发送才让群成员回复 */
 }
 function appendGroupAssistantMessage(group,member,text,flags){
   var msg={id:uid("msg"),role:"assistant",charId:member.id,text:text,ts:Date.now()};
@@ -7942,13 +8005,14 @@ function groupExtraSystem(member,group){
     parts.push("[你上一轮没说出口的心里话]「"+member.lastInnerVoice.text
       +"」——这是你当时的真实想法。记住这份情绪和念头，让你接下来的反应和新的心声连贯起来，但不要把这句话原样说出口，也不要提「心声」两个字。");
   }
-  if(typeof xDisclosureNoteForText==="function"){
-    var gmsgs=S.groupChats[group.id]||[],lastMine=null;
-    gmsgs.forEach(function(m){ if(m.role==="me") lastMine=m; });
-    if(lastMine){
-      var gxNote=xDisclosureNoteForText(member,lastMine.text);
-      if(gxNote) parts.push(gxNote);
-    }
+  var gPending=pendingMyMessages(S.groupChats[group.id]||[]);
+  if(gPending.length>1){
+    parts.push("[连发] "+userNameFor(member)+" 刚才连着发了 "+gPending.length+" 条消息（文字、图片、语音、表情包等都算），你们现在才看到。回复时把这几条都看完、都回应到，不要只回最后一条。");
+  }
+  if(typeof xDisclosureNoteForText==="function"&&gPending.length){
+    var gxNote=xDisclosureNoteForText(member,
+      gPending.map(function(m){return m.text||"";}).join("\n"));
+    if(gxNote) parts.push(gxNote);
   }
   return parts.join("\n");
 }
@@ -7999,13 +8063,13 @@ function generateGroupReply(onlyCharId){
   if(onlyCharId){
     responders=responders.filter(function(c){return c.id===onlyCharId;});
   }else{
-    var msgs=S.groupChats[group.id]||[];
-    var lastMine=null;
-    msgs.forEach(function(m){ if(m.role==="me") lastMine=m; });
-    if(lastMine&&lastMine.text.indexOf("@")>=0){
+    /* @ 判定看连发的整批待回复消息，不只看最后一条 */
+    var pendingText=pendingMyMessages(S.groupChats[group.id]||[])
+      .map(function(m){return m.text||"";}).join("\n");
+    if(pendingText.indexOf("@")>=0){
       var mentioned=responders.filter(function(c){
-        return lastMine.text.indexOf("@"+displayName(c))>=0
-          ||lastMine.text.indexOf("@"+c.name)>=0;
+        return pendingText.indexOf("@"+displayName(c))>=0
+          ||pendingText.indexOf("@"+c.name)>=0;
       });
       if(mentioned.length) responders=mentioned;
     }
@@ -8101,11 +8165,30 @@ function exportGroupTxt(group){
   downloadText(groupDisplayName(group)+"-群聊记录.txt",lines.join("\n")+"\n");
   toast("群聊记录已导出");
 }
-function renderGroupSettings(groupId){
+/* 聊天/群聊设置页内调整（开关、时间段、保存等）会整页重渲染，
+   重渲染前后记住滚动位置，不再跳回顶部；从聊天页新进入设置仍从顶部开始。
+   子页面（单独 API、MCP、查找记录、角色详情）返回时也恢复离开时的位置。 */
+var settingsScrollMemory={};
+function settingsScrollTopFor(key,scrollId,keepScroll){
+  if(!keepScroll) return 0;
+  var prev=document.getElementById(scrollId);
+  if(prev&&prev.getAttribute("data-settings-scroll-key")===key) return prev.scrollTop;
+  return settingsScrollMemory[key]||0;
+}
+function settingsScrollBind(key,scrollId,top){
+  var el=document.getElementById(scrollId);
+  if(!el) return;
+  el.addEventListener("scroll",function(){ settingsScrollMemory[key]=el.scrollTop; },{passive:true});
+  if(top) el.scrollTop=top;
+  settingsScrollMemory[key]=el.scrollTop;
+}
+function renderGroupSettings(groupId,keepScroll){
   ensureGroups();
   var group=groupById(groupId);
   if(!group){ nav.chatTab="messages"; goApp("chat"); return; }
   room.groupId=groupId;
+  var gsScrollKey="group:"+group.id;
+  var gsRestoreTop=settingsScrollTopFor(gsScrollKey,"gs-scroll",keepScroll);
   var st=cs(group);
   var memberRows=group.memberIds.map(function(id){
     var c=charById(id);
@@ -8127,7 +8210,7 @@ function renderGroupSettings(groupId){
     +'<button class="icon-btn back-btn" id="gs-back" aria-label="返回群聊">'+ICONS.back+'</button>'
     +'<div class="head-title"><h2>群聊设置</h2><div class="sub">'+esc(groupDisplayName(group))+'</div></div>'
     +'<span class="head-spacer"></span></header>'
-    +'<div class="scroll">'
+    +'<div class="scroll" id="gs-scroll" data-settings-scroll-key="'+gsScrollKey+'">'
     +'<div class="group" style="margin-top:6px;padding-top:18px;padding-bottom:18px">'
     +'<div style="display:flex;align-items:center;gap:15px">'
     +'<button id="gs-avatar-btn" aria-label="修改群头像" style="flex:none">'+groupAvatarHTML(group)+'</button>'
@@ -8168,11 +8251,12 @@ function renderGroupSettings(groupId){
     +'<p class="hint">以上设置只对群聊「'+esc(groupDisplayName(group))+'」生效，保存在本机浏览器，刷新不丢。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
+  settingsScrollBind(gsScrollKey,"gs-scroll",gsRestoreTop);
   $("#gs-back").addEventListener("click",function(){openGroupRoom(group.id);});
   function uploadAvatar(){
     pickFile("image/*",function(f){compressImage(f,function(data){
       group.avatar=data; group.updatedAt=Date.now();
-      save(); renderGroupSettings(group.id);
+      save(); renderGroupSettings(group.id,true);
       toast("群头像已更新");
     });});
   }
@@ -8181,7 +8265,7 @@ function renderGroupSettings(groupId){
   $("#gs-avatar-clear").addEventListener("click",function(){
     if(!group.avatar){ toast("当前就是成员头像拼图"); return; }
     group.avatar=""; group.updatedAt=Date.now();
-    save(); renderGroupSettings(group.id); toast("已恢复成员头像拼图");
+    save(); renderGroupSettings(group.id,true); toast("已恢复成员头像拼图");
   });
   $("#gs-name-save").addEventListener("click",function(){
     var v=$("#gs-name").value.trim();
@@ -8189,7 +8273,7 @@ function renderGroupSettings(groupId){
     group.name=v; group.updatedAt=Date.now();
     pushGroupSystemMsg(group,"群聊名称已改为「"+groupDisplayName(group)+"」");
     logGroupSystemMemory(group,"群聊名称改成了「"+groupDisplayName(group)+"」。","group_renamed");
-    save(); renderGroupSettings(group.id); toast("群名称已保存");
+    save(); renderGroupSettings(group.id,true); toast("群名称已保存");
   });
   $all("[data-remove-member]",screen).forEach(function(el){
     el.addEventListener("click",function(){
@@ -8209,7 +8293,7 @@ function renderGroupSettings(groupId){
             pushGroupSystemMsg(group,"「"+displayName(c)+"」已被移出群聊");
             logGroupSystemMemory(group,displayName(c)+" 被移出了群聊。","group_member_removed");
           }
-          save(); renderGroupSettings(group.id);
+          save(); renderGroupSettings(group.id,true);
           toast(c?displayName(c)+" 已移出群聊":"成员已移除");
         },true);
     });
@@ -8240,7 +8324,7 @@ function renderGroupSettings(groupId){
     });
   });
   $("#gs-wallpaper").addEventListener("click",function(){
-    openWallpaperPicker(group,function(){renderGroupSettings(group.id);});
+    openWallpaperPicker(group,function(){renderGroupSettings(group.id,true);});
   });
   $("#gs-export").addEventListener("click",function(){exportGroupTxt(group);});
   $("#gs-clear").addEventListener("click",function(){
@@ -8252,7 +8336,7 @@ function renderGroupSettings(groupId){
         S.groupChats[group.id]=[];
         S.groupUnread[group.id]=0;
         pushGroupSystemMsg(group,"群聊记录已清空");
-        save(); renderGroupSettings(group.id); toast("群聊记录已清空");
+        save(); renderGroupSettings(group.id,true); toast("群聊记录已清空");
       },true);
   });
   $("#gs-dissolve").addEventListener("click",function(){
@@ -8343,9 +8427,11 @@ function navRowChat(id,title,sub,danger){
   return '<button class="row" id="'+id+'"><div class="r-main"><div class="r-title'+(danger?" danger-text":"")+'">'+title+'</div>'
     +(sub?'<div class="r-sub">'+sub+'</div>':"")+'</div><span class="chev">'+ICONS.chev+'</span></button>';
 }
-function renderChatSettings(charId){
+function renderChatSettings(charId,keepScroll){
   var char=charById(charId); if(!char){nav.chatTab="messages";goApp("chat");return;}
   room.charId=charId;
+  var csScrollKey="chat:"+char.id;
+  var csRestoreTop=settingsScrollTopFor(csScrollKey,"cs-scroll",keepScroll);
   var st=cs(char);
   var api=effectiveApi(char);
   var apiSub=st.apiMode==="custom"?"专属接口"+(api&&api.model?" · "+esc(api.model):" · 还没填完")
@@ -8376,7 +8462,7 @@ function renderChatSettings(charId){
     +'<button class="icon-btn back-btn" id="cs-back" aria-label="返回聊天">'+ICONS.back+'</button>'
     +'<div class="head-title"><h2>聊天设置</h2><div class="sub">'+esc(displayName(char))+'</div></div>'
     +'<span class="head-spacer"></span></header>'
-    +'<div class="scroll">'
+    +'<div class="scroll" id="cs-scroll" data-settings-scroll-key="'+csScrollKey+'">'
     /* 资料 */
     +'<div class="group" style="margin-top:6px;padding-top:18px;padding-bottom:18px">'
     +'<div style="display:flex;align-items:center;gap:15px">'
@@ -8478,11 +8564,12 @@ function renderChatSettings(charId){
     +'<p class="hint">以上设置只对「'+esc(displayName(char))+'」生效，保存在本机浏览器，刷新不丢。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
+  settingsScrollBind(csScrollKey,"cs-scroll",csRestoreTop);
   $("#cs-back").addEventListener("click",function(){openChatRoom(char.id);});
   function uploadAvatar(){
     pickFile("image/*",function(f){compressImage(f,function(data){
       st.chatAvatar=data; st.chatAvatarDesc="";
-      save(); renderChatSettings(char.id);
+      save(); renderChatSettings(char.id,true);
       toast("聊天头像已更新，角色库头像不变");
     });});
   }
@@ -8491,11 +8578,11 @@ function renderChatSettings(charId){
   $("#cs-avatar-clear").addEventListener("click",function(){
     if(!st.chatAvatar){ toast("当前就是角色库头像"); return; }
     st.chatAvatar=""; st.chatAvatarDesc="";
-    save(); renderChatSettings(char.id); toast("已恢复角色库头像");
+    save(); renderChatSettings(char.id,true); toast("已恢复角色库头像");
   });
   $("#cs-remark-save").addEventListener("click",function(){
     st.remark=$("#cs-remark").value.trim(); save();
-    renderChatSettings(char.id); toast(st.remark?"备注名已保存":"已清除备注名");
+    renderChatSettings(char.id,true); toast(st.remark?"备注名已保存":"已清除备注名");
   });
   $("#cs-wallpaper").addEventListener("click",function(){openWallpaperPicker(char);});
   $("#cs-char-detail").addEventListener("click",function(){openCharEditor(char.id,"chatSettings");});
@@ -8510,7 +8597,7 @@ function renderChatSettings(charId){
       if(key==="proactiveCall") st.nextCallAt=on?scheduleInWindow(st.callStart,st.callEnd,10*60*1000):0;
       if(key==="allowAlt") st.nextAltAt=on?Date.now()+freqMs(st.altFreq):0;
       save();
-      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall"||key==="allowAlt") renderChatSettings(char.id);
+      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall"||key==="allowAlt") renderChatSettings(char.id,true);
       var labels={pinned:"置顶聊天",mute:"消息免打扰",filterBrackets:"过滤括号动作描写",timeAware:"时间感知",
         autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"主动线下邀约",
         proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
@@ -8526,7 +8613,7 @@ function renderChatSettings(charId){
       el.addEventListener("change",function(e){
         st[part==="start"?startKey:endKey]=hourVal(e.target.value,0);
         if(st[onKey]) st[nextKey]=scheduleInWindow(st[startKey],st[endKey],5*60*1000);
-        save(); renderChatSettings(char.id);
+        save(); renderChatSettings(char.id,true);
         toast("时间段已设为每天 "+windowLabel(st[startKey],st[endKey]));
       });
     });
@@ -8559,7 +8646,7 @@ function renderChatSettings(charId){
   if(altFreqSel) altFreqSel.addEventListener("change",function(e){
     st.altFreq=e.target.value;
     if(st.allowAlt) st.nextAltAt=Date.now()+freqMs(st.altFreq);
-    save(); renderChatSettings(char.id);
+    save(); renderChatSettings(char.id,true);
   });
   var testAlt=$("#cs-test-alt");
   if(testAlt) testAlt.addEventListener("click",function(){ simulateAltStranger(char); });
@@ -8614,11 +8701,11 @@ function renderChatSettings(charId){
       scheduleReapply(st,char.isAlt?ownerCharOf(char):char);
       logMemoryEvent({sourceApp:"friend",charId:char.isAlt?char.ownerCharId:char.id,type:"friend_blocked",actor:"me",
         refId:"block_"+char.id+"_"+Date.now(),text:userNameFor(char)+" 拉黑了「"+char.name+"」。"});
-      save(); renderChatSettings(char.id); toast("已拉黑"+displayName(char));
+      save(); renderChatSettings(char.id,true); toast("已拉黑"+displayName(char));
     },true);
   });
   if(unblockBtn) unblockBtn.addEventListener("click",function(){
-    st.blocked=false; st.nextReapplyAt=0; save(); renderChatSettings(char.id); toast("已解除拉黑");
+    st.blocked=false; st.nextReapplyAt=0; save(); renderChatSettings(char.id,true); toast("已解除拉黑");
   });
   $("#cs-clear-memory").addEventListener("click",function(){
     confirmModal("清空「"+displayName(char)+"」的全部记忆？","与它的聊天记录、翻译，以及记忆应用里的事件、摘要、情景、事实、画像与归档都会被删除，角色卡、备注和设置保留。此操作不可恢复。","清空记忆",function(){
@@ -8667,20 +8754,20 @@ function openWallpaperPicker(char,backFn){
   $all("[data-wall]",modalSheet).forEach(function(el){
     el.addEventListener("click",function(){
       st.wallpaper=el.getAttribute("data-wall"); save(); closeModal();
-      if(backFn) backFn(); else renderChatSettings(char.id); toast("壁纸已更新，返回聊天查看");
+      if(backFn) backFn(); else renderChatSettings(char.id,true); toast("壁纸已更新，返回聊天查看");
     });
   });
   $("#wp-upload").addEventListener("click",function(){
     pickFile("image/*",function(f){
       compressImage(f,function(data){
         st.wallpaper=data; save(); closeModal();
-        if(backFn) backFn(); else renderChatSettings(char.id); toast("壁纸已更新，返回聊天查看");
+        if(backFn) backFn(); else renderChatSettings(char.id,true); toast("壁纸已更新，返回聊天查看");
       },900,0.82);
     });
   });
   $("#wp-reset").addEventListener("click",function(){
     st.wallpaper=""; save(); closeModal();
-    if(backFn) backFn(); else renderChatSettings(char.id); toast("已恢复默认背景");
+    if(backFn) backFn(); else renderChatSettings(char.id,true); toast("已恢复默认背景");
   });
 }
 function exportChatTxt(char){
@@ -8741,7 +8828,7 @@ function renderCharApiSettings(charId){
     +'<span class="head-spacer"></span></header>'
     +'<div class="scroll">'+modeSeg+body+'</div>'+homeBarHTML();
   bindNav(screen);
-  $("#ca-back").addEventListener("click",function(){renderChatSettings(char.id);});
+  $("#ca-back").addEventListener("click",function(){renderChatSettings(char.id,true);});
   $all("#ca-mode button",screen).forEach(function(el){
     el.addEventListener("click",function(){
       st.apiMode=el.getAttribute("data-mode");
@@ -8754,7 +8841,7 @@ function renderCharApiSettings(charId){
   var sp=$("#ca-save-profile");
   if(sp) sp.addEventListener("click",function(){
     st.apiProfileId=$("#ca-profile").value; save();
-    toast("已保存，该角色使用所选配置"); renderChatSettings(char.id);
+    toast("已保存，该角色使用所选配置"); renderChatSettings(char.id,true);
   });
   function collectCustom(){
     cu.baseUrl=normalizeBase($("#ca-base").value);
@@ -8771,7 +8858,7 @@ function renderCharApiSettings(charId){
   });
   var sc=$("#ca-save-custom");
   if(sc) sc.addEventListener("click",function(){
-    collectCustom(); toast("专属 API 已保存"); renderChatSettings(char.id);
+    collectCustom(); toast("专属 API 已保存"); renderChatSettings(char.id,true);
   });
   var tc=$("#ca-test");
   if(tc) tc.addEventListener("click",function(){
@@ -8808,7 +8895,7 @@ function renderMcpSettings(charId){
     +'<p class="hint">连接方式为 JSON-RPC over HTTP：先 tools/list 获取工具，聊天时把工具带给模型，模型调用后执行 tools/call 并把结果回喂（最多 3 轮）。服务器需支持浏览器跨域直连（CORS）；连不上时聊天里会给出提示，普通聊天不受影响。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
-  $("#mcp-back").addEventListener("click",function(){renderChatSettings(char.id);});
+  $("#mcp-back").addEventListener("click",function(){renderChatSettings(char.id,true);});
   $("#mcp-add").addEventListener("click",function(){
     var name=$("#mcp-name").value.trim();
     var url=$("#mcp-url").value.trim();
@@ -8850,7 +8937,7 @@ function renderChatSearch(charId){
     +'<div id="sr-results"><p class="hint">输入关键词后实时搜索，点结果跳回聊天并高亮定位。</p></div>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
-  $("#sr-back").addEventListener("click",function(){renderChatSettings(char.id);});
+  $("#sr-back").addEventListener("click",function(){renderChatSettings(char.id,true);});
   var input=$("#sr-input"),box=$("#sr-results");
   function run(){
     var q=input.value.trim();
@@ -12440,7 +12527,7 @@ function openCharEditor(charId,fromApp){
     +'</div>'+homeBarHTML();
   bindNav(screen);
   $("#ce-back").addEventListener("click",function(){
-    if(fromApp==="chatSettings") renderChatSettings(c.id);
+    if(fromApp==="chatSettings") renderChatSettings(c.id,true);
     else if(fromApp==="contactsAdd"){ nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId=""; renderChatApp(); }
     else goApp(fromApp==="chat"?"chat":"characters");
   });
@@ -18089,18 +18176,19 @@ function forumHomeHTML(world){
   var refreshing=forumUI.busy==="refresh";
   var html='<div class="forum-ptr'+(refreshing?" spin":"")+'" id="forum-ptr"'
     +(refreshing?' style="height:46px"':"")+'>'+ICONS.refresh+'</div>';
-  html+='<div class="forum-boards">'
-    +'<button class="forum-board-chip'+(forumUI.boardId==="all"?" on":"")+'" data-forum-board="all">全部</button>'
-    +world.boards.map(function(b){
-      var count=posts.filter(function(p){return p.boardId===b.id;}).length;
-      return '<button class="forum-board-chip'+(forumUI.boardId===b.id?" on":"")
-        +'" data-forum-board="'+b.id+'">'+esc(b.name)+(count?" "+count:"")+'</button>';
-    }).join("")+'</div>';
   html+='<div class="forum-search">'+ICONS.search
     +'<input id="forum-search-input" type="search" placeholder="搜索帖子、作者、标签" value="'+esc(forumUI.query)+'"></div>';
   html+='<div class="forum-sort">'
     +[["reply","最新回复"],["new","最新发布"],["hot","热门"],["essence","精华"]].map(function(s){
       return '<button data-forum-sort="'+s[0]+'" class="'+(forumUI.sort===s[0]?"on":"")+'">'+s[1]+'</button>';
+    }).join("")+'</div>';
+  /* 板块标签小一号，放在排序栏下面 */
+  html+='<div class="forum-boards forum-boards-home">'
+    +'<button class="forum-board-chip'+(forumUI.boardId==="all"?" on":"")+'" data-forum-board="all">全部</button>'
+    +world.boards.map(function(b){
+      var count=posts.filter(function(p){return p.boardId===b.id;}).length;
+      return '<button class="forum-board-chip'+(forumUI.boardId===b.id?" on":"")
+        +'" data-forum-board="'+b.id+'">'+esc(b.name)+(count?" "+count:"")+'</button>';
     }).join("")+'</div>';
   var list=posts.slice();
   if(forumUI.boardId!=="all") list=list.filter(function(p){return p.boardId===forumUI.boardId;});
@@ -18197,16 +18285,16 @@ function forumPostHTML(world,post){
     +forumAuthorRowHTML(world,post,post,{moreId:"post"})
     +'<div class="forum-body">'+linkify(post.body)+'</div>'
     +'<div class="forum-op-actions">'
-    +'<button class="forum-act-btn'+(liked?" on":"")+'" data-forum-like-post>'+ICONS.heart
-    +(post.likes.length?post.likes.length+" 赞":"点赞")+'</button>'
-    +'<button class="forum-act-btn'+(faved?" fav-on":"")+'" data-forum-fav-post>'+ICONS.star
-    +(faved?"已收藏":"收藏")+'</button>'
-    +'<button class="forum-act-btn" data-forum-share-post>'+ICONS.transfer+'分享给角色</button>'
+    +'<button class="forum-act-btn'+(liked?" on":"")+'" data-forum-like-post aria-label="点赞">'+ICONS.heart
+    +'点赞'+(post.likes.length?" "+post.likes.length:"")+'</button>'
+    +'<button class="forum-act-btn'+(faved?" fav-on":"")+'" data-forum-fav-post aria-label="'
+    +(faved?"已收藏，点按取消收藏":"收藏")+'">'+ICONS.star+'收藏</button>'
+    +'<button class="forum-act-btn" data-forum-share-post aria-label="分享给角色">'+ICONS.transfer+'分享</button>'
     +(!post.anonymous&&post.authorType!=="me"
-      ?'<button class="forum-act-btn" data-forum-dm-author="'+post.authorType+':'+post.authorId+'">'
-        +ICONS.chat+'私信楼主</button>':"")
-    +'<span style="margin-left:auto;font-size:12.5px;color:var(--ink3)">'+post.views+' 次浏览</span>'
-    +'</div></div>';
+      ?'<button class="forum-act-btn" data-forum-dm-author="'+post.authorType+':'+post.authorId+'" aria-label="私信楼主">'
+        +ICONS.chat+'私信</button>':"")
+    +'</div>'
+    +'<div class="forum-op-views">'+post.views+' 次浏览</div></div>';
   html+='<div class="forum-floors-label">回帖<span>'+forumReplyCount(post.id)+' 条 · 按楼层顺序</span></div>';
   if(!floors.length){
     html+='<div class="forum-empty" style="padding:30px 20px">还没有回帖，来坐沙发。<br>网友和角色也会陆续来回帖。</div>';
@@ -18672,7 +18760,7 @@ forumGo("dm","dms");
 function forumSharePostModal(world,post){
 var friends=friendCharacters().filter(function(c){return!c.isAlt;});
 var groups=S.groups||[];
-var html='<h3>分享给角色讨论</h3><p class="m-sub">《'+esc(post.title)+'》会以帖子卡片发到聊天里，TA 看到后会和你聊这篇帖子。</p>';
+var html='<h3>分享给角色讨论</h3><p class="m-sub">《'+esc(post.title)+'》会以帖子卡片发到聊天里，你还可以连着发几句，点一次发送 TA 就会和你聊这篇帖子。</p>';
 if(!friends.length&&!groups.length){
 html+='<p class="m-sub">还没有好友角色，先去「角色」里添加，再到聊天里加为好友。</p>';
 }
@@ -18713,7 +18801,7 @@ userNameFor(c)+" 把论坛帖子《"+post.title+"》分享给你讨论：「"+cl
 closeModal();
 nav.app="chat"; nav.chatTab="messages";
 openChatRoom(c.id);
-if(apiReadyFor(c)&&!room.generating) generateReply();
+if(apiReadyFor(c)) toast("帖子已分享，点发送让"+displayName(c)+"和你聊聊");
 else toast("帖子已分享；配置 API 后角色才能回复");
 });
 });
@@ -18728,7 +18816,8 @@ appendMyGroupMessage(g,msg);
 closeModal();
 nav.app="chat"; nav.chatTab="messages";
 openGroupRoom(g.id);
-afterMyGroupMessage(g);
+if(groupApiReady(g)) toast("帖子已分享，点发送让群成员和你聊聊");
+else toast("帖子已分享；配置 API 后群成员才能回复");
 });
 });
 }
@@ -19110,6 +19199,9 @@ if(ptr) ptr.style.height="0";
 function bindForumPullRefresh(world){
 var sc=$("#forum-scroll",screen),ptr=$("#forum-ptr");
 if(!sc||!ptr||forumUI.view!=="home") return;
+/* 下拉距离加大（原 78px 易误触）：手指要拉过 132px 才触发刷新，
+   指示条也加了阻尼，拉得越远涨得越慢 */
+var PULL_THRESHOLD=132;
 var startY=0,pulling=false,dist=0;
 sc.addEventListener("touchstart",function(e){
 if(sc.scrollTop<=0){ startY=e.touches[0].clientY; pulling=true; dist=0;}
@@ -19118,15 +19210,15 @@ sc.addEventListener("touchmove",function(e){
 if(!pulling) return;
 dist=e.touches[0].clientY-startY;
 if(dist>0&&sc.scrollTop<=0){
-ptr.style.height=Math.min(64,dist*0.55)+"px";
+ptr.style.height=Math.min(70,dist*0.42)+"px";
 var svg=ptr.querySelector("svg");
-if(svg) svg.style.transform="rotate("+Math.min(270,dist*2.4)+"deg)";
+if(svg) svg.style.transform="rotate("+Math.min(270,dist*1.8)+"deg)";
 }
 },{passive:true});
 function endPull(){
 if(!pulling) return;
 pulling=false;
-if(dist>78) forumTriggerRefresh(world);
+if(dist>PULL_THRESHOLD) forumTriggerRefresh(world);
 else ptr.style.height="0";
 dist=0;
 }

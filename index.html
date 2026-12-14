@@ -550,6 +550,17 @@
   .moment-images::-webkit-scrollbar{display:none}
   .moment-images img{flex:none;width:min(82%,330px);aspect-ratio:1/.94;object-fit:cover;border-radius:20px;
     scroll-snap-align:start;background:var(--card2);display:block}
+  .moment-img-wrap{position:relative;flex:none;width:min(82%,330px);scroll-snap-align:start}
+  .moment-images .moment-img-wrap img{width:100%}
+  .moment-ai-btn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;
+    padding:7px 12px;border-radius:999px;background:rgba(17,17,20,.62);color:#fff;
+    font-size:12.5px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .moment-ai-btn svg{width:14px;height:14px}
+  .moment-ai-btn:disabled{opacity:.8}
+  .moment-ai-btn .ai-spin{width:13px;height:13px;flex:none;border-radius:50%;
+    border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:moment-ai-spin .8s linear infinite}
+  @keyframes moment-ai-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.moment-ai-btn .ai-spin{animation:none}}
   .moment-actions{display:flex;align-items:center;gap:22px;margin-top:16px;max-width:100%}
   .moment-actions>button{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink);font-weight:500;padding:4px 0;flex:none;white-space:nowrap}
   .moment-actions>button svg{width:26px;height:26px}
@@ -1317,15 +1328,31 @@
   /* 首页板块标签：小一号，排在排序栏（最新回复/最新发布…）下面 */
   .forum-boards-home{gap:6px;margin:0 -18px 12px;padding:2px 18px 4px}
   .forum-boards-home .forum-board-chip{padding:5px 11px;font-size:12.5px;min-height:30px}
-  .forum-search{display:flex;align-items:center;gap:9px;background:var(--card);border-radius:999px;
-    padding:0 17px;margin:0 0 12px;box-shadow:var(--card-shadow)}
-  .forum-search svg{width:18px;height:18px;color:var(--ink3);flex:none}
-  .forum-search input{flex:1;border:none;background:none;outline:none;height:48px;font-size:15px;color:var(--ink);min-width:0}
+  /* 搜索不再常驻占一行：放大镜在排序栏「精华」右侧，点开后输入框展开覆盖整个排序栏，取消后恢复 */
+  .forum-search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;
+    height:46px;padding:0 5px 0 16px;margin:0 0 9px;box-shadow:var(--card-shadow)}
+  .forum-search>svg{width:18px;height:18px;color:var(--ink3);flex:none}
+  .forum-search input{flex:1;border:none;background:none;outline:none;height:44px;font-size:15px;color:var(--ink);min-width:0;padding:0}
   .forum-search input::placeholder{color:var(--ink3)}
+  .forum-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+  .forum-search-clear{flex:none;width:26px;height:26px;border-radius:50%;background:var(--card2);color:var(--ink3);
+    display:flex;align-items:center;justify-content:center}
+  .forum-search-clear svg{width:12px;height:12px}
+  .forum-search-cancel{flex:none;min-height:36px;padding:0 14px;border-radius:999px;font-size:13.5px;
+    font-weight:600;color:var(--blue);background:var(--blue-soft)}
+  .forum-search-cancel:active{opacity:.75}
+  .forum-search-anim{transform-origin:right center;animation:forumSearchExpand .26s cubic-bezier(.22,.9,.3,1)}
+  @keyframes forumSearchExpand{from{transform:scaleX(.28);opacity:.35}to{transform:scaleX(1);opacity:1}}
   .forum-sort{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:var(--card-shadow);margin:0 0 9px}
   .forum-sort button{flex:1;min-width:0;min-height:38px;border-radius:999px;font-size:13.5px;color:var(--ink2);font-weight:500;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
   .forum-sort button.on{background:var(--seg-on);color:var(--ink);font-weight:600}
+  .forum-sort button.forum-sort-search{flex:0 0 40px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+  .forum-sort button.forum-sort-search svg{width:18px;height:18px}
+  .forum-sort button.forum-sort-search:active{background:var(--seg-on);color:var(--ink)}
+  .forum-sort-anim{animation:forumSortBack .24s cubic-bezier(.22,.9,.3,1)}
+  @keyframes forumSortBack{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.forum-search-anim,.forum-sort-anim{animation:none}}
   .forum-post-card{display:block;width:100%;text-align:left;background:var(--card);border-radius:26px;
     padding:17px 19px 14px;margin-bottom:12px;box-shadow:var(--card-shadow)}
   .forum-post-card:active{transform:scale(.99)}
@@ -2009,6 +2036,12 @@ function ensureState(){
   if(!S.lastSeenAt) S.lastSeenAt=Date.now();
   if(!S.settings) S.settings={theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:6000,recursive:false,temperature:0.85,maxTokens:1200};
   (S.characters||[]).forEach(function(c){ cs(c); });
+  /* 老存档里小号默认关了朋友圈生成；小号现在也能发动态，一次性打开，
+     之后用户在小号聊天设置里关掉会保留，不再被这里改回去。 */
+  if(S.settings&&!S.settings.altMomentsMigrated){
+    S.settings.altMomentsMigrated=true;
+    (S.characters||[]).forEach(function(c){ if(c.isAlt) cs(c).allowMoments=true; });
+  }
   ensureGroups();
   ensureMeState();
   ensureMemory();
@@ -2877,6 +2910,7 @@ function authorOf(m){
   return c?{name:displayName(c),avatar:chatAvatarOf(c)}:{name:"已删除的角色",avatar:""};
 }
 var expandedMoments={};
+var momentAiGenKey=""; /* 正在 AI 生图的配图：momentId:index，生成中按钮转圈防重复点 */
 function fmtRelative(ts){
   if(!ts) return "";
   var diff=Date.now()-ts;
@@ -2917,7 +2951,20 @@ function momentsHTML(){
       return '<div class="comment"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)+'</div>';
     }).join("");
     var images=(m.images||[]).length
-      ? '<div class="moment-images">'+m.images.map(function(src){var ss=safeImgSrc(src);return ss?'<img src="'+ss+'" alt="动态配图">':"";}).join("")+'</div>'
+      ? '<div class="moment-images">'+m.images.map(function(src,i){
+          var ss=safeImgSrc(src); if(!ss) return "";
+          var kind=(m.imageKinds||[])[i]||"";
+          var desc=((m.imageDescs||[])[i]||"").trim();
+          var aiBtn="";
+          /* 文字图右上角的 AI 生图按钮：角色配图默认先展示文字图，点这里才调用图片 API 换成 AI 图 */
+          if(kind==="card"&&(desc||m.authorType==="char")){
+            var busy=momentAiGenKey===m.id+":"+i;
+            aiBtn='<button class="moment-ai-btn" data-moment-ai-img="'+m.id+":"+i+'"'+(busy?" disabled":"")
+              +' aria-label="用 AI 生成这张配图">'
+              +(busy?'<span class="ai-spin"></span>生成中…':ICONS.sparkle+"AI 生图")+'</button>';
+          }
+          return '<span class="moment-img-wrap"><img src="'+ss+'" alt="动态配图">'+aiBtn+'</span>';
+        }).join("")+'</div>'
       : "";
     var vis=momentVisibility(m);
     var charInteract="";
@@ -2969,6 +3016,12 @@ function bindMoments(){
   });
   $("#feed-persona").addEventListener("click",function(){nav.chatTab="me";nav.mePage="home";renderChatApp();});
   $("#feed-settings").addEventListener("click",openMomentSettings);
+  $all("[data-moment-ai-img]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var parts=el.getAttribute("data-moment-ai-img").split(":");
+      aiGenerateMomentImage(parts[0],parseInt(parts[1],10)||0);
+    });
+  });
   $all("[data-like]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       var m=S.moments.filter(function(x){return x.id===el.getAttribute("data-like");})[0];
@@ -3055,12 +3108,39 @@ function bindMoments(){
     });
   });
 }
+/* 把动态里的文字图换成 AI 生成图：用配图时留下的画面描述调用图片 API，
+   成功后原位替换并改记为 AI 图（按钮随之消失）；没配图片 API 先引导去设置。 */
+function aiGenerateMomentImage(momentId,idx){
+  var m=S.moments.filter(function(x){return x.id===momentId;})[0];
+  if(!m||!m.images||!m.images[idx]) return;
+  if(momentAiGenKey){ toast("有一张配图正在生成，等它完成再点"); return; }
+  var desc=((m.imageDescs||[])[idx]||"").trim();
+  if(!desc){ var tb=momentTitleBody(m); desc=(tb.title+"。"+(tb.body||"")).trim(); }
+  if(!imageApiReady()){
+    confirmModal("还没配置图片 API","这张是文字图。想把它换成 AI 生成的图片，先去「设置 · 图片 API 连接」填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
+    return;
+  }
+  function rerenderMoments(){
+    if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp();
+  }
+  momentAiGenKey=m.id+":"+idx; rerenderMoments();
+  generateAiImage(desc).then(function(src){
+    momentAiGenKey="";
+    m.images[idx]=src;
+    if(!Array.isArray(m.imageKinds)) m.imageKinds=[];
+    m.imageKinds[idx]="ai";
+    save(); rerenderMoments(); toast("已换成 AI 生成的配图");
+  }).catch(function(err){
+    momentAiGenKey=""; rerenderMoments();
+    toast("AI 生图失败："+apiErrorMessage(err));
+  });
+}
 function openMomentSettings(){
   openModal('<h3>动态设置</h3>'
     +'<div class="menu-list">'
     +'<button class="row" id="ms-compose"><div class="r-main"><div class="r-title">发一条动态</div><div class="r-sub">以'+esc(currentPersona().name||"我")+'的身份发布，可加本地图片、文字图，可设可见范围</div></div><span class="chev">'+ICONS.chev+'</span></button>'
     +'<button class="row" id="ms-generate"><div class="r-main"><div class="r-title">让角色发动态</div><div class="r-sub">'
-    +(momentEligibleChars().length?"随机一位允许发动态的角色，用该角色生效的接口生成":(anyApiReady()?"没有允许生成动态的角色，去聊天设置里开启":"还没配置 API，点这里去设置"))+'</div></div><span class="chev">'+ICONS.chev+'</span></button>'
+    +(momentEligibleChars().length?"随机一位允许发动态的好友（含小号），配不配图由 TA 自己决定":(anyApiReady()?"没有允许生成动态的角色，去聊天设置里开启":"还没配置 API，点这里去设置"))+'</div></div><span class="chev">'+ICONS.chev+'</span></button>'
     +'<div class="row"><div class="r-main"><div class="r-title">动态通知</div><div class="r-sub">角色发动态或回复评论时提醒</div></div>'
     +'<button class="switch'+(S.settings.notify?" on":"")+'" id="ms-notify" aria-label="动态通知开关"></button></div>'
     +'</div><button class="btn-ghost" id="ms-close">关闭</button>');
@@ -3304,7 +3384,7 @@ function generateAiImage(prompt){
 /* ---- 发动态编辑器 ---- */
 var MOMENT_IMG_KIND_LABEL={local:"本地图片",ai:"AI 生成",card:"文字卡片"};
 function openComposeMoment(){
-  var state={title:"",body:"",images:[],kinds:[],showText:false,
+  var state={title:"",body:"",images:[],kinds:[],descs:[],showText:false,
     textDesc:"",textMode:"ai",cardStyle:"white",generating:false,genError:"",
     visibility:{type:"public",friendIds:[]}};
   function syncInputs(){
@@ -3369,9 +3449,9 @@ function openComposeMoment(){
       +'<button class="btn-ghost" id="cp-cancel">取消</button>');
     bind();
   }
-  function addImage(src,kind){
+  function addImage(src,kind,desc){
     if(state.images.length>=9){ toast("最多添加 9 张配图"); return false; }
-    state.images.push(src); state.kinds.push(kind);
+    state.images.push(src); state.kinds.push(kind); state.descs.push(desc||"");
     return true;
   }
   function runGenerate(){
@@ -3382,7 +3462,7 @@ function openComposeMoment(){
     state.genError="";
     if(state.textMode==="card"){
       var data=makeTextCardImage(desc,state.cardStyle);
-      if(addImage(data,"card")){ state.showText=false; toast("文字卡片已加入配图"); }
+      if(addImage(data,"card",desc)){ state.showText=false; toast("文字卡片已加入配图"); }
       render();
       return;
     }
@@ -3394,7 +3474,7 @@ function openComposeMoment(){
     state.generating=true; render();
     generateAiImage(desc).then(function(src){
       state.generating=false;
-      if(addImage(src,"ai")){ state.showText=false; toast("图片已生成并加入配图"); }
+      if(addImage(src,"ai",desc)){ state.showText=false; toast("图片已生成并加入配图"); }
       render();
     }).catch(function(err){
       state.generating=false;
@@ -3432,7 +3512,7 @@ function openComposeMoment(){
       el.addEventListener("click",function(){
         syncInputs();
         var i=parseInt(el.getAttribute("data-img-del"),10);
-        state.images.splice(i,1); state.kinds.splice(i,1); render();
+        state.images.splice(i,1); state.kinds.splice(i,1); state.descs.splice(i,1); render();
       });
     });
     $all("[data-img-left]").forEach(function(el){
@@ -3442,6 +3522,7 @@ function openComposeMoment(){
         if(i<=0) return;
         var t=state.images[i-1]; state.images[i-1]=state.images[i]; state.images[i]=t;
         var k=state.kinds[i-1]; state.kinds[i-1]=state.kinds[i]; state.kinds[i]=k;
+        var d=state.descs[i-1]; state.descs[i-1]=state.descs[i]; state.descs[i]=d;
         render();
       });
     });
@@ -3452,6 +3533,7 @@ function openComposeMoment(){
         if(i>=state.images.length-1) return;
         var t=state.images[i+1]; state.images[i+1]=state.images[i]; state.images[i]=t;
         var k=state.kinds[i+1]; state.kinds[i+1]=state.kinds[i]; state.kinds[i]=k;
+        var d=state.descs[i+1]; state.descs[i+1]=state.descs[i]; state.descs[i]=d;
         render();
       });
     });
@@ -3482,7 +3564,7 @@ function openComposeMoment(){
       var cpPost=currentPersona();
       var myMoment={id:uid("m"),authorType:"me",authorId:"me",title:title,
         authorName:cpPost.name,authorAvatar:cpPost.avatar,
-        text:body||title,images:state.images.slice(),imageKinds:state.kinds.slice(),
+        text:body||title,images:state.images.slice(),imageKinds:state.kinds.slice(),imageDescs:state.descs.slice(),
         visibility:{type:state.visibility.type,friendIds:state.visibility.friendIds.slice()},
         ts:Date.now(),likes:0,liked:false,comments:[]};
       S.moments.unshift(myMoment);
@@ -3500,7 +3582,8 @@ function openComposeMoment(){
   setTimeout(function(){var b=$("#cp-body");if(b)b.focus();},80);
 }
 function momentEligibleChars(){
-  return S.characters.filter(function(c){var st=cs(c);return !c.isAlt&&isFriendChar(c)&&st.allowMoments!==false&&!st.blocked&&apiReadyFor(c);});
+  /* 小号也能发动态：以小号身份出现，和大号是两个账号 */
+  return S.characters.filter(function(c){var st=cs(c);return isFriendChar(c)&&st.allowMoments!==false&&!st.blocked&&apiReadyFor(c);});
 }
 function pickMomentChar(){
   var list=momentEligibleChars();
@@ -3520,9 +3603,25 @@ function generateMoment(prepared){
     return;
   }
   toast(displayName(c)+" 正在写动态…");
-  var built=buildPrompt(c,[{role:"user",text:"（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。第一行写标题，不超过 28 字，不要加引号；空一行后写正文，60~140 字，自然口语。只输出标题和正文，不要解释。）",ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
+  var momentTask=c.isAlt
+    ? "（你现在用小号「"+c.name+"」的身份发一条动态：表面身份是「"+(c.role||"陌生人")+"」，内容要符合这个小号的对外人设，不要暴露大号身份，也不要提只有大号才知道的细节。"
+    : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
+  momentTask+="第一行写标题，不超过 28 字，不要加引号；空一行后写正文，60~140 字，自然口语。"
+    +"配不配图由你自己决定：只是碎碎念、感慨、转述事情时可以不配图；有具体画面时（风景、食物、宠物、物件、自拍、正在做的事）就配一张。"
+    +"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。"
+    +"除最后一行外不要提配图，也不要解释，只输出标题、正文和最后一行。）";
+  var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     var raw=String(text||"").trim();
+    /* 摘出角色自己决定的配图：[配图] 画面描述 / [不配图]，不进正文 */
+    var imgDesc="";
+    var imgMatch=raw.match(/\n?\s*\[配图\]\s*[:：]?\s*([^\n]+)\s*$/);
+    if(imgMatch){ imgDesc=imgMatch[1].trim(); raw=raw.slice(0,imgMatch.index).trim(); }
+    else{
+      var imgMatch2=raw.match(/\[配图\]\s*[:：]?\s*([^\n]+)/);
+      if(imgMatch2){ imgDesc=imgMatch2[1].trim(); raw=raw.replace(imgMatch2[0],"").trim(); }
+    }
+    raw=raw.replace(/\[不配图\]/g,"").trim();
     var parts=raw.split(/\n\s*\n/);
     var title="",body=raw;
     if(parts.length>1&&parts[0].trim().length<=60){
@@ -3535,13 +3634,17 @@ function generateMoment(prepared){
         body=raw.slice(nl+1).trim();
       }
     }
-    var newMoment={id:uid("m"),authorType:"char",authorId:c.id,title:title,text:body,images:[],visibility:{type:"public",friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
+    /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
+    var newMoment={id:uid("m"),authorType:"char",authorId:c.id,title:title,text:body,
+      images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
+      imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
+      visibility:{type:"public",friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
     S.moments.unshift(newMoment);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
-      text:c.name+" 发了动态："+(title?title+"。":"")+body});
+      text:c.name+" 发了动态："+(title?title+"。":"")+body+(imgDesc?"（配图画面："+imgDesc+"）":"")});
     save();
     if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp({keepScroll:false});
-    toast(displayName(c)+" 发了一条动态");
+    toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":""));
   }).catch(function(err){ showApiError(err); });
 }
 function momentCommentCandidates(m){
@@ -3565,7 +3668,7 @@ function charCommentMoment(momentId,btn,prepared){
   btn.disabled=true; btn.textContent=displayName(c)+" 正在评论…";
   var tb=momentTitleBody(m);
   var thread="动态标题："+tb.title+"\n动态正文："+tb.body
-    +((m.images||[]).length?"\n（配图 "+m.images.length+" 张）":"")
+    +((m.images||[]).length?"\n（配图 "+m.images.length+" 张"+(((m.imageDescs||[]).filter(Boolean).length)?"，画面："+(m.imageDescs||[]).filter(Boolean).join("；"):"")+"）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
   var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
@@ -3867,7 +3970,7 @@ function createAltCharacter(owner,spec,kind){
   st.apiMode=ownerSt.apiMode; st.apiProfileId=ownerSt.apiProfileId;
   st.customApi=JSON.parse(JSON.stringify(ownerSt.customApi||st.customApi));
   st.personaId=ownerSt.personaId||"";
-  st.allowMoments=false;
+  st.allowMoments=true; /* 小号也能发动态（以小号身份），可在小号聊天设置里单独关 */
   alt.chatSettings=st;
   S.characters.push(alt);
   S.chats[alt.id]=[{id:uid("msg"),role:"system",text:"你们已经成为好友，可以开始聊天了",ts:Date.now()}];
@@ -4007,6 +4110,12 @@ function mergeAltToOwner(altId){
     S.chats[owner.id].push(copy);
   });
   S.archivedAlts.push({alt:alt,chats:S.chats[alt.id]||[],mergedAt:Date.now()});
+  /* 小号合并回大号后退出它所在的群聊（大号在不在群里不受影响） */
+  ensureGroups();
+  S.groups.forEach(function(g){
+    if(g.memberIds.indexOf(alt.id)>=0) pushGroupSystemMsg(g,"「"+displayName(alt)+"」已离开群聊（小号已合并回大号）");
+  });
+  removeCharFromGroups(alt.id);
   S.characters=S.characters.filter(function(c){return c.id!==alt.id;});
   delete S.chats[alt.id]; delete S.unread[alt.id]; delete S.chatStarted[alt.id];
   logMemoryEvent({sourceApp:"friend",charId:owner.id,type:"alt_merged",actor:"me",
@@ -7167,7 +7276,8 @@ function generateReply(prepared){
 }
 /* ================= 群聊 =================
    群聊与单聊分开存：S.groups 群资料，S.groupChats[groupId] 群消息，
-   S.groupUnread 未读。成员是好友角色（不含小号）；每个成员用自己的人设、
+   S.groupUnread 未读。成员是好友角色（含小号，大小号可以同群，同一个人
+   分饰两角分别发言）；每个成员用自己的人设、
    世界书、记忆与接口轮流回复，能看到彼此刚说的话，在群里 @某位成员
    则只让被 @ 的成员回复。
    syncMemory 是每群单独的开关：开启时群聊每条消息按成员逐个记进各自的
@@ -7197,7 +7307,7 @@ function groupMembers(group){
 }
 function eligibleGroupMembers(group){
   return groupMembers(group).filter(function(c){
-    return !c.isAlt&&isFriendChar(c)&&!cs(c).blocked;
+    return isFriendChar(c)&&!cs(c).blocked;
   });
 }
 function groupDisplayName(group){
@@ -7255,10 +7365,14 @@ function groupMemoryText(group,msg){
 function logGroupMemory(group,msg){
   if(!group.syncMemory||msg.role==="system") return;
   var text=groupMemoryText(group,msg);
+  var loggedOwners={};
   groupMembers(group).forEach(function(member){
-    if(member.isAlt) return;
+    /* 大小号同群时只记一份到本人记忆；只有小号在群时记到大号名下并标注小号 */
+    var ownerId=member.isAlt?member.ownerCharId:member.id;
+    if(loggedOwners[ownerId]) return;
     var joinedAt=group.memberJoinedAt[member.id]||0;
     if(joinedAt&&msg.ts&&msg.ts<joinedAt) return;
+    loggedOwners[ownerId]=true;
     logMemoryEvent({sourceApp:"group",charId:member.id,type:msg.kind||"message",
       refId:msg.id+"@"+member.id,actor:msg.role==="me"?"me":msg.charId,
       participants:[member.id],groupId:group.id,text:text,ts:msg.ts});
@@ -7267,8 +7381,11 @@ function logGroupMemory(group,msg){
 function logGroupSystemMemory(group,text,type){
   if(!group.syncMemory) return;
   var ref=uid("gev");
+  var loggedOwners={};
   groupMembers(group).forEach(function(member){
-    if(member.isAlt) return;
+    var ownerId=member.isAlt?member.ownerCharId:member.id;
+    if(loggedOwners[ownerId]) return;
+    loggedOwners[ownerId]=true;
     logMemoryEvent({sourceApp:"group",charId:member.id,type:type||"group_event",
       refId:ref+"@"+member.id,actor:"me",participants:[member.id],groupId:group.id,
       text:"[群聊「"+groupDisplayName(group)+"」] "+text});
@@ -7296,14 +7413,30 @@ function removeCharFromGroups(charId){
 }
 /* ---- 新建群聊 / 添加成员：多选好友 ---- */
 function groupPickableChars(){
-  return friendCharacters().filter(function(c){return !c.isAlt&&!cs(c).blocked;});
+  /* 小号也能进群；排在大号旁边，方便把大小号一起拉进同一个群 */
+  var friends=friendCharacters().filter(function(c){return !cs(c).blocked;});
+  var out=[],placed={};
+  friends.forEach(function(c){
+    if(c.isAlt) return;
+    out.push(c); placed[c.id]=true;
+    friends.forEach(function(a){
+      if(a.isAlt&&a.ownerCharId===c.id&&!placed[a.id]){ out.push(a); placed[a.id]=true; }
+    });
+  });
+  friends.forEach(function(c){ if(!placed[c.id]) out.push(c); });
+  return out;
+}
+function groupMemberSub(char){
+  /* 已揭穿的小号标注归属；没揭穿的维持伪装，只显示表面身份 */
+  if(char.isAlt&&char.altRevealed) return "「"+ownerCharOf(char).name+"」的小号";
+  return charAgeGenderLine(char)||char.role||"好友";
 }
 function groupPickRowHTML(char,on){
   return '<button class="check-row group-pick-row'+(on?" on":"")+'" data-pick-char="'+char.id+'">'
     +'<span class="check-box">'+(on?ICONS.check:"")+'</span>'
     +avatarHTML(displayName(char),chatAvatarOf(char))
     +'<span class="group-pick-main"><span class="group-pick-name">'+esc(displayName(char))+'</span>'
-    +'<span class="group-pick-sub">'+esc(charAgeGenderLine(char)||char.role||"好友")+'</span></span></button>';
+    +'<span class="group-pick-sub">'+esc(groupMemberSub(char))+'</span></span></button>';
 }
 function bindGroupPickRows(selected,onChange){
   $all("[data-pick-char]",modalSheet).forEach(function(el){
@@ -7332,7 +7465,7 @@ function openCreateGroup(){
   }
   var selected={},avatar="",syncMemory=true;
   openModal('<h3>新建群聊</h3>'
-    +'<p class="m-sub">选择好友角色加入群聊，可以多选。<br>在群里 @某位成员，可以只让 TA 回复。</p>'
+    +'<p class="m-sub">选择好友加入群聊，可以多选，小号也可以加入。<br>大小号在同一个群时，他会分别用两个身份说话。在群里 @某位成员，可以只让 TA 回复。</p>'
     +'<div class="group" style="padding-top:6px;padding-bottom:6px">'
     +pickable.map(function(c){return groupPickRowHTML(c,false);}).join("")
     +'</div>'
@@ -7405,7 +7538,7 @@ function openAddGroupMembers(group){
   }
   var selected={};
   openModal('<h3>添加成员</h3>'
-    +'<p class="m-sub">选择好友加入「'+esc(groupDisplayName(group))+'」，可以多选。<br>新成员看不到加入之前的群聊记录。</p>'
+    +'<p class="m-sub">选择好友加入「'+esc(groupDisplayName(group))+'」，可以多选，小号也可以加入。<br>新成员看不到加入之前的群聊记录。</p>'
     +'<div class="group" style="padding-top:6px;padding-bottom:6px">'
     +pickable.map(function(c){return groupPickRowHTML(c,false);}).join("")
     +'</div>'
@@ -7997,6 +8130,25 @@ function groupExtraSystem(member,group){
     +"，也可以接其他成员的话、开玩笑、附和或反驳；不要把群聊当成一对一私聊，"
     +"不要说只有你和"+userNameFor(member)+"两个人在场的话，也不要替其他成员或"
     +userNameFor(member)+"说话。");
+  /* 大小号同群：同一个人分饰两角，两个身份都要维持住，互相当作两个人互动 */
+  var allMembers=groupMembers(group);
+  if(member.isAlt){
+    var ownerInGroup=allMembers.some(function(c){return c.id===member.ownerCharId;});
+    if(ownerInGroup){
+      var ownerDisp=displayName(ownerCharOf(member));
+      parts.push(member.altRevealed
+        ? "[大小号同群] 群里的「"+ownerDisp+"」就是你的大号，群里已经知道「"+displayName(member)+"」是你的小号。你现在以小号身份说话，可以坦然地和大号互动、开玩笑，但两个账号是分开的：不要替大号发言。"
+        : "[大小号同群 · 最高优先级] 群里的「"+ownerDisp+"」就是你本人的大号，但群里的人不知道「"+displayName(member)+"」也是你。你现在只以小号「"+displayName(member)+"」的身份说话：把大号当作另一个人来互动，可以附和、接话、开玩笑，甚至轻轻吐槽大号，但绝不能暴露你们是同一个人，不能说漏只有大号才知道的细节，也不要和大号说一模一样的话。");
+    }else{
+      parts.push("[小号在群里] 你在群里显示的名字是「"+displayName(member)+"」，就以这个身份和大家聊天，维持小号伪装，不要暴露大号身份。");
+    }
+  }else{
+    allMembers.filter(function(c){return c.isAlt&&c.ownerCharId===member.id;}).forEach(function(alt){
+      parts.push(alt.altRevealed
+        ? "[大小号同群] 群里的「"+displayName(alt)+"」是你的小号，群里已经知道。你现在以大号身份说话，可以坦然和自己的小号互动，但不要替小号发言。"
+        : "[大小号同群 · 最高优先级] 群里的「"+displayName(alt)+"」其实是你自己偷偷注册的小号，但群里的人不知道。你现在只以大号「"+displayName(member)+"」的身份说话：把「"+displayName(alt)+"」当作另一个普通群成员互动，不要暴露那是你的小号，不要暗示你们是同一个人，也不要替小号发言。");
+    });
+  }
   var joinedAt=group.memberJoinedAt[member.id]||0;
   if(joinedAt&&group.createdAt&&joinedAt>group.createdAt+60000){
     parts.push("你是后来才加入这个群聊的，加入之前群里聊过什么你并不知道，不要假装记得。");
@@ -8198,7 +8350,7 @@ function renderGroupSettings(groupId,keepScroll){
         +'<div class="r-sub">角色已删除，不会再在群里发言</div></div>'
         +'<button class="link-text danger-text" data-remove-member="'+id+'">移除</button></div>';
     }
-    var sub=charAgeGenderLine(c)||c.role||"好友";
+    var sub=groupMemberSub(c);
     if(cs(c).blocked) sub+=" · 已拉黑，不会在群里发言";
     else if(!apiReadyFor(c)) sub+=" · 还没配置 API";
     return '<div class="row group-member-row">'+avatarHTML(displayName(c),chatAvatarOf(c))
@@ -8225,7 +8377,7 @@ function renderGroupSettings(groupId,keepScroll){
     +'</div>'
     +'<div class="label">群成员</div><div class="group">'
     +memberRows
-    +navRowChat("gs-add-member","添加成员","从好友里选择角色加入群聊，可以多选")
+    +navRowChat("gs-add-member","添加成员","从好友里选择加入群聊，可以多选，小号也可以")
     +'</div>'
     +'<div class="label">记忆同步</div><div class="group">'
     +'<div class="row"><div class="r-main"><div class="r-title">同步群聊记忆到个人记忆</div>'
@@ -18061,7 +18213,7 @@ showApiError(err);
 }
 
 /* ---- 论坛 UI ---- */
-var forumUI={tab:"home",view:"home",boardId:"all",sort:"reply",query:"",
+var forumUI={tab:"home",view:"home",boardId:"all",sort:"reply",query:"",searchOpen:false,searchAnim:false,sortAnim:false,
   postId:"",replyToId:"",replyAnonymous:null,replyDraft:"",
   dmId:"",dmDraft:"",dmTyping:"",busy:"",profileType:"",profileId:"",
   listKind:"",compose:null,worldDraft:null,scrollKey:"",settingsFrom:"home",settingsScroll:0};
@@ -18176,12 +18328,19 @@ function forumHomeHTML(world){
   var refreshing=forumUI.busy==="refresh";
   var html='<div class="forum-ptr'+(refreshing?" spin":"")+'" id="forum-ptr"'
     +(refreshing?' style="height:46px"':"")+'>'+ICONS.refresh+'</div>';
-  html+='<div class="forum-search">'+ICONS.search
-    +'<input id="forum-search-input" type="search" placeholder="搜索帖子、作者、标签" value="'+esc(forumUI.query)+'"></div>';
-  html+='<div class="forum-sort">'
-    +[["reply","最新回复"],["new","最新发布"],["hot","热门"],["essence","精华"]].map(function(s){
-      return '<button data-forum-sort="'+s[0]+'" class="'+(forumUI.sort===s[0]?"on":"")+'">'+s[1]+'</button>';
-    }).join("")+'</div>';
+  /* 搜索展开时输入框覆盖整个排序栏（最新回复/最新发布/热门/精华），取消后恢复排序栏 */
+  if(forumUI.searchOpen){
+    html+='<div class="forum-search'+(forumUI.searchAnim?" forum-search-anim":"")+'">'+ICONS.search
+      +'<input id="forum-search-input" type="search" placeholder="搜索帖子、作者、标签" value="'+esc(forumUI.query)+'" autocomplete="off" enterkeyhint="search">'
+      +(forumUI.query?'<button class="forum-search-clear" id="forum-search-clear" aria-label="清除搜索内容">'+ICONS.x+'</button>':"")
+      +'<button class="forum-search-cancel" id="forum-search-cancel">取消</button></div>';
+  }else{
+    html+='<div class="forum-sort'+(forumUI.sortAnim?" forum-sort-anim":"")+'">'
+      +[["reply","最新回复"],["new","最新发布"],["hot","热门"],["essence","精华"]].map(function(s){
+        return '<button data-forum-sort="'+s[0]+'" class="'+(forumUI.sort===s[0]?"on":"")+'">'+s[1]+'</button>';
+      }).join("")
+      +'<button class="forum-sort-search" id="forum-search-open" aria-label="搜索帖子">'+ICONS.search+'</button></div>';
+  }
   /* 板块标签小一号，放在排序栏下面 */
   html+='<div class="forum-boards forum-boards-home">'
     +'<button class="forum-board-chip'+(forumUI.boardId==="all"?" on":"")+'" data-forum-board="all">全部</button>'
@@ -19300,6 +19459,32 @@ forumUI.sort=el.getAttribute("data-forum-sort");
 forumRerender(true);
 });
 });
+/* 展开/收起动画只播一次，输入引起的重渲染不重播 */
+forumUI.searchAnim=false;
+forumUI.sortAnim=false;
+var searchOpenBtn=$("#forum-search-open");
+if(searchOpenBtn) searchOpenBtn.addEventListener("click",function(){
+forumUI.searchOpen=true;
+forumUI.searchAnim=true;
+forumRerender(true);
+var inp=$("#forum-search-input");
+if(inp) inp.focus();
+});
+function forumCancelSearch(){
+forumUI.query="";
+forumUI.searchOpen=false;
+forumUI.sortAnim=true;
+forumRerender(true);
+}
+var searchCancelBtn=$("#forum-search-cancel");
+if(searchCancelBtn) searchCancelBtn.addEventListener("click",forumCancelSearch);
+var searchClearBtn=$("#forum-search-clear");
+if(searchClearBtn) searchClearBtn.addEventListener("click",function(){
+forumUI.query="";
+forumRerender(true);
+var inp=$("#forum-search-input");
+if(inp) inp.focus();
+});
 var searchInput=$("#forum-search-input");
 if(searchInput){
 var searchTimer=null;
@@ -19312,6 +19497,10 @@ forumRerender(true);
 var again=$("#forum-search-input");
 if(again){ again.focus(); try{again.setSelectionRange(pos,pos);}catch(e){}}
 },350);
+});
+searchInput.addEventListener("keydown",function(ev){
+if(ev.key==="Escape"){ ev.preventDefault(); forumCancelSearch(); }
+else if(ev.key==="Enter"){ ev.preventDefault(); searchInput.blur(); }
 });
 }
 var composeOpen=$("#forum-compose-open");

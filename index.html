@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f4" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17171a" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -90,6 +90,16 @@
   /* home indicator */
   .homebar{flex:none;display:flex;justify-content:center;padding:6px 0 calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));cursor:pointer;background:transparent;border:none;width:100%}
   .homebar i{display:block;width:134px;height:5px;border-radius:3px;background:var(--ink);opacity:.32}
+  /* 键盘弹出时把底部菜单/输入栏顶到键盘上方（--kb 由 visualViewport 计算，见文件末尾） */
+  html.kb-open #screen{padding-bottom:var(--kb,0px)}
+  html.kb-open .homebar,html.kb-open .tabbar,html.kb-open .x-nav{display:none}
+  html.kb-open .modal-sheet{bottom:var(--kb,0px);max-height:calc(92dvh - var(--kb,0px))}
+  html.kb-open .toast{bottom:calc(110px + var(--kb,0px))}
+  /* 好友资料简介：限高，内容长时在框内滑动，不整段撑开页面 */
+  .profile-desc-scroll{max-height:92px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    white-space:pre-wrap;padding-right:6px;scrollbar-width:thin}
+  .profile-desc-scroll::-webkit-scrollbar{width:4px}
+  .profile-desc-scroll::-webkit-scrollbar-thumb{background:var(--dashed);border-radius:2px}
   /* desktop */
   .desktop{flex:1;display:flex;flex-direction:column;background:var(--wall);min-height:0;margin-top:-34px;padding-top:34px}
   .clock-widget{margin:34px 22px 8px;background:var(--card);border-radius:32px;padding:26px 28px;box-shadow:var(--card-shadow)}
@@ -466,11 +476,15 @@
   .compose-imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .compose-imgs img{width:76px;height:76px;object-fit:cover;border-radius:14px;display:block}
   /* settings navigation */
-  .profile-card{display:flex;align-items:center;gap:15px;width:100%;text-align:left;background:var(--card);
-    border-radius:28px;padding:20px;box-shadow:var(--card-shadow);margin-bottom:22px}
-  .profile-card .avatar{width:58px;height:58px;border-radius:50%;font-size:22px}
-  .profile-card h3{margin:0;font-size:18px;font-weight:600}
-  .profile-card p{margin:3px 0 0;font-size:13px;color:var(--ink2)}
+  .owner-hero{text-align:center;padding:14px 0 6px;margin-bottom:16px}
+  .owner-avatar-btn{display:block;margin:0 auto;border-radius:50%}
+  .owner-avatar-btn:active{opacity:.75}
+  .owner-hero .avatar{width:112px;height:112px;border-radius:50%;font-size:44px}
+  .owner-name-btn{display:block;margin:16px auto 0;max-width:100%;font-size:23px;font-weight:700;color:var(--ink);
+    line-height:1.35;padding:2px 10px;word-break:break-word}
+  .owner-name-btn:active{opacity:.65}
+  .owner-name-input{display:block;margin:14px auto 0;width:min(260px,80%);text-align:center;font-size:21px;font-weight:700;
+    color:var(--ink);background:var(--card);border:1.5px solid var(--blue);border-radius:14px;padding:7px 12px;outline:none}
   .r-main{flex:1;min-width:0}
   .r-title{font-size:15.5px;font-weight:500}
   .r-sub{font-size:12.5px;color:var(--ink3);margin-top:2px;line-height:1.55;word-break:break-all}
@@ -1028,9 +1042,9 @@
   .x-compose-main{flex:1;min-width:0}
   .x-compose-aud{display:inline-flex;align-items:center;gap:4px;color:var(--xblue);font-size:13.5px;font-weight:700;
     border:1px solid var(--xline);border-radius:999px;padding:3px 11px;margin-bottom:12px}
-  .x-compose textarea{width:100%;border:none;background:none;outline:none;resize:none;font-size:19px;
+  .x-compose-main textarea{display:block;width:100%;max-width:100%;border:none;background:none;outline:none;resize:none;font-size:19px;
     line-height:1.45;color:var(--xink);min-height:120px;padding:2px 0;font-family:inherit}
-  .x-compose textarea::placeholder{color:var(--xink2)}
+  .x-compose-main textarea::placeholder{color:var(--xink2)}
   .x-compose-media{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .x-compose-media .x-cm-cell{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--xline)}
   .x-compose-media img{width:100%;height:150px;object-fit:cover;display:block}
@@ -1135,7 +1149,7 @@
     .x-repost-head{margin-left:47px}
     .x-pname{max-width:40%}
     .x-banner{height:112px}
-    .x-compose textarea{font-size:17.5px}
+    .x-compose-main textarea{font-size:17.5px}
   }
 </style>
 </head>
@@ -1299,6 +1313,7 @@ function emptyState(){
     chats:{}, unread:{}, chatStarted:{}, moments:[],
     persona:{name:"",desc:"",avatar:"",identity:""},
     personas:[], activePersonaId:"",
+    owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
     favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
@@ -1708,6 +1723,38 @@ function syncPersona(){
              :{name:"",desc:"",avatar:"",identity:""};
 }
 function personaById(id){ return (S.personas||[]).filter(function(p){return p.id===id;})[0]||null; }
+/* 手机机主信息：只用于设置页顶部显示，与聊天人设完全独立，不注入提示词。
+   老存档没有 owner 时，首次打开设置沿用当时人设的名字/头像作初始值，之后互不影响。 */
+function ownerProfile(){
+  if(!S.owner||typeof S.owner!=="object"){
+    var p=currentPersona();
+    S.owner={name:p.name||"",avatar:p.avatar||""};
+  }
+  if(S.owner.name==null) S.owner.name="";
+  if(S.owner.avatar==null) S.owner.avatar="";
+  return S.owner;
+}
+/* 设置页机主区：点头像直接上传，点昵称直接行内修改 */
+function startOwnerNameEdit(){
+  var wrap=$("#owner-name-wrap"); if(!wrap||wrap.querySelector("input")) return;
+  var o=ownerProfile();
+  wrap.innerHTML='<input class="owner-name-input" id="owner-name-input" value="'+esc(o.name)+'" placeholder="机主名称" maxlength="30" aria-label="机主名称">';
+  var input=$("#owner-name-input"),done=false;
+  function commit(saveIt){
+    if(done) return; done=true;
+    if(saveIt){
+      var v=input.value.trim();
+      if(v!==o.name){ o.name=v; save(); toast("昵称已修改"); }
+    }
+    renderSettingsHome();
+  }
+  input.addEventListener("keydown",function(ev){
+    if(ev.key==="Enter"){ ev.preventDefault(); commit(true); }
+    else if(ev.key==="Escape"){ commit(false); }
+  });
+  input.addEventListener("blur",function(){ commit(true); });
+  setTimeout(function(){ input.focus(); input.select(); },30);
+}
 function personaForChar(char){
   if(char){ var pid=cs(char).personaId; if(pid&&personaById(pid)) return personaById(pid); }
   return currentPersona();
@@ -1995,7 +2042,7 @@ function messagesHTML(){
   });
   var rows=sorted.map(function(c){
     var last=lastMsgOf(c.id);
-    var preview=last?(last.role==="assistant"&&cs(c).filterBrackets?filterActionText(last.text):last.text):(c.greeting||c.desc||"点开开始聊天");
+    var preview=last?(last.role==="assistant"&&cs(c).filterBrackets?filterActionText(last.text):last.text):(S.chatStarted[c.id]?"暂无消息":(c.greeting||c.desc||"点开开始聊天"));
     var unread=S.unread[c.id]||0;
     var st=cs(c);
     var tags=(st.pinned?'<span class="conv-tag">置顶</span>':"")
@@ -2317,7 +2364,7 @@ function contactProfileHTML(p){
     +'<div class="row"><div class="r-main"><div class="r-title">个性签名</div>'
     +'<div class="r-sub">'+esc(charSignature(c))+'</div></div></div>'
     +'<div class="row"><div class="r-main"><div class="r-title">简介</div>'
-    +'<div class="r-sub">'+esc(String(c.desc||"").trim()||"暂无简介")+'</div></div></div>'
+    +'<div class="r-sub profile-desc-scroll">'+esc(String(c.desc||"").trim()||"暂无简介")+'</div></div></div>'
     +'<div class="row"><div class="r-main"><div class="r-title">状态</div>'
     +'<div class="r-sub">'+esc(stateLine)+'</div></div></div>'
     +'</div>'+actions;
@@ -4665,7 +4712,7 @@ function stickersHTML(){
     : '<div class="group"><div class="empty">还没有表情包<br>上传本地图片，或用名称加链接批量导入</div></div>';
   return '<div class="btn-row" style="margin:6px 0 16px">'
     +'<button class="btn-primary" id="sticker-add">＋ 上传图片</button>'
-    +'<button class="btn-ghost" id="sticker-batch">批量导入（名称 + 链接）</button></div>'
+    +'<button class="btn-ghost" id="sticker-batch">批量导入</button></div>'
     +chips+grid
     +'<div class="label">角色回表情包</div><div class="group">'
     +'<div class="row"><div class="r-main"><div class="r-title">允许角色回表情包</div>'
@@ -6451,8 +6498,7 @@ function renderChatSettings(charId){
   });
   $("#cs-clear-memory").addEventListener("click",function(){
     confirmModal("清空「"+displayName(char)+"」的全部记忆？","与它的聊天记录、翻译，以及记忆应用里的事件、摘要、情景、事实、画像与归档都会被删除，角色卡、备注和设置保留。此操作不可恢复。","清空记忆",function(){
-      S.chats[char.id]=[]; S.unread[char.id]=0; S.chatStarted[char.id]=true;
-      clearCharMemory(char.id);
+      clearCharChatAndMemory(char.id);
       save(); openChatRoom(char.id); toast("已清空全部记忆");
     },true);
   });
@@ -7861,8 +7907,16 @@ delete S.memory.summaries[charId];
 delete S.memory.profiles[charId];
 delete S.memory.meta[charId];
 var c=charById(charId);
-if(c) delete c.memorySummary;
+if(c){ delete c.memorySummary; delete c.lastInnerVoice; }
 save();
+}
+/* 清空好友记忆 = 连聊天记录一起清，消息列表不再显示它之前发的内容 */
+function clearCharChatAndMemory(charId){
+if(!S.chats) S.chats={};
+if(!S.unread) S.unread={};
+if(!S.chatStarted) S.chatStarted={};
+S.chats[charId]=[]; S.unread[charId]=0; S.chatStarted[charId]=true;
+clearCharMemory(charId);
 }
 function memoryStats(charId){
 ensureMemory();
@@ -8467,7 +8521,7 @@ return '<option value="'+o[0]+'"'+(st.defaultScope===o[0]?" selected":"")+'>'+o[
 +'<div class="label">清空记忆</div><div class="group">'
 +(mainCharacters().length?mainCharacters().map(function(c){
 return '<div class="row"><div class="r-main"><div class="r-title">'+esc(displayName(c))+'</div>'
-+'<div class="r-sub">'+memoryStats(c.id).total+' 条记忆 · 清事件、摘要、情景、事实、画像与归档</div></div>'
++'<div class="r-sub">'+memoryStats(c.id).total+' 条记忆 · 清聊天记录、事件、摘要、情景、事实、画像与归档</div></div>'
 +'<button class="link-text" data-mem-clear="'+c.id+'" style="color:var(--danger);font-size:14px">清空</button></div>';
 }).join(""):'<div class="row"><div class="r-main"><div class="r-sub">还没有角色</div></div></div>')
 +'</div>'
@@ -8524,9 +8578,9 @@ el.addEventListener("click",function(){
 var c=charById(el.getAttribute("data-mem-clear"));
 if(!c) return;
 confirmModal("清空「"+displayName(c)+"」的全部记忆？",
-"事件日志、会话摘要、情景、事实、画像与归档都会删除，聊天记录与角色本身保留。此操作不可恢复。",
+"与它的聊天记录，以及事件日志、会话摘要、情景、事实、画像与归档都会删除，角色本身保留；消息列表里也不会再显示它之前发的内容。此操作不可恢复。",
 "清空记忆",function(){
-clearCharMemory(c.id);
+clearCharChatAndMemory(c.id);
 renderMemorySettings();
 toast("已清空"+displayName(c)+"的记忆");
 },true);
@@ -10794,6 +10848,7 @@ return renderSettingsHome();
 }
 function renderSettingsHome(){
 var api=activeApi();
+var owner=ownerProfile();
 var themeLabel={system:"跟随系统",light:"浅色",dark:"深色"}[S.settings.theme]||"跟随系统";
 function navRow(page,icon,title,sub){
 return '<button class="nav-row" data-set-page="'+page+'"><span class="nav-ico">'+ICONS[icon]+'</span>'
@@ -10803,9 +10858,10 @@ return '<button class="nav-row" data-set-page="'+page+'"><span class="nav-ico">'
 }
 screen.innerHTML=headHTML("设置","连接、系统与数据")
 +'<div class="scroll">'
-+'<button class="profile-card" id="set-profile">'+avatarHTML(currentPersona().name,currentPersona().avatar)
-+'<span class="r-main"><h3>'+esc(currentPersona().name||"还没有人设")+'</h3><p>'+(S.personas.length?("当前人设 · 共 "+S.personas.length+" 个人设，点这里管理"):"点这里创建你的人设")+'</p></span>'
-+'<span class="chev" style="color:var(--ink3);display:flex">'+ICONS.chev+'</span></button>'
++'<div class="owner-hero"><button class="owner-avatar-btn" id="set-owner-avatar" aria-label="上传机主头像">'
++avatarHTML(owner.name||"机主",owner.avatar)+'</button>'
++'<div id="owner-name-wrap"><button class="owner-name-btn" id="set-owner-name" aria-label="修改机主昵称">'
++esc(owner.name||"机主")+'</button></div></div>'
 +'<div class="label" style="margin-top:0">连接</div><div class="nav-group">'
 +navRow("api","zap","API 连接",apiReady()?("当前："+api.name+" · "+api.model):"文字模型接口，还没配置")
 +navRow("image","image","图片 API 连接",S.imageApi.model?("模型："+S.imageApi.model+" · "+S.imageApi.size):"生图接口，还没配置")
@@ -10818,7 +10874,12 @@ screen.innerHTML=headHTML("设置","连接、系统与数据")
 +'</div>'
 +'</div>'+homeBarHTML();
 bindNav(screen);
-$("#set-profile").addEventListener("click",function(){nav.chatTab="me";nav.mePage="personas";goApp("chat");});
+$("#set-owner-avatar").addEventListener("click",function(){
+pickFile("image/*",function(f){compressImage(f,function(data){
+owner.avatar=data; save(); renderSettingsHome(); toast("头像已更新");
+});});
+});
+$("#set-owner-name").addEventListener("click",startOwnerNameEdit);
 $all("[data-set-page]",screen).forEach(function(el){
 el.addEventListener("click",function(){
 var page=el.getAttribute("data-set-page");
@@ -12752,6 +12813,11 @@ function xComposeHTML(){
     +'<circle cx="13" cy="13" r="10" fill="none" stroke="'+ringColor+'" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="'+ringC+'" stroke-dashoffset="'+ringOff+'"/></svg></span>'
     +'</div>';
 }
+function xGrowCompose(t){
+  if(!t) return;
+  t.style.height="auto";
+  t.style.height=Math.max(120,Math.min(t.scrollHeight,Math.round(window.innerHeight*0.45)))+"px";
+}
 function xComposeValid(){
   if(xUI.composeText.trim().length>1000) return false;
   if(xUI.composePoll){
@@ -12785,7 +12851,7 @@ function xOpenCompose(mode,targetId){
   }
   xUI.view="compose"; xUI.sheet=""; xUI.drawer=false;
   renderXApp();
-  setTimeout(function(){ var t=$("#x-compose-text"); if(t) t.focus(); },80);
+  setTimeout(function(){ var t=$("#x-compose-text"); if(t){ xGrowCompose(t); t.focus(); } },80);
 }
 function xSubmitCompose(){
   xSyncCompose();
@@ -13688,7 +13754,9 @@ function bindXApp(){
   }
   var composeText=$("#x-compose-text");
   if(composeText){
+    xGrowCompose(composeText);
     composeText.addEventListener("input",function(){
+      xGrowCompose(composeText);
       xUI.composeText=composeText.value;
       var btn=$("#x-compose-post");
       if(btn) btn.disabled=!xComposeValid();
@@ -13850,6 +13918,27 @@ try{ navigator.serviceWorker.register("assets/sw.js",{scope:"./"}).catch(functio
 });
 }catch(e){}
 }
+/* 键盘避让：visualViewport 变矮（键盘弹出）时把 --kb 设为键盘占的高度，
+   #screen 底部留白，X 发帖工具栏/回复框、聊天输入栏等底部菜单被顶到键盘上方。
+   Chrome Android 有 interactive-widget=resizes-content 时布局自己会缩，--kb 自然为 0，不重复顶。 */
+(function(){
+  var vv=window.visualViewport;
+  if(!vv) return;
+  function applyKb(){
+    var inset=Math.round(window.innerHeight-vv.height-vv.offsetTop);
+    if(inset>60&&vv.scale<1.05){
+      document.documentElement.style.setProperty("--kb",inset+"px");
+      document.documentElement.classList.add("kb-open");
+    }else{
+      document.documentElement.style.setProperty("--kb","0px");
+      document.documentElement.classList.remove("kb-open");
+    }
+  }
+  vv.addEventListener("resize",applyKb);
+  vv.addEventListener("scroll",applyKb);
+  document.addEventListener("focusout",function(){ setTimeout(applyKb,60); });
+  applyKb();
+})();
 /* ================= init ================= */
 tickClock();
 loadState().then(function(loaded){

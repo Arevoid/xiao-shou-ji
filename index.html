@@ -7287,6 +7287,11 @@ function renderMsgs(streamingText){
   box.scrollTop=box.scrollHeight;
   var gs=$("#room-goto-settings");
   if(gs) gs.addEventListener("click",function(){goApp("settings");});
+  $all("[data-group-reply-retry]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      generateGroupReply(el.getAttribute("data-group-reply-retry"));
+    });
+  });
   var gc=$("#room-goto-char-api");
   if(gc) gc.addEventListener("click",function(){renderCharApiSettings(char.id);});
   if(room.highlightIdx!=null){
@@ -8143,6 +8148,15 @@ function renderGroupMsgs(streamingText){
     if(m.ts) prevTs=m.ts;
     return sep+groupMsgHTML(group,m,i);
   }).join("");
+  if(groupGen.groupId===group.id&&(groupGen.notices||[]).length){
+    html+=groupGen.notices.map(function(n){
+      var nc=charById(n.charId);
+      var nname=nc?displayName(nc):"成员";
+      return '<div class="err-note"><b>'+esc(nname)+' 这次没能说出话。</b>'+esc(n.text)
+        +'<div class="err-actions"><button data-group-reply-retry="'+esc(n.charId)+'"'
+        +(groupGen.busy?" disabled":"")+'>让'+esc(nname)+'重试</button></div></div>';
+    }).join("");
+  }
   if(groupGen.busy&&groupGen.groupId===group.id&&groupGen.charId){
     var typingChar=charById(groupGen.charId);
     if(typingChar){
@@ -8336,6 +8350,7 @@ function toggleGroupVoicePlayback(group,m){
 }
 /* ---- 群聊发送与回复 ---- */
 function appendMyGroupMessage(group,msg){
+  if(groupGen.groupId===group.id) groupGen.notices=[];
   if(!S.groupChats[group.id]) S.groupChats[group.id]=[];
   S.groupChats[group.id].push(msg);
   group.updatedAt=Date.now();
@@ -8564,12 +8579,12 @@ function groupFormatBlock(member,group){
     }
   }
   lines.push("群里只能发上面这些，不要发红包、转账，不要打电话，不要发线下邀约，也不要换头像。");
-  lines.push("正文里不要带自己的名字前缀；想点名某位成员时写 @对方名字。话题确实与你无关、你插不上话时，可以只输出心声元素不发言，但不要经常沉默；有人 @你、问你或提到你时必须回应。");
+  lines.push("正文里不要带自己的名字前缀；想点名某位成员时写 @对方名字。这一轮是对方主动触发的回复，你必须至少发一条可见消息（text 等），绝对不能只输出心声元素就沉默——哪怕只是简短附和、打招呼或接一句，也要以你现在的身份说出口。大小号同群时也一样：两个账号各说各的，不要因为怕暴露、怕和另一个号重复就什么都不说。");
   lines.push('示例：[{"type":"inner","text":"他们聊得正热闹，我也凑一句。"},{"type":"text","text":"我也觉得是这样"}]');
   lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；正文里不要带心理旁白，不要把整句用引号包起来。");
   return lines.join("\n");
 }
-var groupGen={busy:false,groupId:"",charId:"",abort:null,stop:false};
+var groupGen={busy:false,groupId:"",charId:"",abort:null,stop:false,notices:[]};
 function stopGroupReply(){
   groupGen.stop=true;
   if(groupGen.abort) groupGen.abort.abort();
@@ -8602,6 +8617,9 @@ function generateGroupReply(onlyCharId){
     return;
   }
   groupGen.busy=true; groupGen.groupId=group.id; groupGen.stop=false;
+  groupGen.notices=(groupGen.notices||[]).filter(function(n){
+    return !responders.some(function(c){return c.id===n.charId;});
+  });
   room.generating=true;
   if(room.autosize) room.autosize();
   function finish(){
@@ -8634,35 +8652,51 @@ function generateGroupReply(onlyCharId){
           formatBlock:groupFormatBlock(member,group),
           extraSystem:groupExtraSystem(member,group),
           finalNote:"直接在群里接话，不要跳出身份、不要解释设定、不要替别人说话。"});
-        groupGen.abort=(typeof AbortController!=="undefined")?new AbortController():null;
-        return generateChatItems(member,built.messages,{
-          stream:!!S.settings.stream,preset:built.preset,api:effectiveApi(member),
-          signal:groupGen.abort?groupGen.abort.signal:undefined,group:true
+        function attempt(isRetry){
+          groupGen.abort=(typeof AbortController!=="undefined")?new AbortController():null;
+          var msgs=built.messages;
+          if(isRetry){
+            msgs=msgs.concat([{role:"system",content:"[纠正] 你上一轮只输出了心声、空内容或群里不能发的元素，没有发出任何可见消息——在群里这样等于什么都没说，对方正等着你回话。现在以「"+displayName(member)+"」的身份重新回复：JSON 数组里除了 inner 之外，必须至少有一条 {\"type\":\"text\",\"text\":\"...\"} 可见消息，直接接群里刚才的话。不要输出 admit_alt、deny_alt、accept_money、return_money 等群里用不上的元素，也不要因为大小号同群、怕暴露或怕重复就沉默。"}]);
+          }
+          return generateChatItems(member,msgs,{
+            stream:!!S.settings.stream,preset:built.preset,api:effectiveApi(member),
+            signal:groupGen.abort?groupGen.abort.signal:undefined,group:true
+          }).then(function(items){
+            var allowed={text:1,sticker:1,image:1,voice:1,location:1,x_follow:1};
+            var visible={text:1,sticker:1,image:1,voice:1,location:1};
+            var innerVoice=items.innerVoice||"";
+            items=items.filter(function(it){return allowed[it.type];});
+            if(innerVoice) items.innerVoice=innerVoice;
+            /* 只剩心声 / 空内容 / 不可见元素时不算回复成功 */
+            if(!items.some(function(it){return visible[it.type];})) return null;
+            return items;
+          });
+        }
+        return attempt(false).then(function(items){
+          if(items||groupGen.stop) return items;
+          return attempt(true);
         }).then(function(items){
-          var allowed={text:1,sticker:1,image:1,voice:1,location:1,x_follow:1};
-          var innerVoice=items.innerVoice||"";
-          items=items.filter(function(it){return allowed[it.type];});
-          if(innerVoice) items.innerVoice=innerVoice;
-          if(!items.length) return null;
+          if(!items){
+            if(groupGen.stop) return null;
+            throw new Error("接口连续两次只返回了心声或空内容，没有生成可见消息。可以点重试，或换个模型再试。");
+          }
           return deliverGroupItems(group,member,items,
-            {signal:groupGen.abort?groupGen.abort.signal:undefined});
+            {signal:groupGen.abort?groupGen.abort.signal:undefined})
+            .then(function(delivered){
+              if(!delivered.length&&!groupGen.stop){
+                throw new Error("回复生成了，但没能发到群里。可以点重试。");
+              }
+              return delivered;
+            });
         });
       })
       .then(function(){ next(i+1); },function(err){
         var aborted=groupGen.stop||(err&&(err.name==="AbortError"||/abort/i.test(err.message||"")));
         if(aborted){ finish(); return; }
+        groupGen.notices=(groupGen.notices||[]).filter(function(n){return n.charId!==member.id;});
+        groupGen.notices.push({charId:member.id,text:apiErrorMessage(err)});
         if(isViewingGroup(group.id)){
           renderGroupMsgs();
-          var box=$("#msgs");
-          if(box){
-            var note=document.createElement("div");
-            note.className="err-note";
-            note.innerHTML="<b>"+esc(displayName(member))+" 回复失败。</b>"+esc(apiErrorMessage(err))
-              +'<div class="err-actions"><button id="group-reply-retry">让'+esc(displayName(member))+'重试</button></div>';
-            box.appendChild(note); box.scrollTop=box.scrollHeight;
-            var rb=$("#group-reply-retry");
-            if(rb) rb.addEventListener("click",function(){ generateGroupReply(member.id); });
-          }
         }else{
           toast(displayName(member)+" 在群聊里回复失败："+apiErrorMessage(err));
         }

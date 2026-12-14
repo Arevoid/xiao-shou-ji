@@ -176,6 +176,12 @@
   /* entries / books */
   .entry{background:var(--card);border-radius:28px;padding:20px;margin-bottom:14px;box-shadow:var(--card-shadow);width:100%;text-align:left;display:block}
   .entry.off .entry-title,.entry.off .entry-meta{opacity:.5}
+  .entry.sel{outline:2px solid var(--blue);outline-offset:-2px}
+  .entry .check-box{flex:none}
+  .entry.sel .check-box{background:var(--blue);border-color:var(--blue)}
+  .btn-danger:disabled{opacity:.4}
+  .book-sel-bar{display:flex;gap:11px;margin:4px 0 14px}
+  .book-sel-bar .btn-danger,.book-sel-bar .btn-ghost{flex:1}
   .entry-top{display:flex;align-items:center;gap:10px}
   .entry-title{margin:0;font-size:15.5px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kind{flex:none;font-size:11.5px;font-weight:600;border-radius:8px;padding:3px 9px}
@@ -295,6 +301,26 @@
   .msg.menu-open .bubble,.msg.menu-open .voice-card,.msg.menu-open .money-card,
   .msg.menu-open .location-card,.msg.menu-open .invite-card,
   .msg.menu-open .img-msg img,.msg.menu-open .sticker-msg,.msg.menu-open .forum-share-card{outline:2px solid var(--blue);outline-offset:2px}
+  /* X 私信 / 论坛私信 / 动态评论 / 系统记录：长按同样弹出贴着气泡的菜单 */
+  .x-bubble,.forum-bubble,.comment[data-comment],.sys-note[data-sys-msg],
+  .x-notif,.forum-notif{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .x-bubble.menu-open,.x-notif.menu-open{outline:2px solid var(--xblue);outline-offset:-2px}
+  .forum-bubble.menu-open,.comment.menu-open,.forum-notif.menu-open{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
+  .sys-note.menu-open{outline:2px solid var(--blue);outline-offset:3px;border-radius:12px}
+  .msg-actions.show.x-menu{background:#ffffff;border-color:#e3e8ec;color:#0f1419;
+    box-shadow:0 14px 40px rgba(15,20,25,.20),0 2px 10px rgba(15,20,25,.08)}
+  .msg-actions.show.x-menu::after{background:#ffffff;border-color:#e3e8ec}
+  .msg-actions.show.x-menu button{color:#0f1419}
+  .msg-actions.show.x-menu button:active{background:#eff3f4}
+  .msg-actions.show.x-menu button .ma-ico{color:#536471}
+  .msg-actions.show.x-menu button.danger,.msg-actions.show.x-menu button.danger .ma-ico{color:#f4212e}
+  .xapp.dark .msg-actions.show.x-menu{background:#16181c;border-color:#2f3336;color:#e7e9ea;
+    box-shadow:0 14px 40px rgba(0,0,0,.55)}
+  .xapp.dark .msg-actions.show.x-menu::after{background:#16181c;border-color:#2f3336}
+  .xapp.dark .msg-actions.show.x-menu button{color:#e7e9ea}
+  .xapp.dark .msg-actions.show.x-menu button:active{background:#202327}
+  .xapp.dark .msg-actions.show.x-menu button .ma-ico{color:#71767b}
+  .xapp.dark .msg-actions.show.x-menu button.danger,.xapp.dark .msg-actions.show.x-menu button.danger .ma-ico{color:#f4212e}
   /* 左滑引用：行可横滑，竖滑仍走原生滚动 */
   .msg{position:relative;touch-action:pan-y}
   .msg>.msg-wrap,.msg>.avatar-btn{transition:transform .18s ease}
@@ -1114,6 +1140,8 @@
   .x-bubble-time{color:var(--xink2);font-size:12px;margin:2px 4px 8px}
   .x-bubble-time.me{align-self:flex-end}
   .x-bubble-time.them{align-self:flex-start}
+  .x-time-sep{align-self:center;text-align:center;margin:16px 0 12px}
+  .x-time-sep span{display:inline-block;font-size:11.5px;color:var(--xink2);background:var(--xchip);border-radius:999px;padding:3px 10px}
   .x-typing{align-self:flex-start;background:var(--xchip);border-radius:22px 22px 22px 6px;padding:13px 16px;display:flex;gap:5px}
   .x-typing i{width:7px;height:7px;border-radius:50%;background:var(--xink2);animation:xtyping 1.1s infinite}
   .x-typing i:nth-child(2){animation-delay:.18s}.x-typing i:nth-child(3){animation-delay:.36s}
@@ -1662,6 +1690,13 @@ function fmtGap(ms){
   if(h<24) return h+" 小时"+(m?" "+m+" 分钟":"");
   var d=Math.floor(h/24);
   return d+" 天"+(h%24?" "+(h%24)+" 小时":"");
+}
+/* 聊天时间戳：第一条、与上一条间隔超过 30 分钟、或跨天时，在中间加一个时间分隔 */
+function needTimeSep(prevTs,ts){
+  if(!ts) return false;
+  if(!prevTs) return true;
+  if(ts-prevTs>30*60*1000) return true;
+  return new Date(prevTs).toDateString()!==new Date(ts).toDateString();
 }
 var AV_GRADS=[
   "linear-gradient(140deg,#f7ecdc,#efdec4)","linear-gradient(140deg,#eae7f8,#dbd3f1)",
@@ -2938,6 +2973,59 @@ function momentTitleBody(m){
   if(t.length>46) return {title:t.slice(0,42)+"…",body:t.slice(42)};
   return {title:t,body:""};
 }
+function momentMemoryTexts(m){
+var texts=[m.title,m.text].concat(m.imageDescs||[]);
+(m.comments||[]).forEach(function(cm){ texts.push(cm.text); });
+return texts.filter(Boolean);
+}
+function momentCharIds(m){
+var ids=[];
+function add(id){
+var c=id?charById(id):null;
+var oid=c?(c.isAlt?c.ownerCharId:c.id):id;
+if(oid&&ids.indexOf(oid)<0) ids.push(oid);
+}
+if(m.authorType==="char") add(m.authorId);
+(m.comments||[]).forEach(function(cm){ if(cm.authorType==="char") add(cm.authorId); });
+momentVisibility(m).friendIds.forEach(add);
+return ids;
+}
+/* 删除动态：正文、评论和它们留在记忆里的内容一起清掉（谁发的都能删） */
+function deleteMomentWithMemory(m,after){
+confirmModal("删除这条动态？",
+"这条动态、它的评论，以及它们留在记忆里的内容都会一并删除，不可恢复。",
+"删除",function(){
+S.moments=S.moments.filter(function(x){return x.id!==m.id;});
+purgeMemoryForDeleted({
+refIds:[m.id].concat((m.comments||[]).map(function(cm){return cm.id;}).filter(Boolean)),
+texts:momentMemoryTexts(m),charIds:momentCharIds(m)});
+save();
+if(after) after();
+toast("动态已删除，相关记忆也已清除");
+},true);
+}
+function deleteMomentCommentWithMemory(m,idx,after){
+var cm=(m.comments||[])[idx];
+if(!cm) return;
+confirmModal("删除这条评论？",
+"这条评论和它留在记忆里的内容都会一并删除，不可恢复。",
+"删除",function(){
+m.comments.splice(idx,1);
+purgeMemoryForDeleted({
+refIds:cm.id?[cm.id]:[],
+eventFilter:function(e){
+if(e.type!=="moment_comment") return false;
+if(cm.id&&memRefMatches(e.refId,cm.id)) return true;
+if(cm.text&&cm.text.length>=4&&e.text&&e.text.indexOf(cm.text)>=0
+&&(String(e.refId||"").indexOf(m.id+":")===0||e.refId===m.id)) return true;
+return false;
+},
+texts:[cm.text],charIds:momentCharIds(m)});
+save();
+if(after) after();
+toast("评论已删除，相关记忆也已清除");
+},true);
+}
 function momentsHTML(){
   if(!S.moments.length){
     return '<div class="feed-empty">还没有动态<br>点右上角的调节按钮，发第一条<br>或让角色来发一条</div>';
@@ -2946,9 +3034,9 @@ function momentsHTML(){
     var a=authorOf(m);
     var tb=momentTitleBody(m);
     var open=!!expandedMoments[m.id];
-    var comments=(m.comments||[]).map(function(cm){
+    var comments=(m.comments||[]).map(function(cm,ci){
       var ca=authorOf(cm);
-      return '<div class="comment"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)+'</div>';
+      return '<div class="comment" data-comment="'+m.id+':'+ci+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(ca.name)+'的评论，长按可复制或删除"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)+'</div>';
     }).join("");
     var images=(m.images||[]).length
       ? '<div class="moment-images">'+m.images.map(function(src,i){
@@ -3001,6 +3089,19 @@ function momentsHTML(){
   }).join("");
 }
 function bindMoments(){
+  bindBubbleLongPress(screen,"[data-comment]",function(anchor){
+    var parts=String(anchor.getAttribute("data-comment")||"").split(":");
+    var m=S.moments.filter(function(x){return x.id===parts[0];})[0];
+    var idx=parseInt(parts[1],10);
+    var cm=m?(m.comments||[])[idx]:null;
+    if(!m||!cm) return;
+    openBubbleMenu(anchor,[
+      {label:"复制",icon:COPY_ICON,onClick:function(){ copyTextToClipboard(cm.text); }},
+      {label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+        deleteMomentCommentWithMemory(m,idx,function(){ renderChatApp(); });
+      }}
+    ]);
+  });
   $("#feed-menu").addEventListener("click",function(){
     openModal('<h3>动态</h3><div class="menu-list">'
       +'<button class="row" id="fm-messages"><div class="r-main"><div class="r-title">消息</div></div><span class="chev">'+ICONS.chev+'</span></button>'
@@ -3049,10 +3150,11 @@ function bindMoments(){
       var m=S.moments.filter(function(x){return x.id===id;})[0];
       m.comments=m.comments||[];
       var cpNow=currentPersona();
-      m.comments.push({authorType:"me",authorId:"me",text:v,authorName:cpNow.name,authorAvatar:cpNow.avatar});
+      var newCm={id:uid("cmt"),authorType:"me",authorId:"me",text:v,authorName:cpNow.name,authorAvatar:cpNow.avatar};
+      m.comments.push(newCm);
       var cms=m.authorType==="me"?momentMemoryScope(m):{scope:"global",participants:[m.authorId]};
       logMemoryEvent({sourceApp:"dynamic",charId:m.authorType==="char"?m.authorId:"",
-        type:"moment_comment",refId:m.id+":"+Date.now(),actor:"me",
+        type:"moment_comment",refId:newCm.id,actor:"me",
         scope:cms.scope,participants:cms.participants,
         text:(currentPersona().name||"我")+" 评论了 "+authorOf(m).name+" 的动态："+v});
       expandedMoments[id]=true;
@@ -3087,8 +3189,8 @@ function bindMoments(){
       openModal('<h3>'+esc(a.name)+'的动态</h3>'
         +'<p class="m-sub">'+esc(fmtTime(m.ts))+' · '+(m.likes||0)+' 个赞 · '+((m.comments||[]).length)+' 条评论 · '+esc(visibilityLabel(momentVisibility(m)))+'</p>'
         +'<div class="format-pre">'+esc(tb.title+(tb.body?"\n\n"+tb.body:""))+'</div>'
-        +(m.authorType==="me"?'<button class="btn-ghost" id="mi-visibility" style="margin-bottom:11px">修改可见范围（'+esc(visibilityLabel(momentVisibility(m)))+'）</button>'
-          +'<button class="btn-danger" id="mi-delete" style="margin-bottom:11px">删除这条动态</button>':"")
+        +(m.authorType==="me"?'<button class="btn-ghost" id="mi-visibility" style="margin-bottom:11px">修改可见范围（'+esc(visibilityLabel(momentVisibility(m)))+'）</button>':"")
+        +'<button class="btn-danger" id="mi-delete" style="margin-bottom:11px">删除这条动态</button>' 
         +'<button class="btn-ghost" id="mi-close">关闭</button>');
       $("#mi-close").addEventListener("click",closeModal);
       var visBtn=$("#mi-visibility");
@@ -3101,9 +3203,7 @@ function bindMoments(){
       });
       var del=$("#mi-delete");
       if(del) del.addEventListener("click",function(){
-        S.moments=S.moments.filter(function(x){return x.id!==m.id;});
-        removeMemoryEventsByRef(m.id);
-        save(); closeModal(); renderChatApp(); toast("动态已删除");
+        deleteMomentWithMemory(m,function(){ closeModal(); renderChatApp(); });
       });
     });
   });
@@ -3673,10 +3773,11 @@ function charCommentMoment(momentId,btn,prepared){
   var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     m.comments=m.comments||[];
-    m.comments.push({authorType:"char",authorId:c.id,text:text.trim()});
+    var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
+    m.comments.push(newCm);
     m.likes=(m.likes||0)+1;
     logMemoryEvent({sourceApp:"dynamic",charId:c.isAlt?c.ownerCharId:c.id,type:"moment_comment",
-      refId:m.id+":"+Date.now(),actor:c.id,scope:"char",
+      refId:newCm.id,actor:c.id,scope:"char",
       participants:[c.isAlt?c.ownerCharId:c.id],
       text:displayName(c)+" 评论了 "+authorOf(m).name+" 的动态："+text.trim()});
     expandedMoments[m.id]=true;
@@ -3701,9 +3802,10 @@ function charReplyMoment(momentId,btn,prepared){
   var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     m.comments=m.comments||[];
-    m.comments.push({authorType:"char",authorId:c.id,text:text.trim()});
+    var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
+    m.comments.push(newCm);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_comment",
-      refId:m.id+":"+Date.now(),actor:c.id,scope:"char",participants:[c.id],
+      refId:newCm.id,actor:c.id,scope:"char",participants:[c.id],
       text:c.name+" 回复了动态评论："+text.trim()});
     expandedMoments[m.id]=true;
     save(); renderChatApp();
@@ -5731,12 +5833,8 @@ function bindMyMoments(){
   });
   $all("[data-my-moment-del]",screen).forEach(function(el){
     el.addEventListener("click",function(){
-      var id=el.getAttribute("data-my-moment-del");
-      confirmModal("删除这条动态？","删除后不可恢复。","删除",function(){
-        S.moments=S.moments.filter(function(m){return m.id!==id;});
-        removeMemoryEventsByRef(id);
-        save(); renderChatApp(); toast("动态已删除");
-      },true);
+      var m=S.moments.filter(function(x){return x.id===el.getAttribute("data-my-moment-del");})[0];
+      if(m) deleteMomentWithMemory(m,function(){ renderChatApp(); });
     });
   });
 }
@@ -6056,7 +6154,7 @@ function buildPrompt(char,history,opts){
   messages=messages.concat(histMsgs);
   var cst=cs(char);
   if(cst.filterBrackets){
-    messages.push({role:"system",content:"[回复格式] 尽量不要用括号（）() 或星号 *…* 写动作、神态和心理描写，直接用对话和自然叙述表达。"});
+    messages.push({role:"system",content:"[回复格式] 不要用括号（）() 或星号 *…* 写动作、神态和心理描写，直接用对话和自然叙述表达。例外：如果这个角色本身有加括号说话的口癖（网络热梗式短括号，如（确信）（不是）（笑死）），可以保留这种短括号，它算台词；但括号里不要写动作和心理活动。单独发一个「？」或「！」表达情绪是可以的。"});
   }
   if(cst.timeAware){
     var nowD=new Date();
@@ -6205,15 +6303,84 @@ function wallpaperLabel(w){
   return "自定义图片";
 }
 /* ================= chat helpers: filter / translate / MCP ================= */
+/* 动作过滤：只去掉括号 / 星号里的动作、神态、心理描写。
+   角色口癖式的括号说话和网络热梗（如（确信）（不是）（笑死）（？））是台词本身，保留；
+   单独的「？」「！」「……」这类标点气泡也不是动作，绝不能过滤掉。 */
+var MEME_PAREN_WORDS=["确信","不是","不是哥们","哥们","bushi","误","大雾","划掉","笑死","笑","苦笑","乐","汗","汗流浃背","扶额","扶额苦笑","指指点点","点头","摇头","摊手","耸肩","捂脸","捂嘴","拍桌","鼓掌","挥手","比心","叹气","沉默","无语","脸红","心虚","心动","泪目","狂喜","破防","麻了","寄了","救命","离谱","绝了","好家伙","啊这","小声","小声bb","真的会谢","我真的会谢","绷不住了","服了","无语了","懂了","悟了","稳了","泪","草","好耶","芜湖","寄","危","急","蚌埠住了","汗流浃背了","汗流浃背了吧","汗流浃背了吧哥们","汗流浃背了吧老弟","汗流浃背了吧兄弟","汗流浃背了吧姐妹"];
+function isMemeParen(inner){
+  var t=String(inner||"").trim();
+  if(!t) return false;
+  /* 纯标点 / 表情符号：（？）（！）（……）（^^）都是语气，不是动作 */
+  if(/^[？?！!…~～.。·、,，:：;；\-—_^=<>《》「」『』""''()（）\[\]【】\s]+$/.test(t)) return true;
+  if(MEME_PAREN_WORDS.indexOf(t)>=0) return true;
+  /* 拉丁字母 / 数字梗：bushi、orz、233、666、QAQ、www */
+  if(/^[A-Za-z0-9_~^=<>.\-]{1,12}$/.test(t)) return true;
+  return false;
+}
+function isActionParen(inner){
+  var t=String(inner||"").trim();
+  if(!t) return true;
+  if(isMemeParen(t)) return false;
+  /* 心理描写标记 */
+  if(/心里|内心|心想|暗想|默默想|脑海|心理活动|潜台词|心声|腹诽/.test(t)) return true;
+  /* 神态 / 身体 / 动作叙述标记（带主体或过程的描写，而非光秃秃的反应词） */
+  if(/眼神|目光|眉头|嘴角|脸色|神情|表情|声音|语气|皱眉|挑眉|叹了口气|叹口气|冷笑|轻笑|低笑|笑了笑|摇了摇头|点了点头|转身|起身|站起身|坐下|走近|靠近|伸手|抬手|握住|抱住|摸了摸|看向|望向|盯着|瞥了|垂下|低下头|抬起头|沉默了|顿了顿|愣了愣|愣住|僵住|呼吸|心跳|耳根|停顿|看了.{0,6}一眼|轻轻|缓缓|慢慢地|悄悄|默默|不动声色|若有所思|似笑非笑|意味深长|漫不经心|心不在焉|压低|凑近|退后|后退|上前|俯身|弯腰|握紧|攥紧|咬牙|抿唇|抿嘴|眯起|睁大|闭上眼|移开视线|别开脸|转过头|回过头|低下|抬眸|垂眸|扬起|勾起|蹙眉|凝眉|沉吟|思忖|回想|想起|意识到|感觉到|觉得自己/.test(t)) return true;
+  /* 以小声开头的口癖式碎碎念：（小声）（小声嘀咕）是说话方式，保留 */
+  if(/^小声/.test(t)&&t.length<=8) return false;
+  /* 说话式括号：带语气词 / 问号叹号结尾，或第一、二人称的口头吐槽，是台词不是旁白 */
+  if(/[啊吧呢嘛呀哦啦哟诶欸哎唉喂哈嘿哼切]$/.test(t)) return false;
+  if(/[？?！!~～…]$/.test(t)) return false;
+  if(/^(我|你|咱|俺|人家|说实话|讲真|话说|不是我说|有一说一)/.test(t)&&!/^(我|你).{0,4}(转身|起身|站起|坐下|走|伸手|抬手|低头|抬头|看向|望向|握住|抱住)/.test(t)) return false;
+  if(/真的|简直|太.{1,6}了|会谢|无语|服了|离谱|救命|好家伙|什么鬼|不是吧|认真的吗|开玩笑|逗你|骗你/.test(t)&&t.length<=16) return false;
+  /* 第三人称叙述：（他转身离开）（她低下了头） */
+  if(/^(他|她|它|对方)/.test(t)&&t.length>=4) return true;
+  /* 短括号多半是反应词 / 口癖，保留；长括号又没有说话标记的，多半是旁白描写 */
+  if(t.length<=8) return false;
+  return true;
+}
 function filterActionText(text){
-  var t=String(text||"");
-  t=t.replace(/\*\*[^*]+\*\*/g,"");
-  t=t.replace(/\*[^*\n]+\*/g,"");
-  t=t.replace(/（[^（）]*）/g,"");
-  t=t.replace(/\([^()]*\)/g,"");
+  var original=String(text||"");
+  var removed=false;
+  var t=original;
+  /* 星号：**强调** / *动作* —— 动作类去掉，口癖类保留文字本身 */
+  t=t.replace(/\*\*([^*]+)\*\*/g,function(m,inner){
+    if(isActionParen(inner)){removed=true;return "";}
+    return inner.trim();
+  });
+  t=t.replace(/\*([^*\n]+)\*/g,function(m,inner){
+    if(isActionParen(inner)){removed=true;return "";}
+    return inner.trim();
+  });
+  /* 括号：按配对扫描（支持嵌套），逐个分辨是动作描写还是口癖热梗 */
+  var out="",i=0;
+  while(i<t.length){
+    var ch=t[i];
+    if(ch==="（"||ch==="("){
+      var depth=0,j=i,close=-1;
+      for(;j<t.length;j++){
+        if(t[j]==="（"||t[j]==="(") depth++;
+        else if(t[j]==="）"||t[j]===")"){depth--;if(depth===0){close=j;break;}}
+      }
+      if(close>i){
+        var inner=t.slice(i+1,close);
+        if(isActionParen(inner)){removed=true;}
+        else out+=t.slice(i,close+1);
+        i=close+1;
+        continue;
+      }
+    }
+    out+=ch; i++;
+  }
+  t=out;
+  /* 清理去掉动作后留下的孤儿标点，但「？」「！」「……」是语气本身，保留 */
   t=t.replace(/[ \t]{2,}/g," ").replace(/\n{3,}/g,"\n\n");
-  t=t.replace(/^[，。、；：,.!?！？\s]+/,"").trim();
-  return t||"（动作描写已过滤，长按气泡可查看原文）";
+  t=t.replace(/\s+([，。、；：,.])/g,"$1");
+  t=t.replace(/([，。、；：,.])\1+/g,"$1").replace(/，。/g,"。").replace(/。,/g,"。");
+  t=t.replace(/^[，。、；：,.\s]+/,"").replace(/[，、；：,]+$/,"").trim();
+  if(t) return t;
+  /* 什么都没过滤掉却为空（比如整条只有「？」被上面的清理误伤）时，还原原文 */
+  if(!removed) return original.trim();
+  return "（动作描写已过滤，长按气泡可查看原文）";
 }
 function looksChinese(text){
   var t=String(text||"");
@@ -6644,7 +6811,10 @@ function msgHTML(char,m,idx){
   if(m.role==="system"){
     var thumb=(m.kind==="avatar_change"&&safeImgSrc(m.image))
       ? '<img class="sys-avatar" src="'+safeImgSrc(m.image)+'" alt="">' : "";
-    return '<p class="sys-note" data-msg-wrap="'+idx+'">'+thumb+esc(m.text)+'</p>';
+    return '<p class="sys-note" data-msg-wrap="'+idx+'" data-sys-msg="'+idx+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(m.text)+'，长按可复制或删除">'+thumb+esc(m.text)+'</p>'
+      +'<div class="msg-actions" data-actions="'+idx+'">'
+      +'<button data-sys-copy="'+idx+'">复制</button>'
+      +'<button class="danger" data-sys-del="'+idx+'">删除</button></div>';
   }
   var st=cs(char);
   var isAssistant=m.role==="assistant";
@@ -6652,6 +6822,7 @@ function msgHTML(char,m,idx){
   var shownText=filtered?filterActionText(m.text):m.text;
   var actions='<div class="msg-actions" data-actions="'+idx+'">'
     +'<button data-msg-quote="'+idx+'">引用</button>'
+    +'<button data-msg-copy="'+idx+'">复制</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
     +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
@@ -6770,8 +6941,13 @@ function toggleVoicePlayback(m){
 function msgMenuSvg(paths){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
 }
+var COPY_ICON=msgMenuSvg('<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>');
+var TRASH_ICON=msgMenuSvg('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>');
 var MSG_MENU_ICONS=[
   ["data-msg-quote",ICONS.reply],
+  ["data-msg-copy",COPY_ICON],
+  ["data-sys-copy",COPY_ICON],
+  ["data-sys-del",TRASH_ICON],
   ["data-quote-jump",ICONS.chat],
   ["data-msg-fav",ICONS.star],
   ["data-msg-edit",msgMenuSvg('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')],
@@ -6781,7 +6957,7 @@ var MSG_MENU_ICONS=[
   ["data-msg-translate",ICONS.globe],
   ["data-msg-trans-toggle",ICONS.eye],
   ["data-msg-regen",msgMenuSvg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>')],
-  ["data-msg-del",msgMenuSvg('<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>')]
+  ["data-msg-del",TRASH_ICON]
 ];
 function decorateMsgMenu(act){
   if(act.dataset.decorated) return;
@@ -6813,19 +6989,31 @@ function closeMsgMenu(){
     a.classList.remove("show","below");
     a.style.left=a.style.top=a.style.width=a.style.visibility="";
   });
-  $all(".msg.menu-open").forEach(function(r){ r.classList.remove("menu-open"); });
+  $all(".bubble-menu-pop").forEach(function(a){ if(a.parentNode) a.parentNode.removeChild(a); });
+  $all(".menu-open").forEach(function(r){ r.classList.remove("menu-open"); });
   var bd=document.querySelector(".msg-menu-backdrop");
   if(bd) bd.classList.remove("show");
 }
-function openMsgMenu(anchor){
-  if(!anchor||!anchor.closest) return;
-  var box=anchor.closest("#msgs"); if(!box) return;
-  var idx=anchor.getAttribute("data-msg");
-  if(idx==null) idx=anchor.getAttribute("data-voice-play");
-  if(idx==null) return;
-  var act=$('[data-actions="'+idx+'"]',box); if(!act) return;
-  closeMsgMenu();
-  decorateMsgMenu(act);
+function copyTextToClipboard(text,okMsg){
+  var t=String(text==null?"":text);
+  if(!t.trim()){ toast("没有可复制的文字"); return; }
+  function done(){ toast(okMsg||"已复制"); }
+  function fail(){ toast("复制失败，请长按文字手动复制"); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done).catch(function(){
+      try{
+        var ta=document.createElement("textarea");
+        ta.value=t; ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        var ok=document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(ok) done(); else fail();
+      }catch(e){ fail(); }
+    });
+  }else fail();
+}
+/* 把菜单浮层贴到锚点气泡上（聊天 / X 私信 / 论坛私信 / 评论共用同一套定位） */
+function positionMsgMenu(act,anchor){
   var count=$all("button",act).length;
   var cols=count<=4?Math.max(count,1):5;
   act.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
@@ -6852,10 +7040,87 @@ function openMsgMenu(anchor){
   act.style.setProperty("--caret-x",caretX+"px");
   act.style.transformOrigin=caretX+"px "+(below?"0%":"100%");
   act.style.visibility="";
-  var row=anchor.closest(".msg");
-  if(row) row.classList.add("menu-open");
   msgMenuBackdrop().classList.add("show");
   if(navigator.vibrate){ try{ navigator.vibrate(8); }catch(e){} }
+}
+/* 通用长按菜单：items=[{label,icon,danger,onClick}]，opts={theme:"x"} */
+function openBubbleMenu(anchor,items,opts){
+  if(!anchor||!items||!items.length) return;
+  closeMsgMenu();
+  var act=document.createElement("div");
+  act.className="msg-actions bubble-menu-pop"+(opts&&opts.theme==="x"?" x-menu":"");
+  act.setAttribute("role","menu");
+  items.forEach(function(it){
+    var btn=document.createElement("button");
+    if(it.danger) btn.className="danger";
+    btn.innerHTML=(it.icon?'<span class="ma-ico" aria-hidden="true">'+it.icon+'</span>':"")
+      +'<span>'+esc(it.label)+'</span>';
+    btn.addEventListener("click",function(){ closeMsgMenu(); if(it.onClick) it.onClick(); });
+    act.appendChild(btn);
+  });
+  var host=(opts&&opts.theme==="x"&&anchor.closest?anchor.closest(".xapp"):null)
+    ||document.querySelector(".phone")||document.body;
+  host.appendChild(act);
+  anchor.classList.add("menu-open");
+  positionMsgMenu(act,anchor);
+}
+/* 通用长按绑定：长按 450ms / 右键 / 键盘菜单键弹出，移动取消，松手后的点击不误触 */
+function bindBubbleLongPress(box,selector,handler){
+  if(!box||box.dataset["lp_"+selector.replace(/[^A-Za-z0-9]/g,"_")]) return;
+  box.dataset["lp_"+selector.replace(/[^A-Za-z0-9]/g,"_")]="1";
+  var press=null,suppressClickUntil=0;
+  function anchorOf(e){
+    if(!e.target.closest) return null;
+    if(e.target.closest("a[href],.msg-actions")) return null;
+    return e.target.closest(selector);
+  }
+  function cancel(){ if(press&&press.timer) clearTimeout(press.timer); press=null; }
+  box.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse"&&e.button!==0) return;
+    var anchor=anchorOf(e); if(!anchor) return;
+    cancel();
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,anchor:anchor,timer:setTimeout(function(){
+      var a=press&&press.anchor; press=null;
+      suppressClickUntil=Date.now()+600;
+      if(a) handler(a);
+    },450)};
+  });
+  box.addEventListener("pointermove",function(e){
+    if(!press||e.pointerId!==press.id) return;
+    if(Math.abs(e.clientX-press.x)>10||Math.abs(e.clientY-press.y)>10) cancel();
+  });
+  box.addEventListener("pointerup",function(e){ if(press&&e.pointerId===press.id) cancel(); });
+  box.addEventListener("pointercancel",function(e){ if(press&&e.pointerId===press.id) cancel(); });
+  box.addEventListener("contextmenu",function(e){
+    var anchor=anchorOf(e); if(!anchor) return;
+    e.preventDefault(); cancel();
+    suppressClickUntil=Date.now()+600;
+    handler(anchor);
+  });
+  box.addEventListener("dragstart",function(e){ if(anchorOf(e)) e.preventDefault(); });
+  box.addEventListener("click",function(e){
+    if(Date.now()<suppressClickUntil){ e.preventDefault(); e.stopPropagation(); }
+  },true);
+  box.addEventListener("keydown",function(e){
+    if(e.key!=="ContextMenu"&&e.key!=="Enter"&&!(e.shiftKey&&e.key==="F10")) return;
+    var anchor=e.target.closest?e.target.closest(selector):null;
+    if(anchor&&e.target===anchor){ e.preventDefault(); handler(anchor); }
+  });
+}
+function openMsgMenu(anchor){
+  if(!anchor||!anchor.closest) return;
+  var box=anchor.closest("#msgs"); if(!box) return;
+  var idx=anchor.getAttribute("data-msg");
+  if(idx==null) idx=anchor.getAttribute("data-voice-play");
+  if(idx==null) idx=anchor.getAttribute("data-sys-msg");
+  if(idx==null) return;
+  var act=$('[data-actions="'+idx+'"]',box); if(!act) return;
+  closeMsgMenu();
+  decorateMsgMenu(act);
+  var row=anchor.closest(".msg");
+  if(row) row.classList.add("menu-open");
+  else anchor.classList.add("menu-open");
+  positionMsgMenu(act,anchor);
 }
 function bindMsgLongPress(box){
   if(box.dataset.longPressBound) return;
@@ -6864,7 +7129,7 @@ function bindMsgLongPress(box){
   function anchorOf(e){
     if(!e.target.closest) return null;
     if(e.target.closest("a[href],[data-invite-accept],[data-invite-decline],[data-invite-open],[data-inner-avatar],[data-group-inner],.msg-actions")) return null;
-    return e.target.closest("[data-msg],[data-voice-play]");
+    return e.target.closest("[data-msg],[data-voice-play],[data-sys-msg]");
   }
   function cancel(){
     if(press&&press.timer) clearTimeout(press.timer);
@@ -6892,6 +7157,7 @@ function bindMsgLongPress(box){
     cancel();
     var idx=anchor.getAttribute("data-msg");
     if(idx==null) idx=anchor.getAttribute("data-voice-play");
+    if(idx==null) idx=anchor.getAttribute("data-sys-msg");
     var open=$(".msg-actions.show",box);
     if(open&&open.getAttribute("data-actions")===idx) return;
     suppressClickUntil=Date.now()+600;
@@ -6903,7 +7169,7 @@ function bindMsgLongPress(box){
   },true);
   box.addEventListener("keydown",function(e){
     if(e.key!=="ContextMenu"&&!(e.shiftKey&&e.key==="F10")) return;
-    var anchor=e.target.closest?e.target.closest("[data-msg],[data-voice-play]"):null;
+    var anchor=e.target.closest?e.target.closest("[data-msg],[data-voice-play],[data-sys-msg]"):null;
     if(anchor){ e.preventDefault(); openMsgMenu(anchor); }
   });
 }
@@ -6998,7 +7264,7 @@ function renderMsgs(streamingText){
   var prevTs=0;
   html+=msgs.map(function(m,i){
     var sep="";
-    if(cs(char).timeAware&&m.ts&&(!prevTs||m.ts-prevTs>30*60*1000)){
+    if(needTimeSep(prevTs,m.ts)){
       sep='<div class="time-sep"><span>'+esc(fmtTime(m.ts))+'</span></div>';
     }
     if(m.ts) prevTs=m.ts;
@@ -7128,19 +7394,74 @@ function renderMsgs(streamingText){
   $all("[data-msg-edit]",box).forEach(function(el){
     el.addEventListener("click",function(){
       var i=+el.getAttribute("data-msg-edit"),m=msgs[i];
+      var oldText=m.text;
       editTextModal("编辑消息",m.text,function(v){
         if(v.trim()){m.text=v;
           updateMemoryEventText(m.id,(m.role==="me"?userNameFor(char):char.name)+"："+v);
+          msgs.forEach(function(q){ if(q.quote&&q.quote.msgId===m.id) q.quote.text=v; });
+          /* 改掉的旧说法也从整理好的记忆里抹掉，不留旧版本 */
+          if(oldText&&v.indexOf(oldText)<0&&memSimilarity(oldText,v)<0.85){
+            purgeMemoryForDeleted({texts:[oldText],charIds:[char.id]});
+          }
           save();renderMsgs();}
       });
     });
   });
+  $all("[data-msg-copy]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-copy")];
+      copyTextToClipboard(msgCopyText(m));
+    });
+  });
+  $all("[data-sys-copy]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-sys-copy")];
+      copyTextToClipboard(m?m.text:"");
+    });
+  });
+  $all("[data-sys-del]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var i=+el.getAttribute("data-sys-del"),m=msgs[i];
+      if(!m) return;
+      confirmModal("删除这条记录？","这条记录和它留在记忆里的内容（比如通话里说过的话）都会一并删除，不可恢复。","删除",function(){
+        msgs.splice(i,1);
+        var eventIds=[];
+        if(m.kind==="call"||/通话|电话/.test(m.text||"")){
+          var owner=(char.isAlt&&char.ownerId)?char.ownerId:char.id;
+          var best=null,bestGap=5*60*1000;
+          ensureMemory();
+          S.memory.events.forEach(function(e){
+            if(e.charId!==owner) return;
+            if(["call_end","call_missed","call_rejected"].indexOf(e.type)<0) return;
+            var gap=Math.abs((e.ts||0)-(m.ts||0));
+            if(gap<bestGap){ bestGap=gap; best=e; }
+          });
+          if(best) eventIds.push(best.id);
+        }
+        if(m.kind==="avatar_change"&&m.image&&char.chatAvatar===m.image){
+          char.chatAvatar=""; char.chatAvatarDesc="";
+        }
+        purgeMemoryForDeleted({refIds:[m.id],eventIds:eventIds,
+          texts:msgMemoryTexts(m),charIds:[char.id]});
+        save(); renderMsgs();
+        toast("已删除，相关记忆也已清除");
+      },true);
+    });
+  });
   $all("[data-msg-del]",box).forEach(function(el){
     el.addEventListener("click",function(){
-      var i=+el.getAttribute("data-msg-del");
-      confirmModal("删除这条消息？","删除后不可恢复。","删除",function(){
-        removeMemoryEventsByRef(msgs[i].id);
-        msgs.splice(i,1);save();renderMsgs();
+      var i=+el.getAttribute("data-msg-del"),m=msgs[i];
+      if(!m) return;
+      confirmModal("删除这条消息？","这条消息和它留在记忆里的内容都会一并删除，不可恢复。","删除",function(){
+        msgs.splice(i,1);
+        purgeMemoryForDeleted({refIds:[m.id],texts:msgMemoryTexts(m),charIds:[char.id]});
+        if((m.kind==="redpacket"||m.kind==="transfer")&&m.note&&S.wallet&&S.wallet.transactions){
+          S.wallet.transactions.forEach(function(t){
+            if(t.charId===char.id&&t.note===m.note) t.note="[已删除]";
+          });
+        }
+        save();renderMsgs();
+        toast("已删除，相关记忆也已清除");
       },true);
     });
   });
@@ -7168,8 +7489,14 @@ function renderMsgs(streamingText){
   $all("[data-msg-regen]",box).forEach(function(el){
     el.addEventListener("click",function(){
       var i=+el.getAttribute("data-msg-regen");
-      msgs.slice(i).forEach(function(m){removeMemoryEventsByRef(m.id);});
-      S.chats[char.id]=msgs.slice(0,i); save();
+      var removed=msgs.slice(i);
+      S.chats[char.id]=msgs.slice(0,i);
+      /* 被截掉的这一段连同它整理进的记忆一起清掉，再重新生成 */
+      purgeMemoryForDeleted({
+        refIds:removed.map(function(m){ return m.id; }),
+        texts:removed.reduce(function(acc,m){ return acc.concat(msgMemoryTexts(m)); },[]),
+        charIds:[char.id]});
+      save();
       generateReply();
     });
   });
@@ -7721,12 +8048,16 @@ function renderGroupRoom(){
 }
 function groupMsgHTML(group,m,idx){
   if(m.role==="system"){
-    return '<p class="sys-note" data-msg-wrap="'+idx+'">'+esc(m.text)+'</p>';
+    return '<p class="sys-note" data-msg-wrap="'+idx+'" data-sys-msg="'+idx+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(m.text)+'，长按可复制或删除">'+esc(m.text)+'</p>'
+      +'<div class="msg-actions" data-actions="'+idx+'">'
+      +'<button data-sys-copy="'+idx+'">复制</button>'
+      +'<button class="danger" data-sys-del="'+idx+'">删除</button></div>';
   }
   var isAssistant=m.role==="assistant";
   var speaker=isAssistant?charById(m.charId):null;
   var actions='<div class="msg-actions" data-actions="'+idx+'">'
     +'<button data-msg-quote="'+idx+'">引用</button>'
+    +'<button data-msg-copy="'+idx+'">复制</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
     +(["sticker","image","voice","location","forum_share"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
@@ -7805,7 +8136,13 @@ function renderGroupMsgs(streamingText){
     html+='<div class="err-note">群成员还没有可用的 API，暂时回复不了——这里不会用假回复糊弄你。消息可以先发，配置好接口后成员就能接着聊。'
       +'<div class="err-actions"><button id="room-goto-settings">去设置填写接口</button></div></div>';
   }
-  html+=msgs.map(function(m,i){ return groupMsgHTML(group,m,i); }).join("");
+  var prevTs=0;
+  html+=msgs.map(function(m,i){
+    var sep=needTimeSep(prevTs,m.ts)
+      ?'<div class="time-sep"><span>'+esc(fmtTime(m.ts))+'</span></div>':"";
+    if(m.ts) prevTs=m.ts;
+    return sep+groupMsgHTML(group,m,i);
+  }).join("");
   if(groupGen.busy&&groupGen.groupId===group.id&&groupGen.charId){
     var typingChar=charById(groupGen.charId);
     if(typingChar){
@@ -7911,21 +8248,55 @@ function renderGroupMsgs(streamingText){
     el.addEventListener("click",function(){
       var i=+el.getAttribute("data-msg-edit"),m=msgs[i];
       if(!m) return;
+      var oldText=m.text;
       editTextModal("编辑消息",m.text,function(v){
         if(v.trim()){
           m.text=v;
           updateMemoryEventText(m.id,groupMemoryText(group,m));
+          msgs.forEach(function(q){ if(q.quote&&q.quote.msgId===m.id) q.quote.text=v; });
+          if(oldText&&v.indexOf(oldText)<0&&memSimilarity(oldText,v)<0.85){
+            purgeMemoryForDeleted({texts:[oldText],charIds:group.memberIds||[]});
+          }
           save(); renderGroupMsgs();
         }
       });
     });
   });
+  $all("[data-msg-copy]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-copy")];
+      copyTextToClipboard(msgCopyText(m));
+    });
+  });
+  $all("[data-sys-copy]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-sys-copy")];
+      copyTextToClipboard(m?m.text:"");
+    });
+  });
+  $all("[data-sys-del]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var i=+el.getAttribute("data-sys-del"),m=msgs[i];
+      if(!m) return;
+      confirmModal("删除这条记录？","这条记录和它留在成员记忆里的内容都会一并删除，不可恢复。","删除",function(){
+        msgs.splice(i,1);
+        purgeMemoryForDeleted({refIds:[m.id],texts:msgMemoryTexts(m),
+          charIds:group.memberIds||[]});
+        save(); renderGroupMsgs();
+        toast("已删除，相关记忆也已清除");
+      },true);
+    });
+  });
   $all("[data-msg-del]",box).forEach(function(el){
     el.addEventListener("click",function(){
-      var i=+el.getAttribute("data-msg-del");
-      confirmModal("删除这条消息？","删除后不可恢复，已同步到成员个人记忆的这条记录也会一并删除。","删除",function(){
-        removeMemoryEventsByRef(msgs[i].id);
-        msgs.splice(i,1); save(); renderGroupMsgs();
+      var i=+el.getAttribute("data-msg-del"),m=msgs[i];
+      if(!m) return;
+      confirmModal("删除这条消息？","这条消息和它留在成员记忆里的内容（包括已同步到个人记忆的）都会一并删除，不可恢复。","删除",function(){
+        msgs.splice(i,1);
+        purgeMemoryForDeleted({refIds:[m.id],texts:msgMemoryTexts(m),
+          charIds:group.memberIds||[]});
+        save(); renderGroupMsgs();
+        toast("已删除，相关记忆也已清除");
       },true);
     });
   });
@@ -8397,8 +8768,8 @@ function renderGroupSettings(groupId,keepScroll){
     +navRowChat("gs-export","导出群聊记录","导出为 TXT 文件")
     +'</div>'
     +'<div class="label">危险区</div><div class="group">'
-    +navRowChat("gs-clear","清空群聊记录","删这个群的全部消息；已整理进成员个人记忆的事实不会自动删除",true)
-    +navRowChat("gs-dissolve","解散群聊","群聊和记录一起删除；已同步到成员个人记忆的内容保留",true)
+    +navRowChat("gs-clear","清空群聊记录","删这个群的全部消息，连同它留在成员记忆里的内容一起清掉",true)
+    +navRowChat("gs-dissolve","解散群聊","群聊、记录和它留在成员记忆里的内容一起删除",true)
     +'</div>'
     +'<p class="hint">以上设置只对群聊「'+esc(groupDisplayName(group))+'」生效，保存在本机浏览器，刷新不丢。</p>'
     +'</div>'+homeBarHTML();
@@ -8481,27 +8852,38 @@ function renderGroupSettings(groupId,keepScroll){
   $("#gs-export").addEventListener("click",function(){exportGroupTxt(group);});
   $("#gs-clear").addEventListener("click",function(){
     confirmModal("清空「"+groupDisplayName(group)+"」的群聊记录？",
-      "这个群的全部消息会被删除，已同步的群聊记忆记录也会一并删除；已经整理进成员个人记忆的事实、情景不会自动删除，需要的话去「记忆」里手动删。此操作不可恢复。",
+      "这个群的全部消息会被删除，它留在成员记忆里的内容（包括已经整理好的事实、情景和摘要）也会一并清掉。此操作不可恢复。",
       "清空记录",function(){
-        ensureMemory();
-        S.memory.events=S.memory.events.filter(function(e){return e.groupId!==group.id;});
+        var msgs=S.groupChats[group.id]||[];
         S.groupChats[group.id]=[];
         S.groupUnread[group.id]=0;
+        purgeMemoryForDeleted({
+          refIds:msgs.map(function(m){ return m.id; }),
+          eventFilter:function(e){ return e.groupId===group.id; },
+          texts:msgs.reduce(function(acc,m){ return acc.concat(msgMemoryTexts(m)); },[]),
+          charIds:group.memberIds||[]});
         pushGroupSystemMsg(group,"群聊记录已清空");
-        save(); renderGroupSettings(group.id,true); toast("群聊记录已清空");
+        save(); renderGroupSettings(group.id,true); toast("群聊记录已清空，相关记忆也已清除");
       },true);
   });
   $("#gs-dissolve").addEventListener("click",function(){
     confirmModal("解散群聊「"+groupDisplayName(group)+"」？",
-      "群聊和它的全部记录会被删除，成员各自的私聊不受影响；已经同步到成员个人记忆的内容保留。此操作不可恢复。",
+      "群聊和它的全部记录会被删除，它留在成员记忆里的内容也会一并清掉；成员各自的私聊不受影响。此操作不可恢复。",
       "解散群聊",function(){
+        var msgs=S.groupChats[group.id]||[];
+        var memberIds=(group.memberIds||[]).slice();
         S.groups=S.groups.filter(function(g){return g.id!==group.id;});
         delete S.groupChats[group.id];
         delete S.groupUnread[group.id];
+        purgeMemoryForDeleted({
+          refIds:msgs.map(function(m){ return m.id; }),
+          eventFilter:function(e){ return e.groupId===group.id; },
+          texts:msgs.reduce(function(acc,m){ return acc.concat(msgMemoryTexts(m)); },[]),
+          charIds:memberIds});
         if(room.groupId===group.id) room.groupId=null;
         save();
         nav.chatTab="messages"; goApp("chat");
-        toast("群聊已解散");
+        toast("群聊已解散，相关记忆也已清除");
       },true);
   });
 }
@@ -8646,8 +9028,8 @@ function renderChatSettings(charId,keepScroll){
     +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
     +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
     +switchRow("allowAvatarChange","允许角色自己换头像","角色可从他自己生成的图片或你发的图片里自己选一张，换聊天头像；不改角色库头像",st.allowAvatarChange!==false)
-    +switchRow("filterBrackets","过滤括号动作描写","隐藏（）() 与 *动作*，长按气泡可看原文",st.filterBrackets)
-    +switchRow("timeAware","时间感知","注入当前时间与消息间隔，显示时间分隔",st.timeAware)
+    +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号里的动作/心理描写；口癖热梗括号（如（确信））和单独的？！会保留，长按气泡可看原文",st.filterBrackets)
+    +switchRow("timeAware","时间感知","让角色感知当前时间与消息间隔（时间分隔始终显示）",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","角色回复自动译为简体中文显示在原文下",st.autoTranslate)
     +'</div>'
     /* 主动联系 */
@@ -10137,12 +10519,12 @@ type:"moment_post",ts:mo.ts||Date.now(),
 text:author+" 发了动态："+clipText((mo.title?mo.title+"。":"")+(mo.text||""),500),
 refId:mo.id,scope:"global",actor:mo.authorType==="me"?"me":mo.authorId,
 participants:mo.authorType==="char"?[mo.authorId]:[]});
-(mo.comments||[]).forEach(function(cm){
+(mo.comments||[]).forEach(function(cm,cmi){
 var ca=cm.authorType==="me"?(S.persona&&S.persona.name||"我"):((S.characters||[]).filter(function(x){return x.id===cm.authorId;})[0]||{}).name||"角色";
 evs.push({id:uid("ev"),charId:cm.authorType==="char"?cm.authorId:(mo.authorType==="char"?mo.authorId:""),
 sourceApp:"dynamic",type:"moment_comment",ts:mo.ts||Date.now(),
 text:ca+" 评论了 "+author+" 的动态："+clipText(cm.text,300),
-refId:mo.id,scope:"global",actor:cm.authorType==="me"?"me":cm.authorId,
+refId:cm.id||(mo.id+":"+cmi),scope:"global",actor:cm.authorType==="me"?"me":cm.authorId,
 participants:mo.authorType==="char"?[mo.authorId]:[]});
 });
 });
@@ -10179,19 +10561,297 @@ if(S.memory.events.length>6000) S.memory.events=S.memory.events.slice(-6000);
 save();
 return rec;
 }
+/* refId 匹配：本体、群聊的 消息id@成员id、动态评论的 动态id:时间戳、
+   红包/转账状态的 消息id_accepted 等后缀，都算同一条内容的记忆 */
+function memRefMatches(ref,refId){
+if(!ref||!refId) return false;
+ref=String(ref); refId=String(refId);
+return ref===refId||ref.indexOf(refId+"@")===0||ref.indexOf(refId+":")===0||ref.indexOf(refId+"_")===0;
+}
 function removeMemoryEventsByRef(refId){
 if(!refId) return;
 ensureMemory();
-/* 群聊消息按成员逐个记事件，refId 是 消息id@成员id，一并删掉 */
-S.memory.events=S.memory.events.filter(function(e){
-return e.refId!==refId&&String(e.refId||"").indexOf(refId+"@")!==0;
-});
+S.memory.events=S.memory.events.filter(function(e){ return !memRefMatches(e.refId,refId); });
 }
 function updateMemoryEventText(refId,text){
 ensureMemory();
 S.memory.events.forEach(function(e){
 if(e.refId===refId||String(e.refId||"").indexOf(refId+"@")===0) e.text=clipText(text,900);
 });
+}
+/* ================= 删除即忘 =================
+   用户删掉一条气泡 / 动态 / 帖子 / 线下片段时，不只是删掉看得见的那条：
+   它的记忆事件、由它整理出的事实与情节、滚动摘要和关系档案里提到它的句子、
+   月度归档行、引用/收藏/分享卡/通知里的副本，都要一并清掉，
+   免得角色之后还记得一件已经被删掉的事。
+   opts: {refIds, refPrefixes, eventIds, eventFilter, texts, titles, charIds,
+          sourceApps, itemFilter}
+   整理出的记忆是改写过的，没法靠 id 精确对应，所以除来源事件全灭/标题命中外，
+   还用文本相似度与词覆盖判断：宁可多删一条沾边的，也不能把删掉的事留着。 */
+function memTextNorm(t){ return String(t==null?"":t).replace(/\s+/g," ").trim(); }
+function memDeletedFragments(texts){
+var seen={},out=[];
+function add(t){
+t=memTextNorm(t);
+if(t.length<4||seen[t]) return;
+seen[t]=1; out.push(t);
+}
+(texts||[]).forEach(function(t){
+if(!t) return;
+add(t);
+String(t).split(/\n+/).forEach(add);
+var m=String(t).match(/「([^」]{4,})」/g);
+if(m) m.forEach(function(q){ add(q.slice(1,-1)); });
+});
+out.sort(function(a,b){ return b.length-a.length; });
+return out.slice(0,400);
+}
+function memFragSets(frags){
+return frags.map(function(f){ return {text:f,tokens:memTokens(f)}; });
+}
+function memSetOverlap(aTokens,bTokens){
+if(!aTokens.length||!bTokens.length) return 0;
+var setB={},hit=0;
+bTokens.forEach(function(t){ setB[t]=1; });
+aTokens.forEach(function(t){ if(setB[t]) hit++; });
+return hit;
+}
+function memBestMatch(text,fragSets){
+var norm=memTextNorm(text);
+var tokens=memTokens(text);
+var best={sim:0,overlap:0,contains:""};
+fragSets.forEach(function(f){
+if(f.text.length>=4&&norm.indexOf(f.text)>=0&&f.text.length>best.contains.length) best.contains=f.text;
+if(!best.contains&&f.text.length>40){
+var lens=[300,220,200,160,140,120,100,80,60,40];
+for(var i=0;i<lens.length;i++){
+if(lens[i]<f.text.length&&norm.indexOf(f.text.slice(0,lens[i]))>=0){ best.contains=f.text.slice(0,lens[i]); break; }
+}
+}
+if(tokens.length&&f.tokens.length){
+var hit=memSetOverlap(tokens,f.tokens);
+var sim=(2*hit)/(tokens.length+f.tokens.length);
+var ov=hit/Math.min(tokens.length,f.tokens.length);
+if(sim>best.sim) best.sim=sim;
+if(ov>best.overlap) best.overlap=ov;
+}
+});
+return best;
+}
+function memEscapeRegExp(t){ return String(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function memScrubText(text,frags){
+var out=String(text==null?"":text);
+frags.forEach(function(f){
+if(f.length<4) return;
+var variants=[f];
+[300,220,200,160,140,120,100,80,60,40].forEach(function(L){
+if(L<f.length) variants.push(f.slice(0,L));
+});
+variants.forEach(function(v){
+if(out.indexOf(v)>=0) out=out.split(v).join("[已删除]");
+});
+});
+return out;
+}
+function memSentenceScrub(text,frags,fragSets){
+var raw=String(text==null?"":text);
+if(!raw.trim()) return raw;
+var parts=raw.match(/[^。！？!?；;\n]+[。！？!?；;\n]*/g)||[raw];
+var kept=parts.filter(function(sent){
+if(!sent.trim()) return false;
+var m=memBestMatch(sent,fragSets);
+if(m.contains) return false;
+if(m.overlap>=0.5&&memTokens(sent).length>=4) return false;
+if(m.sim>=0.5) return false;
+return true;
+});
+return memScrubText(kept.join(""),frags).trim();
+}
+var mediaCleanupTimer=null;
+function scheduleMediaCleanup(){
+if(mediaCleanupTimer||typeof cleanupOrphanMedia!=="function") return;
+mediaCleanupTimer=setTimeout(function(){
+mediaCleanupTimer=null;
+try{ var p=cleanupOrphanMedia(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+},700);
+}
+function scrubDeletedCopies(refIds,frags){
+function scrubMsgs(msgs){
+(msgs||[]).forEach(function(m){
+if(!m||typeof m!=="object") return;
+if(m.quote&&(refIds.indexOf(m.quote.msgId)>=0
+||(frags.length&&m.quote.text&&memScrubText(m.quote.text,frags)!==String(m.quote.text)))){
+delete m.quote;
+}
+if(m.forumPostId&&refIds.indexOf(m.forumPostId)>=0){
+m.forumTitle="原帖已删除"; m.forumExcerpt=""; m.forumAuthor="";
+if(m.text&&frags.length) m.text=memScrubText(m.text,frags);
+}else if(m.forumExcerpt&&frags.length&&memScrubText(m.forumExcerpt,frags)!==String(m.forumExcerpt)){
+m.forumTitle="原帖已删除"; m.forumExcerpt="";
+}
+});
+}
+Object.keys(S.chats||{}).forEach(function(k){ scrubMsgs(S.chats[k]); });
+(S.groups||[]).forEach(function(g){ scrubMsgs((S.groupChats||{})[g.id]); });
+(S.deletedFriends||[]).forEach(function(d){ scrubMsgs(d.chat); });
+(S.archivedAlts||[]).forEach(function(a){ scrubMsgs(a.chat); });
+}
+function purgeMemoryForDeleted(opts){
+opts=opts||{};
+ensureMemory();
+var M=S.memory;
+var refIds=(opts.refIds||[]).filter(Boolean).map(String);
+var refPrefixes=(opts.refPrefixes||[]).filter(Boolean).map(String);
+var eventIds={};
+(opts.eventIds||[]).forEach(function(id){ if(id) eventIds[id]=true; });
+var titles=opts.titles||[];
+var sourceApps=opts.sourceApps||[];
+var texts=(opts.texts||[]).slice();
+var charIds={};
+(opts.charIds||[]).forEach(function(c){ if(c) charIds[c]=true; });
+function refHit(ref){
+if(!ref) return false;
+for(var i=0;i<refIds.length;i++) if(memRefMatches(ref,refIds[i])) return true;
+for(var j=0;j<refPrefixes.length;j++) if(String(ref).indexOf(refPrefixes[j])===0) return true;
+return false;
+}
+var doomedIds={},doomedCount=0;
+M.events.forEach(function(e){
+if(eventIds[e.id]||refHit(e.refId)||(opts.eventFilter&&opts.eventFilter(e))){
+doomedIds[e.id]=true; doomedCount++;
+if(e.charId) charIds[e.charId]=true;
+(e.participants||[]).forEach(function(c){ charIds[c]=true; });
+if(e.text) texts.push(e.text);
+}
+});
+if(doomedCount) M.events=M.events.filter(function(e){ return !doomedIds[e.id]; });
+var frags=opts.scrubTexts===false?[]:memDeletedFragments(texts);
+var fragSets=memFragSets(frags);
+/* 还留着的事件里引用/摘录了被删内容的，把那段抹掉 */
+if(frags.length){
+M.events.forEach(function(e){
+if(e.text){ var t=memScrubText(e.text,frags); if(t!==e.text) e.text=t; }
+});
+}
+var scopeChars=Object.keys(charIds);
+function inScope(cid){ return !scopeChars.length||!!charIds[cid]; }
+/* 整理出的事实/情节 */
+var removedItemIds={};
+M.items=(M.items||[]).filter(function(it){
+var src=it.sourceEventIds||[];
+var srcHit=src.some(function(id){ return doomedIds[id]; });
+var allSrc=src.length>0&&src.every(function(id){ return doomedIds[id]; });
+var related=!scopeChars.length||!it.charId||!!charIds[it.charId]
+||(it.participants||[]).some(function(c){ return charIds[c]; });
+var kill=false;
+if(titles.indexOf(it.title)>=0) kill=true;
+else if(allSrc) kill=true;
+else if(opts.itemFilter&&opts.itemFilter(it)) kill=true;
+else if(sourceApps.length&&sourceApps.indexOf(it.sourceApp)>=0&&(srcHit||!src.length)) kill=true;
+else if(frags.length){
+var body=(it.title||"")+" "+(it.content||"");
+var m=memBestMatch(body,fragSets);
+if(m.contains&&(related||m.contains.length>=12)) kill=true;
+else if(related&&(m.sim>=0.42||m.overlap>=0.55)) kill=true;
+else if(srcHit&&(m.sim>=0.2||m.overlap>=0.35)) kill=true;
+}
+if(kill){ removedItemIds[it.id]=true; return false; }
+if(srcHit) it.sourceEventIds=src.filter(function(id){ return !doomedIds[id]; });
+if(frags.length&&related){
+if(it.content) it.content=memScrubText(it.content,frags);
+if(it.title) it.title=memScrubText(it.title,frags);
+}
+return true;
+});
+/* 滚动摘要与关系档案（含历史版本，免得回滚又把删掉的事带回来） */
+if(frags.length){
+Object.keys(M.summaries||{}).forEach(function(cid){
+if(!inScope(cid)) return;
+var sm=M.summaries[cid];
+if(sm&&sm.text){
+var t=memSentenceScrub(sm.text,frags,fragSets);
+if(!t||t.length<8) delete M.summaries[cid];
+else if(t!==sm.text){ sm.text=t; sm.updatedAt=Date.now(); }
+}
+});
+Object.keys(M.profiles||{}).forEach(function(cid){
+if(!inScope(cid)) return;
+var p=M.profiles[cid]; if(!p) return;
+["relation","storyline","mood","openItems","preferences"].forEach(function(k){
+if(typeof p[k]==="string"&&p[k]) p[k]=memSentenceScrub(p[k],frags,fragSets);
+});
+(p.versions||[]).forEach(function(v){
+["relation","storyline","mood","openItems","preferences"].forEach(function(k){
+if(typeof v[k]==="string"&&v[k]) v[k]=memSentenceScrub(v[k],frags,fragSets);
+});
+});
+});
+(S.characters||[]).forEach(function(c){
+if(c.lastInnerVoice){
+var m=memBestMatch(c.lastInnerVoice,fragSets);
+if(m.contains||m.overlap>=0.55) c.lastInnerVoice="";
+}
+if(c.memorySummary) c.memorySummary=memSentenceScrub(c.memorySummary,frags,fragSets);
+});
+}
+/* 月度归档：删掉对应行与条目引用，空归档整份去掉 */
+if(frags.length||Object.keys(removedItemIds).length){
+M.archives=(M.archives||[]).filter(function(a){
+var itemHit=(a.itemIds||[]).some(function(id){ return removedItemIds[id]; });
+if(a.charId&&!inScope(a.charId)&&!itemHit) return true;
+a.itemIds=(a.itemIds||[]).filter(function(id){ return !removedItemIds[id]; });
+if(frags.length){
+a.text=String(a.text||"").split("\n").filter(function(line){
+if(!line.trim()) return false;
+var m=memBestMatch(line,fragSets);
+return !m.contains&&m.overlap<0.5;
+}).join("\n");
+}
+return String(a.text||"").trim().length>0;
+});
+}
+/* 收藏里的副本 */
+if(Array.isArray(S.favorites)){
+S.favorites=S.favorites.filter(function(f){
+if(f.msgId&&refIds.indexOf(f.msgId)>=0) return false;
+if(f.momentId&&refIds.indexOf(f.momentId)>=0) return false;
+if(frags.length&&f.text&&memScrubText(f.text,frags)!==String(f.text)) return false;
+return true;
+});
+}
+/* 引用块与论坛分享卡里的副本 */
+scrubDeletedCopies(refIds,frags);
+/* X / 论坛通知里的摘录副本 */
+if(S.x&&Array.isArray(S.x.notifications)){
+S.x.notifications=S.x.notifications.filter(function(n){
+if(n.postId&&refIds.indexOf(n.postId)>=0) return false;
+if(frags.length&&n.excerpt&&memScrubText(n.excerpt,frags)!==String(n.excerpt)) return false;
+return true;
+});
+}
+if(S.forum&&Array.isArray(S.forum.notifications)){
+S.forum.notifications=S.forum.notifications.filter(function(n){
+if(n.postId&&refIds.indexOf(n.postId)>=0) return false;
+if(n.dmId&&refIds.indexOf(n.dmId)>=0) return false;
+if(frags.length&&n.excerpt&&memScrubText(n.excerpt,frags)!==String(n.excerpt)) return false;
+if(frags.length&&n.text&&memScrubText(n.text,frags)!==String(n.text)) return false;
+return true;
+});
+}
+scheduleMediaCleanup();
+return {events:doomedCount,items:Object.keys(removedItemIds).length};
+}
+/* 一条聊天消息里所有可能被记住的文字（正文/说明/转写/备注/心声/译文…） */
+function msgMemoryTexts(m){
+if(!m) return [];
+return [m.text,m.caption,m.transcript,m.note,m.place,m.address,
+m.inviteTitle,m.inviteNote,m.forumTitle,m.forumExcerpt,
+m.innerVoice,m.translation].filter(Boolean);
+}
+function msgCopyText(m){
+if(!m) return "";
+return m.text||m.caption||m.transcript||m.note||m.place
+||m.inviteTitle||m.forumTitle||m.stickerName||"";
 }
 /* 未来新应用接入记忆的统一入口：record(appId, charId, type, text, refId, scope) */
 function recordAppMemoryEvent(appId,charId,type,text,refId,scope){
@@ -10646,21 +11306,32 @@ if(a<0||b<=a) throw new Error("模型没有返回可解析的记忆整理结果"
 var data;
 try{ data=JSON.parse(raw.slice(a,b+1));}
 catch(e){ throw new Error("记忆整理结果解析失败，请重试");}
-var segEventIds=S.memory.events.filter(function(e){
+var segEvents=S.memory.events.filter(function(e){
 return segment.some(function(m){return m.id===e.refId;});
-}).map(function(e){return e.id;});
-var sourceIds=segEventIds.concat(evSegment.map(function(e){return e.id;}));
+});
+var sourceEvents=segEvents.concat(evSegment);
+/* 每条整理出的记忆只挂与它内容相近的来源事件，之后删气泡时才能精准连带删除，
+   不会因为同批整理就把整批事实都算成那条气泡的 */
+function relevantSourceIds(content){
+var scored=sourceEvents.map(function(e){
+return {id:e.id,sim:memSimilarity(content,e.text||"")};
+});
+var hit=scored.filter(function(x){ return x.sim>=0.12; }).map(function(x){ return x.id; });
+if(hit.length) return hit;
+scored.sort(function(a,b){ return b.sim-a.sim; });
+return scored.slice(0,3).map(function(x){ return x.id; });
+}
 var counts={added:0,merged:0,superseded:0,pending:0,episodes:0,summaryUpdated:false,profileUpdated:false};
 var evSourceApp=segment.length?"chat":(evSegment.some(function(e){return e.sourceApp==="offline";})?"offline":(evSegment.some(function(e){return e.sourceApp==="x";})?"x":(evSegment.some(function(e){return e.sourceApp==="forum";})?"forum":(evSegment.some(function(e){return e.sourceApp==="group";})?"group":"dynamic"))));
 (Array.isArray(data.episodes)?data.episodes:[]).slice(0,6).forEach(function(ep){
 var r=ingestMemoryItem(char,{kind:"episode",title:ep.title,content:ep.content,
 emotion:ep.emotion,emotionLabel:ep.emotionLabel,importance:ep.importance,
-confidence:0.85,participants:[char.id]},{sourceApp:evSourceApp,sourceEventIds:sourceIds,skipConfirm:true});
+confidence:0.85,participants:[char.id]},{sourceApp:evSourceApp,sourceEventIds:relevantSourceIds((ep.title||"")+" "+(ep.content||"")),skipConfirm:true});
 if(r.action==="added") counts.episodes++;
 else if(r.action==="merged") counts.merged++;
 });
 (Array.isArray(data.facts)?data.facts:[]).slice(0,12).forEach(function(f){
-var r=ingestMemoryItem(char,f,{sourceApp:evSourceApp,sourceEventIds:sourceIds});
+var r=ingestMemoryItem(char,f,{sourceApp:evSourceApp,sourceEventIds:relevantSourceIds(f.content||"")});
 if(counts[r.action]!=null) counts[r.action]++;
 });
 if(!extractOnly&&data.summary&&String(data.summary).trim()){
@@ -10892,9 +11563,26 @@ toast("已恢复为活跃记忆"); renderMemory();
 });
 on("data-mem-del",function(id){
 var it=memItemById(id); if(!it) return;
-confirmModal("删除这条记忆？",clipText(it.content,80),"删除",function(){
-S.memory.items=S.memory.items.filter(function(x){return x.id!==id;});
+confirmModal("删除这条记忆？",
+clipText(it.content,80)+"\n归档纪要、摘要和画像里提到它的地方也会一并清掉。原来的聊天/帖子还在的话，之后整理时可能再记起；想彻底忘掉，先删原内容。",
+"删除",function(){
+purgeMemoryForDeleted({
+itemFilter:function(x){ return x.id===id; },
+texts:[it.title,it.content].filter(Boolean),
+charIds:it.charId?[it.charId]:[]});
 save(); toast("记忆已删除"); renderMemory();
+},true);
+});
+on("data-mem-ev-del",function(id){
+ensureMemory();
+var e=S.memory.events.filter(function(x){return x.id===id;})[0];
+if(!e) return;
+confirmModal("删除这条事件记录？",
+clipText(e.text,100)+"\n由它整理出的记忆也会一并清掉。原来的聊天/帖子还在的话，之后整理时可能再记起；想彻底忘掉，先删原内容。",
+"删除",function(){
+purgeMemoryForDeleted({eventIds:[e.id],texts:[e.text],
+charIds:e.charId?[e.charId]:[]});
+save(); toast("事件记录已删除"); renderMemory();
 },true);
 });
 on("data-mem-source",function(id){
@@ -10970,7 +11658,9 @@ html+='<div class="mem-tl-row"><span class="mem-tl-time">'+esc(fmtTime(e.ts).spl
 +'<div class="mem-tl-main"><div class="mem-tags"><span class="kind scope">'+esc(memSourceLabel(e.sourceApp))+'</span>'
 +(memUI.charId==="all"?'<span class="kind scope">'+esc(memCharName(e.charId))+'</span>':"")
 +'<span class="kind scope">'+esc(memScopeLabel(e.scope))+'</span></div>'
-+'<div class="mem-tl-text">'+esc(e.text)+'</div></div></div>';
++'<div class="mem-tl-text">'+esc(e.text)+'</div>'
++'<div class="mem-actions"><button class="danger" data-mem-ev-del="'+e.id+'">删除这条记录</button></div>'
++'</div></div>';
 }else{
 html+='<div class="mem-tl-episode">'+memItemHTML(en.item)+'</div>';
 }
@@ -11037,7 +11727,8 @@ html+=archs.map(function(a){
 return '<div class="mem-item"><div class="mem-item-title">'+esc(a.title)+'</div>'
 +'<div class="mem-meta">含 '+(a.itemIds||[]).length+' 条原始记忆 · 更新于 '+esc(memDayLabel(a.updatedAt))+'</div>'
 +'<div class="format-pre" style="margin-top:12px;box-shadow:none;background:var(--card2)">'+esc(a.text)+'</div>'
-+'<div class="mem-actions"><button data-mem-restore-archive="'+a.id+'">恢复全部条目</button></div></div>';
++'<div class="mem-actions"><button data-mem-restore-archive="'+a.id+'">恢复全部条目</button>'
++'<button class="danger" data-mem-del-archive="'+a.id+'">删除纪要</button></div></div>';
 }).join("");
 if(archived.length){
 html+='<div class="label">已归档条目</div>'
@@ -11229,6 +11920,24 @@ $all("[data-mem-restore-archive]",screen).forEach(function(el){
 el.addEventListener("click",function(){
 var n=restoreArchive(el.getAttribute("data-mem-restore-archive"));
 renderMemory(); toast("已恢复 "+n+" 条记忆");
+});
+});
+$all("[data-mem-del-archive]",screen).forEach(function(el){
+el.addEventListener("click",function(){
+var a=S.memory.archives.filter(function(x){
+return x.id===el.getAttribute("data-mem-del-archive");
+})[0];
+if(!a) return;
+confirmModal("删除这份归档纪要？",
+"纪要和它包含的原始记忆条目都会一并删除，摘要和画像里提到这些内容的地方也会清掉。不可恢复。",
+"删除",function(){
+var itemIds=a.itemIds||[];
+purgeMemoryForDeleted({
+itemFilter:function(it){ return itemIds.indexOf(it.id)>=0; },
+texts:[a.text],charIds:a.charId?[a.charId]:[]});
+S.memory.archives=S.memory.archives.filter(function(x){return x.id!==a.id;});
+save(); renderMemory(); toast("归档纪要已删除");
+},true);
 });
 });
 bindMemItemActions(screen);
@@ -11681,6 +12390,45 @@ if(st) openOfflineActionSheet(st);
 });
 });
 }
+function offlineSegTexts(seg){
+return (seg.variants&&seg.variants.length?seg.variants:[seg.text]).filter(Boolean);
+}
+function offlineSyncEpisodeItem(story){
+ensureMemory();
+var title="线下见面《"+offTitle(story)+"》";
+S.memory.items=S.memory.items.filter(function(it){
+if(it.title!==title) return true;
+if(!story.summary) return false;
+it.content=clipText(story.summary,560);
+return true;
+});
+}
+function offlineScrubSummary(story,texts){
+if(!story.summary) return;
+var frags=memDeletedFragments(texts);
+if(!frags.length) return;
+story.summary=memSentenceScrub(story.summary,frags,memFragSets(frags));
+offlineSyncEpisodeItem(story);
+}
+/* 删除整段线下剧情：正文、摘要和整理进记忆的内容一起清掉 */
+function deleteOfflineStoryWithMemory(story,after){
+confirmModal("删除这段线下剧情？",
+"「"+offTitle(story)+"」的全部正文、剧情摘要，以及已经整理进记忆的内容都会一并删除。此操作不可恢复。",
+"删除",function(){
+var texts=[story.summary];
+var refIds=[];
+(story.segments||[]).forEach(function(seg){
+refIds.push(seg.id);
+texts=texts.concat(offlineSegTexts(seg));
+});
+S.offlineStories=S.offlineStories.filter(function(x){return x.id!==story.id;});
+purgeMemoryForDeleted({refIds:refIds,texts:texts.filter(Boolean),
+titles:["线下见面《"+offTitle(story)+"》"],charIds:story.charIds||[]});
+save();
+if(after) after();
+toast("剧情已删除，相关记忆也已清除");
+},true);
+}
 function openOfflineActionSheet(story){
 openModal('<h3>'+esc(offTitle(story))+'</h3>'
 +'<p class="m-sub">'+offWordCount(story)+' 字 · '+esc(fmtTime(story.updatedAt||story.createdAt))+' 更新</p>'
@@ -11697,12 +12445,10 @@ closeModal(); toggleOfflineArchive(story);
 $("#oa-export").addEventListener("click",function(){closeModal();exportOfflineTxt(story);});
 $("#oa-delete").addEventListener("click",function(){
 closeModal();
-confirmModal("删除这段线下剧情？","「"+offTitle(story)+"」的全部正文会被删除，已经整理进记忆的内容保留。此操作不可恢复。","删除",function(){
-S.offlineStories=S.offlineStories.filter(function(s){return s.id!==story.id;});
-save();
+deleteOfflineStoryWithMemory(story,function(){
 if(offUI.storyId===story.id){offUI.view="list";offUI.storyId="";}
-renderOffline(); toast("剧情已删除");
-},true);
+renderOffline();
+});
 });
 }
 function toggleOfflineArchive(story){
@@ -12025,6 +12771,7 @@ if(!seg) return;
 var n=seg.variants.length;
 seg.variantIdx=((seg.variantIdx||0)+parseInt(el.getAttribute("data-seg-variant"),10)+n)%n;
 seg.text=seg.variants[seg.variantIdx];
+updateOfflineSegmentMemory(story,seg);
 story.updatedAt=Date.now(); save(); renderOfflineStory(true);
 });
 });
@@ -12037,10 +12784,18 @@ if(act==="edit") editOfflineSegment(story,seg);
 else if(act==="regen") regenOfflineSegment(story,seg);
 else if(act==="fork") forkOfflineStory(story,seg);
 else if(act==="delete"){
-confirmModal("删除这一段？","删除后剧情会直接跳到下一段，此操作不可恢复。","删除",function(){
+confirmModal("删除这一段？","删除后剧情会直接跳到下一段，这一段留在记忆和剧情摘要里的内容也会一并清掉，此操作不可恢复。","删除",function(){
+var idx=story.segments.indexOf(seg);
+var texts=offlineSegTexts(seg);
 story.segments=story.segments.filter(function(s){return s.id!==seg.id;});
+if(story.summaryThroughId===seg.id){
+var prev=story.segments[idx-1];
+story.summaryThroughId=prev?prev.id:"";
+}
+purgeMemoryForDeleted({refIds:[seg.id],texts:texts,charIds:story.charIds||[]});
+offlineScrubSummary(story,texts);
 story.updatedAt=Date.now(); offUI.selectedSeg=""; save(); renderOfflineStory(true);
-toast("已删除这一段");
+toast("已删除这一段，相关记忆也已清除");
 },true);
 }
 });
@@ -12091,11 +12846,26 @@ logOfflineSegmentMemory(story,seg);
 save(); renderOfflineStory();
 generateOffline(story,"用户刚刚的行动或对白已经写入正文（见上文最后一段）。请紧接着续写：回应用户的行动，推进场景，不要重复用户的话，不要替用户做重大决定或说大段台词。",{});
 }
+function updateOfflineSegmentMemory(story,seg){
+var primary=offPrimary(story);
+if(!primary) return;
+var text=offSegText(seg).trim();
+var who=seg.kind==="user"?(offPersona(story).name||"我"):"线下剧情";
+updateMemoryEventText(seg.id,
+"线下见面《"+offTitle(story)+"》"+(story.place?"在"+story.place:"")
++"，"+who+"："+clipText(text,420));
+}
 function editOfflineSegment(story,seg){
-editTextModal("编辑这一段",offSegText(seg),function(v){
+var oldText=offSegText(seg);
+editTextModal("编辑这一段",oldText,function(v){
 if(!v.trim()){ toast("内容不能为空"); return;}
 seg.variants[seg.variantIdx||0]=v.trim();
 seg.text=v.trim(); story.updatedAt=Date.now();
+updateOfflineSegmentMemory(story,seg);
+if(oldText&&v.indexOf(oldText)<0&&memSimilarity(oldText,v)<0.85){
+purgeMemoryForDeleted({texts:[oldText],charIds:story.charIds||[]});
+offlineScrubSummary(story,[oldText]);
+}
 save(); renderOfflineStory(true); toast("已保存");
 });
 }
@@ -12197,10 +12967,9 @@ $("#om-export").addEventListener("click",function(){closeModal();exportOfflineTx
 $("#om-archive").addEventListener("click",function(){closeModal();toggleOfflineArchive(story);});
 $("#om-delete").addEventListener("click",function(){
 closeModal();
-confirmModal("删除这段线下剧情？","「"+offTitle(story)+"」的全部正文会被删除，已经整理进记忆的内容保留。此操作不可恢复。","删除",function(){
-S.offlineStories=S.offlineStories.filter(function(s){return s.id!==story.id;});
-save(); offUI.view="list"; offUI.storyId=""; renderOfflineList(); toast("剧情已删除");
-},true);
+deleteOfflineStoryWithMemory(story,function(){
+offUI.view="list"; offUI.storyId=""; renderOfflineList();
+});
 });
 }
 function openOfflineSettings(story){
@@ -12495,6 +13264,7 @@ seg.variants.push(clean);
 seg.variantIdx=seg.variants.length-1;
 seg.text=clean;
 offUI.selectedSeg=seg.id;
+updateOfflineSegmentMemory(story,seg);
 }else{
 seg.text=clean; seg.variants=[clean]; seg.variantIdx=0;
 logOfflineSegmentMemory(story,seg);
@@ -12575,12 +13345,18 @@ story.summary=summary;
 var last=story.segments[story.segments.length-1];
 story.summaryThroughId=last?last.id:"";
 story.updatedAt=Date.now();
+var segIds={};
+story.segments.forEach(function(s){ segIds[s.id]=true; });
+ensureMemory();
+var sourceEventIds=S.memory.events.filter(function(e){
+return e.sourceApp==="offline"&&segIds[e.refId];
+}).map(function(e){ return e.id; });
 offChars(story).forEach(function(c){
 ingestMemoryItem(c,{
 kind:"episode",title:"线下见面《"+offTitle(story)+"》",
 content:clipText(summary,560),importance:4,confidence:0.9,
 participants:story.charIds.slice()
-},{sourceApp:"offline",sourceEventIds:[],skipConfirm:true});
+},{sourceApp:"offline",sourceEventIds:sourceEventIds,skipConfirm:true});
 });
 save();
 return summary;
@@ -13137,19 +13913,84 @@ var PRESET_FORMAT_EXAMPLE=fieldExample([
 ["内容","条目内容……"]
 ]);
 function openImportGuide(kind){
-var isChar=kind==="character",isPreset=kind==="preset";
+var isChar=kind==="character",isPreset=kind==="preset",isBook=!isChar&&!isPreset;
 openModal('<h3>'+(isChar?"导入角色":(isPreset?"导入预设":"导入世界书"))+'</h3>'
 +'<p class="m-sub">只支持 TXT 和 docx 文件。字段用 \u3010字段名\u3011 分段（也可用「字段名：内容」），多行内容归属上一字段。'
 +(isChar?"没有结构的纯文本也可以：文件名作名字、全文作描述。"
 :(isPreset?"提示词条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作预设名、全文作系统提示。"
-:"条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作书名、全文作一条常驻条目。"))
+:"条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作书名、全文作一条常驻条目。可以一次多选多个文件，一键全部导入。"))
 +'导入前会先预览解析结果。</p>'
 +'<div class="format-pre">'+esc(isChar?CHAR_FORMAT_EXAMPLE:(isPreset?PRESET_FORMAT_EXAMPLE:BOOK_FORMAT_EXAMPLE))+'</div>'
-+'<button class="btn-primary" id="ig-pick" style="margin-bottom:11px">选择 TXT / docx 文件</button>'
++'<button class="btn-primary" id="ig-pick" style="margin-bottom:11px">'+(isBook?"选择 TXT / docx 文件（可多选）":"选择 TXT / docx 文件")+'</button>'
 +'<button class="btn-ghost" id="ig-cancel">取消</button>');
 $("#ig-cancel").addEventListener("click",closeModal);
 $("#ig-pick").addEventListener("click",function(){
-pickFile(TEXT_ACCEPT,function(file){handleImportFile(kind,file);});
+if(isBook) pickFiles(TEXT_ACCEPT,function(files){handleImportBookFiles(files);});
+else pickFile(TEXT_ACCEPT,function(file){handleImportFile(kind,file);});
+});
+}
+/* 世界书多选文件一键导入：逐个读取解析，汇总预览后一次全部加入 */
+function handleImportBookFiles(files){
+files=Array.prototype.slice.call(files||[]);
+if(!files.length) return;
+if(files.length===1){handleImportFile("book",files[0]);return;}
+toast("正在读取 "+files.length+" 个文件 …");
+var items=[];
+var chain=Promise.resolve();
+files.forEach(function(file){
+chain=chain.then(function(){
+if(!/\.(txt|docx)$/i.test(file.name)){
+items.push({fileName:file.name,error:"不是 TXT / docx 文件，已跳过"});
+return null;
+}
+return readImportText(file).then(function(text){
+if(!String(text||"").trim()){
+items.push({fileName:file.name,error:"文件里没有文字内容，已跳过"});
+return;
+}
+items.push({fileName:file.name,text:text,result:parseBookText(text,file.name)});
+}).catch(function(err){
+items.push({fileName:file.name,error:(err&&err.message?err.message:"文件读取失败")+"，已跳过"});
+});
+});
+});
+chain.then(function(){previewImportBooks(items);});
+}
+function previewImportBooks(items){
+var valid=items.filter(function(it){return it.result;});
+var failed=items.filter(function(it){return it.error;});
+if(valid.length===1&&!failed.length){previewImportBook(valid[0].text,valid[0].fileName);return;}
+var existingNames={};
+S.books.forEach(function(b){existingNames[b.name]=true;});
+var seenNames={},totalEntries=0;
+var lines=valid.map(function(it,i){
+var b=it.result.book;
+totalEntries+=(b.entries||[]).length;
+var note="";
+if(existingNames[b.name]||seenNames[b.name]) note+="\n   与已有世界书同名，将作为新的一本导入";
+seenNames[b.name]=true;
+if(it.result.unmatched.length) note+="\n   未找到的绑定角色："+it.result.unmatched.join("，")+"（导入后可在世界书里重新绑定）";
+return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目 · "
++(b.scope==="global"?"全局 · 所有角色":"指定角色")+note;
+});
+failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
+openModal('<h3>批量导入预览</h3>'
++'<p class="m-sub">共选了 '+items.length+' 个文件，可导入 '+valid.length+' 本世界书（共 '+totalEntries+' 条条目）'
++(failed.length?'，'+failed.length+' 个文件会被跳过':'')+'。确认后一键全部加入世界书列表。</p>'
++'<div class="format-pre">'+esc(lines.join("\n"))+'</div>'
++(valid.length?'<button class="btn-primary" id="pi-confirm-all" style="margin-bottom:11px">一键导入 '+valid.length+' 本世界书</button>'
+:'<button class="btn-primary" id="pi-retry" style="margin-bottom:11px">重新选择文件</button>')
++'<button class="btn-ghost" id="pi-cancel">取消</button>');
+$("#pi-cancel").addEventListener("click",closeModal);
+var retry=$("#pi-retry");
+if(retry) retry.addEventListener("click",function(){openImportGuide("book");});
+var confirmBtn=$("#pi-confirm-all");
+if(confirmBtn) confirmBtn.addEventListener("click",function(){
+valid.forEach(function(it){S.books.push(it.result.book);});
+save(); closeModal();
+bookSelectMode=false; bookSelected={};
+nav.worldSeg="books"; goApp("world");
+toast("已一键导入 "+valid.length+" 本世界书，共 "+totalEntries+" 条条目"+(failed.length?"（跳过 "+failed.length+" 个文件）":""));
 });
 }
 function handleImportFile(kind,file){
@@ -13256,7 +14097,11 @@ function renderWorld(){
     +body+'</div>'+homeBarHTML();
   bindNav(screen);
   $all("[data-wseg]",screen).forEach(function(el){
-    el.addEventListener("click",function(){nav.worldSeg=el.getAttribute("data-wseg");renderWorld();});
+    el.addEventListener("click",function(){
+      nav.worldSeg=el.getAttribute("data-wseg");
+      if(nav.worldSeg!=="books"){bookSelectMode=false;bookSelected={};}
+      renderWorld();
+    });
   });
   $("#world-import").addEventListener("click",function(){
     if(seg==="books") openImportGuide("book");
@@ -13269,16 +14114,64 @@ function scopeLabel(item){
   var names=(item.charIds||[]).map(function(id){var c=charById(id);return c?c.name:null;}).filter(Boolean);
   return names.length?("指定角色："+names.join("、")):"指定角色（未绑定）";
 }
+/* 世界书多选删除状态（只在列表页用，不进存档） */
+var bookSelectMode=false,bookSelected={};
+function deleteBooksByIds(ids){
+  var idSet={};
+  ids.forEach(function(id){idSet[id]=true;});
+  S.books=S.books.filter(function(b){return !idSet[b.id];});
+  S.characters.forEach(function(c){
+    c.bookIds=(c.bookIds||[]).filter(function(id){return !idSet[id];});
+  });
+  (S.offlineStories||[]).forEach(function(st){
+    if(Array.isArray(st.bookIds)) st.bookIds=st.bookIds.filter(function(id){return !idSet[id];});
+  });
+}
+function rerenderWorldKeepScroll(){
+  var sc=$(".scroll",screen);
+  var top=sc?sc.scrollTop:0;
+  renderWorld();
+  var sc2=$(".scroll",screen);
+  if(sc2) sc2.scrollTop=top;
+}
 function booksHTML(){
-  var html=S.books.map(function(b){
+  /* 清掉已不存在的勾选（比如刚删完） */
+  Object.keys(bookSelected).forEach(function(id){
+    if(!bookById(id)) delete bookSelected[id];
+  });
+  var selectedIds=Object.keys(bookSelected).filter(function(id){return bookSelected[id];});
+  var html="";
+  if(S.books.length){
+    if(bookSelectMode){
+      var allOn=selectedIds.length===S.books.length;
+      html+='<div class="label" style="margin-top:4px">已选 '+selectedIds.length+' / '+S.books.length+' 本'
+        +'<span><button class="label-action" id="book-sel-all">'+(allOn?"取消全选":"全选")+'</button>'
+        +'&nbsp;&nbsp;<button class="label-action" id="book-sel-done">完成</button></span></div>';
+    }else{
+      html+='<div class="label" style="margin-top:4px">全部世界书'
+        +'<button class="label-action" id="book-multi">多选删除</button></div>';
+    }
+  }
+  html+=S.books.map(function(b){
     var always=(b.entries||[]).filter(function(e){return e.constant&&e.enabled;}).length;
     var keyed=(b.entries||[]).filter(function(e){return !e.constant&&e.enabled;}).length;
-    return '<button class="entry" data-book="'+b.id+'"><span class="entry-top">'
+    var on=!!bookSelected[b.id];
+    return '<button class="entry'+(bookSelectMode&&on?" sel":"")+'" data-book="'+b.id+'"'
+      +(bookSelectMode?' aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"取消选择":"选择")+'世界书 '+esc(b.name)+'"':"")+'>'
+      +'<span class="entry-top">'
+      +(bookSelectMode?'<span class="check-box">'+(on?"✓":"")+'</span>':"")
       +'<span class="entry-title">'+esc(b.name)+'</span>'
       +'<span class="kind scope">'+(b.scope==="global"?"全局":"指定角色")+'</span></span>'
       +'<span class="entry-meta" style="display:block">'+esc(scopeLabel(b))+'<br>'
       +(b.entries||[]).length+' 条条目 · 常驻 '+always+' · 关键词 '+keyed+'</span></button>';
   }).join("");
+  if(bookSelectMode){
+    html+='<div class="book-sel-bar">'
+      +'<button class="btn-ghost" id="book-sel-cancel">取消</button>'
+      +'<button class="btn-danger" id="book-del-selected"'+(selectedIds.length?"":" disabled")+'>删除所选（'+selectedIds.length+'）</button></div>'
+      +'<p class="hint">点选要删除的世界书，也可以全选。删除会同时解除角色和线下剧情对这些世界书的绑定，全部条目一起删除，不可恢复。</p>';
+    return html;
+  }
   html+='<button class="new-card" id="book-new" style="min-height:120px">'+ICONS.plus+'新建世界书</button>';
   html+='<div class="label">全局世界书设置</div><div class="group">'
     +'<div class="row"><div class="r-main"><div class="r-title">默认扫描深度</div><div class="r-sub">关键词在最近几条消息里匹配</div></div>'
@@ -13288,13 +14181,58 @@ function booksHTML(){
     +'<div class="row"><div class="r-main"><div class="r-title">递归扫描</div><div class="r-sub">已触发条目的内容也参与后续匹配</div></div>'
     +'<button class="switch'+(S.settings.recursive?" on":"")+'" id="gs-recursive" aria-label="递归扫描开关"></button></div>'
     +'</div><button class="btn-primary" id="gs-save">保存全局设置</button>'
-    +'<p class="hint">常驻条目每轮必注入；关键词条目只在最近对话出现对应词时才注入。世界书导入只支持 TXT 和 docx，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。</p>';
+    +'<p class="hint">常驻条目每轮必注入；关键词条目只在最近对话出现对应词时才注入。世界书导入只支持 TXT 和 docx，点右上角导入按钮可一次多选多个文件一键导入；要批量删，点列表上方「多选删除」。导出也是 TXT，可再导入。</p>';
   return html;
 }
 function bindBooks(){
   $all("[data-book]",screen).forEach(function(el){
-    el.addEventListener("click",function(){openBookEditor(el.getAttribute("data-book"));});
+    el.addEventListener("click",function(){
+      var id=el.getAttribute("data-book");
+      if(bookSelectMode){
+        if(bookSelected[id]) delete bookSelected[id]; else bookSelected[id]=true;
+        rerenderWorldKeepScroll();
+      }else openBookEditor(id);
+    });
   });
+  var multi=$("#book-multi");
+  if(multi) multi.addEventListener("click",function(){
+    bookSelectMode=true; bookSelected={};
+    rerenderWorldKeepScroll();
+  });
+  function exitSelectMode(){
+    bookSelectMode=false; bookSelected={};
+    rerenderWorldKeepScroll();
+  }
+  var done=$("#book-sel-done"); if(done) done.addEventListener("click",exitSelectMode);
+  var cancel=$("#book-sel-cancel"); if(cancel) cancel.addEventListener("click",exitSelectMode);
+  var selAll=$("#book-sel-all");
+  if(selAll) selAll.addEventListener("click",function(){
+    var selectedCount=Object.keys(bookSelected).filter(function(id){return bookSelected[id];}).length;
+    if(selectedCount===S.books.length) bookSelected={};
+    else{
+      bookSelected={};
+      S.books.forEach(function(b){bookSelected[b.id]=true;});
+    }
+    rerenderWorldKeepScroll();
+  });
+  var delSelected=$("#book-del-selected");
+  if(delSelected) delSelected.addEventListener("click",function(){
+    var ids=Object.keys(bookSelected).filter(function(id){return bookSelected[id]&&bookById(id);});
+    if(!ids.length) return;
+    var books=ids.map(function(id){return bookById(id);});
+    var totalEntries=books.reduce(function(n,b){return n+(b.entries||[]).length;},0);
+    var names=books.slice(0,8).map(function(b){return "「"+b.name+"」";}).join("、")
+      +(books.length>8?" 等共 "+books.length+" 本":"");
+    confirmModal("删除所选 "+books.length+" 本世界书？",
+      names+"，共 "+totalEntries+" 条条目会一起删除，角色和线下剧情的绑定也会解除，不可恢复。",
+      "删除 "+books.length+" 本",function(){
+        deleteBooksByIds(ids);
+        bookSelectMode=false; bookSelected={};
+        save(); nav.worldSeg="books"; goApp("world");
+        toast("已删除 "+books.length+" 本世界书");
+      },true);
+  });
+  if(bookSelectMode) return;
   $("#book-new").addEventListener("click",function(){
     var b={id:uid("b"),name:"新世界书",scope:"global",charIds:[],entries:[]};
     S.books.push(b); save(); openBookEditor(b.id);
@@ -13419,9 +14357,8 @@ function openBookEditor(bookId){
     toast("已导出世界书 TXT，可再导入");
   });
   $("#be-delete").addEventListener("click",function(){
-    confirmModal("删除世界书「"+b.name+"」？","全部条目会一起删除，不可恢复。","删除",function(){
-      S.books=S.books.filter(function(x){return x.id!==b.id;});
-      S.characters.forEach(function(c){c.bookIds=(c.bookIds||[]).filter(function(id){return id!==b.id;});});
+    confirmModal("删除世界书「"+b.name+"」？","全部条目会一起删除，角色和线下剧情的绑定也会解除，不可恢复。","删除",function(){
+      deleteBooksByIds([b.id]);
       save(); nav.worldSeg="books"; goApp("world"); toast("世界书已删除");
     },true);
   });
@@ -14513,6 +15450,8 @@ text:from.displayName+"（@"+from.handle+"）在 X 关注了 "+to.displayName+"�
 }
 }else if(!on&&exists){
 S.x.follows=S.x.follows.filter(function(f){return!(f.from===from.id&&f.to===to.id);});
+purgeMemoryForDeleted({refPrefixes:["follow_"+from.id+"_"+to.id+"_"],scrubTexts:false,
+charIds:[from.ownerType==="char"?from.charId:"",to.ownerType==="char"?to.charId:""].filter(Boolean)});
 }
 save();
 }
@@ -14839,14 +15778,67 @@ if(!xAccountOfChar(c.id)){ xCreateAccountForChar(c); created++;}
 save();
 return created;
 }
+function xPostDescendantIds(rootIds){
+var ids={},queue=rootIds.slice();
+rootIds.forEach(function(id){ ids[id]=true; });
+while(queue.length){
+var cur=queue.shift();
+S.x.posts.forEach(function(p){
+if(p.replyToId===cur&&!ids[p.id]){ ids[p.id]=true; queue.push(p.id); }
+});
+}
+return Object.keys(ids);
+}
+function xDeletePostsWithMemory(rootIds){
+var ids=xPostDescendantIds(rootIds);
+var doomed=S.x.posts.filter(function(p){ return ids.indexOf(p.id)>=0; });
+var texts=[],charIds=[],prefixes=[];
+doomed.forEach(function(p){
+texts.push(p.text,p.location);
+prefixes.push("like_"+p.id+"_","repost_"+p.id+"_");
+var author=xAccountById(p.accountId);
+if(author&&author.ownerType==="char"&&charIds.indexOf(author.charId)<0) charIds.push(author.charId);
+(p.likes||[]).concat(p.reposts||[]).forEach(function(aid){
+var a=xAccountById(aid);
+if(a&&a.ownerType==="char"&&charIds.indexOf(a.charId)<0) charIds.push(a.charId);
+});
+});
+S.x.posts=S.x.posts.filter(function(p){ return ids.indexOf(p.id)<0; });
+S.x.accounts.forEach(function(a){
+if(a.pinnedPostId&&ids.indexOf(a.pinnedPostId)>=0) a.pinnedPostId="";
+});
+purgeMemoryForDeleted({refIds:ids,refPrefixes:prefixes,
+texts:texts.filter(Boolean),charIds:charIds});
+return doomed.length;
+}
 function xUnbindAccount(account){
-S.x.posts=S.x.posts.filter(function(p){return p.accountId!==account.id;});
+var myPostIds=S.x.posts.filter(function(p){return p.accountId===account.id;})
+.map(function(p){return p.id;});
+var thread=xDmThread(account.id,false);
+var dmTexts=thread?thread.messages.map(function(m){return m.text;}):[];
+var dmIds=thread?thread.messages.map(function(m){return m.id;}):[];
+xDeletePostsWithMemory(myPostIds);
+S.x.posts.forEach(function(p){
+p.likes=(p.likes||[]).filter(function(id){return id!==account.id;});
+p.reposts=(p.reposts||[]).filter(function(id){return id!==account.id;});
+p.bookmarks=(p.bookmarks||[]).filter(function(id){return id!==account.id;});
+});
 S.x.follows=S.x.follows.filter(function(f){return f.from!==account.id&&f.to!==account.id;});
 S.x.notifications=S.x.notifications.filter(function(n){
 return n.toAccountId!==account.id&&n.fromAccountId!==account.id;
 });
 S.x.dms=S.x.dms.filter(function(t){return t.accountId!==account.id;});
 S.x.accounts=S.x.accounts.filter(function(a){return a.id!==account.id;});
+if(S.x.settings&&S.x.settings.blockedAccounts){
+S.x.settings.blockedAccounts=S.x.settings.blockedAccounts.filter(function(id){return id!==account.id;});
+}
+purgeMemoryForDeleted({refIds:dmIds,texts:dmTexts,
+eventFilter:function(e){
+var ref=String(e.refId||"");
+return ref.indexOf("follow_")===0
+&&(ref.indexOf("follow_"+account.id+"_")===0||ref.indexOf("_"+account.id+"_")>0);
+},
+charIds:account.ownerType==="char"&&account.charId?[account.charId]:[]});
 save();
 }
 
@@ -14898,23 +15890,124 @@ function xTemplateReplyText(char,targetText){
     "说得对，我也是这么想的。",
     "哈哈，这句我得记下来。",
     "嗯……被你这么一说，好像确实是这样。",
-    "路过，忍不住点个赞，顺便说一句：写得真好。",
-    "这让我想起之前聊过的事，改天细说。",
-    "先收藏了，晚上慢慢看。",
+    "路过，忍不住说一句：写得真好。",
+    "这句说到我心里了。",
+    "晚上再慢慢回味这条。",
     "你总能把小事说得这么有意思。",
     "同意。生活不就是这样嘛。"
   ];
   return lines[Math.floor(Math.random()*lines.length)];
 }
-function xTemplateDmText(char){
+/* 模板私信只能说真实发生过的事：对方没发过帖，就绝不能说「刷到你的帖子」；
+   没有在线状态数据，也不能说「看到你上线了」。涉及对方行为的句子一律按记录选。 */
+function xTemplateDmText(char,account,proactive){
+  if(proactive===false){
+    var replies=["嗯，我在。","看到你的消息了。","你说，我听着。","在呢，怎么了？"];
+    return replies[Math.floor(Math.random()*replies.length)];
+  }
   var lines=[
-    "在吗？刚刷到你的帖子，忍不住来打个招呼。",
-    "今天过得怎么样？我这边刚忙完。",
-    "有个小事想跟你说，怕发帖太招摇，就私信你了。",
-    "看到你上线了，过来冒个泡。",
-    "刚才想到你，就来看看你在不在。"
+    "刚才想到你，就来看看你在不在。",
+    "今天过得怎么样？",
+    "在吗？想跟你说说话。"
   ];
+  var me=xMyAccount();
+  if(me&&account&&S.x){
+    var myPosts=S.x.posts.filter(function(p){return p.accountId===me.id&&!p.replyToId;})
+      .sort(function(a,b){return b.ts-a.ts;});
+    if(myPosts.length&&Date.now()-myPosts[0].ts<3*86400000){
+      lines.push("看到你发的那条帖子了，忍不住来打个招呼。");
+    }else if(myPosts.length){
+      lines.push("翻到你之前发的帖子，忍不住来打个招呼。");
+    }
+    var meReplied=S.x.posts.some(function(p){
+      if(p.accountId!==me.id||!p.replyToId) return false;
+      var parent=xPostById(p.replyToId);
+      return parent&&parent.accountId===account.id;
+    });
+    if(meReplied) lines.push("看到你的回复了，想跟你多聊两句。");
+    var meLiked=S.x.posts.some(function(p){
+      return p.accountId===account.id&&(p.likes||[]).indexOf(me.id)>=0;
+    });
+    if(meLiked) lines.push("看到你给我点赞了，过来打个招呼。");
+    var thread=xDmThread(account.id,false);
+    var lastMsg=thread&&thread.messages.length?thread.messages[thread.messages.length-1]:null;
+    if(!lastMsg) lines.push("第一次私信你，别介意。");
+    else if(Date.now()-lastMsg.ts>86400000) lines.push("好久没在私信里聊了，过来冒个泡。");
+  }
   return lines[Math.floor(Math.random()*lines.length)];
+}
+/* 「我的 X 账号」与某角色账号之间的真实记录小结，含否定事实：
+   没发过帖、没点赞评论过等都要明说，模型才不会凭印象编造互动。 */
+function xMeFactsLines(account,peerLabel){
+  var me=xMyAccount();
+  if(!me||!account||!S.x) return [];
+  var peer=peerLabel||("账号 "+me.displayName+"（@"+me.handle+"）");
+  var myPosts=S.x.posts.filter(function(p){return p.accountId===me.id&&!p.replyToId;})
+    .sort(function(a,b){return b.ts-a.ts;});
+  var myReplies=S.x.posts.filter(function(p){return p.accountId===me.id&&p.replyToId;});
+  var lines=[];
+  if(myPosts.length){
+    lines.push(peer+"在 X 一共发过 "+myPosts.length+" 条帖子，最近一条是「"
+      +clipText(myPosts[0].text||"[图片/视频]",80)+"」（"+fmtTime(myPosts[0].ts)+"）"
+      +(myReplies.length?"，另外回复过别人 "+myReplies.length+" 次":"")+"。");
+  }else{
+    lines.push(peer+"从未在 X 发过帖子（帖子数为 0）"
+      +(myReplies.length?"，只回复过别人 "+myReplies.length+" 次":"，也没有回复过任何人")
+      +"：绝不能说刷到、看到或翻到"+peer+"的帖子。");
+  }
+  function countActions(fromId,toId){
+    var liked=0,replied=0,reposted=0,quoted=0;
+    S.x.posts.forEach(function(p){
+      if(p.accountId===toId&&(p.likes||[]).indexOf(fromId)>=0) liked++;
+      if(p.accountId===toId&&(p.reposts||[]).indexOf(fromId)>=0) reposted++;
+      if(p.accountId===fromId&&p.replyToId){
+        var parent=xPostById(p.replyToId);
+        if(parent&&parent.accountId===toId) replied++;
+      }
+      if(p.accountId===fromId&&p.quoteId){
+        var q=xPostById(p.quoteId);
+        if(q&&q.accountId===toId) quoted++;
+      }
+    });
+    return {liked:liked,replied:replied,reposted:reposted,quoted:quoted,
+      any:!!(liked||replied||reposted||quoted)};
+  }
+  function actionText(a){
+    var parts=[];
+    if(a.liked) parts.push("点赞过 "+a.liked+" 次");
+    if(a.replied) parts.push("评论过 "+a.replied+" 次");
+    if(a.reposted) parts.push("转发过 "+a.reposted+" 次");
+    if(a.quoted) parts.push("引用转发过 "+a.quoted+" 次");
+    return parts.join("、");
+  }
+  var theirs=countActions(me.id,account.id);
+  lines.push(theirs.any
+    ?peer+"对你的帖子"+actionText(theirs)+"。"
+    :peer+"从未点赞、评论、转发或引用过你的帖子：不要说看到"+peer+"点赞或评论。");
+  var mine=countActions(account.id,me.id);
+  lines.push(mine.any
+    ?"你对"+peer+"的帖子"+actionText(mine)+"。"
+    :"你从未点赞、评论、转发或引用过"+peer+"的帖子：不要假装已经点赞、评论或转发过。");
+  lines.push((xIsFollowing(me.id,account.id)?peer+"关注了你":peer+"没有关注你")
+    +"；"+(xIsFollowing(account.id,me.id)?"你关注了"+peer:"你还没有关注"+peer)+"。");
+  var thread=xDmThread(account.id,false);
+  var dmCount=thread?thread.messages.length:0;
+  lines.push(dmCount
+    ?"你和"+peer+"在 X 私信里聊过 "+dmCount+" 条。"
+    :"你和"+peer+"还没在 X 私信里聊过。");
+  return lines;
+}
+function xFactsText(account){
+  var char=xCharOfAccount(account);
+  var me=xMyAccount();
+  if(!char||!me) return "";
+  var knows=xKnowledgeState(char,account).knows;
+  var peer=knows?userNameFor(char):("账号 "+me.displayName+"（@"+me.handle+"）");
+  return "[X 上的真实记录 · 只能按这个说，记录里没有的事就是没发生]\n"
+    +xMeFactsLines(account,peer).map(function(l){return "- "+l;}).join("\n")
+    +"\n铁律：涉及帖子、评论、点赞、转发、关注、私信时，只能说上面记录里明确发生过的事；"
+    +"记录里没有的，一律当作没发生，绝不编造。你也看不到对方是否在线，不要说「看到你上线了」。"
+    +"哪怕你之前说过与记录矛盾的话，那也是说错了，不要再沿用，自然地按真实情况说话，不要提记录或系统。";
 }
 function xCleanGenerated(text,maxLen){
   var t=String(text||"").trim()
@@ -14974,7 +16067,7 @@ function xGenerateText(account,kind,ctx){
   if(!char) return Promise.reject(new Error("角色不存在"));
   if(!apiReadyFor(char)){
     var t=kind==="reply"||kind==="quote"?xTemplateReplyText(char,ctx.targetText)
-      :kind==="dm"?xTemplateDmText(char):xTemplatePostText(char);
+      :kind==="dm"?xTemplateDmText(char,account,ctx.proactive?true:false):xTemplatePostText(char);
     return Promise.resolve({text:t,template:true,bubbles:kind==="dm"?xSplitDmBubbles(t):null});
   }
   var instruction;
@@ -15002,12 +16095,22 @@ function xGenerateText(account,kind,ctx){
     var dmIdentity=kState.knows
       ?"你知道这个账号就是"+userNameFor(char)+"本人。"
       :"你只知道这是你在 X 上见过或互动过的账号，不知道 TA 是谁，也不知道 TA 和"+userNameFor(char)+"有什么关系；不要把私信对象当成"+userNameFor(char)+"本人，不要提聊天应用里的私事，除非对方在私信里主动表明身份。";
-    instruction="（这是你在 X 上和"+dmWho+"的私信对话。"+dmIdentity
-      +"直接回复，贴合你自己的性格，像真人发私信那样自然分条：只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条私信气泡，格式 {\"type\":\"text\",\"text\":\"消息正文\"}，按发送顺序排列。通常 1~4 条，简单回应 1 条就够；短句分开说，别把一大段话全塞进一条，每条尽量不超过 60 字。）\n"+(ctx.threadText||"");
+    var dmOpen=ctx.proactive
+      ?"现在是你主动给对方发私信开场，对方没有先发消息：不要假装在回复对方刚说的话，也不要编造开场理由——只有真实记录里明确发生过的事才能当理由（比如对方真的发过帖、真的给你点赞或评论过）；没有这样的事，就自然地打招呼、聊聊近况。"
+      :"直接回复对方刚发来的私信。";
+    instruction="（这是你在 X 上和"+dmWho+"的私信对话。"+dmIdentity+dmOpen
+      +"贴合你自己的性格，像真人发私信那样自然分条：只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条私信气泡，格式 {\"type\":\"text\",\"text\":\"消息正文\"}，按发送顺序排列。通常 1~4 条，简单回应 1 条就够；短句分开说，别把一大段话全塞进一条，每条尽量不超过 60 字。）\n"
+      +(ctx.threadText?"[之前的私信记录]\n"+ctx.threadText:"（你们之前没有私信记录。）");
   }
+  /* 真实记录注入：私信对象、回复/引用对象是我，或角色已见过/认识我的账号时，
+     把含否定事实的记录小结给模型；否则只给通用铁律，不泄露我的账号存在。 */
+  var includeFacts=kind==="dm"||ctx.targetIsMe||kState.knows||kState.familiar;
+  var factsText=includeFacts?xFactsText(account)
+    :"[真实性铁律] 涉及帖子、评论、点赞、转发、关注、私信时，只能说上下文里明确发生过的事；"
+      +"没有记录的互动一律当作没发生，不要声称刷到谁的帖子、收到谁的评论或私信；你也看不到任何人是否在线。";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
     {recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
-     extraSystem:xAccountContextText(account)});
+     extraSystem:xAccountContextText(account)+(factsText?"\n"+factsText:"")});
   return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500})
     .then(function(text){
       if(kind==="dm"){
@@ -15104,6 +16207,7 @@ function xToggleLike(account,post,on){
     }
   }else if(!on&&idx>=0){
     post.likes.splice(idx,1);
+    purgeMemoryForDeleted({refPrefixes:["like_"+post.id+"_"+account.id],scrubTexts:false});
   }
   save();
 }
@@ -15128,6 +16232,7 @@ function xToggleRepost(account,post,on){
     }
   }else if(!on&&idx>=0){
     post.reposts.splice(idx,1);
+    purgeMemoryForDeleted({refPrefixes:["repost_"+post.id+"_"+account.id],scrubTexts:false});
   }
   save();
 }
@@ -15427,6 +16532,56 @@ function xCharReplyDm(account){
     }).then(function(){ delete xDmBusy[account.id]; });
   },1400+Math.random()*2200);
 }
+/* 主动私信：有 API 时按真实记录生成开场（不编造刷到帖子之类的理由）；
+   没 API 或生成失败时，用按记录选句的模板，并如实标记为模板回复。 */
+function xCharProactiveDm(account){
+  var char=xCharOfAccount(account);
+  if(!char||xDmBusy[account.id]) return;
+  function deliver(bubbles,template){
+    var chain=Promise.resolve();
+    bubbles.forEach(function(bubble,idx){
+      chain=chain.then(function(){
+        if(!xAccountById(account.id)) return null;
+        var wait=idx===0?0:Math.min(1600,650+bubble.length*25);
+        if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) wait=0;
+        return delayMs(wait).then(function(){
+          if(!xAccountById(account.id)) return null;
+          xSendDm(account,"them",bubble,{template:template});
+          if(nav.app==="x") xRerender(true);
+        });
+      });
+    });
+    return chain.then(function(){
+      if(nav.app!=="x"&&S.settings.notify&&xSettings().notifyDm!==false){
+        toast(account.displayName+" 在 X 给你发了私信");
+      }
+      if(nav.app==="x") xRerender(true);
+    });
+  }
+  if(!apiReadyFor(char)){
+    deliver([xTemplateDmText(char,account,true)],true);
+    return;
+  }
+  xDmBusy[account.id]=true;
+  var thread=xDmThread(account.id,false);
+  var me=xMyAccount();
+  var knows=xKnowledgeState(char,account).knows;
+  var recent=thread?thread.messages.slice(-10).map(function(m){
+    var who=m.from==="me"
+      ?(knows?userNameFor(char):(me?me.displayName+"（@"+me.handle+"）":"对方"))
+      :account.displayName;
+    return who+"："+m.text;
+  }).join("\n"):"";
+  xGenerateText(account,"dm",{proactive:true,threadText:recent,
+    peerName:me?me.displayName:"",peerHandle:me?me.handle:""})
+    .then(function(r){
+      var bubbles=(r.bubbles&&r.bubbles.length)?r.bubbles:xSplitDmBubbles(r.text);
+      if(!bubbles.length) bubbles=[r.text];
+      return deliver(bubbles,r.template);
+    })
+    .catch(function(){ return deliver([xTemplateDmText(char,account,true)],true); })
+    .then(function(){ delete xDmBusy[account.id]; });
+}
 function xInteractionPass(force){
   if(!S.x||!xSettings().autoInteract) return false;
   var accounts=xBoundCharAccounts().filter(function(a){
@@ -15444,11 +16599,7 @@ function xInteractionPass(force){
     return true;
   }
   if(roll<0.2&&canReachMe){
-    xSendDm(account,"them",xTemplateDmText(xCharOfAccount(account)),{template:!apiReadyFor(xCharOfAccount(account))});
-    if(nav.app!=="x"&&S.settings.notify&&xSettings().notifyDm!==false){
-      toast(account.displayName+" 在 X 给你发了私信");
-    }
-    if(nav.app==="x") xRerender(true);
+    xCharProactiveDm(account);
     return true;
   }
   var pool=S.x.posts.filter(function(p){
@@ -15571,6 +16722,11 @@ function xPromptBlock(char){
     lines.push("[你和"+(state.knows?userName:"这个账号")+"在 X 上的互动记录 · 这是真实发生的，逐字照此为准]\n"
       +events.map(function(e){return "- "+e.text;}).join("\n"));
   }
+  /* 否定事实也要明说：没发过帖、没点赞评论过，模型才不会编「刷到你的帖子」 */
+  if(showMeEvents){
+    lines.push("[X 真实记录小结 · 记录里没有的事就是没发生]\n"
+      +xMeFactsLines(account,meLabel).map(function(l){return "- "+l;}).join("\n"));
+  }
   var thread=xDmThread(account.id,false);
   if(thread&&thread.messages.length&&(state.knows||state.familiar)){
     var last=thread.messages[thread.messages.length-1];
@@ -15579,14 +16735,16 @@ function xPromptBlock(char){
   if(state.knows){
     lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准："
       +"引用"+userName+"或你自己说过的话，必须逐字照记录里的原文，不要改写、不要凭印象补充；"
-      +"记录里没有的评论、点赞或回复不要编造，没看到就老实说还没看到或没注意；"
+      +"记录里没有的帖子、评论、点赞或回复不要编造（"+userName+"没发过帖子就绝不能说刷到了 TA 的帖子），没看到就老实说还没看到或没注意；你也看不到 TA 是否在线，不要说看到 TA 上线了；"
       +"如果和你之前说过的不一致，以记录为准，自然地纠正过来，不要提记录或系统。"
       +"这些是你自己真实的社交账号，不要说自己没有社交账号。"
       +(me&&!xIsFollowing(account.id,me.id)
         ?"你还没有关注"+userName+"的 X 账号，是否关注由你按性格和时机决定，对方提起或邀请时可以考虑，不要假装已经关注。"
         :""));
   }else{
-    lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准，不要编造记录里没有的互动。"
+    lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准，不要编造记录里没有的互动："
+      +"对方没发过帖子就绝不能说刷到了对方的帖子，没点赞或评论过就不能说看到对方点赞或评论，你也看不到对方是否在线。"
+      +"如果和你之前说过的不一致，以记录为准，自然地纠正过来，不要提记录或系统。"
       +"这些是你自己真实的社交账号，不要说自己没有社交账号。"
       +"如果"+userName+"在聊天里主动告诉你 TA 的 X 账号，你才可以把那个账号和 TA 对上号；之后是否关注由你自己决定，不要假装已经关注。");
   }
@@ -15879,7 +17037,7 @@ function xNotifHTML(){
     if(!from) return "";
     var post=n.postId?xPostById(n.postId):null;
     var excerpt=n.text||(post?post.text:"");
-    return '<button class="x-notif" data-xa="notif-open" data-id="'+n.id+'">'
+    return '<button class="x-notif" data-xa="notif-open" data-x-notif="'+n.id+'" data-id="'+n.id+'" aria-haspopup="menu" aria-label="通知，长按可删除">'
       +'<span class="x-nicon">'+(icons[n.type]||icons.reply)+'</span>'
       +'<span class="x-notif-main">'+xAvatarHTML(from,36,false)
       +'<div class="x-notif-text"><b>'+esc(from.displayName)+'</b> '+(verbs[n.type]||"与你互动了")+'</div>'
@@ -15935,12 +17093,16 @@ function xDmHTML(){
   var char=xCharOfAccount(account);
   var msgs=thread.messages.map(function(m,i){
     var prev=thread.messages[i-1];
-    var showTime=!prev||m.ts-prev.ts>10*60000;
+    /* 间隔很长（>30 分钟或跨天）时在中间加居中时间戳；间隔稍长时沿用气泡下的小时间 */
+    var sep=needTimeSep(prev?prev.ts:0,m.ts)
+      ?'<div class="x-time-sep"><span>'+esc(fmtTime(m.ts))
+        +(m.template?" · 模板回复":"")+'</span></div>':"";
+    var showTime=!sep&&prev&&m.ts-prev.ts>10*60000;
     /* 角色的私信按气泡拆分显示（旧记录里的一整段也拆开）；我发的保持原样 */
     var bubbles=m.from==="them"?xSplitDmBubbles(m.text):[m.text];
     if(!bubbles.length) bubbles=[m.text];
-    return bubbles.map(function(b){
-      return '<div class="x-bubble '+m.from+'">'+esc(b)+'</div>';
+    return sep+bubbles.map(function(b,bi){
+      return '<div class="x-bubble '+m.from+'" data-xdm="'+m.id+':'+bi+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="私信气泡：'+esc(b)+'，长按可复制或删除">'+esc(b)+'</div>';
     }).join("")
       +(showTime?'<div class="x-bubble-time '+m.from+'">'+fmtTime(m.ts)
         +(m.template?" · 模板回复":"")+'</div>':"");
@@ -16279,7 +17441,7 @@ function xSettingsHTML(){
     +'<div class="x-section-title">数据</div>'
     +'<button class="x-set-row" data-xa="clear-x-data"><span style="color:#f4212e;display:inline-flex">'+XICONS.trash+'</span>'
     +'<span class="x-set-main"><span class="x-set-title" style="color:#f4212e">清除 X 数据</span>'
-    +'<div class="x-set-sub">删除全部 X 账号绑定、帖子、私信与通知（记忆事件保留）</div></span></button>'
+    +'<div class="x-set-sub">删除全部 X 账号绑定、帖子、私信与通知，连同相关记忆一起清掉</div></span></button>'
     +'<p style="padding:16px;color:var(--xink2);font-size:13px;line-height:1.65">这是小手机内部的 X，不登录、不连接真实 X 账号。帖子与互动会写入「记忆」应用，角色在线上聊天时知道自己在 X 发过什么。</p>'
     +'<div style="height:30px"></div></div>';
 }
@@ -16729,7 +17891,6 @@ function xMoreSheet(post){
   if(isMine){
     var pinned=me.pinnedPostId===post.id;
     html+=xSheetItem("pin-post",XICONS.pinPost,pinned?"取消置顶":"置顶到你的主页","",false,post.id);
-    html+=xSheetItem("delete-post",XICONS.trash,"删除帖子","删除后无法恢复",true,post.id);
   }else if(author){
     var following=me&&xIsFollowing(me.id,author.id);
     html+=xSheetItem("sheet-follow",XICONS.userPlus,
@@ -16738,6 +17899,8 @@ function xMoreSheet(post){
     html+=xSheetItem("block-account",XICONS.ban,"屏蔽 @"+author.handle,"对方的帖子将不再出现在你的时间线",false,author.id);
     html+=xSheetItem("report-post",XICONS.flag,"举报帖子","",false,post.id);
   }
+  html+=xSheetItem("delete-post",XICONS.trash,post.replyToId?"删除回复":"删除帖子",
+    "连同回复和相关记忆一起删除，无法恢复",true,post.id);
   html+=xSheetItem("sheet-close",XICONS.close,"取消","");
   xOpenSheet(html);
 }
@@ -16761,6 +17924,62 @@ function xRepostSheet(post){
 function bindXApp(){
   var root=$("#xapp");
   if(!root) return;
+  /* X 私信气泡长按菜单：和聊天一样贴着气泡弹出，可复制、可删除这一条气泡 */
+  bindBubbleLongPress(root,"[data-xdm]",function(anchor){
+    var parts=String(anchor.getAttribute("data-xdm")||"").split(":");
+    var account=xAccountById(xUI.dmAccountId);
+    if(!account) return;
+    var thread=xDmThread(account.id,false);
+    var msg=thread?thread.messages.filter(function(m){return m.id===parts[0];})[0]:null;
+    if(!msg) return;
+    var segIdx=parseInt(parts[1],10)||0;
+    var bubbles=msg.from==="them"?xSplitDmBubbles(msg.text):[msg.text];
+    if(!bubbles.length) bubbles=[msg.text];
+    var segText=bubbles[segIdx]!=null?bubbles[segIdx]:msg.text;
+    openBubbleMenu(anchor,[
+      {label:"复制",icon:COPY_ICON,onClick:function(){ copyTextToClipboard(segText); }},
+      {label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+        confirmModal("删除这条私信？",
+          "这条气泡和它留在记忆里的内容都会一并删除，不可恢复。",
+          "删除",function(){
+            var char=xCharOfAccount(account);
+            var charIds=char?[char.id]:[];
+            if(bubbles.length<=1){
+              thread.messages=thread.messages.filter(function(m){return m.id!==msg.id;});
+              purgeMemoryForDeleted({refIds:[msg.id],texts:[msg.text],charIds:charIds});
+            }else{
+              bubbles.splice(segIdx,1);
+              msg.text=bubbles.join("\n");
+              purgeMemoryForDeleted({texts:[segText],charIds:charIds});
+              ensureMemory();
+              S.memory.events.forEach(function(e){
+                if(e.refId===msg.id){
+                  e.text=String(e.text||"").replace(/说：[\s\S]*$/,"说："+clipText(msg.text,300));
+                }
+              });
+            }
+            thread.updatedAt=thread.messages.length
+              ?thread.messages[thread.messages.length-1].ts:Date.now();
+            save(); xRerender(true);
+            toast("已删除，相关记忆也已清除");
+          },true);
+      }}
+    ],{theme:"x"});
+  });
+  bindBubbleLongPress(root,"[data-x-notif]",function(anchor){
+    var id=anchor.getAttribute("data-x-notif");
+    var n=S.x.notifications.filter(function(x){return x.id===id;})[0];
+    if(!n) return;
+    openBubbleMenu(anchor,[
+      {label:"复制",icon:COPY_ICON,onClick:function(){
+        copyTextToClipboard(n.excerpt||"");
+      }},
+      {label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+        S.x.notifications=S.x.notifications.filter(function(x){return x.id!==id;});
+        save(); xRerender(true); toast("通知已删除");
+      }}
+    ],{theme:"x"});
+  });
   root.addEventListener("click",function(ev){
     var el=ev.target.closest?ev.target.closest("[data-xa]"):null;
     if(!el) return;
@@ -16852,11 +18071,7 @@ function bindXApp(){
       case "share": ev.stopPropagation(); if(post) xShareSheet(post); break;
       case "share-copy": {
         xCloseSheet();
-        var text=post?(post.text||""):"";
-        if(navigator.clipboard&&navigator.clipboard.writeText){
-          navigator.clipboard.writeText(text).then(function(){toast("帖子文本已复制");},
-            function(){toast("复制失败");});
-        }else toast("当前环境不支持复制");
+        copyTextToClipboard(post?(post.text||""):"","帖子文本已复制");
         xRerender(true);
         break;
       }
@@ -16895,13 +18110,14 @@ function bindXApp(){
       }
       case "delete-post": {
         xCloseSheet();
-        confirmModal("删除这条帖子？","删除后无法恢复，回复也会一并消失。","删除",function(){
-          S.x.posts=S.x.posts.filter(function(p){return p.id!==id&&p.replyToId!==id;});
-          if(me.pinnedPostId===id) me.pinnedPostId="";
-          removeMemoryEventsByRef(id);
-          save(); toast("帖子已删除");
-          if(xUI.view==="post") xGo("home"); else xRerender(true);
-        },true);
+        confirmModal(post&&post.replyToId?"删除这条回复？":"删除这条帖子？",
+          "它和它的回复都会删除，留在记忆里的内容也一并清掉，无法恢复。",
+          "删除",function(){
+            xDeletePostsWithMemory([id]);
+            if(xUI.hidden) delete xUI.hidden[id];
+            save(); toast("已删除，相关记忆也已清除");
+            if(xUI.view==="post") xGo("home"); else xRerender(true);
+          },true);
         xRerender(true);
         break;
       }
@@ -17075,10 +18291,10 @@ function bindXApp(){
       case "unbind-account": {
         if(!account) break;
         confirmModal("解绑 @"+account.handle+"？",
-          "该账号的帖子、私信、关注关系会被删除，角色将不再出现在 X。记忆事件会保留。",
+          "该账号的帖子、私信、关注关系会被删除，留在记忆里的相关内容也一并清掉，角色将不再出现在 X。",
           "解绑",function(){
             xUnbindAccount(account);
-            toast("已解绑");
+            toast("已解绑，相关记忆也已清除");
             xUI.view="accounts"; renderXApp();
           },true);
         break;
@@ -17124,11 +18340,22 @@ function bindXApp(){
       }
       case "clear-x-data": {
         confirmModal("清除全部 X 数据？",
-          "账号绑定、帖子、私信、通知都会删除。记忆应用里的事件记录保留。",
+          "账号绑定、帖子、私信、通知都会删除，X 留在记忆里的内容也一并清掉。不可恢复。",
           "清除",function(){
+            var texts=[],charIds=[];
+            S.x.posts.forEach(function(p){ texts.push(p.text); });
+            S.x.dms.forEach(function(t){
+              t.messages.forEach(function(m){ texts.push(m.text); });
+            });
+            S.x.accounts.forEach(function(a){
+              if(a.ownerType==="char"&&a.charId) charIds.push(a.charId);
+            });
+            purgeMemoryForDeleted({
+              eventFilter:function(e){ return e.sourceApp==="x"; },
+              sourceApps:["x"],texts:texts.filter(Boolean),charIds:charIds});
             S.x=defaultXState(); ensureXState(); save();
             xUI.view="home"; xUI.hidden={};
-            toast("X 数据已清除"); renderXApp();
+            toast("X 数据已清除，相关记忆也已清除"); renderXApp();
           },true);
         break;
       }
@@ -18581,11 +19808,11 @@ function forumDmHTML(world,thread){
   var html="";
   var prevTs=0;
   thread.messages.forEach(function(m){
-    if(!prevTs||m.ts-prevTs>30*60*1000){
+    if(needTimeSep(prevTs,m.ts)){
       html+='<div class="day">'+esc(fmtTime(m.ts))+'</div>';
     }
-    prevTs=m.ts;
-    html+='<div class="forum-bubble '+(m.from==="me"?"me":"them")+'">'+esc(m.text)+'</div>';
+    if(m.ts) prevTs=m.ts;
+    html+='<div class="forum-bubble '+(m.from==="me"?"me":"them")+'" data-fdm="'+m.id+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="私信气泡：'+esc(m.text)+'，长按可复制或删除">'+esc(m.text)+'</div>';
   });
   if(forumUI.dmTyping===thread.id){
     html+='<div class="forum-typing" aria-live="polite"><i></i><i></i><i></i></div>'
@@ -19009,7 +20236,22 @@ $("#fe-cancel").addEventListener("click",closeModal);
 $("#fe-save").addEventListener("click",function(){
 var t=$("#fe-title").value.trim(),b=$("#fe-body").value.trim();
 if(!t||!b){ toast("标题和正文都不能为空"); return;}
+var oldTitle=post.title,oldBody=post.body;
 post.title=t.slice(0,80); post.body=b.slice(0,6000);
+Object.keys(S.chats||{}).forEach(function(k){
+(S.chats[k]||[]).forEach(function(m){
+if(m.forumPostId===post.id){ m.forumTitle=post.title; m.forumExcerpt=clipText(post.body,220); }
+});
+});
+(S.groups||[]).forEach(function(g){
+((S.groupChats||{})[g.id]||[]).forEach(function(m){
+if(m.forumPostId===post.id){ m.forumTitle=post.title; m.forumExcerpt=clipText(post.body,220); }
+});
+});
+if(oldBody&&b.indexOf(oldBody)<0&&memSimilarity(oldBody,b)<0.85){
+purgeMemoryForDeleted({texts:[oldTitle,oldBody],
+charIds:post.authorType==="char"?[post.authorId]:[]});
+}
 save(); closeModal(); forumRerender(true); toast("帖子已更新");
 });
 });
@@ -19029,10 +20271,20 @@ forumNpcBatch(world,{focusPostId:post.id,posts:0,replies:2})
 });
 $("#fm-delete").addEventListener("click",function(){
 closeModal();
-confirmModal("删除这篇帖子？","《"+post.title+"》和它的全部回帖会被删除，不可恢复。","删除",function(){
+confirmModal("删除这篇帖子？","《"+post.title+"》、它的全部回帖，以及它们留在记忆里的内容都会一并删除，不可恢复。","删除",function(){
+var replies=S.forum.replies.filter(function(r){return r.postId===post.id;});
+var texts=[post.title,post.body],charIds=[];
+if(post.authorType==="char") charIds.push(post.authorId);
+replies.forEach(function(r){
+texts.push(r.body);
+if(r.authorType==="char"&&charIds.indexOf(r.authorId)<0) charIds.push(r.authorId);
+});
 S.forum.posts=S.forum.posts.filter(function(p){return p.id!==post.id;});
 S.forum.replies=S.forum.replies.filter(function(r){return r.postId!==post.id;});
-save(); toast("帖子已删除");
+purgeMemoryForDeleted({
+refIds:[post.id].concat(replies.map(function(r){return r.id;})),
+texts:texts.filter(Boolean),charIds:charIds});
+save(); toast("帖子已删除，相关记忆也已清除");
 forumGo("home","home");
 },true);
 });
@@ -19051,8 +20303,16 @@ $("#frm-cancel").addEventListener("click",closeModal);
 var editBtn=$("#frm-edit");
 if(editBtn) editBtn.addEventListener("click",function(){
 closeModal();
+var oldBody=reply.body;
 editTextModal("编辑评论",reply.body,function(v){
-if(v.trim()){ reply.body=v.trim().slice(0,3000); save(); forumRerender(true); toast("评论已更新");}
+if(v.trim()){
+reply.body=v.trim().slice(0,3000);
+if(oldBody&&reply.body.indexOf(oldBody)<0&&memSimilarity(oldBody,reply.body)<0.85){
+purgeMemoryForDeleted({texts:[oldBody],
+charIds:reply.authorType==="char"?[reply.authorId]:[]});
+}
+save(); forumRerender(true); toast("评论已更新");
+}
 });
 });
 var dmBtn=$("#frm-dm");
@@ -19067,7 +20327,7 @@ forumGo("profile","home");
 });
 $("#frm-delete").addEventListener("click",function(){
 closeModal();
-confirmModal("删除这条评论？","删除后不可恢复，楼中楼回复会一并删除。","删除",function(){
+confirmModal("删除这条评论？","这条评论、楼中楼回复，以及它们留在记忆里的内容都会一并删除，不可恢复。","删除",function(){
 var removeIds={}; removeIds[reply.id]=true;
 var changed=true;
 while(changed){
@@ -19078,8 +20338,16 @@ removeIds[r.id]=true; changed=true;
 }
 });
 }
+var doomed=S.forum.replies.filter(function(r){return removeIds[r.id];});
+var texts=[],charIds=[];
+doomed.forEach(function(r){
+texts.push(r.body);
+if(r.authorType==="char"&&charIds.indexOf(r.authorId)<0) charIds.push(r.authorId);
+});
 S.forum.replies=S.forum.replies.filter(function(r){return!removeIds[r.id];});
-save(); forumRerender(true); toast("评论已删除");
+purgeMemoryForDeleted({refIds:Object.keys(removeIds),
+texts:texts.filter(Boolean),charIds:charIds});
+save(); forumRerender(true); toast("评论已删除，相关记忆也已清除");
 },true);
 });
 }
@@ -19385,6 +20653,45 @@ sc.addEventListener("touchend",endPull,{passive:true});
 sc.addEventListener("touchcancel",endPull,{passive:true});
 }
 function bindForumApp(world){
+/* 论坛私信气泡长按菜单：贴着气泡弹出，可复制、可删除 */
+bindBubbleLongPress(screen,"[data-fdm]",function(anchor){
+var thread=S.forum.dms.filter(function(x){return x.id===forumUI.dmId;})[0];
+if(!thread) return;
+var msg=thread.messages.filter(function(m){
+return m.id===anchor.getAttribute("data-fdm");
+})[0];
+if(!msg) return;
+openBubbleMenu(anchor,[
+{label:"复制",icon:COPY_ICON,onClick:function(){ copyTextToClipboard(msg.text); }},
+{label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+confirmModal("删除这条私信？",
+"这条气泡和它留在记忆里的内容都会一并删除，不可恢复。",
+"删除",function(){
+thread.messages=thread.messages.filter(function(m){return m.id!==msg.id;});
+thread.updatedAt=thread.messages.length
+?thread.messages[thread.messages.length-1].ts:Date.now();
+purgeMemoryForDeleted({refIds:[msg.id],texts:[msg.text],
+charIds:thread.peerType==="char"?[thread.peerId]:[]});
+save(); forumRerender(true);
+toast("已删除，相关记忆也已清除");
+},true);
+}}
+]);
+});
+bindBubbleLongPress(screen,"[data-forum-notif]",function(anchor){
+var id=anchor.getAttribute("data-forum-notif");
+var n=S.forum.notifications.filter(function(x){return x.id===id;})[0];
+if(!n) return;
+openBubbleMenu(anchor,[
+{label:"复制",icon:COPY_ICON,onClick:function(){
+copyTextToClipboard(n.excerpt||n.text||"");
+}},
+{label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+S.forum.notifications=S.forum.notifications.filter(function(x){return x.id!==id;});
+save(); forumRerender(true); toast("通知已删除");
+}}
+]);
+});
 var back=$("#forum-back");
 if(back) back.addEventListener("click",function(){
 var v=forumUI.view;
@@ -19679,19 +20986,33 @@ el.addEventListener("click",function(){
 var w=forumWorldById(el.getAttribute("data-forum-world-delete"));
 if(!w) return;
 confirmModal("删除世界「"+w.name+"」？",
-"这个世界的设定、帖子、网友、私信和通知都会被删除，不可恢复。","删除",function(){
-var postIds={};
-S.forum.posts.forEach(function(p){ if(p.worldId===w.id) postIds[p.id]=true;});
+"这个世界的设定、帖子、网友、私信和通知都会被删除，它留在记忆里的内容也一并清掉，不可恢复。","删除",function(){
+var postIds={},texts=[],refIds=[],charIds=[];
+(w.members||[]).forEach(function(m){ if(m.charId) charIds.push(m.charId); });
+S.forum.posts.forEach(function(p){
+if(p.worldId===w.id){ postIds[p.id]=true; refIds.push(p.id); texts.push(p.title,p.body); }
+});
+S.forum.replies.forEach(function(r){
+if(postIds[r.postId]){ refIds.push(r.id); texts.push(r.body); }
+});
+S.forum.dms.forEach(function(t){
+if(t.worldId===w.id) t.messages.forEach(function(m){ refIds.push(m.id); texts.push(m.text); });
+});
 S.forum.posts=S.forum.posts.filter(function(p){return p.worldId!==w.id;});
 S.forum.replies=S.forum.replies.filter(function(r){return!postIds[r.postId];});
 S.forum.npcs=S.forum.npcs.filter(function(n){return n.worldId!==w.id;});
 S.forum.dms=S.forum.dms.filter(function(t){return t.worldId!==w.id;});
 S.forum.notifications=S.forum.notifications.filter(function(n){return n.worldId!==w.id;});
 S.forum.worlds=S.forum.worlds.filter(function(x){return x.id!==w.id;});
+purgeMemoryForDeleted({refIds:refIds,texts:texts.filter(Boolean),charIds:charIds,
+eventFilter:function(e){
+return e.sourceApp==="forum"
+&&String(e.text||"").indexOf("[论坛「"+w.name+"」]")===0;
+}});
 if(S.forum.activeWorldId===w.id){
 S.forum.activeWorldId=S.forum.worlds.length?S.forum.worlds[0].id:"";
 }
-save(); toast("世界已删除");
+save(); toast("世界已删除，相关记忆也已清除");
 forumGo(S.forum.worlds.length?"worlds":"home","home");
 },true);
 });

@@ -273,6 +273,7 @@
   .inner-past-item{padding:10px 2px;border-top:1px solid var(--line);font-size:14px;line-height:1.7;color:var(--ink2);word-break:break-word}
   .inner-past-item time{display:block;font-size:11.5px;color:var(--ink3);margin-top:3px}
   .sys-note{text-align:center;color:var(--ink3);font-size:13px;line-height:1.7;margin:0 26px 18px}
+  .sys-note .sys-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px}
   .err-note{background:var(--card);border-radius:20px;padding:16px 18px;margin:0 4px 18px;font-size:13.5px;line-height:1.7;color:var(--ink2);box-shadow:var(--card-shadow)}
   .err-note b{color:var(--danger);font-weight:600}
   .typing{display:flex;gap:5px;padding:14px 16px}
@@ -402,6 +403,25 @@
   .loc-coord{display:block;font-size:11.5px;color:var(--ink3);margin-top:4px;font-variant-numeric:tabular-nums}
   .loc-links{display:flex;gap:18px;padding:11px 16px;border-top:1px solid var(--line)}
   .loc-links a{color:var(--blue);font-size:13px;font-weight:600;text-decoration:none}
+  .invite-card{width:min(262px,74vw);background:var(--card);border-radius:20px;box-shadow:var(--card-shadow);overflow:hidden;text-align:left}
+  .invite-head{display:flex;align-items:center;gap:9px;padding:14px 16px 0;color:var(--blue);font-size:13px;font-weight:700}
+  .invite-head svg{width:20px;height:20px}
+  .invite-title{font-size:16.5px;font-weight:700;color:var(--ink);padding:8px 16px 0;word-break:break-word}
+  .invite-meta{font-size:13px;line-height:1.6;color:var(--ink2);padding:5px 16px 0;word-break:break-word}
+  .invite-note{font-size:13.5px;line-height:1.65;color:var(--ink);padding:7px 16px 0;word-break:break-word;white-space:pre-wrap}
+  .invite-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:14px 16px 16px}
+  .invite-actions.single{grid-template-columns:minmax(0,1fr)}
+  .invite-actions button{min-height:42px;border-radius:999px;font-size:14px;font-weight:600}
+  .invite-accept{background:var(--accent);color:var(--on-accent)}
+  .invite-decline{background:var(--card2);color:var(--ink)}
+  .invite-status{font-size:12.5px;font-weight:600;color:var(--ink3);padding:12px 16px 0;border-top:1px solid var(--line);margin-top:13px}
+  .invite-status.accepted{color:#1d9e57}
+  .invite-status:last-child{padding-bottom:15px}
+  .row.window-row{flex-wrap:wrap}
+  .row.window-row .r-main{min-width:150px}
+  .time-window{display:flex;align-items:center;gap:7px;flex:none;margin-left:auto}
+  .row select.hour-select{width:86px;padding:9px 8px;min-height:42px;font-size:13.5px;text-align:center}
+  .time-window-sep{color:var(--ink3);font-size:13px;flex:none}
   .pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
   .pick-cell{position:relative;border-radius:16px;overflow:hidden;background:var(--card2);aspect-ratio:1;padding:0}
   .pick-cell img{width:100%;height:100%;object-fit:cover;display:block}
@@ -476,11 +496,11 @@
   .compose-imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .compose-imgs img{width:76px;height:76px;object-fit:cover;border-radius:14px;display:block}
   /* settings navigation */
-  .owner-hero{text-align:center;padding:14px 0 6px;margin-bottom:16px}
+  .owner-hero{text-align:center;padding:10px 0 4px;margin-bottom:14px}
   .owner-avatar-btn{display:block;margin:0 auto;border-radius:50%}
   .owner-avatar-btn:active{opacity:.75}
-  .owner-hero .avatar{width:112px;height:112px;border-radius:50%;font-size:44px}
-  .owner-name-btn{display:block;margin:16px auto 0;max-width:100%;font-size:23px;font-weight:700;color:var(--ink);
+  .owner-hero .avatar{width:88px;height:88px;border-radius:50%;font-size:35px}
+  .owner-name-btn{display:block;margin:12px auto 0;max-width:100%;font-size:23px;font-weight:700;color:var(--ink);
     line-height:1.35;padding:2px 10px;word-break:break-word}
   .owner-name-btn:active{opacity:.65}
   .owner-name-input{display:block;margin:14px auto 0;width:min(260px,80%);text-align:center;font-size:21px;font-weight:700;
@@ -1612,11 +1632,12 @@ function clearAllMedia(){
 function defaultChatSettings(){
   return {remark:"",wallpaper:"",pinned:false,mute:false,
     filterBrackets:false,timeAware:false,autoTranslate:false,
-    proactive:false,proactiveFreq:"60",nextProactiveAt:0,
-    offlineProactive:false,offlineHours:2,
-    proactiveCall:false,callFreq:"180",nextCallAt:0,
+    proactive:false,proactiveStart:9,proactiveEnd:22,nextProactiveAt:0,
+    offlineProactive:false,inviteStart:10,inviteEnd:21,nextInviteAt:0,
+    proactiveCall:false,callStart:10,callEnd:21,nextCallAt:0,
     allowMcp:false,mcpServers:[],allowMoments:true,blocked:false,blockedAt:0,
     personaId:"",allowStickerReply:true,allowRichReply:true,
+    chatAvatar:"",chatAvatarDesc:"",allowAvatarChange:true,
     allowAlt:false,altFreq:"180",nextAltAt:0,altRejectCount:0,
     rejectCount:0,nextReapplyAt:0,lastReapplyAt:0,
     apiMode:"follow",apiProfileId:"",customApi:{baseUrl:"",apiKey:"",model:"",temperature:"",maxTokens:""}};
@@ -1630,6 +1651,14 @@ function cs(c){
   return c.chatSettings;
 }
 function displayName(c){ if(!c) return ""; var r=(cs(c).remark||"").trim(); return r||c.name; }
+/* 聊天头像与角色库头像分开：chatSettings.chatAvatar 是聊天里用的头像（角色自己换的、
+   或你在聊天设置里改的），为空时跟随角色库 c.avatar。角色自换只写 chatAvatar，
+   永远不改角色库里上传的头像；角色库列表/详情、X 账号、线下、记忆仍用 c.avatar。 */
+function chatAvatarOf(c){
+  if(!c) return "";
+  var a=String(cs(c).chatAvatar||"").trim();
+  return a||c.avatar||"";
+}
 function ensureState(){
   sanitizeIds(S,"");
   delete S.seedMarkers;
@@ -1959,13 +1988,22 @@ function feedHeadHTML(){
     +'<button class="feed-circle right" id="feed-settings" aria-label="动态设置">'+ICONS.sliders+'</button>'
     +'</header>';
 }
-function renderChatApp(){
+var chatAppViewKey="";
+function renderChatApp(opts){
+  opts=opts||{};
+  /* 同一页面内重渲染（动态点赞/评论/回复、收藏、后台事件刷新等）保留滚动位置，
+     不再跳回顶部；切换标签页/子页面时回到顶部。opts.keepScroll===false 强制回顶部
+     （刚发布新动态时要看到最上面那条）。 */
+  var prevScrollEl=$("#chat-scroll",screen);
+  var prevScrollTop=prevScrollEl?prevScrollEl.scrollTop:0;
+  var prevViewKey=chatAppViewKey;
   var tab=nav.chatTab;
   if(["messages","contacts","moments","me"].indexOf(tab)<0) tab=nav.chatTab="messages";
   var body="";
   var mePage=(tab==="me"&&ME_PAGES[nav.mePage])?nav.mePage:"home";
   var profile=(tab==="contacts"&&nav.contactProfileId)?contactProfileTarget():null;
   if(tab==="contacts"&&nav.contactProfileId&&!profile) nav.contactProfileId="";
+  var viewKey=tab+"|"+mePage+"|"+(profile?(nav.contactProfileId+"|"+(nav.contactProfileKind||"")):"");
   if(profile) body=contactProfileHTML(profile);
   else if(tab==="messages") body=messagesHTML();
   else if(tab==="contacts") body=contactsHTML();
@@ -2022,6 +2060,11 @@ function renderChatApp(){
       nav.mePage=mePage==="personaEdit"?"personas":"home"; renderChatApp();
     });
   }
+  chatAppViewKey=viewKey;
+  if(prevScrollEl&&prevViewKey===viewKey&&opts.keepScroll!==false){
+    var scrollEl=$("#chat-scroll",screen);
+    if(scrollEl) scrollEl.scrollTop=prevScrollTop;
+  }
 }
 /* ---- messages (conversation list) ---- */
 function lastMsgOf(charId){
@@ -2049,7 +2092,7 @@ function messagesHTML(){
       +(st.mute?'<span class="conv-tag">免打扰</span>':"")
       +(st.blocked?'<span class="conv-tag blocked">已拉黑</span>':"");
     return '<button class="conv" data-conversation="'+c.id+'" data-name="'+esc(displayName(c)+' '+c.name)+'">'
-      +avatarHTML(displayName(c),c.avatar)
+      +avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-top"><span class="conv-name">'+esc(displayName(c))+(tags?'<span class="conv-tags">'+tags+'</span>':"")+'</span>'
       +'<span class="conv-time">'+(last?fmtTime(last.ts):"")+'</span></span>'
       +'<span class="conv-last"><span class="conv-preview">'+esc(preview)+'</span>'
@@ -2173,7 +2216,7 @@ function contactsHTML(){
       +(st.mute?'<span class="conv-tag">免打扰</span>':"");
     var sub=((st.remark||"").trim()?c.name+" · ":"")+charSignature(c);
     return '<button class="contact-row" data-contact-profile="'+c.id+'" data-contact-search="'+contactSearchText([displayName(c),c.name,c.role,c.desc])+'">'
-      +avatarHTML(displayName(c),c.avatar)
+      +avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-name">'+esc(displayName(c))+(tags?'<span class="conv-tags">'+tags+'</span>':"")+'</span>'
       +'<span class="conv-preview" style="display:block;margin-top:3px">'+esc(sub)+'</span></span>'
       +'<span class="contact-side">'+(last?'<span class="conv-time">'+esc(fmtTime(last.ts))+'</span>':"")
@@ -2185,7 +2228,7 @@ function contactsHTML(){
   var blockedInner=blocked.length?'<div class="list-card">'+blocked.map(function(c){
     var st=cs(c);
     return '<div class="contact-row" data-contact-search="'+contactSearchText([displayName(c),c.name,c.role])+'">'
-      +'<button class="contact-main" data-contact-profile="'+c.id+'">'+avatarHTML(displayName(c),c.avatar)
+      +'<button class="contact-main" data-contact-profile="'+c.id+'">'+avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-name">'+esc(displayName(c))+'<span class="conv-tags"><span class="conv-tag blocked">已拉黑</span></span></span>'
       +'<span class="conv-preview" style="display:block;margin-top:3px">'+esc((st.blockedAt?"拉黑于 "+fmtTime(st.blockedAt):"已拉黑")+" · "+charSignature(c))+'</span></span></button>'
       +'<span class="contact-actions"><button data-contact-unblock="'+c.id+'">解除拉黑</button>'
@@ -2196,7 +2239,7 @@ function contactsHTML(){
   var deletedInner=deleted.length?'<div class="list-card">'+deleted.map(function(d){
     var c=d.char;
     return '<div class="contact-row" data-contact-search="'+contactSearchText([displayName(c),c.name,c.role])+'">'
-      +'<button class="contact-main" data-contact-profile-deleted="'+c.id+'">'+avatarHTML(displayName(c),c.avatar)
+      +'<button class="contact-main" data-contact-profile-deleted="'+c.id+'">'+avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-name">'+esc(displayName(c))+'<span class="conv-tags"><span class="conv-tag">已删除</span></span></span>'
       +'<span class="conv-preview" style="display:block;margin-top:3px">'+esc("删除于 "+fmtTime(d.deletedAt)+" · 聊天与记忆保留在快照里")+'</span></span></button>'
       +'<span class="contact-actions"><button data-contact-restore="'+c.id+'">恢复好友</button>'
@@ -2352,7 +2395,7 @@ function contactProfileHTML(p){
       +'<button class="btn-ghost" id="profile-simulate" style="margin-bottom:11px">模拟重新申请</button>'
       +'<button class="btn-danger" id="profile-purge">彻底删除</button>';
   }
-  return '<div class="profile-card-wrap">'+avatarHTML(displayName(c),c.avatar)
+  return '<div class="profile-card-wrap">'+avatarHTML(displayName(c),chatAvatarOf(c))
     +'<h3>'+esc(displayName(c))+'</h3>'
     +(remark?'<div class="p-sub">角色名：'+esc(c.name)+'</div>':"")
     +'<div class="p-sig">'+esc(charSignature(c))+'</div>'
@@ -2456,7 +2499,7 @@ function authorOf(m){
     var cp=currentPersona(); return {name:cp.name||"我",avatar:cp.avatar};
   }
   var c=charById(m.authorId);
-  return c?{name:displayName(c),avatar:c.avatar}:{name:"已删除的角色",avatar:""};
+  return c?{name:displayName(c),avatar:chatAvatarOf(c)}:{name:"已删除的角色",avatar:""};
 }
 var expandedMoments={};
 function fmtRelative(ts){
@@ -2566,7 +2609,7 @@ function bindMoments(){
       renderChatApp();
       if(expandedMoments[id]){
         var inp=$('[data-comment-input="'+id+'"]',screen);
-        if(inp) inp.focus();
+        if(inp) inp.focus({preventScroll:true});
       }
     });
   });
@@ -2586,6 +2629,8 @@ function bindMoments(){
         text:(currentPersona().name||"我")+" 评论了 "+authorOf(m).name+" 的动态："+v});
       expandedMoments[id]=true;
       save(); renderChatApp();
+      var inp2=$('[data-comment-input="'+id+'"]',screen);
+      if(inp2) inp2.scrollIntoView({block:"nearest"});
     });
   });
   $all("[data-fav-moment]",screen).forEach(function(el){
@@ -2718,7 +2763,7 @@ function openVisibilityPicker(current,onDone,onCancel){
     var friends=eligibleMomentFriends();
     var friendList=friends.length?friends.map(function(c){
       var on=vis.friendIds.indexOf(c.id)>=0;
-      return '<button class="vis-friend" data-vis-friend="'+c.id+'">'+avatarHTML(displayName(c),c.avatar)
+      return '<button class="vis-friend" data-vis-friend="'+c.id+'">'+avatarHTML(displayName(c),chatAvatarOf(c))
         +'<span class="r-main"><span class="r-title" style="display:block">'+esc(displayName(c))+'</span>'
         +'<span class="r-sub" style="display:block">'+esc(charAgeGenderLine(c)||"好友")+'</span></span>'
         +'<span class="check-box" style="'+(on?"background:var(--blue);border-color:var(--blue)":"")+'">'+(on?ICONS.check:"")+'</span></button>';
@@ -3072,7 +3117,7 @@ function openComposeMoment(){
         text:(cpPost.name||"我")+" 发了动态："+(title?title+"。":"")+(body||title)
           +(state.images.length?"（配图 "+state.images.length+" 张）":"")});
       save(); closeModal();
-      nav.app="chat"; nav.chatTab="moments"; renderChatApp();
+      nav.app="chat"; nav.chatTab="moments"; renderChatApp({keepScroll:false});
       toast("动态已发布 · "+visibilityLabel(myMoment.visibility));
     });
   }
@@ -3120,7 +3165,7 @@ function generateMoment(prepared){
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
       text:c.name+" 发了动态："+(title?title+"。":"")+body});
     save();
-    if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp();
+    if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp({keepScroll:false});
     toast(displayName(c)+" 发了一条动态");
   }).catch(function(err){ showApiError(err); });
 }
@@ -4134,11 +4179,96 @@ function openComposerActions(char){
 模型只输出一个 JSON 数组，每个元素是一条消息：
 [{"type":"text","text":"在的"},{"type":"redpacket","amount":8.88,"note":"拿去买奶茶"}]
 类型可扩展：text / image / voice / transfer / redpacket / location /
-voice_call / video_call / sticker，外加控制类 accept_money / return_money /
-admit_alt / deny_alt。解析失败时回退为按行拆气泡，绝不把原始 JSON 显示给用户。 */
+voice_call / video_call / sticker / change_avatar / offline_invite（线下邀约卡片，
+只在聊天设置开启「主动线下邀约」时可用），外加控制类 accept_money /
+return_money / admit_alt / deny_alt。解析失败时回退为按行拆气泡，绝不把原始 JSON 显示给用户。 */
 function voiceTtsReady(){
   var c=S.voiceApi||{};
   return !!(c.ttsBaseUrl&&c.ttsModel);
+}
+/* 角色自己换聊天头像：候选只能来自这个聊天里真实存在的图片——他自己生成的图片，
+   或对方发来的图片。提示词里给编号，角色自己决定换不换、换哪张；解析时按同一份
+   快照取图。换的是 chatSettings.chatAvatar（聊天头像），不动角色库 c.avatar。 */
+var avatarCandidateSnapshots={};
+function avatarCandidateDesc(m){
+  var cap=String(m.caption||"").trim();
+  var text=String(m.text||"").replace(/^\[图片[^\]]*\]\s*/,"").trim();
+  return (cap||text).slice(0,80);
+}
+function avatarCandidates(char){
+  var msgs=S.chats[char.id]||[],out=[],seen={};
+  var current=chatAvatarOf(char);
+  for(var i=msgs.length-1;i>=0&&out.length<8;i--){
+    var m=msgs[i];
+    if(!m||m.kind!=="image"||!m.image||!safeImgSrc(m.image)) continue;
+    if(m.role!=="me"&&m.role!=="assistant") continue;
+    if(m.image===current) continue;
+    var key=m.image.length+":"+m.image.slice(0,48)+":"+m.image.slice(-48);
+    if(seen[key]) continue;
+    seen[key]=true;
+    out.push({msgId:m.id,src:m.image,from:m.role,source:m.imageSource||"",
+      desc:avatarCandidateDesc(m),ts:m.ts||0});
+  }
+  return out;
+}
+function avatarCandidateLabel(char,cand){
+  var base;
+  if(cand.from==="me"){
+    base=userNameFor(char)+"发来的"+(cand.source==="text"?"文字图":cand.source==="ai"?"AI 生成图片":"照片");
+  }else{
+    base=cand.source==="text"?"你之前发的文字图卡片（画面上是文字）":"你自己生成的图片";
+  }
+  return base+(cand.desc?"：「"+cand.desc+"」":"（没有说明）");
+}
+function avatarPromptBlock(char){
+  var st=cs(char);
+  if(st.allowAvatarChange===false) return "";
+  var cands=avatarCandidates(char);
+  avatarCandidateSnapshots[char.id]=cands;
+  var lines=[];
+  lines.push("[你的头像]");
+  lines.push(st.chatAvatar
+    ? "你现在的聊天头像是你自己之前换的"+(st.chatAvatarDesc?"（"+st.chatAvatarDesc+"）":"")+"。"
+    : "你现在的聊天头像还是最初的那张。");
+  lines.push("头像完全由你自己决定换不换、换哪张：心情变了、想换个新形象、对方发来的某张图你很喜欢，都可以换；不想换就什么都不做，不要每轮都换。想换时在 JSON 数组里加一个元素 {\"type\":\"change_avatar\",\"image\":编号}，编号只能从下面可换的图片里选，不能编造链接或编号；也可以先发一张图片，紧接着加 {\"type\":\"change_avatar\",\"image\":\"latest\"}，用你刚发的那张当头像；想换回最初的头像用 {\"type\":\"change_avatar\",\"image\":\"default\"}。换完可以在文字消息里自然提一句，也可以不提。对方让你换头像时，按你的性格决定换不换、换哪张，可以拒绝或嘴硬，但决定换就必须真的加上这一条，不要只在文字里说换了。");
+  if(cands.length){
+    lines.push("可换头像的图片（最近的在前）：");
+    cands.forEach(function(cand,i){
+      lines.push((i+1)+". "+avatarCandidateLabel(char,cand));
+    });
+  }else{
+    lines.push("现在还没有可换的图片：你想换的话，可以先发一张图片再用 latest 换上，或者等"+userNameFor(char)+"发图片给你之后再选。");
+  }
+  return lines.join("\n");
+}
+function applyChatAvatarChange(char,src,desc){
+  var st=cs(char);
+  if(st.allowAvatarChange===false) return null;
+  var isDefault=!src;
+  if(isDefault&&!st.chatAvatar) return null;
+  if(!isDefault&&(!safeImgSrc(src)||src===chatAvatarOf(char))) return null;
+  st.chatAvatar=isDefault?"":src;
+  st.chatAvatarDesc=isDefault?"":String(desc||"").slice(0,80);
+  var note={id:uid("msg"),role:"system",kind:"avatar_change",
+    text:displayName(char)+(isDefault?" 换回了原来的头像":" 换了新头像"),
+    image:isDefault?chatAvatarOf(char):src,ts:Date.now()};
+  if(!S.chats[char.id]) S.chats[char.id]=[];
+  S.chats[char.id].push(note);
+  S.chatStarted[char.id]=true;
+  logMemoryEvent({sourceApp:"chat",charId:char.id,type:"avatar_change",refId:note.id,actor:char.id,
+    text:char.name+(isDefault?" 把聊天头像换回了原来的头像。"
+      :" 自己换了新的聊天头像"+(desc?"（"+desc+"）":"")+"。")});
+  save();
+  if(isViewingRoom(char.id)){
+    var headAvatar=$("#room-avatar .avatar",screen);
+    if(headAvatar) headAvatar.outerHTML=avatarHTML(displayName(char),chatAvatarOf(char));
+    renderMsgs();
+  }else{
+    S.unread[char.id]=(S.unread[char.id]||0)+1; save();
+    if(nav.app==="chat"&&!nav.contactProfileId
+      &&["messages","contacts","moments"].indexOf(nav.chatTab)>=0) renderChatApp();
+  }
+  return note;
 }
 function chatFormatBlock(char){
   var st=cs(char),rich=st.allowRichReply!==false;
@@ -4154,11 +4284,16 @@ function chatFormatBlock(char){
     lines.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
     lines.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
   }
+  if(st.offlineProactive){
+    lines.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（你想约对方线下见面时，先用一两条文字自然开口，比如「我们半小时后见面吧」，再把这个元素放在数组最后，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。只在你真的想见面、时机合适时才发，不要每轮都发；对方刚婉拒过就别马上再约。）');
+  }
   ensureMeStateSoft();
   if(st.allowStickerReply!==false&&S.stickers.length){
     lines.push('表情包：{"type":"sticker","name":"名称"}，名称只能从这些里选：'
       +S.stickers.map(function(x){return x.name;}).join("、"));
   }
+  var avatarBlock=avatarPromptBlock(char);
+  if(avatarBlock) lines.push(avatarBlock);
   lines.push('示例：[{"type":"inner","text":"对方主动找我了……先别表现得太明显，稳住。"},{"type":"text","text":"在的"},{"type":"text","text":"刚忙完，你呢"}]');
   lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；正文里不要带心理旁白。");
   if(rich){
@@ -4176,6 +4311,21 @@ function replyExtraSystem(char){
     parts.push("[红包/转账] "+userNameFor(char)+" 刚给你发了"+(pending.kind==="redpacket"?"红包":"转账")+" "+fmtMoney(pending.amount)
       +(pending.note?"，留言「"+pending.note+"」":"")+"。按你的性格决定收下还是退回，在文字消息里自然地回应这件事，并在 JSON 数组最后加一个元素 {\"type\":\"accept_money\"} 或 {\"type\":\"return_money\"}，不要在正文里提这两个标记。");
   }
+  var lastInvite=null;
+  msgs.forEach(function(m){ if(m.role==="assistant"&&m.kind==="offline_invite") lastInvite=m; });
+  if(lastInvite&&lastInvite.status==="pending"){
+    parts.push("[线下邀约] 你刚向"+userNameFor(char)+"发了线下见面邀约「"+(lastInvite.inviteTitle||"线下见面")+"」"
+      +([lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).length
+        ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
+      +"，对方还没回应。不要催，也不要再发一张新的邀约卡，等对方接受或婉拒。");
+  }else if(lastInvite&&(lastInvite.status==="accepted"||lastInvite.status==="declined")
+      &&!msgs.some(function(m){return m.role==="assistant"&&m.ts>(lastInvite.respondedAt||0);})){
+    parts.push("[线下邀约] "+userNameFor(char)+"刚刚"+(lastInvite.status==="accepted"?"接受了":"婉拒了")
+      +"你的线下见面邀约「"+(lastInvite.inviteTitle||"线下见面")+"」"
+      +([lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).length
+        ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
+      +"。在回复里自然地回应这件事：接受了就期待见面、确认细节；婉拒了就按你的性格反应，不要立刻再发新的邀约卡。");
+  }
   if(char.lastInnerVoice&&char.lastInnerVoice.text){
     parts.push("[你上一轮没说出口的心里话]「"+char.lastInnerVoice.text+"」——这是你当时的真实想法。记住这份情绪和念头，让你接下来的反应和新的心声连贯起来，但不要把这句话原样说出口，也不要提「心声」两个字。");
   }
@@ -4192,7 +4342,10 @@ function normalizeReplyItem(it){
     audio:"voice",call:"voice_call",phone:"voice_call",video:"video_call",hongbao:"redpacket",
     money:"transfer",loc:"location",emoji:"sticker",accept:"accept_money",return:"return_money",
     admit:"admit_alt",deny:"deny_alt",inner_voice:"inner",thought:"inner",thinking:"inner",
-    "心声":"inner","内心独白":"inner","心里话":"inner"};
+    avatar:"change_avatar",set_avatar:"change_avatar",changeavatar:"change_avatar",
+    invite:"offline_invite",meet:"offline_invite",offline:"offline_invite",
+    "心声":"inner","内心独白":"inner","心里话":"inner","换头像":"change_avatar",
+    "线下邀约":"offline_invite","邀约":"offline_invite"};
   type=alias[type]||type;
   function pick(){
     for(var i=0;i<arguments.length;i++){
@@ -4231,11 +4384,27 @@ function normalizeReplyItem(it){
     return out;
   }
   if(type==="voice_call"||type==="video_call") return {type:type};
+  if(type==="offline_invite"){
+    var invTitle=pick("title","name"),invTime=pick("time","when"),
+        invPlace=pick("place","location","address"),invNote=pick("note","message","text");
+    if(!invTitle&&!invTime&&!invPlace&&!invNote) return null;
+    return {type:"offline_invite",title:(invTitle||"线下见面").slice(0,40),
+      time:invTime.slice(0,40),place:invPlace.slice(0,60),note:invNote.slice(0,120)};
+  }
   if(type==="sticker"){
     var n=pick("name","sticker","text");
     return n?{type:"sticker",name:n}:null;
   }
   if(type==="accept_money"||type==="return_money"||type==="admit_alt"||type==="deny_alt") return {type:type};
+  if(type==="change_avatar"){
+    var raw=it.image!=null?it.image:(it.index!=null?it.index:(it.n!=null?it.n:(it.imageId!=null?it.imageId:it.id)));
+    if(typeof raw==="number"&&isFinite(raw)) return {type:type,image:Math.round(raw)};
+    var s=String(raw==null?"":raw).trim();
+    if(/^\d+$/.test(s)) return {type:type,image:parseInt(s,10)};
+    if(s==="latest"||s==="default") return {type:type,image:s};
+    if(s) return {type:type,imageId:s};
+    return null;
+  }
   return null;
 }
 function parseReplyItems(raw){
@@ -4288,7 +4457,7 @@ function parseReplyItems(raw){
   return innerSalvage?[innerSalvage].concat(plainItems):plainItems;
 }
 function processReplyItems(char,items){
-  var out=[],moneyDecision=null,altDecision=null,innerVoice="";
+  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false;
   var pending=null;
   (S.chats[char.id]||[]).forEach(function(m){
     if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m;
@@ -4319,6 +4488,12 @@ function processReplyItems(char,items){
          .replace(/\[表情包[:：][^\]]+\]/g,"").trim();
       if(t) out.push({type:"text",text:t});
       if(sm) pushSticker(sm[1].trim());
+    }else if(it.type==="change_avatar"){
+      /* 每轮最多换一次；关了「允许角色自己换头像」就直接丢弃 */
+      if(!avatarSeen&&cs(char).allowAvatarChange!==false){ avatarSeen=true; out.push(it); }
+    }else if(it.type==="offline_invite"){
+      /* 线下邀约每轮最多一张，且只在开启「主动线下邀约」时才发得出来 */
+      if(!inviteSeen&&cs(char).offlineProactive){ inviteSeen=true; out.push(it); }
     }else out.push(it);
   });
   if(pending){
@@ -4347,7 +4522,7 @@ function processReplyItems(char,items){
     char.altRevealPending=false; save();
   }
   if(cs(char).allowRichReply===false){
-    out=out.filter(function(it){return it.type==="text"||it.type==="sticker";});
+    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite";});
   }
   var result=out.slice(0,8);
   if(innerVoice){
@@ -4378,7 +4553,7 @@ function generateChatItems(char,messages,opts){
 function typingLabelForItem(it){
   return {image:"正在发图片",voice:"正在发语音",transfer:"正在转账",redpacket:"正在发红包",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
-    sticker:"正在回复"}[it.type]||"正在回复";
+    change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在回复"}[it.type]||"正在回复";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -4446,12 +4621,45 @@ function materializeAssistantItem(char,it,flags){
     }
     return Promise.resolve(appendAssistantMessage(char,it.text,base({})));
   }
+  if(it.type==="offline_invite"){
+    var invMeta=[it.time,it.place].filter(Boolean).join(" · ");
+    return Promise.resolve(appendAssistantMessage(char,
+      "[线下邀约] "+(it.title||"线下见面")+(invMeta?"【"+invMeta+"】":"")+(it.note?"："+it.note:""),
+      base({kind:"offline_invite",inviteTitle:it.title||"线下见面",
+        inviteTime:it.time||"",invitePlace:it.place||"",inviteNote:it.note||"",
+        status:"pending"})));
+  }
   if(it.type==="voice_call"||it.type==="video_call"){
     var mode=it.type==="video_call"?"video":"voice";
     if(!startIncomingCall(char,mode)){
       pushCallSystemNote(char,displayName(char)+" 想给你打"+(mode==="video"?"视频电话":"电话")+"，但你正在通话中");
     }
     return Promise.resolve(null);
+  }
+  if(it.type==="change_avatar"){
+    /* 按提示词给出编号时的同一份候选快照取图；latest 是他刚发的那张，
+       default 是换回最初的头像。编号对不上就什么都不做，绝不编造图片。 */
+    if(it.image==="default") return Promise.resolve(applyChatAvatarChange(char,"",""));
+    if(it.image==="latest"){
+      var msgs=S.chats[char.id]||[];
+      for(var li=msgs.length-1;li>=0;li--){
+        var lm=msgs[li];
+        if(lm&&lm.kind==="image"&&lm.image&&safeImgSrc(lm.image)
+          &&(lm.role==="assistant"||lm.role==="me")){
+          return Promise.resolve(applyChatAvatarChange(char,lm.image,avatarCandidateDesc(lm)));
+        }
+      }
+      return Promise.resolve(null);
+    }
+    var cands=avatarCandidateSnapshots[char.id]||avatarCandidates(char);
+    var cand=null;
+    if(typeof it.image==="number") cand=cands[it.image-1]||null;
+    else if(it.imageId){
+      cands.forEach(function(x){ if(x.msgId===it.imageId) cand=x; });
+    }
+    if(!cand) return Promise.resolve(null);
+    return Promise.resolve(applyChatAvatarChange(char,cand.src,
+      avatarCandidateLabel(char,cand)));
   }
   return Promise.resolve(null);
 }
@@ -5032,7 +5240,7 @@ function blacklistHTML(){
   }
   return blocked.map(function(c){
     var st=cs(c);
-    return '<div class="req-card"><div class="req-head">'+avatarHTML(displayName(c),c.avatar)
+    return '<div class="req-card"><div class="req-head">'+avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="r-main"><span class="r-title" style="display:block;font-size:16.5px">'+esc(displayName(c))+'</span>'
       +'<span class="r-sub" style="display:block">'+(st.blockedAt?"拉黑于 "+esc(fmtTime(st.blockedAt)):"已拉黑")
       +(st.rejectCount?" · 已拒绝申请 "+st.rejectCount+" 次":"")+'</span></span></div>'
@@ -5713,7 +5921,7 @@ function openInnerVoice(char,focusMsgId){
             +(e.ts?'<time>'+esc(fmtTime(e.ts))+'</time>':"")+'</div>';
         }).join("")+'</div>':"");
   }
-  openModal('<div class="inner-head">'+avatarHTML(displayName(char),char.avatar)
+  openModal('<div class="inner-head">'+avatarHTML(displayName(char),chatAvatarOf(char))
     +'<div><div class="inner-head-name">'+esc(displayName(char))+'的心声</div>'
     +'<div class="inner-head-sub">没说出口的想法</div></div></div>'
     +body
@@ -5727,7 +5935,7 @@ function renderChatRoom(){
   var wall=wallpaperStyle(st.wallpaper);
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="room-back" aria-label="返回消息">'+ICONS.back+'</button>'
-    +'<button class="room-head-avatar" id="room-avatar" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),char.avatar)
+    +'<button class="room-head-avatar" id="room-avatar" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),chatAvatarOf(char))
     +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在回复")+"…"):(charAgeGenderLine(char)||"点头像看心声")))+'</div></span></button>'
     +'<button class="icon-btn" id="room-menu" aria-label="聊天设置">'+ICONS.more+'</button></header>'
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
@@ -5825,7 +6033,11 @@ function renderChatRoom(){
 }
 var showOriginal={};
 function msgHTML(char,m,idx){
-  if(m.role==="system") return '<p class="sys-note" data-msg-wrap="'+idx+'">'+esc(m.text)+'</p>';
+  if(m.role==="system"){
+    var thumb=(m.kind==="avatar_change"&&safeImgSrc(m.image))
+      ? '<img class="sys-avatar" src="'+safeImgSrc(m.image)+'" alt="">' : "";
+    return '<p class="sys-note" data-msg-wrap="'+idx+'">'+thumb+esc(m.text)+'</p>';
+  }
   var st=cs(char);
   var isAssistant=m.role==="assistant";
   var filtered=isAssistant&&st.filterBrackets&&!showOriginal[m.id];
@@ -5834,7 +6046,7 @@ function msgHTML(char,m,idx){
     +'<button data-msg-quote="'+idx+'">引用</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
-    +(["sticker","redpacket","transfer","image","voice","location"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
+    +(["sticker","redpacket","transfer","image","voice","location","offline_invite"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
     +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&st.filterBrackets?'<button data-msg-original="'+idx+'">'+(showOriginal[m.id]?"看过滤后":"查看原文")+'</button>':"")
@@ -5876,6 +6088,21 @@ function msgHTML(char,m,idx){
       +'<span class="voice-dur">'+fmtDuration(m.duration||1)+'</span></button>'
       +'<button class="voice-more" data-msg="'+idx+'" aria-label="语音消息操作">···</button></span>'
       +(m.transcript?'<span class="voice-trans" style="display:block">'+esc(m.transcript)+'</span>':"");
+  }else if(m.kind==="offline_invite"){
+    var inviteMeta=[m.inviteTime,m.invitePlace].filter(Boolean).join(" · ");
+    content='<span class="invite-card" style="display:block">'
+      +'<span class="invite-head">'+ICONS.meet+'线下邀约</span>'
+      +'<span class="invite-title" style="display:block">'+esc(m.inviteTitle||"线下见面")+'</span>'
+      +(inviteMeta?'<span class="invite-meta" style="display:block">'+esc(inviteMeta)+'</span>':"")
+      +(m.inviteNote?'<span class="invite-note" style="display:block">'+esc(m.inviteNote)+'</span>':"")
+      +(m.status==="accepted"
+        ? '<span class="invite-status accepted" style="display:block">已接受邀约</span>'
+          +'<span class="invite-actions single"><button class="invite-accept" data-invite-open="'+idx+'">去线下开始见面剧情</button></span>'
+        : m.status==="declined"
+          ? '<span class="invite-status" style="display:block">已婉拒</span>'
+          : '<span class="invite-actions"><button class="invite-accept" data-invite-accept="'+idx+'">接受邀约</button>'
+            +'<button class="invite-decline" data-invite-decline="'+idx+'">婉拒</button></span>')
+      +'</span>';
   }else if(m.kind==="location"){
     var urls=mapUrlsFor(m);
     content='<span class="location-card" style="display:block">'
@@ -5901,7 +6128,7 @@ function msgHTML(char,m,idx){
   }
   return '<div class="msg" data-msg-wrap="'+idx+'">'
     +'<button class="avatar-btn" data-inner-avatar="'+idx+'" aria-label="查看'+esc(displayName(char))+'的心声">'
-    +avatarHTML(displayName(char),char.avatar)
+    +avatarHTML(displayName(char),chatAvatarOf(char))
     +(m.innerVoice?'<i class="inner-dot" aria-hidden="true"></i>':"")+'</button>'
     +'<div class="msg-wrap">'+content+trans+actions+'</div>'+hint+'</div>';
 }
@@ -6012,7 +6239,7 @@ function renderMsgs(streamingText){
   else if(typeof proactiveBusy!=="undefined"&&proactiveBusy[char.id]) typingLabel="正在回复";
   if(typingLabel!=null){
     html+='<div class="msg" id="typing-row" aria-live="polite">'
-      +'<button class="avatar-btn" data-inner-avatar="-1" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),char.avatar)+'</button>'
+      +'<button class="avatar-btn" data-inner-avatar="-1" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),chatAvatarOf(char))+'</button>'
       +'<div class="msg-wrap"><div class="bubble typing-bubble" id="stream-bubble">'
       +'<span class="typing"><i></i><i></i><i></i></span>'
       +'<span class="typing-label" id="typing-label">'+esc(typingLabel)+'</span>'
@@ -6042,6 +6269,24 @@ function renderMsgs(streamingText){
       var was=act.classList.contains("show");
       $all(".msg-actions",box).forEach(function(a){a.classList.remove("show");});
       if(!was) act.classList.add("show");
+    });
+  });
+  $all("[data-invite-accept]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-invite-accept")];
+      if(m) respondOfflineInvite(char,m,true);
+    });
+  });
+  $all("[data-invite-decline]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-invite-decline")];
+      if(m) respondOfflineInvite(char,m,false);
+    });
+  });
+  $all("[data-invite-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-invite-open")];
+      if(m) openOfflineFromInvite(char,m);
     });
   });
   $all("[data-voice-play]",box).forEach(function(el){
@@ -6249,6 +6494,63 @@ function freqMs(v){
   if(v==="random") return (30+Math.random()*150)*60*1000;
   return (parseInt(v,10)||60)*60*1000;
 }
+/* 主动联系时间段：用户设置从几点到几点，角色只在这个时间段内主动联系，
+   在时间段里随机挑一个时刻触发。结束时间小于开始时间表示跨夜
+   （如 22 点到次日 2 点）；起止相同表示全天。 */
+function hourVal(v,def){ var n=parseInt(v,10); return isFinite(n)?((n%24)+24)%24:def; }
+function windowLabel(startH,endH){
+  startH=hourVal(startH,9); endH=hourVal(endH,22);
+  if(startH===endH) return "全天";
+  return startH+":00 – "+(endH<startH?"次日 ":"")+endH+":00";
+}
+function windowRangeAt(startH,endH,ts){
+  /* 返回包含 ts 的时间段，或 ts 之后最近的一个时间段 {start,end} */
+  startH=hourVal(startH,9); endH=hourVal(endH,22);
+  var d=new Date(ts);
+  function at(dayOffset,h){
+    return new Date(d.getFullYear(),d.getMonth(),d.getDate()+dayOffset,h,0,0,0).getTime();
+  }
+  if(startH===endH) return {start:at(0,0),end:at(1,0)};
+  var spanMs=(endH>startH?endH-startH:endH+24-startH)*3600*1000;
+  for(var off=-1;off<=1;off++){
+    var s=at(off,startH),e=s+spanMs;
+    if(ts>=s&&ts<e) return {start:s,end:e};
+    if(ts<s) return {start:s,end:e};
+  }
+  var s2=at(2,startH); return {start:s2,end:s2+spanMs};
+}
+function inTimeWindow(startH,endH,ts){
+  var r=windowRangeAt(startH,endH,ts);
+  return ts>=r.start&&ts<r.end;
+}
+function scheduleInWindow(startH,endH,minDelayMs){
+  /* 在当前（或下一个）时间段内随机挑一个时刻，至少 minDelay 之后 */
+  var now=Date.now();
+  var r=windowRangeAt(startH,endH,now);
+  var lo=Math.max(r.start,now+(minDelayMs||0));
+  if(r.end-lo<5*60*1000){
+    r=windowRangeAt(startH,endH,r.end+1000);
+    lo=r.start;
+  }
+  return Math.round(lo+Math.random()*Math.max(0,r.end-lo));
+}
+function scheduleNextWindow(startH,endH){
+  /* 跳过当前这一段，在下一段里随机挑一个时刻（来电/邀约每段最多一次） */
+  var now=Date.now();
+  var r=windowRangeAt(startH,endH,now);
+  if(now>=r.start&&now<r.end) r=windowRangeAt(startH,endH,r.end+1000);
+  return Math.round(r.start+Math.random()*(r.end-r.start));
+}
+function scheduleAfterProactive(startH,endH){
+  /* 主动消息发完后：本段还剩 1.5 小时以上就可能再来一条，否则排下一段 */
+  var now=Date.now();
+  var r=windowRangeAt(startH,endH,now);
+  if(now>=r.start&&r.end-now>90*60*1000){
+    var next=now+(45+Math.random()*105)*60*1000;
+    if(next<r.end-5*60*1000) return Math.round(next);
+  }
+  return scheduleNextWindow(startH,endH);
+}
 function switchRow(key,title,sub,on){
   return '<div class="row"><div class="r-main"><div class="r-title">'+title+'</div>'
     +(sub?'<div class="r-sub">'+sub+'</div>':"")+'</div>'
@@ -6271,6 +6573,22 @@ function renderChatSettings(charId){
       return '<option value="'+v+'"'+(cur===v?" selected":"")+'>'+freqLabel(v)+'</option>';
     }).join("");
   };
+  var hourOptions=function(cur){
+    var out="";
+    for(var h=0;h<24;h++){
+      out+='<option value="'+h+'"'+(hourVal(cur,0)===h?" selected":"")+'>'+h+':00</option>';
+    }
+    return out;
+  };
+  var windowRow=function(id,title,sub,startH,endH){
+    return '<div class="row window-row"><div class="r-main"><div class="r-title">'+title+'</div>'
+      +'<div class="r-sub">'+sub+'</div></div>'
+      +'<div class="time-window">'
+      +'<select class="text-input hour-select" id="'+id+'-start" aria-label="'+title+'开始时间">'+hourOptions(startH)+'</select>'
+      +'<span class="time-window-sep">到</span>'
+      +'<select class="text-input hour-select" id="'+id+'-end" aria-label="'+title+'结束时间">'+hourOptions(endH)+'</select>'
+      +'</div></div>';
+  };
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="cs-back" aria-label="返回聊天">'+ICONS.back+'</button>'
     +'<div class="head-title"><h2>聊天设置</h2><div class="sub">'+esc(displayName(char))+'</div></div>'
@@ -6279,12 +6597,13 @@ function renderChatSettings(charId){
     /* 资料 */
     +'<div class="group" style="margin-top:6px;padding-top:18px;padding-bottom:18px">'
     +'<div style="display:flex;align-items:center;gap:15px">'
-    +'<button id="cs-avatar-btn" aria-label="修改头像" style="flex:none">'+avatarHTML(displayName(char),char.avatar)+'</button>'
+    +'<button id="cs-avatar-btn" aria-label="修改头像" style="flex:none">'+avatarHTML(displayName(char),chatAvatarOf(char))+'</button>'
     +'<div class="r-main"><div style="font-size:18px;font-weight:700">'+esc(displayName(char))+'</div>'
     +'<div class="r-sub">'+esc(char.name)+(char.role?" · "+esc(char.role):"")+'</div></div></div>'
     +'<div class="btn-row" style="margin-top:16px">'
-    +'<button class="btn-ghost" id="cs-avatar-upload">修改头像</button>'
-    +'<button class="btn-ghost" id="cs-avatar-clear">恢复首字头像</button></div>'
+    +'<button class="btn-ghost" id="cs-avatar-upload">修改聊天头像</button>'
+    +'<button class="btn-ghost" id="cs-avatar-clear">恢复角色库头像</button></div>'
+    +'<p class="hint" style="margin:10px 2px 0">这里是聊天里用的头像，角色库里上传的头像不受影响；角色自己换的头像也会显示在这里。</p>'
     +'<div class="field-label">备注名（联系人、聊天标题、动态里优先显示）</div>'
     +'<div style="display:flex;gap:9px"><input class="text-input" id="cs-remark" value="'+esc(st.remark||"")+'" placeholder="留空则显示角色名「'+esc(char.name)+'」" style="flex:1">'
     +'<button class="btn-ghost" id="cs-remark-save" style="width:auto;padding:0 20px;flex:none">保存</button></div>'
@@ -6305,28 +6624,32 @@ function renderChatSettings(charId){
     +'</select></div>'
     +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
     +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
+    +switchRow("allowAvatarChange","允许角色自己换头像","角色可从他自己生成的图片或你发的图片里自己选一张，换聊天头像；不改角色库头像",st.allowAvatarChange!==false)
     +switchRow("filterBrackets","过滤括号动作描写","隐藏（）() 与 *动作*，点气泡可看原文",st.filterBrackets)
     +switchRow("timeAware","时间感知","注入当前时间与消息间隔，显示时间分隔",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","角色回复自动译为简体中文显示在原文下",st.autoTranslate)
     +'</div>'
     /* 主动联系 */
     +'<div class="label">主动联系</div><div class="group">'
-    +switchRow("proactive","主动发起消息","应用打开期间到点主动发消息",st.proactive)
-    +'<div class="row"><div class="r-main"><div class="r-title">主动消息频率</div>'
-    +'<div class="r-sub">'+(st.proactive&&st.nextProactiveAt?"下次约 "+esc(fmtTime(st.nextProactiveAt)):"开启后按此频率")+'</div></div>'
-    +'<select class="text-input freq-select" id="cs-proactive-freq" aria-label="主动消息频率">'+freqOptions(st.proactiveFreq)+'</select></div>'
-    +switchRow("offlineProactive","线下主动联络","离开较久后回来，补发一条线下消息",st.offlineProactive)
-    +'<div class="row"><div class="r-main"><div class="r-title">线下间隔</div><div class="r-sub">离开超过此时长才补发，每次打开最多一条</div></div>'
-    +'<select class="text-input freq-select" id="cs-offline-hours" aria-label="线下间隔">'
-    +[2,6,12,24].map(function(h){return '<option value="'+h+'"'+(st.offlineHours===h?" selected":"")+'>'+h+' 小时</option>';}).join("")
-    +'</select></div>'
-    +switchRow("proactiveCall","主动来电","到点弹出全屏来电，可接听通话",st.proactiveCall)
-    +'<div class="row"><div class="r-main"><div class="r-title">来电频率</div>'
-    +'<div class="r-sub">'+(st.proactiveCall&&st.nextCallAt?"下次约 "+esc(fmtTime(st.nextCallAt)):"开启后按此频率")+'</div></div>'
-    +'<select class="text-input freq-select" id="cs-call-freq" aria-label="来电频率">'+freqOptions(st.callFreq)+'</select></div>'
+    +switchRow("proactive","主动发起消息","在这段时间里，角色会自己发消息找你",st.proactive)
+    +windowRow("cs-proactive","主动消息时间段",
+      st.proactive&&st.nextProactiveAt?"下次约 "+esc(fmtTime(st.nextProactiveAt))
+        :"每天 "+windowLabel(st.proactiveStart,st.proactiveEnd)+" 之间随机某个时刻",
+      st.proactiveStart,st.proactiveEnd)
+    +switchRow("offlineProactive","主动线下邀约","开启后角色可以邀请你线下见面，邀约以卡片弹出",st.offlineProactive)
+    +windowRow("cs-invite","线下邀约时间段",
+      st.offlineProactive&&st.nextInviteAt?"下次约 "+esc(fmtTime(st.nextInviteAt))
+        :"每天 "+windowLabel(st.inviteStart,st.inviteEnd)+" 之间，角色可能发来见面邀约",
+      st.inviteStart,st.inviteEnd)
+    +switchRow("proactiveCall","主动来电","在这段时间里，角色会自己打电话给你",st.proactiveCall)
+    +windowRow("cs-call","主动来电时间段",
+      st.proactiveCall&&st.nextCallAt?"下次约 "+esc(fmtTime(st.nextCallAt))
+        :"每天 "+windowLabel(st.callStart,st.callEnd)+" 之间随机某个时刻来电",
+      st.callStart,st.callEnd)
     +'</div>'
     +'<div class="btn-row"><button class="btn-ghost" id="cs-test-proactive">立即发一条主动消息</button>'
     +'<button class="btn-ghost" id="cs-test-call">立即模拟来电</button></div>'
+    +'<button class="btn-ghost" id="cs-test-invite" style="margin-bottom:4px">立即让角色发一张线下邀约</button>'
     /* 小号玩法 */
     +(char.isAlt
       ? '<div class="label">小号</div><div class="group">'
@@ -6374,11 +6697,19 @@ function renderChatSettings(charId){
   bindNav(screen);
   $("#cs-back").addEventListener("click",function(){openChatRoom(char.id);});
   function uploadAvatar(){
-    pickFile("image/*",function(f){compressImage(f,function(data){char.avatar=data;save();renderChatSettings(char.id);toast("头像已更新");});});
+    pickFile("image/*",function(f){compressImage(f,function(data){
+      st.chatAvatar=data; st.chatAvatarDesc="";
+      save(); renderChatSettings(char.id);
+      toast("聊天头像已更新，角色库头像不变");
+    });});
   }
   $("#cs-avatar-upload").addEventListener("click",uploadAvatar);
   $("#cs-avatar-btn").addEventListener("click",uploadAvatar);
-  $("#cs-avatar-clear").addEventListener("click",function(){char.avatar="";save();renderChatSettings(char.id);toast("已恢复首字头像");});
+  $("#cs-avatar-clear").addEventListener("click",function(){
+    if(!st.chatAvatar){ toast("当前就是角色库头像"); return; }
+    st.chatAvatar=""; st.chatAvatarDesc="";
+    save(); renderChatSettings(char.id); toast("已恢复角色库头像");
+  });
   $("#cs-remark-save").addEventListener("click",function(){
     st.remark=$("#cs-remark").value.trim(); save();
     renderChatSettings(char.id); toast(st.remark?"备注名已保存":"已清除备注名");
@@ -6391,31 +6722,35 @@ function renderChatSettings(charId){
       el.classList.toggle("on");
       var on=el.classList.contains("on");
       st[key]=on;
-      if(key==="proactive") st.nextProactiveAt=on?Date.now()+freqMs(st.proactiveFreq):0;
-      if(key==="proactiveCall") st.nextCallAt=on?Date.now()+freqMs(st.callFreq):0;
+      if(key==="proactive") st.nextProactiveAt=on?scheduleInWindow(st.proactiveStart,st.proactiveEnd,10*60*1000):0;
+      if(key==="offlineProactive") st.nextInviteAt=on?scheduleInWindow(st.inviteStart,st.inviteEnd,10*60*1000):0;
+      if(key==="proactiveCall") st.nextCallAt=on?scheduleInWindow(st.callStart,st.callEnd,10*60*1000):0;
       if(key==="allowAlt") st.nextAltAt=on?Date.now()+freqMs(st.altFreq):0;
       save();
-      if(key==="proactive"||key==="proactiveCall"||key==="allowAlt") renderChatSettings(char.id);
+      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall"||key==="allowAlt") renderChatSettings(char.id);
       var labels={pinned:"置顶聊天",mute:"消息免打扰",filterBrackets:"过滤括号动作描写",timeAware:"时间感知",
-        autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"线下主动联络",
+        autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"主动线下邀约",
         proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
-        allowStickerReply:"允许角色回表情包",allowRichReply:"允许角色主动发特殊消息",allowAlt:"允许角色创建小号"};
+        allowStickerReply:"允许角色回表情包",allowRichReply:"允许角色主动发特殊消息",
+        allowAvatarChange:"允许角色自己换头像",allowAlt:"允许角色创建小号"};
       toast((labels[key]||key)+(on?"已开启":"已关闭"));
     });
   });
-  $("#cs-proactive-freq").addEventListener("change",function(e){
-    st.proactiveFreq=e.target.value;
-    if(st.proactive) st.nextProactiveAt=Date.now()+freqMs(st.proactiveFreq);
-    save(); renderChatSettings(char.id);
-  });
-  $("#cs-call-freq").addEventListener("change",function(e){
-    st.callFreq=e.target.value;
-    if(st.proactiveCall) st.nextCallAt=Date.now()+freqMs(st.callFreq);
-    save(); renderChatSettings(char.id);
-  });
-  $("#cs-offline-hours").addEventListener("change",function(e){
-    st.offlineHours=parseInt(e.target.value,10)||2; save(); toast("线下间隔已设为 "+st.offlineHours+" 小时");
-  });
+  function bindWindow(id,startKey,endKey,nextKey,onKey){
+    ["start","end"].forEach(function(part){
+      var el=$("#"+id+"-"+part);
+      if(!el) return;
+      el.addEventListener("change",function(e){
+        st[part==="start"?startKey:endKey]=hourVal(e.target.value,0);
+        if(st[onKey]) st[nextKey]=scheduleInWindow(st[startKey],st[endKey],5*60*1000);
+        save(); renderChatSettings(char.id);
+        toast("时间段已设为每天 "+windowLabel(st[startKey],st[endKey]));
+      });
+    });
+  }
+  bindWindow("cs-proactive","proactiveStart","proactiveEnd","nextProactiveAt","proactive");
+  bindWindow("cs-invite","inviteStart","inviteEnd","nextInviteAt","offlineProactive");
+  bindWindow("cs-call","callStart","callEnd","nextCallAt","proactiveCall");
   $("#cs-test-proactive").addEventListener("click",function(){
     if(st.blocked){toast("已拉黑，角色不会主动联系");return;}
     if(!apiReadyFor(char)){toast("先配置该角色生效的 API");return;}
@@ -6425,6 +6760,12 @@ function renderChatSettings(charId){
   $("#cs-test-call").addEventListener("click",function(){
     if(st.blocked){toast("已拉黑，角色不会来电");return;}
     startIncomingCall(char);
+  });
+  $("#cs-test-invite").addEventListener("click",function(){
+    if(st.blocked){toast("已拉黑，角色不会发邀约");return;}
+    if(!apiReadyFor(char)){toast("先配置该角色生效的 API");return;}
+    toast(displayName(char)+" 正在准备线下邀约…");
+    sendOfflineInvite(char,"manual");
   });
   var personaSel=$("#cs-persona");
   if(personaSel) personaSel.addEventListener("change",function(e){
@@ -6839,12 +7180,7 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
       return sendProactiveMessage(char,kind,gapMs,true);
     });
   }
-  var instruction;
-  if(kind==="offline"){
-    instruction="（你和"+userNameFor(char)+"已经有约 "+fmtGap(gapMs||0)+" 没联系了，这段时间你在线下过自己的生活。现在你主动发消息找对方：自然地提一句这段时间你在做什么、想到了什么，再关心一下对方。结合你自己的经历、场景和最近的聊天，按心情也可以发图片、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
-  }else{
-    instruction="（现在由你主动发消息找"+userNameFor(char)+"聊天：结合你自己的经历、场景、最近的聊天内容和当前时间，自然地开口，可以分享刚发生的小事或接着之前的话题，按心情也可以发图片、语音、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
-  }
+  var instruction="（现在由你主动发消息找"+userNameFor(char)+"聊天：结合你自己的经历、场景、最近的聊天内容和当前时间，自然地开口，可以分享刚发生的小事或接着之前的话题，按心情也可以发图片、语音、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
   var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
     {chatFormat:true,extraSystem:replyExtraSystem(char)});
   return generateChatItems(char,built.messages,
@@ -6852,11 +7188,11 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
     .then(function(items){
       if(!items.length){ delete proactiveBusy[char.id]; return null; }
       return deliverAssistantItems(char,items,
-        {proactive:true,offline:kind==="offline"},{}).then(function(delivered){
+        {proactive:true},{}).then(function(delivered){
           delete proactiveBusy[char.id];
           if(isViewingRoom(char.id)) renderMsgs();
           if(delivered.length&&!isViewingRoom(char.id)&&!st.mute){
-            toast(displayName(char)+(kind==="offline"?" 在你离开期间发来消息":" 主动发来消息"));
+            toast(displayName(char)+" 主动发来消息");
           }
           if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
           return delivered.map(function(m){return m.text;}).join("\n");
@@ -6868,6 +7204,100 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
       if(kind==="manual") toast("主动消息发送失败："+apiErrorMessage(err));
       return null;
     });
+}
+/* 主动线下邀约：不是补发线下消息，而是角色主动邀请线下见面，
+   以邀约卡片的形式弹出，用户接受后带着邀约内容去「线下」开剧情。 */
+var inviteBusy={};
+function sendOfflineInvite(char,reason,prepared){
+  var st=cs(char);
+  if(st.blocked||inviteBusy[char.id]) return Promise.resolve(null);
+  if(!apiReadyFor(char)) return Promise.resolve(null);
+  if(room.generating&&room.charId===char.id) return Promise.resolve(null);
+  inviteBusy[char.id]=true;
+  if(isViewingRoom(char.id)) renderMsgs("");
+  var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
+  if(!prepared&&embeddingReady()){
+    return prepareMemoryQuery(char,memoryQueryText(char,history,{})).then(function(){
+      delete inviteBusy[char.id];
+      return sendOfflineInvite(char,reason,true);
+    });
+  }
+  var instruction="（你现在想约"+userNameFor(char)+"线下见面。先用一两条文字消息自然地开口邀约（比如「我们半小时后见面吧」这种口吻，结合你们最近的聊天、你的生活和当前时间，提出具体的时间和地点），然后在 JSON 数组最后加一个线下邀约元素：{\"type\":\"offline_invite\",\"title\":\"邀约标题\",\"time\":\"见面时间，如半小时后 / 今晚八点\",\"place\":\"见面地点\",\"note\":\"想对对方说的话，可留空\"}。时间地点要具体、符合你们的关系和各自的生活，不要每次都约同一个地方。不要说「线下邀约卡片」之类的话。）";
+  var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
+    {chatFormat:true,extraSystem:replyExtraSystem(char)});
+  return generateChatItems(char,built.messages,
+    {stream:false,api:effectiveApi(char),preset:built.preset})
+    .then(function(items){
+      /* 保证一定有一张邀约卡：模型没输出邀约元素时，用他说的话补一张 */
+      if(!items.some(function(it){return it.type==="offline_invite";})){
+        var firstText=items.filter(function(it){return it.type==="text";})[0];
+        items.push({type:"offline_invite",title:"线下见面",time:"",place:"",
+          note:firstText?firstText.text.slice(0,80):""});
+      }
+      return deliverAssistantItems(char,items,{proactive:true},{}).then(function(delivered){
+        delete inviteBusy[char.id];
+        if(isViewingRoom(char.id)) renderMsgs();
+        var card=delivered.filter(function(m){return m.kind==="offline_invite";})[0];
+        if(card&&!callState&&!modalWrap.classList.contains("on")) openInviteModal(char,card);
+        else if(card&&!st.mute) toast(displayName(char)+" 发来一张线下邀约");
+        if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
+        return card||null;
+      });
+    })
+    .catch(function(err){
+      delete inviteBusy[char.id];
+      if(isViewingRoom(char.id)) renderMsgs();
+      if(reason==="manual") toast("线下邀约发送失败："+apiErrorMessage(err));
+      return null;
+    });
+}
+function openInviteModal(char,m){
+  if(m.status!=="pending"){
+    toast(m.status==="accepted"?"这个邀约你已经接受了":"这个邀约你已经婉拒了");
+    return;
+  }
+  var meta=[m.inviteTime,m.invitePlace].filter(Boolean).join(" · ");
+  openModal('<h3>'+esc(displayName(char))+' 约你线下见面</h3>'
+    +'<p class="m-sub" style="font-size:17px;font-weight:700;color:var(--ink)">'+esc(m.inviteTitle||"线下见面")+'</p>'
+    +(meta?'<p class="m-sub">'+esc(meta)+'</p>':"")
+    +(m.inviteNote?'<p class="m-sub">「'+esc(m.inviteNote)+'」</p>':"")
+    +'<button class="btn-primary" id="invite-accept" style="margin-bottom:11px">接受邀约，去线下</button>'
+    +'<button class="btn-ghost" id="invite-decline" style="margin-bottom:11px">婉拒</button>'
+    +'<button class="btn-ghost" id="invite-later">先放着，稍后再决定</button>');
+  $("#invite-later").addEventListener("click",closeModal);
+  $("#invite-accept").addEventListener("click",function(){ closeModal(); respondOfflineInvite(char,m,true); });
+  $("#invite-decline").addEventListener("click",function(){ closeModal(); respondOfflineInvite(char,m,false); });
+}
+function openOfflineFromInvite(char,m){
+  openOfflineNew({
+    charIds:[char.id],
+    personaId:cs(char).personaId||S.activePersonaId||"",
+    place:m.invitePlace||"",timeText:m.inviteTime||"",
+    premise:char.name+" 主动邀请"+userNameFor(char)+"线下见面："+(m.inviteTitle||"线下见面")
+      +(m.inviteTime?"，时间："+m.inviteTime:"")+(m.invitePlace?"，地点："+m.invitePlace:"")
+      +(m.inviteNote?"。他说：「"+m.inviteNote+"」":"")
+      +"。"+userNameFor(char)+"已经接受了邀约，现在到了见面的时候。"
+  });
+}
+function respondOfflineInvite(char,m,accept){
+  if(m.status!=="pending") return;
+  m.status=accept?"accepted":"declined";
+  m.respondedAt=Date.now();
+  var meta=[m.inviteTime,m.invitePlace].filter(Boolean).join(" · ");
+  logMemoryEvent({sourceApp:"chat",charId:char.id,
+    type:accept?"offline_invite_accepted":"offline_invite_declined",
+    refId:m.id+(accept?"_accepted":"_declined"),actor:"me",
+    text:userNameFor(char)+(accept?" 接受了 ":" 婉拒了 ")+char.name+" 的线下邀约「"+(m.inviteTitle||"线下见面")+"」"
+      +(meta?"（"+meta+"）":"")});
+  save();
+  if(isViewingRoom(char.id)) renderMsgs();
+  if(accept){
+    toast("已接受邀约，去「线下」开始见面剧情");
+    openOfflineFromInvite(char,m);
+  }else{
+    toast("已婉拒这次邀约");
+    if(nav.app==="chat"&&!isViewingRoom(char.id)&&nav.chatTab==="messages") renderChatApp();
+  }
 }
 var callState=null;
 function callWrapEl(){return $("#call-wrap");}
@@ -6893,7 +7323,7 @@ function startIncomingCall(char,mode){
   mode=mode==="video"?"video":"voice";
   callState={charId:char.id,phase:"ringing",mode:mode,direction:"in",startedAt:0,transcript:[],busy:false,timeout:null,timer:null,audio:null,stream:null,muted:false,camOff:false,camError:""};
   var w=callWrapEl();
-  w.innerHTML=avatarHTML(displayName(char),char.avatar)
+  w.innerHTML=avatarHTML(displayName(char),chatAvatarOf(char))
     +'<div class="call-name">'+esc(displayName(char))+'</div>'
     +'<div class="call-status">'+(mode==="video"?"视频来电中…":"来电中…")+(apiReadyFor(char)?"":"<br>还没配置该角色生效的 API，接听后只能看界面")+'</div>'
     +'<div class="call-actions">'
@@ -6938,7 +7368,7 @@ function renderCallScreen(char){
   var lines=callState.transcript.map(function(l){
     return '<div class="call-line '+(l.role==="me"?"me":"them")+'">'+esc(l.text)+'</div>';
   }).join("");
-  w.innerHTML=avatarHTML(displayName(char),char.avatar)
+  w.innerHTML=avatarHTML(displayName(char),chatAvatarOf(char))
     +'<div class="call-name" style="font-size:23px;margin-top:16px">'+esc(displayName(char))+'</div>'
     +'<div class="call-status" id="call-timer">通话中 '+("0"+Math.floor(Math.max(0,Math.floor((Date.now()-(callState.startedAt||Date.now()))/1000))/60)).slice(-2)+":"+("0"+(Math.max(0,Math.floor((Date.now()-(callState.startedAt||Date.now()))/1000))%60)).slice(-2)+'</div>'
     +'<div class="call-transcript" id="call-transcript">'+lines+'</div>'
@@ -7129,7 +7559,7 @@ function renderVideoCallScreen(char){
     local='<div class="vc-local">正在打开摄像头…<br>浏览器会请求权限</div>';
   }
   w.innerHTML='<div class="vc-stage">'
-    +avatarHTML(displayName(char),char.avatar)
+    +avatarHTML(displayName(char),chatAvatarOf(char))
     +'<div class="call-name" style="font-size:23px;margin-top:16px">'+esc(displayName(char))+'</div>'
     +'<div class="call-status" id="call-timer">视频通话中 '+callTimerText()+'</div>'
     +(apiReadyFor(char)?"":'<div class="call-status">还没配置该角色生效的 API，接通后只能看界面</div>')
@@ -7184,37 +7614,45 @@ function checkProactiveAndCalls(){
     if(!isFriendChar(char)) return;
     var st=cs(char);
     if(st.blocked) return;
-    if(st.proactive&&!st.nextProactiveAt){st.nextProactiveAt=now+freqMs(st.proactiveFreq);save();}
-    if(st.proactiveCall&&!st.nextCallAt){st.nextCallAt=now+freqMs(st.callFreq);save();}
-    if(st.proactive&&st.nextProactiveAt&&now>=st.nextProactiveAt){
-      st.nextProactiveAt=now+freqMs(st.proactiveFreq);
-      save();
-      sendProactiveMessage(char,"scheduled");
-    }
-    if(st.proactiveCall&&st.nextCallAt&&now>=st.nextCallAt){
-      if(callState){ st.nextCallAt=now+5*60*1000; save(); }
-      else{
-        st.nextCallAt=now+freqMs(st.callFreq);
+    /* 主动消息：只在用户设置的时间段内发，错过这一段就排下一段，不在段外补发 */
+    if(st.proactive){
+      if(!st.nextProactiveAt||!inTimeWindow(st.proactiveStart,st.proactiveEnd,st.nextProactiveAt)){
+        st.nextProactiveAt=scheduleInWindow(st.proactiveStart,st.proactiveEnd,5*60*1000); save();
+      }else if(now>=st.nextProactiveAt&&inTimeWindow(st.proactiveStart,st.proactiveEnd,now)){
+        st.nextProactiveAt=scheduleAfterProactive(st.proactiveStart,st.proactiveEnd);
         save();
-        startIncomingCall(char);
+        sendProactiveMessage(char,"scheduled");
+      }else if(now>=st.nextProactiveAt){
+        st.nextProactiveAt=scheduleInWindow(st.proactiveStart,st.proactiveEnd,5*60*1000); save();
       }
     }
-  });
-}
-function checkOfflineProactive(prevSeenAt){
-  var gap=Date.now()-(prevSeenAt||Date.now());
-  if(gap<30*60*1000) return;
-  var eligible=S.characters.filter(function(char){
-    var st=cs(char);
-    return isFriendChar(char)&&st.offlineProactive&&!st.blocked&&apiReadyFor(char)&&gap>=(st.offlineHours||2)*60*60*1000;
-  });
-  var chain=Promise.resolve();
-  eligible.forEach(function(char){
-    chain=chain.then(function(){
-      return sendProactiveMessage(char,"offline",gap).then(function(){
-        return new Promise(function(r){setTimeout(r,600);});
-      });
-    });
+    /* 主动线下邀约：时间段内随机某个时刻发来邀约卡片，每段最多一次 */
+    if(st.offlineProactive){
+      if(!st.nextInviteAt||!inTimeWindow(st.inviteStart,st.inviteEnd,st.nextInviteAt)){
+        st.nextInviteAt=scheduleInWindow(st.inviteStart,st.inviteEnd,5*60*1000); save();
+      }else if(now>=st.nextInviteAt&&inTimeWindow(st.inviteStart,st.inviteEnd,now)){
+        st.nextInviteAt=scheduleNextWindow(st.inviteStart,st.inviteEnd);
+        save();
+        sendOfflineInvite(char,"scheduled");
+      }else if(now>=st.nextInviteAt){
+        st.nextInviteAt=scheduleInWindow(st.inviteStart,st.inviteEnd,5*60*1000); save();
+      }
+    }
+    /* 主动来电：只在用户设置的时间段内打，每段最多一次 */
+    if(st.proactiveCall){
+      if(!st.nextCallAt||!inTimeWindow(st.callStart,st.callEnd,st.nextCallAt)){
+        st.nextCallAt=scheduleInWindow(st.callStart,st.callEnd,5*60*1000); save();
+      }else if(now>=st.nextCallAt&&inTimeWindow(st.callStart,st.callEnd,now)){
+        if(callState){ st.nextCallAt=now+5*60*1000; save(); }
+        else{
+          st.nextCallAt=scheduleNextWindow(st.callStart,st.callEnd);
+          save();
+          startIncomingCall(char);
+        }
+      }else if(now>=st.nextCallAt){
+        st.nextCallAt=scheduleInWindow(st.callStart,st.callEnd,5*60*1000); save();
+      }
+    }
   });
 }
 /* ================= memory system =================
@@ -9734,7 +10172,6 @@ function renderCharacters(){
       '<button class="icon-btn" id="char-import" aria-label="导入角色（TXT / docx）">'+ICONS.importI+'</button>')
     +'<div class="scroll">'
     +'<div class="search">'+ICONS.search+'<input id="char-search" type="text" placeholder="搜索角色"></div>'
-    +(mainCharacters().length?"":'<div class="list-card" style="margin-top:6px"><div class="empty">还没有角色<br>新建一个，或点右上角导入 TXT / docx 角色卡</div></div>')
     +'<div class="char-grid" id="char-grid">'+cards
     +'<button class="new-card" id="char-new">'+ICONS.plus+'新建角色</button></div>'
     +'<p class="hint">导入只支持 TXT 和 docx 文件，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。新建或导入的角色先在角色库里，去「聊天 · 联系人」右上角添加好友后，才会出现在好友名录和消息列表里。</p>'
@@ -10409,7 +10846,6 @@ function booksHTML(){
       +'<span class="entry-meta" style="display:block">'+esc(scopeLabel(b))+'<br>'
       +(b.entries||[]).length+' 条条目 · 常驻 '+always+' · 关键词 '+keyed+'</span></button>';
   }).join("");
-  if(!S.books.length) html='<div class="list-card" style="margin-top:6px"><div class="empty">还没有世界书<br>新建一本，或点右上角导入 TXT / docx</div></div>';
   html+='<button class="new-card" id="book-new" style="min-height:120px">'+ICONS.plus+'新建世界书</button>';
   html+='<div class="label">全局世界书设置</div><div class="group">'
     +'<div class="row"><div class="r-main"><div class="r-title">默认扫描深度</div><div class="r-sub">关键词在最近几条消息里匹配</div></div>'
@@ -10863,12 +11299,12 @@ screen.innerHTML=headHTML("设置","连接、系统与数据")
 +'<div id="owner-name-wrap"><button class="owner-name-btn" id="set-owner-name" aria-label="修改机主昵称">'
 +esc(owner.name||"机主")+'</button></div></div>'
 +'<div class="label" style="margin-top:0">连接</div><div class="nav-group">'
-+navRow("api","zap","API 连接",apiReady()?("当前："+api.name+" · "+api.model):"文字模型接口，还没配置")
++navRow("api","zap","API 连接",(apiReady()?("当前："+api.name+" · "+api.model):"文字模型接口，还没配置")+" · 生成默认值")
 +navRow("image","image","图片 API 连接",S.imageApi.model?("模型："+S.imageApi.model+" · "+S.imageApi.size):"生图接口，还没配置")
 +navRow("voice","mic","语音 API 连接",S.voiceApi.ttsModel?("TTS："+S.voiceApi.ttsModel+(S.voiceApi.voice?" · 音色 "+S.voiceApi.voice:"")):"语音合成与识别，还没配置")
 +'</div>'
 +'<div class="label">通用</div><div class="nav-group">'
-+navRow("system","gear","系统设置","外观"+themeLabel+" · 通知"+(S.settings.notify?"开":"关")+" · 流式回复"+(S.settings.stream?"开":"关"))
++navRow("system","gear","系统设置","外观"+themeLabel+" · 通知"+(S.settings.notify?"开":"关"))
 +navRow("memory","brain","记忆设置","自动整理、召回预算、跨应用共享与 Embedding")
 +navRow("data","archive","数据管理","备份导出、恢复与清空")
 +'</div>'
@@ -10896,11 +11332,20 @@ return '<button class="row" data-api="'+a.id+'"><div class="r-main">'
 +'<div class="r-sub">'+esc(a.baseUrl||"未填写 Base URL")+(a.model?" · "+esc(a.model):"")+'</div></div>'
 +'<span class="chev">'+ICONS.chev+'</span></button>';
 }).join("");
-screen.innerHTML=settingsHead("API 连接","文字模型接口")
+screen.innerHTML=settingsHead("API 连接","文字模型接口与生成默认值")
 +'<div class="scroll">'
 +'<div class="label" style="margin-top:6px">接口配置<button class="label-action" id="api-new">＋ 新增配置</button></div>'
 +'<div class="group">'+apiRows+'</div>'
 +'<p class="hint">接口需兼容 OpenAI 格式（/chat/completions）。API Key 只保存在本机浏览器存档里，只会发送到你填写的接口地址，不会上传到其他地方。</p>'
++'<div class="label">生成默认值</div><div class="group">'
++'<div class="row"><div class="r-main"><div class="r-title">流式回复</div><div class="r-sub">流式接收，完整回复后分条显示为气泡</div></div>'
++'<button class="switch'+(S.settings.stream?" on":"")+'" id="set-stream" aria-label="流式回复开关"></button></div>'
++'<div class="row"><div class="r-main"><div class="r-title">温度（预设未指定时）</div></div>'
++'<input type="range" id="set-temp" min="0" max="1.5" step="0.05" value="'+S.settings.temperature+'" aria-label="温度">'
++'<span class="range-val" id="set-temp-val">'+Number(S.settings.temperature).toFixed(2)+'</span></div>'
++'<div class="row"><div class="r-main"><div class="r-title">最大输出 tokens</div></div>'
++'<input class="text-input" id="set-max" type="number" min="1" value="'+S.settings.maxTokens+'" style="width:104px;text-align:center"></div>'
++'</div>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 $all("[data-api]",screen).forEach(function(el){
@@ -10909,6 +11354,16 @@ el.addEventListener("click",function(){openApiEditor(el.getAttribute("data-api")
 $("#api-new").addEventListener("click",function(){
 var a={id:uid("api"),name:"新接口",baseUrl:"",apiKey:"",model:""};
 S.apis.push(a); save(); openApiEditor(a.id);
+});
+bindSettingSwitch("#set-stream","stream");
+$("#set-temp").addEventListener("input",function(ev){
+S.settings.temperature=parseFloat(ev.target.value);
+$("#set-temp-val").textContent=S.settings.temperature.toFixed(2);
+save();
+});
+$("#set-max").addEventListener("change",function(ev){
+S.settings.maxTokens=Math.max(1,parseInt(ev.target.value,10)||1200);
+save(); toast("已保存");
 });
 }
 function renderSettingsImage(){
@@ -11003,7 +11458,7 @@ collect(); toast("语音 API 配置已保存"); openSettings("home");
 });
 }
 function renderSettingsSystem(){
-screen.innerHTML=settingsHead("系统设置","外观、通知与生成")
+screen.innerHTML=settingsHead("系统设置","外观与通知")
 +'<div class="scroll">'
 +'<div class="label" style="margin-top:6px">外观</div>'
 +'<div class="seg" id="theme-seg" style="margin-top:0">'
@@ -11013,22 +11468,13 @@ screen.innerHTML=settingsHead("系统设置","外观、通知与生成")
 +'<div class="label">通知</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">允许通知</div></div>'
 +'<button class="switch'+(S.settings.notify?" on":"")+'" id="set-notify" aria-label="允许通知开关"></button></div>'
-+'<div class="row"><div class="r-main"><div class="r-title">角色主动联系</div><div class="r-sub">在每个聊天的设置里按角色开启主动消息、线下联络与来电</div></div></div>'
++'<div class="row"><div class="r-main"><div class="r-title">角色主动联系</div><div class="r-sub">在每个聊天的设置里按角色开启主动消息、线下邀约与来电，并设置时间段</div></div></div>'
 +'</div>'
 +'<div class="label">安装到桌面</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">小手机 PWA</div><div class="r-sub" id="pwa-status">'+esc(pwaStatusText())+'</div></div>'
 +(window.__deferredInstall&&!isStandaloneApp()?'<button class="link-text" id="pwa-install">安装</button>':"")
 +'</div></div>'
 +'<p class="hint">安装后从桌面图标打开，全屏运行、没有浏览器地址栏。安卓 Chrome：点上方「安装」，或浏览器菜单里选「安装应用 / 添加到主屏幕」；iPhone Safari：点分享按钮，选「添加到主屏幕」。</p>'
-+'<div class="label">生成默认值</div><div class="group">'
-+'<div class="row"><div class="r-main"><div class="r-title">流式回复</div><div class="r-sub">流式接收，完整回复后分条显示为气泡</div></div>'
-+'<button class="switch'+(S.settings.stream?" on":"")+'" id="set-stream" aria-label="流式回复开关"></button></div>'
-+'<div class="row"><div class="r-main"><div class="r-title">温度（预设未指定时）</div></div>'
-+'<input type="range" id="set-temp" min="0" max="1.5" step="0.05" value="'+S.settings.temperature+'" aria-label="温度">'
-+'<span class="range-val" id="set-temp-val">'+Number(S.settings.temperature).toFixed(2)+'</span></div>'
-+'<div class="row"><div class="r-main"><div class="r-title">最大输出 tokens</div></div>'
-+'<input class="text-input" id="set-max" type="number" min="1" value="'+S.settings.maxTokens+'" style="width:104px;text-align:center"></div>'
-+'</div>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 var pwaBtn=$("#pwa-install");
@@ -11041,17 +11487,7 @@ if(choice&&choice.outcome==="accepted"){ window.__deferredInstall=null; toast("�
 renderSettings();
 });
 });
-bindSettingSwitch("#set-stream","stream");
 bindSettingSwitch("#set-notify","notify");
-$("#set-temp").addEventListener("input",function(ev){
-S.settings.temperature=parseFloat(ev.target.value);
-$("#set-temp-val").textContent=S.settings.temperature.toFixed(2);
-save();
-});
-$("#set-max").addEventListener("change",function(ev){
-S.settings.maxTokens=Math.max(1,parseInt(ev.target.value,10)||1200);
-save(); toast("已保存");
-});
 $all("#theme-seg button",screen).forEach(function(el){
 el.addEventListener("click",function(){
 S.settings.theme=el.getAttribute("data-theme-val");
@@ -13946,7 +14382,6 @@ loadState().then(function(loaded){
   if(!S||!Array.isArray(S.characters)) S=emptyState();
   ensureState();
   applyTheme();
-  var prevSeenAt=S.lastSeenAt||Date.now();
   S.lastSeenAt=Date.now();
   save();
   goApp("desktop");
@@ -13960,7 +14395,7 @@ loadState().then(function(loaded){
     if(document.visibilityState==="hidden"){S.lastSeenAt=Date.now();flushPersist();}
   });
   window.addEventListener("pagehide",function(){S.lastSeenAt=Date.now();flushPersist();});
-  setTimeout(function(){checkOfflineProactive(prevSeenAt);},1200);
+  setTimeout(checkProactiveAndCalls,1500);
   setTimeout(checkFriendEvents,1800);
   if(storageInfo.migrated){
     setTimeout(function(){toast("存档已迁移到 IndexedDB，图片单独存放，不再挤 localStorage");},700);

@@ -234,6 +234,10 @@
   .typing i{width:7px;height:7px;border-radius:50%;background:var(--ink3);animation:blink 1.1s infinite}
   .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
   @keyframes blink{0%,70%,100%{opacity:.25}35%{opacity:1}}
+  .typing-bubble{display:flex;align-items:center;gap:9px}
+  .typing-bubble .typing{padding:2px 0}
+  .typing-label{color:var(--ink2);font-size:14px}
+  @media (prefers-reduced-motion:reduce){.typing i{animation:none}}
   .composer{flex:none;width:100%;max-width:100%;padding:10px 14px 8px;display:flex;gap:8px;align-items:flex-end}
   .composer .box{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;gap:2px;background:var(--card);border:1px solid var(--btn-border);
     box-shadow:var(--card-shadow);border-radius:28px;padding:5px 6px 5px 5px}
@@ -1253,7 +1257,7 @@ function defaultChatSettings(){
     offlineProactive:false,offlineHours:2,
     proactiveCall:false,callFreq:"180",nextCallAt:0,
     allowMcp:false,mcpServers:[],allowMoments:true,blocked:false,blockedAt:0,
-    personaId:"",allowStickerReply:true,
+    personaId:"",allowStickerReply:true,allowRichReply:true,
     allowAlt:false,altFreq:"180",nextAltAt:0,altRejectCount:0,
     rejectCount:0,nextReapplyAt:0,lastReapplyAt:0,
     apiMode:"follow",apiProfileId:"",customApi:{baseUrl:"",apiKey:"",model:"",temperature:"",maxTokens:""}};
@@ -2336,7 +2340,7 @@ function wrapCanvasText(ctx,text,maxWidth){
   });
   return lines;
 }
-function makeTextCardImage(text,styleId){
+function makeTextCardImage(text,styleId,authorName){
   var st=TEXT_CARD_STYLES.filter(function(x){return x.id===styleId;})[0]||TEXT_CARD_STYLES[0];
   var W=1080,H=1080,pad=104;
   var cv=document.createElement("canvas"); cv.width=W; cv.height=H;
@@ -2365,7 +2369,7 @@ function makeTextCardImage(text,styleId){
   ctx.fillStyle=st.sub;
   ctx.font='500 30px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
   var d=new Date();
-  ctx.fillText((currentPersona().name||"我")+" · "+(d.getMonth()+1)+"月"+d.getDate()+"日",pad,H-pad+16);
+  ctx.fillText((authorName||currentPersona().name||"我")+" · "+(d.getMonth()+1)+"月"+d.getDate()+"日",pad,H-pad+16);
   return cv.toDataURL("image/jpeg",0.9);
 }
 function shrinkDataUrl(dataUrl,maxSize,quality){
@@ -2653,7 +2657,7 @@ function generateMoment(prepared){
     return;
   }
   toast(displayName(c)+" 正在写动态…");
-  var built=buildPrompt(c,[{role:"user",text:"（请以"+c.name+"的身份发一条动态：贴合你的人设和当前场景。第一行写标题，不超过 28 字，不要加引号；空一行后写正文，60~140 字，自然口语。只输出标题和正文，不要解释。）",ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
+  var built=buildPrompt(c,[{role:"user",text:"（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。第一行写标题，不超过 28 字，不要加引号；空一行后写正文，60~140 字，自然口语。只输出标题和正文，不要解释。）",ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     var raw=String(text||"").trim();
     var parts=raw.split(/\n\s*\n/);
@@ -2700,7 +2704,7 @@ function charCommentMoment(momentId,btn,prepared){
   var thread="动态标题："+tb.title+"\n动态正文："+tb.body
     +((m.images||[]).length?"\n（配图 "+m.images.length+" 张）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。请以"+c.name+"的身份留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
+  var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     m.comments=m.comments||[];
     m.comments.push({authorType:"char",authorId:c.id,text:text.trim()});
@@ -2728,7 +2732,7 @@ function charReplyMoment(momentId,btn,prepared){
   btn.disabled=true; btn.textContent="回复中…";
   var tb=momentTitleBody(m);
   var thread="动态标题："+tb.title+"\n动态正文："+tb.body+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n请以"+c.name+"的身份回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
+  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
     m.comments=m.comments||[];
     m.comments.push({authorType:"char",authorId:c.id,text:text.trim()});
@@ -3676,7 +3680,41 @@ function openComposerActions(char){
   room.panel="plus";
   renderChatRoom();
 }
-/* 解析角色回复里的系统标记：红包收/退、表情包、揭穿小号 */
+/* ================= 角色回复：JSON 数组分条 + 特殊消息 =================
+模型只输出一个 JSON 数组，每个元素是一条消息：
+[{"type":"text","text":"在的"},{"type":"redpacket","amount":8.88,"note":"拿去买奶茶"}]
+类型可扩展：text / image / voice / transfer / redpacket / location /
+voice_call / video_call / sticker，外加控制类 accept_money / return_money /
+admit_alt / deny_alt。解析失败时回退为按行拆气泡，绝不把原始 JSON 显示给用户。 */
+function voiceTtsReady(){
+  var c=S.voiceApi||{};
+  return !!(c.ttsBaseUrl&&c.ttsModel);
+}
+function chatFormatBlock(char){
+  var st=cs(char),rich=st.allowRichReply!==false;
+  var lines=[];
+  lines.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
+  lines.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人聊天那样自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
+  lines.push('文字消息：{"type":"text","text":"消息正文"}');
+  if(rich){
+    lines.push('图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}');
+    if(voiceTtsReady()) lines.push('语音：{"type":"voice","text":"要说出口的话，口语短句"}');
+    lines.push('转账：{"type":"transfer","amount":52,"note":"备注，可留空"}；红包：{"type":"redpacket","amount":8.88,"note":"祝福语，可留空"}');
+    lines.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
+    lines.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
+  }
+  ensureMeStateSoft();
+  if(st.allowStickerReply!==false&&S.stickers.length){
+    lines.push('表情包：{"type":"sticker","name":"名称"}，名称只能从这些里选：'
+      +S.stickers.map(function(x){return x.name;}).join("、"));
+  }
+  lines.push('示例：[{"type":"text","text":"在的"},{"type":"text","text":"刚忙完，你呢"}]');
+  if(rich){
+    lines.push("你手里就是手机，上面这些都能真的发出去。对方明确让你发红包、转账、照片、位置或打电话时，直接照做，不要推脱说自己做不到。特殊消息按剧情和心情偶尔发，是惊喜不是每轮必备；金额要符合你的经济情况和你们的关系，别动不动大额。");
+  }
+  lines.push("正文里不要带自己的名字前缀，不要把整句用引号包起来，不要复述对方的话。");
+  return lines.join("\n");
+}
 function replyExtraSystem(char){
   var parts=[];
   var msgs=S.chats[char.id]||[];
@@ -3684,28 +3722,133 @@ function replyExtraSystem(char){
   msgs.forEach(function(m){ if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m; });
   if(pending){
     parts.push("[红包/转账] "+userNameFor(char)+" 刚给你发了"+(pending.kind==="redpacket"?"红包":"转账")+" "+fmtMoney(pending.amount)
-      +(pending.note?"，留言「"+pending.note+"」":"")+"。按你的性格决定收下还是退回，在回复里自然地回应这件事，并在回复最后一行单独输出 [收下红包] 或 [退回红包]，除此之外不要提这两个标记。");
-  }
-  ensureMeStateSoft();
-  if(S.stickerSettings.charReply&&cs(char).allowStickerReply!==false&&S.stickers.length&&Math.random()<0.4){
-    parts.push("[表情包] 你可以偶尔回一个表情包：若想发，在回复最后一行单独输出 [表情包:名称]，名称只能从这些里选："
-      +S.stickers.map(function(s){return s.name;}).join("、")+"。不想发就不要输出这个标记，也不要在正文里提它。");
+      +(pending.note?"，留言「"+pending.note+"」":"")+"。按你的性格决定收下还是退回，在文字消息里自然地回应这件事，并在 JSON 数组最后加一个元素 {\"type\":\"accept_money\"} 或 {\"type\":\"return_money\"}，不要在正文里提这两个标记。");
   }
   if(char.isAlt&&char.altRevealPending&&!char.altRevealed){
-    parts.push("[揭穿] 对方刚刚质问你是不是"+ownerCharOf(char).name+"的小号。按你的性格决定承认还是狡辩到底，并在回复最后一行单独输出 [承认小号] 或 [继续否认]。");
+    parts.push("[揭穿] 对方刚刚质问你是不是"+ownerCharOf(char).name+"的小号。按你的性格决定承认还是狡辩到底，并在 JSON 数组最后加一个元素 {\"type\":\"admit_alt\"} 或 {\"type\":\"deny_alt\"}，不要在正文里提这两个标记。");
   }
   return parts.join("\n");
 }
-function processReplyTokens(char,text){
-  var out={text:String(text||""),sticker:null};
-  var msgs=S.chats[char.id]||[];
+function normalizeReplyItem(it){
+  if(typeof it==="string") return it.trim()?{type:"text",text:it.trim().slice(0,2000)}:null;
+  if(!it||typeof it!=="object") return null;
+  var type=String(it.type||it.kind||"text").toLowerCase();
+  var alias={txt:"text",message:"text",msg:"text",img:"image",photo:"image",picture:"image",
+    audio:"voice",call:"voice_call",phone:"voice_call",video:"video_call",hongbao:"redpacket",
+    money:"transfer",loc:"location",emoji:"sticker",accept:"accept_money",return:"return_money",
+    admit:"admit_alt",deny:"deny_alt"};
+  type=alias[type]||type;
+  function pick(){
+    for(var i=0;i<arguments.length;i++){
+      var v=it[arguments[i]];
+      if(v!=null&&String(v).trim()) return String(v).trim();
+    }
+    return "";
+  }
+  if(type==="text"){
+    var t=pick("text","content","message","body");
+    return t?{type:"text",text:t.slice(0,2000)}:null;
+  }
+  if(type==="image"){
+    var d=pick("description","desc","prompt","caption","text");
+    return d?{type:"image",description:d.slice(0,500),caption:pick("caption").slice(0,120)}:null;
+  }
+  if(type==="voice"){
+    var v=pick("text","content","transcript");
+    return v?{type:"voice",text:v.slice(0,500)}:null;
+  }
+  if(type==="transfer"||type==="redpacket"){
+    var amt=Math.round((parseFloat(it.amount!=null?it.amount:(it.money!=null?it.money:it.value))||0)*100)/100;
+    if(amt<=0) return null;
+    return {type:type,amount:Math.min(amt,9999),note:pick("note","message","text").slice(0,40)};
+  }
+  if(type==="location"){
+    var place=pick("place","name","title","address");
+    if(!place) return null;
+    var out={type:"location",place:place.slice(0,80),address:pick("address").slice(0,120)};
+    var lat=parseFloat(it.lat),lng=parseFloat(it.lng!=null?it.lng:it.lon);
+    if(isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180){out.lat=lat;out.lng=lng;}
+    return out;
+  }
+  if(type==="voice_call"||type==="video_call") return {type:type};
+  if(type==="sticker"){
+    var n=pick("name","sticker","text");
+    return n?{type:"sticker",name:n}:null;
+  }
+  if(type==="accept_money"||type==="return_money"||type==="admit_alt"||type==="deny_alt") return {type:type};
+  return null;
+}
+function parseReplyItems(raw){
+  var text=String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
+  if(!text) return [];
+  var parsed=null;
+  var a=text.indexOf("["),b=text.lastIndexOf("]");
+  if(a>=0&&b>a){
+    try{ parsed=JSON.parse(text.slice(a,b+1)); }
+    catch(e){
+      try{ parsed=JSON.parse(text.slice(a,b+1).replace(/,\s*([}\]])/g,"$1")); }catch(e2){}
+    }
+  }
+  if(!parsed){
+    var c=text.indexOf("{"),d=text.lastIndexOf("}");
+    if(c>=0&&d>c){ try{ parsed=JSON.parse(text.slice(c,d+1)); }catch(e){} }
+  }
+  if(parsed){
+    var arr=Array.isArray(parsed)?parsed:(parsed.messages||parsed.replies||parsed.items||[parsed]);
+    var items=arr.map(normalizeReplyItem).filter(Boolean);
+    if(items.length) return items.slice(0,8);
+  }
+  /* 截断的 JSON：抢救已完整的 text 字段，不把原始 JSON 露给用户 */
+  if(/"type"\s*:\s*"text"/.test(text)){
+    var salvaged=[],re=/"text"\s*:\s*"((?:\\.|[^"\\])*)"/g,m;
+    while((m=re.exec(text))&&salvaged.length<8){
+      try{
+        var v=JSON.parse('"'+m[1]+'"');
+        if(v.trim()) salvaged.push({type:"text",text:v.trim()});
+      }catch(e){}
+    }
+    if(salvaged.length) return salvaged;
+  }
+  /* 纯文本回退：按行拆气泡（教程里的入门拆法） */
+  var plain=text.replace(/\[(收下红包|退回红包|承认小号|继续否认)\]/g,"")
+    .replace(/\[表情包[:：][^\]]+\]/g,"").trim();
+  var lines=plain.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+  if(lines.length>8) lines=lines.slice(0,7).concat([lines.slice(7).join("\n")]);
+  return lines.map(function(l){return {type:"text",text:l.slice(0,2000)};});
+}
+function processReplyItems(char,items){
+  var out=[],moneyDecision=null,altDecision=null;
   var pending=null;
-  msgs.forEach(function(m){ if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m; });
-  var returned=/\[退回红包\]/.test(out.text);
-  var accepted=/\[收下红包\]/.test(out.text);
-  out.text=out.text.replace(/\[收下红包\]|\[退回红包\]/g,"").trim();
-  if(pending&&(returned||accepted||true)){
-    /* 没输出标记时默认收下，避免红包一直挂着 */
+  (S.chats[char.id]||[]).forEach(function(m){
+    if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m;
+  });
+  function pushSticker(name){
+    ensureMeStateSoft();
+    var st=S.stickers.filter(function(x){return x.name===name;})[0];
+    if(st&&cs(char).allowStickerReply!==false) out.push({type:"sticker",sticker:st});
+  }
+  items.forEach(function(it){
+    if(it.type==="accept_money") moneyDecision="accepted";
+    else if(it.type==="return_money") moneyDecision="returned";
+    else if(it.type==="admit_alt") altDecision="admit";
+    else if(it.type==="deny_alt") altDecision="deny";
+    else if(it.type==="sticker") pushSticker(it.name);
+    else if(it.type==="text"){
+      var t=it.text;
+      if(/\[退回红包\]/.test(t)) moneyDecision="returned";
+      if(/\[收下红包\]/.test(t)) moneyDecision="accepted";
+      if(/\[承认小号\]/.test(t)) altDecision="admit";
+      if(/\[继续否认\]/.test(t)) altDecision="deny";
+      var sm=t.match(/\[表情包[:：]([^\]]+)\]/);
+      t=t.replace(/\[(收下红包|退回红包|承认小号|继续否认)\]/g,"")
+         .replace(/\[表情包[:：][^\]]+\]/g,"").trim();
+      if(t) out.push({type:"text",text:t});
+      if(sm) pushSticker(sm[1].trim());
+    }else out.push(it);
+  });
+  if(pending){
+    /* 没输出决定时默认收下，避免红包一直挂着 */
+    var returned=moneyDecision==="returned";
     pending.status=returned?"returned":"accepted";
     var label=pending.kind==="redpacket"?"红包":"转账";
     if(returned){
@@ -3718,26 +3861,177 @@ function processReplyTokens(char,text){
       text:char.name+(returned?" 退回了 ":" 收下了 ")+userNameFor(char)+" 的"+label+" "+fmtMoney(pending.amount)});
     save();
   }
-  var sm=out.text.match(/\[表情包[:：]([^\]]+)\]/);
-  if(sm){
-    out.text=out.text.replace(sm[0],"").trim();
-    ensureMeStateSoft();
-    var st=S.stickers.filter(function(x){return x.name===sm[1].trim();})[0];
-    if(st) out.sticker=st;
-  }
-  if(char.isAlt&&/\[承认小号\]/.test(out.text)){
-    out.text=out.text.replace(/\[承认小号\]/g,"").trim();
+  if(char.isAlt&&altDecision==="admit"&&!char.altRevealed){
     char.altRevealed=true; char.altRevealPending=false;
     pushSystemNote(char,"对方承认了：这是"+ownerCharOf(char).name+"的小号");
     logMemoryEvent({sourceApp:"friend",charId:char.ownerCharId,type:"alt_revealed",actor:char.id,
       refId:"reveal_"+char.id,text:"「"+ownerCharOf(char).name+"」承认小号「"+char.name+"」是自己，被"+userNameFor(char)+"揭穿。"});
     save();
     setTimeout(function(){ offerMergeAlt(char); },600);
-  }else if(char.isAlt&&/\[继续否认\]/.test(out.text)){
-    out.text=out.text.replace(/\[继续否认\]/g,"").trim();
+  }else if(char.isAlt&&altDecision==="deny"){
     char.altRevealPending=false; save();
   }
-  return out;
+  if(cs(char).allowRichReply===false){
+    out=out.filter(function(it){return it.type==="text"||it.type==="sticker";});
+  }
+  return out.slice(0,8);
+}
+function looksOutOfCharacter(items){
+  var text=items.filter(function(it){return it.type==="text";})
+    .map(function(it){return it.text;}).join("\n");
+  return /我注意到你发来了|如果你想开始(角色扮演|扮演)|开始角色扮演|角色扮演相关的设定|描述一下当前的场景|你的角色\s*\(?user\)?|以[^，。\n]{1,16}的身份(回应|回复)你|作为(一个)?(AI|人工智能|语言模型)|我是(一个)?(AI|人工智能|语言模型)|(代码|写作|分析)(等|、|，)[^。\n]{0,16}(需求|工作|服务)/i.test(text);
+}
+function generateChatItems(char,messages,opts){
+  opts=opts||{};
+  return generateWithTools(char,messages,opts).then(function(text){
+    var items=processReplyItems(char,parseReplyItems(text));
+    if(!looksOutOfCharacter(items)) return items;
+    /* 跳出身份的回复不展示：纠正后自动重生成一次 */
+    var correction={role:"system",content:"[纠正] 你上一条回复跳出了身份，像个助手在点评设定、问对方要不要开始——那不是"+char.name+"会说的话，忘掉它。你就是"+char.name+"本人，已经在和"+userNameFor(char)+"聊天了。现在直接接对方最后一句话，像真人发消息那样回应，只输出 JSON 数组，不要解释。"};
+    return generateWithTools(char,messages.concat([correction]),opts).then(function(text2){
+      return processReplyItems(char,parseReplyItems(text2));
+    });
+  });
+}
+function typingLabelForItem(it){
+  return {image:"正在发图片",voice:"正在发语音",transfer:"正在转账",redpacket:"正在发红包",
+    location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
+    sticker:"正在回复"}[it.type]||"正在回复";
+}
+function setRoomTyping(char,label){
+  if(room.charId!==char.id) return;
+  room.typingLabel=label||"";
+  var el=$("#typing-label");
+  if(el) el.textContent=room.typingLabel||"正在回复";
+  var sub=$("#room-sub");
+  if(sub){
+    sub.textContent=room.generating
+      ? (room.typingLabel||"正在回复")+"…"
+      : (cs(char).blocked?"已拉黑":(char.role||"点头像打开聊天设置"));
+  }
+}
+function delayMs(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function materializeAssistantItem(char,it,flags){
+  function base(extra){
+    var f={deferOrganize:true};
+    Object.keys(flags||{}).forEach(function(k){f[k]=flags[k];});
+    Object.keys(extra||{}).forEach(function(k){f[k]=extra[k];});
+    return f;
+  }
+  if(it.type==="text"){
+    return Promise.resolve(appendAssistantMessage(char,it.text,base({})));
+  }
+  if(it.type==="sticker"){
+    return Promise.resolve(appendAssistantMessage(char,"[表情包："+it.sticker.name+"]",
+      base({kind:"sticker",stickerId:it.sticker.id,stickerName:it.sticker.name,
+        stickerImage:it.sticker.image})));
+  }
+  if(it.type==="transfer"||it.type==="redpacket"){
+    var label=it.type==="redpacket"?"红包":"转账";
+    return Promise.resolve(appendAssistantMessage(char,
+      "["+label+" "+fmtMoney(it.amount)+(it.note?"："+it.note:"")+"]",
+      base({kind:it.type,amount:it.amount,note:it.note||"",status:"pending"})));
+  }
+  if(it.type==="location"){
+    return Promise.resolve(appendAssistantMessage(char,
+      "[位置] "+it.place+(it.address?" · "+it.address:""),
+      base({kind:"location",place:it.place,address:it.address||"",
+        lat:typeof it.lat==="number"?it.lat:null,
+        lng:typeof it.lng==="number"?it.lng:null})));
+  }
+  if(it.type==="image"){
+    var desc=it.description,cap=it.caption||"";
+    function done(src,source){
+      return appendAssistantMessage(char,"[图片] "+(cap||desc),
+        base({kind:"image",image:src,caption:cap,imageSource:source}));
+    }
+    if(imageApiReady()){
+      return generateAiImage(desc)
+        .then(function(src){ return done(src,"ai"); })
+        .catch(function(){ return done(makeTextCardImage(desc,"white",displayName(char)),"text"); });
+    }
+    return Promise.resolve(done(makeTextCardImage(desc,"white",displayName(char)),"text"));
+  }
+  if(it.type==="voice"){
+    if(voiceTtsReady()){
+      return synthesizeVoiceDataUrl(it.text).then(function(audio){
+        return audioDurationOf(audio).then(function(dur){
+          dur=Math.max(1,Math.round(dur||Math.max(1,it.text.length/4)));
+          return appendAssistantMessage(char,"[语音消息 "+dur+"秒："+it.text+"]",
+            base({kind:"voice",audio:audio,duration:dur,transcript:it.text,voiceSource:"tts"}));
+        });
+      }).catch(function(){ return appendAssistantMessage(char,it.text,base({})); });
+    }
+    return Promise.resolve(appendAssistantMessage(char,it.text,base({})));
+  }
+  if(it.type==="voice_call"||it.type==="video_call"){
+    var mode=it.type==="video_call"?"video":"voice";
+    if(!startIncomingCall(char,mode)){
+      pushCallSystemNote(char,displayName(char)+" 想给你打"+(mode==="video"?"视频电话":"电话")+"，但你正在通话中");
+    }
+    return Promise.resolve(null);
+  }
+  return Promise.resolve(null);
+}
+function deliverAssistantItems(char,items,flags,opts){
+  opts=opts||{};
+  var delivered=[],chain=Promise.resolve();
+  items.forEach(function(it,idx){
+    chain=chain.then(function(){
+      if(opts.signal&&opts.signal.aborted) return null;
+      if(cs(char).blocked) return null;
+      setRoomTyping(char,typingLabelForItem(it));
+      if(isViewingRoom(char.id)) renderMsgs("");
+      var wait=idx===0?260:Math.min(1100,380+(it.text?it.text.length*16:220));
+      if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) wait=0;
+      return delayMs(wait).then(function(){
+        if(opts.signal&&opts.signal.aborted) return null;
+        return materializeAssistantItem(char,it,flags).then(function(msg){
+          if(msg) delivered.push(msg);
+        });
+      });
+    });
+  });
+  return chain.then(function(){
+    setRoomTyping(char,"");
+    if(isViewingRoom(char.id)) renderMsgs();
+    if(delivered.length) maybeAutoOrganize(char);
+    return delivered;
+  });
+}
+/* 角色发来的红包/转账：点开收下或退回 */
+function openReceiveMoney(char,m){
+  var isRp=m.kind==="redpacket",label=isRp?"红包":"转账";
+  if(m.status!=="pending"){
+    toast(m.status==="accepted"?"这个"+label+"你已经收下了":"这个"+label+"你已经退回了");
+    return;
+  }
+  openModal('<h3>'+esc(displayName(char))+'给你发了'+label+'</h3>'
+    +'<p class="m-sub" style="font-size:30px;font-weight:700;color:var(--ink)">'+fmtMoney(m.amount)+'</p>'
+    +(m.note?'<p class="m-sub">「'+esc(m.note)+'」</p>':"")
+    +'<button class="btn-primary" id="recv-accept" style="margin-bottom:11px">收下，存入钱包</button>'
+    +'<button class="btn-ghost" id="recv-return" style="margin-bottom:11px">退回</button>'
+    +'<button class="btn-ghost" id="recv-later">先放着</button>');
+  $("#recv-later").addEventListener("click",closeModal);
+  $("#recv-accept").addEventListener("click",function(){
+    m.status="accepted";
+    ensureMeStateSoft();
+    S.wallet.balance=Math.round((S.wallet.balance+m.amount)*100)/100;
+    walletTxn(m.kind,m.amount,"收到"+displayName(char)+"的"+label,char.id,m.note||"");
+    logMemoryEvent({sourceApp:"chat",charId:char.id,type:m.kind+"_accepted",
+      refId:m.id+"_accepted",actor:"me",
+      text:userNameFor(char)+" 收下了 "+char.name+" 的"+label+" "+fmtMoney(m.amount)});
+    save(); closeModal(); renderMsgs();
+    toast("已收下 "+fmtMoney(m.amount)+"，钱包余额 "+fmtMoney(S.wallet.balance));
+  });
+  $("#recv-return").addEventListener("click",function(){
+    m.status="returned";
+    logMemoryEvent({sourceApp:"chat",charId:char.id,type:m.kind+"_returned",
+      refId:m.id+"_returned",actor:"me",
+      text:userNameFor(char)+" 退回了 "+char.name+" 的"+label+" "+fmtMoney(m.amount)});
+    save(); closeModal(); renderMsgs();
+    toast("已退回"+label);
+  });
 }
 function offerMergeAlt(alt){
   var owner=ownerCharOf(alt);
@@ -4313,6 +4607,17 @@ function buildPrompt(char,history,opts){
       .map(function(t){return macro(t.entry.content,char);}).filter(Boolean);
   }
   var sysParts=[];
+  var ownerForId=char.isAlt?ownerCharOf(char):null;
+  var selfName=ownerForId?ownerForId.name:char.name;
+  sysParts.push("[你是谁 · 最高优先级]\n"
+    +"你就是「"+selfName+"」本人"+(char.isAlt?"，现在正用小号「"+char.name+"」和":"，正在用自己的手机和")
+    +"「"+userNameFor(char)+"」聊天。下面写到的"+selfName+"的经历、性格、处境，以及世界书里的内容，"
+    +"都是你自己的真实人生和你所处的世界，不是对方发给你的材料，也不是等你确认的设定。"
+    +"你们已经认识、对话已经在进行中，不需要开场确认。\n"
+    +"永远以"+selfName+"本人的第一人称直接说话、直接回应对方刚说的话。禁止跳出身份：不要提「角色扮演」"
+    +"「设定」「人设」「世界书」「提示词」，不要说自己是 AI 或模型，不要问对方想怎么开始、要不要扮演、"
+    +"场景是什么，不要提供代码、写作、分析之类的助手服务，也不要复述或点评设定本身。"
+    +"如果之前的消息里出现过这类跳出身份的说法，那不是你说的，忽略它。");
   if(preset&&preset.systemPrompt) sysParts.push(macro(preset.systemPrompt,char));
   if(preset){
     (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.position!=="in-chat";})
@@ -4320,7 +4625,7 @@ function buildPrompt(char,history,opts){
   }
   var myPersona=personaForChar(char);
   if(myPersona&&(myPersona.name||myPersona.desc||myPersona.identity)){
-    sysParts.push("[关于"+(myPersona.name||"用户")+"]\n"
+    sysParts.push("[和你聊天的人："+(myPersona.name||"用户")+"]\n"
       +macro([myPersona.desc,myPersona.identity].filter(Boolean).join("\n"),char));
   }
   entriesAt("an_top").forEach(function(t){sysParts.push(t);});
@@ -4329,17 +4634,17 @@ function buildPrompt(char,history,opts){
   var owner=char.isAlt?ownerCharOf(char):null;
   if(owner){
     if(owner.systemPrompt) charDef.push(macro(owner.systemPrompt,char));
-    charDef.push("[你的真实身份："+owner.name+"]");
+    charDef.push("[你的真实身份："+owner.name+"，下面是你的经历与背景]");
     if(owner.desc) charDef.push(macro(owner.desc,char));
-    if(owner.personality) charDef.push("性格："+macro(owner.personality,char));
-    if(owner.scenario) charDef.push("场景："+macro(owner.scenario,char));
+    if(owner.personality) charDef.push("你的性格："+macro(owner.personality,char));
+    if(owner.scenario) charDef.push("你现在所处的场景："+macro(owner.scenario,char));
     charDef.push(altPromptBlock(char,owner));
   }else{
     if(char.systemPrompt) charDef.push(macro(char.systemPrompt,char));
-    charDef.push("[角色："+char.name+"]");
+    charDef.push("[你就是"+char.name+(char.role?"，"+char.role:"")+"，下面是你的经历与背景]");
     if(char.desc) charDef.push(macro(char.desc,char));
-    if(char.personality) charDef.push("性格："+macro(char.personality,char));
-    if(char.scenario) charDef.push("场景："+macro(char.scenario,char));
+    if(char.personality) charDef.push("你的性格："+macro(char.personality,char));
+    if(char.scenario) charDef.push("你现在所处的场景："+macro(char.scenario,char));
   }
   sysParts.push(charDef.join("\n"));
   var memBlock=memoryPromptBlock(memChar,history,opts);
@@ -4348,7 +4653,7 @@ function buildPrompt(char,history,opts){
   if(xBlock) sysParts.push(xBlock);
   entriesAt("after_char").forEach(function(t){sysParts.push(t);});
   entriesAt("before_examples").forEach(function(t){sysParts.push(t);});
-  if(char.example) sysParts.push("[示例对话]\n"+macro(char.example,char));
+  if(char.example) sysParts.push("[你平时说话的样子 · 模仿这个语气，不要复述]\n"+macro(char.example,char));
   entriesAt("after_examples").forEach(function(t){sysParts.push(t);});
   entriesAt("an_bottom").forEach(function(t){sysParts.push(t);});
   var messages=[{role:"system",content:sysParts.filter(Boolean).join("\n\n")}];
@@ -4402,6 +4707,9 @@ function buildPrompt(char,history,opts){
   var post=(preset&&preset.postHistory)||char.postHistory||"";
   if(char.postHistory&&preset&&preset.postHistory) post=preset.postHistory+"\n"+char.postHistory;
   if(post) messages.push({role:"system",content:macro(post,char)});
+  messages.push({role:"system",content:"[最后提醒] 你就是"+selfName+"本人，直接接对方的话，"
+    +"不要跳出身份、不要解释设定、不要问要不要开始。"
+    +(opts.chatFormat?"\n"+chatFormatBlock(char):"")});
   return {messages:messages,triggered:triggered,preset:preset,memory:memBlock};
 }
 /* ================= API call ================= */
@@ -4766,7 +5074,7 @@ function renderChatRoom(){
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="room-back" aria-label="返回消息">'+ICONS.back+'</button>'
     +'<button class="room-head-avatar" id="room-avatar" aria-label="打开聊天设置">'+avatarHTML(displayName(char),char.avatar)
-    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub">'+esc(st.blocked?"已拉黑":(char.role||"点头像打开聊天设置"))+'</div></span></button>'
+    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在回复")+"…"):(char.role||"点头像打开聊天设置")))+'</div></span></button>'
     +'<button class="icon-btn" id="room-menu" aria-label="聊天设置">'+ICONS.more+'</button></header>'
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
     +(st.blocked?'<div class="blocked-banner"><span style="flex:1">你已拉黑'+esc(displayName(char))+'，不能发送消息，角色也不会主动联系你。</span><button class="link-text" id="room-unblock">解除拉黑</button></div>':"")
@@ -4887,7 +5195,9 @@ function msgHTML(char,m,idx){
     content='<button data-msg="'+idx+'" aria-label="表情包 '+esc(m.stickerName||"")+'"><img class="sticker-msg" src="'+safeImgSrc(m.stickerImage)+'" alt="'+esc(m.stickerName||"表情包")+'"></button>';
   }else if(m.kind==="redpacket"||m.kind==="transfer"){
     var isRp=m.kind==="redpacket";
-    var statusText=m.status==="accepted"?"已收下":(m.status==="returned"?"已退回，金额已退回钱包":"等待对方收下");
+    var statusText=m.status==="accepted"?"已收下"
+      :(m.status==="returned"?(isAssistant?"已退回":"已退回，金额已退回钱包")
+      :(isAssistant?"点开收下":"等待对方收下"));
     content='<button class="money-card'+(isRp?"":" transfer")+'" data-msg="'+idx+'">'
       +'<span class="mc-top">'+(isRp?ICONS.gift:ICONS.transfer)+(isRp?"红包":"转账")+'</span>'
       +'<span class="mc-amt" style="display:block">'+fmtMoney(m.amount)+'</span>'
@@ -4962,10 +5272,15 @@ function renderMsgs(streamingText){
     if(m.ts) prevTs=m.ts;
     return sep+msgHTML(char,m,i);
   }).join("");
-  if(streamingText!=null){
-    html+='<div class="msg">'+avatarHTML(displayName(char),char.avatar)
-      +'<div class="msg-wrap"><div class="bubble" id="stream-bubble">'
-      +(streamingText?esc(streamingText):'<span class="typing" style="padding:2px 0"><i></i><i></i><i></i></span>')
+  var typingLabel=null;
+  if(streamingText!=null) typingLabel=streamingText||room.typingLabel||"正在回复";
+  else if(room.generating&&room.generatingCharId===char.id) typingLabel=room.typingLabel||"正在回复";
+  else if(typeof proactiveBusy!=="undefined"&&proactiveBusy[char.id]) typingLabel="正在回复";
+  if(typingLabel!=null){
+    html+='<div class="msg" id="typing-row" aria-live="polite">'+avatarHTML(displayName(char),char.avatar)
+      +'<div class="msg-wrap"><div class="bubble typing-bubble" id="stream-bubble">'
+      +'<span class="typing"><i></i><i></i><i></i></span>'
+      +'<span class="typing-label" id="typing-label">'+esc(typingLabel)+'</span>'
       +'</div></div></div>';
   }
   box.innerHTML=html||'<p class="sys-note">还没有消息，打个招呼吧</p>';
@@ -4984,6 +5299,10 @@ function renderMsgs(streamingText){
   }
   $all("[data-msg]",box).forEach(function(el){
     el.addEventListener("click",function(){
+      var mm=msgs[+el.getAttribute("data-msg")];
+      if(mm&&mm.role==="assistant"&&(mm.kind==="redpacket"||mm.kind==="transfer")){
+        openReceiveMoney(char,mm); return;
+      }
       var act=$('[data-actions="'+el.getAttribute("data-msg")+'"]',box);
       var was=act.classList.contains("show");
       $all(".msg-actions",box).forEach(function(a){a.classList.remove("show");});
@@ -5100,80 +5419,64 @@ function generateReply(prepared){
   if(cs(char).blocked){toast("已拉黑，角色不会回复");return;}
   if(!apiReadyFor(char)){showApiError(new Error("该角色还没有可用的 API：请在设置里填全局接口，或在聊天设置里给该角色单独配置。"));return;}
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
+  room.generating=true;
+  room.generatingCharId=char.id;
+  room.typingLabel="正在回复";
+  if(room.autosize)room.autosize();
+  if(isViewingRoom(char.id)) renderMsgs("");
   if(!prepared&&embeddingReady()){
-    room.generating=true;
-    if(room.autosize)room.autosize();
     prepareMemoryQuery(char,memoryQueryText(char,history,{})).then(function(){generateReply(true);});
     return;
   }
-  var built=buildPrompt(char,history,{extraSystem:replyExtraSystem(char)});
+  var built=buildPrompt(char,history,{chatFormat:true,extraSystem:replyExtraSystem(char)});
   room.lastBuilt=built;
-  room.generating=true;
   room.abort=(typeof AbortController!=="undefined")?new AbortController():null;
   if(room.autosize)room.autosize();
-  renderMsgs(S.settings.stream?"":null);
-  if(!S.settings.stream) renderMsgs("");
+  if(isViewingRoom(char.id)) renderMsgs("");
   var streamText="";
   var mcpNotes=[];
-  generateWithTools(char,built.messages,{
+  generateChatItems(char,built.messages,{
     stream:!!S.settings.stream,preset:built.preset,api:effectiveApi(char),
     signal:room.abort?room.abort.signal:undefined,
     onMcpError:function(errs){mcpNotes=mcpNotes.concat(errs);},
-    onToolCall:function(tool){var b=$("#stream-bubble");if(b)b.textContent="正在调用 MCP 工具 "+tool.name+" …";},
-    onDelta:function(full){
-      streamText=full;
-      var b=$("#stream-bubble");
-      if(b){b.textContent=cs(char).filterBrackets?filterActionText(full):full;var box=$("#msgs");if(box)box.scrollTop=box.scrollHeight;}
-    }
-  }).then(function(text){
-    room.generating=false;
-    var processed=processReplyTokens(char,(text||streamText||"").trim());
-    var finalText=processed.text;
-    var newMsg=null;
+    onToolCall:function(tool){ setRoomTyping(char,"正在调用工具 "+tool.name); },
+    onDelta:function(full){ streamText=full; }
+  }).then(function(items){
     if(mcpNotes.length){
       S.chats[char.id].push({id:uid("msg"),role:"system",text:"MCP 提示："+mcpNotes.join("；")+" 普通聊天不受影响。",ts:Date.now()});
-    }
-    if(finalText){
-      newMsg={id:uid("msg"),role:"assistant",text:finalText,ts:Date.now()};
-      S.chats[char.id].push(newMsg);
-      logMemoryEvent({sourceApp:"chat",charId:char.id,type:"message",refId:newMsg.id,actor:char.id,
-        text:char.name+"："+finalText});
-      save();
-      maybeAutoOrganize(char);
-    }
-    if(processed.sticker){
-      var stickerMsg={id:uid("msg"),role:"assistant",kind:"sticker",
-        stickerId:processed.sticker.id,stickerName:processed.sticker.name,
-        stickerImage:processed.sticker.image,
-        text:"[表情包："+processed.sticker.name+"]",ts:Date.now()};
-      S.chats[char.id].push(stickerMsg);
-      logMemoryEvent({sourceApp:"chat",charId:char.id,type:"sticker",refId:stickerMsg.id,actor:char.id,
-        text:char.name+"：[表情包："+processed.sticker.name+"]"});
       save();
     }
-    if(room.charId===char.id&&$("#msgs")){renderMsgs();if(room.autosize)room.autosize();}
-    else{S.unread[char.id]=(S.unread[char.id]||0)+1;save();}
-    if(newMsg) maybeAutoTranslate(char,newMsg);
+    if(!items.length) items=[{type:"text",text:"嗯，我在听，你继续说。"}];
+    return deliverAssistantItems(char,items,{},
+      {signal:room.abort?room.abort.signal:undefined});
+  }).then(function(){
+    room.generating=false; room.generatingCharId=null;
+    setRoomTyping(char,"");
+    if(isViewingRoom(char.id)){renderMsgs();if(room.autosize)room.autosize();}
   }).catch(function(err){
-    room.generating=false;
     var aborted=err&&(err.name==="AbortError"||/abort/i.test(err.message||""));
-    if(aborted&&streamText.trim()){
-      var partialMsg={id:uid("msg"),role:"assistant",text:streamText.trim(),ts:Date.now()};
-      S.chats[char.id].push(partialMsg);
-      logMemoryEvent({sourceApp:"chat",charId:char.id,type:"message",refId:partialMsg.id,actor:char.id,
-        text:char.name+"："+partialMsg.text});
-      save(); toast("已停止生成");
-    }
-    if(room.charId===char.id&&$("#msgs")){renderMsgs();if(room.autosize)room.autosize();}
-    if(!aborted){
-      var box=$("#msgs");
-      if(box){
-        var note=document.createElement("div");
-        note.className="err-note";
-        note.innerHTML="<b>回复失败。</b>"+esc(apiErrorMessage(err));
-        box.appendChild(note); box.scrollTop=box.scrollHeight;
-      }else showApiError(err);
-    }
+    var salvage=aborted?processReplyItems(char,parseReplyItems(streamText)):[];
+    var finish=function(){
+      room.generating=false; room.generatingCharId=null;
+      setRoomTyping(char,"");
+      if(isViewingRoom(char.id)){renderMsgs();if(room.autosize)room.autosize();}
+      if(aborted) toast("已停止生成");
+      else{
+        var box=isViewingRoom(char.id)?$("#msgs"):null;
+        if(box){
+          var note=document.createElement("div");
+          note.className="err-note";
+          note.innerHTML="<b>回复失败。</b>"+esc(apiErrorMessage(err))
+            +'<div class="err-actions"><button id="reply-retry">重试回复</button></div>';
+          box.appendChild(note); box.scrollTop=box.scrollHeight;
+          var rb=$("#reply-retry");
+          if(rb) rb.addEventListener("click",function(){ generateReply(); });
+        }else showApiError(err);
+      }
+    };
+    if(salvage.length){
+      deliverAssistantItems(char,salvage,{},{}).then(finish,finish);
+    }else finish();
   });
 }
 /* ================= per-chat settings ================= */
@@ -5238,7 +5541,8 @@ function renderChatSettings(charId){
     +'<option value=""'+(!st.personaId?" selected":"")+'>跟随当前（'+esc(currentPersona().name||"还没有人设")+'）</option>'
     +S.personas.map(function(pp){return '<option value="'+pp.id+'"'+(st.personaId===pp.id?" selected":"")+'>'+esc(pp.name)+'</option>';}).join("")
     +'</select></div>'
-    +switchRow("allowStickerReply","允许角色回表情包","角色按人设偶尔从你的表情包里回一个",st.allowStickerReply!==false)
+    +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
+    +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
     +switchRow("filterBrackets","过滤括号动作描写","隐藏（）() 与 *动作*，点气泡可看原文",st.filterBrackets)
     +switchRow("timeAware","时间感知","注入当前时间与消息间隔，显示时间分隔",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","角色回复自动译为简体中文显示在原文下",st.autoTranslate)
@@ -5333,7 +5637,7 @@ function renderChatSettings(charId){
       var labels={pinned:"置顶聊天",mute:"消息免打扰",filterBrackets:"过滤括号动作描写",timeAware:"时间感知",
         autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"线下主动联络",
         proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
-        allowStickerReply:"允许角色回表情包",allowAlt:"允许角色创建小号"};
+        allowStickerReply:"允许角色回表情包",allowRichReply:"允许角色主动发特殊消息",allowAlt:"允许角色创建小号"};
       toast((labels[key]||key)+(on?"已开启":"已关闭"));
     });
   });
@@ -5696,7 +6000,7 @@ function renderChatSearch(charId){
 }
 function showPromptDebug(char){
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
-  var built=buildPrompt(char,history,{preview:true});
+  var built=buildPrompt(char,history,{preview:true,chatFormat:true,extraSystem:replyExtraSystem(char)});
   var trig=built.triggered.length
     ? built.triggered.map(function(t){
         return "· ["+t.book.name+"] "+(t.entry.title||"未命名条目")
@@ -5751,12 +6055,13 @@ function appendAssistantMessage(char,text,flags){
   S.chats[char.id].push(msg);
   S.chatStarted[char.id]=true;
   logMemoryEvent({sourceApp:msg.call?"call":"chat",charId:char.id,
-    type:msg.proactive?"proactive_message":"message",refId:msg.id,actor:char.id,
+    type:msg.proactive?"proactive_message":(msg.kind||"message"),refId:msg.id,actor:char.id,
     text:char.name+"："+text});
   if(isViewingRoom(char.id)){ S.unread[char.id]=0; save(); renderMsgs(); }
   else { S.unread[char.id]=(S.unread[char.id]||0)+1; save(); }
-  maybeAutoTranslate(char,msg);
-  maybeAutoOrganize(char);
+  if(!msg.kind) maybeAutoTranslate(char,msg);
+  if(!msg.deferOrganize) maybeAutoOrganize(char);
+  delete msg.deferOrganize;
   return msg;
 }
 function sendProactiveMessage(char,kind,gapMs,prepared){
@@ -5765,34 +6070,40 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
   if(!apiReadyFor(char)) return Promise.resolve(null);
   if(room.generating&&room.charId===char.id) return Promise.resolve(null);
   proactiveBusy[char.id]=true;
+  if(isViewingRoom(char.id)) renderMsgs("");
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
   if(!prepared&&embeddingReady()){
-    delete proactiveBusy[char.id];
     return prepareMemoryQuery(char,memoryQueryText(char,history,{})).then(function(){
+      delete proactiveBusy[char.id];
       return sendProactiveMessage(char,kind,gapMs,true);
     });
   }
   var instruction;
   if(kind==="offline"){
-    instruction="（你和"+userNameFor(char)+"已经有约 "+fmtGap(gapMs||0)+" 没联系了，这段时间你在线下过自己的生活。现在你主动发一条消息：自然地提一句这段时间你在做什么、想到了什么，再关心一下对方。结合你的人设、场景和最近的聊天，60~140 字，只输出消息正文，不要解释。）";
+    instruction="（你和"+userNameFor(char)+"已经有约 "+fmtGap(gapMs||0)+" 没联系了，这段时间你在线下过自己的生活。现在你主动发消息找对方：自然地提一句这段时间你在做什么、想到了什么，再关心一下对方。结合你自己的经历、场景和最近的聊天，按心情也可以发图片、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
   }else{
-    instruction="（现在由你主动发起一条消息找"+userNameFor(char)+"聊天：结合你的人设、场景、最近的聊天内容和当前时间，自然地开口，可以分享刚发生的小事或接着之前的话题。40~120 字，只输出消息正文，不要解释，不要说「主动消息」之类的话。）";
+    instruction="（现在由你主动发消息找"+userNameFor(char)+"聊天：结合你自己的经历、场景、最近的聊天内容和当前时间，自然地开口，可以分享刚发生的小事或接着之前的话题，按心情也可以发图片、语音、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
   }
-  var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]));
-  return generateWithTools(char,built.messages,{stream:false,api:effectiveApi(char),preset:built.preset})
-    .then(function(text){
-      delete proactiveBusy[char.id];
-      var finalText=String(text||"").trim();
-      if(!finalText) return null;
-      appendAssistantMessage(char,finalText,{proactive:true,offline:kind==="offline"});
-      if(!isViewingRoom(char.id)&&!st.mute){
-        toast(displayName(char)+(kind==="offline"?" 在你离开期间发来消息":" 主动发来一条消息"));
-      }
-      if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
-      return finalText;
+  var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
+    {chatFormat:true,extraSystem:replyExtraSystem(char)});
+  return generateChatItems(char,built.messages,
+    {stream:false,api:effectiveApi(char),preset:built.preset})
+    .then(function(items){
+      if(!items.length){ delete proactiveBusy[char.id]; return null; }
+      return deliverAssistantItems(char,items,
+        {proactive:true,offline:kind==="offline"},{}).then(function(delivered){
+          delete proactiveBusy[char.id];
+          if(isViewingRoom(char.id)) renderMsgs();
+          if(delivered.length&&!isViewingRoom(char.id)&&!st.mute){
+            toast(displayName(char)+(kind==="offline"?" 在你离开期间发来消息":" 主动发来消息"));
+          }
+          if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
+          return delivered.map(function(m){return m.text;}).join("\n");
+        });
     })
     .catch(function(err){
       delete proactiveBusy[char.id];
+      if(isViewingRoom(char.id)) renderMsgs();
       if(kind==="manual") toast("主动消息发送失败："+apiErrorMessage(err));
       return null;
     });
@@ -5816,13 +6127,14 @@ function pushCallSystemNote(char,text){
   if(isViewingRoom(char.id)){save();renderMsgs();}
   else{S.unread[char.id]=(S.unread[char.id]||0)+1;save();}
 }
-function startIncomingCall(char){
-  if(callState||cs(char).blocked) return;
-  callState={charId:char.id,phase:"ringing",mode:"voice",direction:"in",startedAt:0,transcript:[],busy:false,timeout:null,timer:null,audio:null,stream:null,muted:false,camOff:false,camError:""};
+function startIncomingCall(char,mode){
+  if(callState||cs(char).blocked) return false;
+  mode=mode==="video"?"video":"voice";
+  callState={charId:char.id,phase:"ringing",mode:mode,direction:"in",startedAt:0,transcript:[],busy:false,timeout:null,timer:null,audio:null,stream:null,muted:false,camOff:false,camError:""};
   var w=callWrapEl();
   w.innerHTML=avatarHTML(displayName(char),char.avatar)
     +'<div class="call-name">'+esc(displayName(char))+'</div>'
-    +'<div class="call-status">来电中…'+(apiReadyFor(char)?"":"<br>还没配置该角色生效的 API，接听后只能看界面")+'</div>'
+    +'<div class="call-status">'+(mode==="video"?"视频来电中…":"来电中…")+(apiReadyFor(char)?"":"<br>还没配置该角色生效的 API，接听后只能看界面")+'</div>'
     +'<div class="call-actions">'
     +'<button class="call-btn decline" id="call-decline"><i>'+ICONS.phone+'</i>拒绝</button>'
     +'<button class="call-btn accept" id="call-accept"><i>'+ICONS.phone+'</i>接听</button>'
@@ -5833,6 +6145,7 @@ function startIncomingCall(char){
   callState.timeout=setTimeout(function(){
     if(callState&&callState.phase==="ringing") endCall("missed");
   },30000);
+  return true;
 }
 function endCall(reason){
   if(!callState) return;
@@ -5843,8 +6156,8 @@ function endCall(reason){
   var callMode=callState.mode||"voice";
   closeCallOverlay();
   if(!char) return;
-  if(reason==="declined") pushCallSystemNote(char,"已拒绝 "+displayName(char)+" 的来电");
-  else if(reason==="missed") pushCallSystemNote(char,"未接来电："+displayName(char)+" 刚才打来过");
+  if(reason==="declined") pushCallSystemNote(char,"已拒绝 "+displayName(char)+" 的"+(callMode==="video"?"视频来电":"来电"));
+  else if(reason==="missed") pushCallSystemNote(char,"未接"+(callMode==="video"?"视频来电":"来电")+"："+displayName(char)+" 刚才打来过");
   else if(reason==="hangup") pushCallSystemNote(char,(callMode==="video"?"视频通话":"通话")+"结束 · "+Math.floor(duration/60)+" 分 "+(duration%60)+" 秒");
   logMemoryEvent({sourceApp:"call",charId:char.id,type:callMode==="video"?"video_call_end":"call_end",actor:char.id,
     refId:"call_"+Date.now(),
@@ -5973,10 +6286,14 @@ function acceptCall(char){
   if(callState.timeout) clearTimeout(callState.timeout);
   callState.phase="incall";
   callState.startedAt=Date.now();
-  pushCallSystemNote(char,"通话开始");
+  var isVideo=callState.mode==="video";
+  pushCallSystemNote(char,(isVideo?"视频通话":"通话")+"开始");
   renderCallScreen(char);
   startCallTimer();
-  generateCallReply(char,"（电话接通了，是你主动打给"+userNameFor(char)+"的。先自然地打招呼，说说你为什么打来，结合人设、场景和最近的聊天，1~3 句口语，只输出你说的话。）");
+  if(isVideo) requestLocalCamera(char);
+  generateCallReply(char,isVideo
+    ? "（视频通话接通了，是你主动打给"+userNameFor(char)+"的。先自然地打招呼，说说你为什么打来，结合你自己的经历、场景和最近的聊天，1~3 句口语，只输出你说的话。）"
+    : "（电话接通了，是你主动打给"+userNameFor(char)+"的。先自然地打招呼，说说你为什么打来，结合你自己的经历、场景和最近的聊天，1~3 句口语，只输出你说的话。）");
 }
 function callTimerText(){
   var sec=Math.max(0,Math.floor((Date.now()-((callState&&callState.startedAt)||Date.now()))/1000));
@@ -6002,8 +6319,8 @@ function startOutgoingCall(char,mode){
   startCallTimer();
   if(mode==="video") requestLocalCamera(char);
   generateCallReply(char,mode==="video"
-    ? "（视频通话接通了，是"+userNameFor(char)+"主动打给你的。先自然地打招呼，看看对方，结合人设、场景和最近的聊天，1~3 句口语，只输出你说的话。）"
-    : "（电话接通了，是"+userNameFor(char)+"主动打给你的。先自然地接起电话打招呼，结合人设、场景和最近的聊天，1~3 句口语，只输出你说的话。）");
+    ? "（视频通话接通了，是"+userNameFor(char)+"主动打给你的。先自然地打招呼，看看对方，结合你自己的经历、场景和最近的聊天，1~3 句口语，只输出你说的话。）"
+    : "（电话接通了，是"+userNameFor(char)+"主动打给你的。先自然地接起电话打招呼，结合你自己的经历、场景和最近的聊天，1~3 句口语，只输出你说的话。）");
 }
 function requestLocalCamera(char){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
@@ -9846,7 +10163,7 @@ screen.innerHTML=settingsHead("系统设置","外观、通知与生成")
 +'</div></div>'
 +'<p class="hint">安装后从桌面图标打开，全屏运行、没有浏览器地址栏。安卓 Chrome：点上方「安装」，或浏览器菜单里选「安装应用 / 添加到主屏幕」；iPhone Safari：点分享按钮，选「添加到主屏幕」。</p>'
 +'<div class="label">生成默认值</div><div class="group">'
-+'<div class="row"><div class="r-main"><div class="r-title">流式回复</div><div class="r-sub">逐字输出，像真人打字</div></div>'
++'<div class="row"><div class="r-main"><div class="r-title">流式回复</div><div class="r-sub">流式接收，完整回复后分条显示为气泡</div></div>'
 +'<button class="switch'+(S.settings.stream?" on":"")+'" id="set-stream" aria-label="流式回复开关"></button></div>'
 +'<div class="row"><div class="r-main"><div class="r-title">温度（预设未指定时）</div></div>'
 +'<input type="range" id="set-temp" min="0" max="1.5" step="0.05" value="'+S.settings.temperature+'" aria-label="温度">'
@@ -10440,13 +10757,13 @@ function xGenerateText(account,kind,ctx){
   }
   var instruction;
   if(kind==="post"){
-    instruction="（请以"+char.name+"的身份，在 X（原 Twitter）上发一条帖子。贴合你的人设、当前场景和最近的生活，可以带 0~1 个话题标签（#话题），不要带标题，不要解释，不要加引号。长度 30~160 字，像真人随手发的动态，口语自然，可以有点小情绪或小观察。只输出帖子正文。）";
+    instruction="（你就是"+char.name+"本人，在 X（原 Twitter）上发一条帖子。贴合你自己的生活、当前场景和最近的经历，可以带 0~1 个话题标签（#话题），不要带标题，不要解释，不要加引号。长度 30~160 字，像真人随手发的动态，口语自然，可以有点小情绪或小观察。只输出帖子正文。）";
   }else if(kind==="reply"){
-    instruction="（下面是 X 上的一条帖子，你看到了。请以"+char.name+"的身份回复它，贴合人设，20~90 字，自然口语，不要解释，不要加引号，只输出回复正文。）\n帖子作者："+(ctx.targetAuthor||"")+"\n帖子内容："+(ctx.targetText||"");
+    instruction="（下面是 X 上的一条帖子，你看到了。直接回复它，贴合你自己的性格，20~90 字，自然口语，不要解释，不要加引号，只输出回复正文。）\n帖子作者："+(ctx.targetAuthor||"")+"\n帖子内容："+(ctx.targetText||"");
   }else if(kind==="quote"){
-    instruction="（下面是 X 上的一条帖子，你想引用转发它并加上自己的看法。请以"+char.name+"的身份写引用语，20~100 字，贴合人设，不要解释，不要加引号，只输出引用正文。）\n帖子作者："+(ctx.targetAuthor||"")+"\n帖子内容："+(ctx.targetText||"");
+    instruction="（下面是 X 上的一条帖子，你想引用转发它并加上自己的看法。写引用语，20~100 字，贴合你自己的性格，不要解释，不要加引号，只输出引用正文。）\n帖子作者："+(ctx.targetAuthor||"")+"\n帖子内容："+(ctx.targetText||"");
   }else if(kind==="dm"){
-    instruction="（这是你在 X 上和"+userNameFor(char)+"的私信对话。请以"+char.name+"的身份回复，贴合人设，像私信聊天一样自然，20~110 字，不要解释，不要加引号，只输出私信正文。）\n"+(ctx.threadText||"");
+    instruction="（这是你在 X 上和"+userNameFor(char)+"的私信对话。直接回复，贴合你自己的性格，像私信聊天一样自然，20~110 字，不要解释，不要加引号，只输出私信正文。）\n"+(ctx.threadText||"");
   }
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
     {recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
@@ -12352,7 +12669,7 @@ toast("小手机已安装到桌面");
 if("serviceWorker" in navigator&&/^https?:$/.test(window.location.protocol)){
 try{
 navigator.serviceWorker.register("assets/sw.js",{scope:"./"}).catch(function(){
-try{ navigator.serviceWorker.register("assets/sw.js").catch(function(){}); }catch(e){}
+try{ navigator.serviceWorker.register("assets/sw.js",{scope:"./"}).catch(function(){}); }catch(e){}
 });
 }catch(e){}
 }

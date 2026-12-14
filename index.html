@@ -109,24 +109,173 @@
     white-space:pre-wrap;padding-right:6px;scrollbar-width:thin}
   .profile-desc-scroll::-webkit-scrollbar{width:4px}
   .profile-desc-scroll::-webkit-scrollbar-thumb{background:var(--dashed);border-radius:2px}
-  /* desktop */
-  .desktop{flex:1;display:flex;flex-direction:column;background:var(--wall);min-height:0;margin-top:-34px;padding-top:34px}
-  .clock-widget{margin:34px 22px 8px;background:var(--card);border-radius:32px;padding:26px 28px;box-shadow:var(--card-shadow)}
-  .clock-widget .cw-date{font-size:15px;color:var(--ink2);font-weight:500}
-  .clock-widget .cw-time{font-size:64px;font-weight:700;line-height:1.08;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-  .clock-widget .cw-sub{font-size:13.5px;color:var(--ink3);margin-top:4px}
-  .app-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 10px;padding:30px 26px 10px}
-  .app-icon{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink)}
-  .app-icon .tile{width:64px;height:64px;border-radius:19px;background:var(--card);box-shadow:0 4px 16px rgba(20,20,40,.10);
-    display:flex;align-items:center;justify-content:center;color:var(--ink);transition:transform .15s;position:relative}
+  /* desktop：仿真实手机桌面。长按图标进入编辑模式（抖动）并可自由拖动
+     到任意格子（可留空位），长按空白处添加小组件；小组件与图标同网格
+     排布，Dock 最多 4 个应用。桌面分页（每页 4 列 × 6 行正方形格子），
+     左右滑动翻页；拖动时把图标/小组件停在屏幕左/右边缘约半秒，自动
+     翻到相邻页（最后一页再往右拖会新建一页）。 */
+  .desktop{flex:1;display:flex;flex-direction:column;background:var(--wall);min-height:0;margin-top:-34px;padding-top:34px;
+    position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  /* 横滑翻页由 JS 手势实现（原生横滑在部分 webview 里会被吞、滑不回去），
+     touch-action:pan-y 让横向移动交给 pointermove，纵向仍归浏览器 */
+  .desktop-pages{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;
+    min-height:0;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .desktop-pages.swiping{scroll-snap-type:none}
+  .desktop-pages::-webkit-scrollbar{display:none}
+  .desk-page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;container-type:size}
+  /* 分页圆点 */
+  .desk-pagebar{flex:none;height:20px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .desk-dot{width:7px;height:7px;border-radius:50%;background:var(--ink);opacity:.22;padding:0;transition:opacity .2s,transform .2s}
+  .desk-dot.on{opacity:.75;transform:scale(1.15)}
+  /* 编辑模式小提示（悬在 Dock 上方，不占布局） */
+  .desk-edit-hint{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:24;pointer-events:none;
+    background:var(--dock);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--card-shadow);
+    border-radius:999px;padding:7px 14px;font-size:12px;color:var(--ink2);white-space:nowrap;display:none}
+  .desktop.editing .desk-edit-hint{display:block}
+  /* 拖到边缘时的翻页提示光晕，停留约半秒后翻页 */
+  .desk-edge{position:absolute;top:34px;bottom:110px;width:34px;z-index:23;pointer-events:none;opacity:0;transition:opacity .18s}
+  .desk-edge.left{left:0;background:linear-gradient(90deg,rgba(47,107,255,.28),transparent);border-radius:0 18px 18px 0}
+  .desk-edge.right{right:0;background:linear-gradient(-90deg,rgba(47,107,255,.28),transparent);border-radius:18px 0 0 18px}
+  .desktop.edge-left .desk-edge.left,.desktop.edge-right .desk-edge.right{opacity:1}
+  /* 时间小组件（4×2，可拖动/移除/编辑显示方式） */
+  .widget-clock{padding:18px 28px;display:flex;flex-direction:column;justify-content:center}
+  .widget-clock .cw-date{font-size:15px;color:var(--ink2);font-weight:500}
+  .widget-clock .cw-time{font-size:58px;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .widget-clock .cw-time.with-seconds{font-size:44px}
+  .widget-clock .cw-period{font-size:16px;font-weight:600;color:var(--ink2);margin-right:8px;letter-spacing:0}
+  /* 编辑模式顶栏：左上角添加小组件，右上角完成 */
+  .desk-editbar{position:absolute;top:42px;left:0;right:0;z-index:25;height:36px;
+    display:none;align-items:center;justify-content:space-between;padding:0 18px}
+  .desktop.editing .desk-editbar{display:flex;animation:desk-editbar-in .28s cubic-bezier(.3,.9,.3,1)}
+  @keyframes desk-editbar-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  .desk-edit-btn{height:36px;min-width:36px;padding:0 16px;border-radius:999px;background:var(--dock);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--card-shadow);
+    display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:600;color:var(--ink)}
+  .desk-edit-btn svg{width:19px;height:19px}
+  .desk-edit-btn:active{transform:scale(.94)}
+  /* 网格：每页 4 列 × 6 行，和真机一样是正方形格子——格子边长同时受
+     宽度和高度约束（取较小者），行高恒等于列宽，所以 2×2 小组件永远
+     是正方形，图标也不会被行高压小。每个图标/小组件用显式的行列
+     位置落位（见 desk-item 的 inline grid-row/grid-column），可以
+     自由拖到任意格子、留空位，不再依次挤满。矮屏时格子整体缩小
+     并水平居中，保证一页完整显示不滚动。 */
+  .app-grid{--cell:min(calc((100cqw - 74px)/4),calc((100cqh - 68px)/6));
+    display:grid;grid-template-columns:repeat(4,var(--cell));
+    grid-template-rows:repeat(6,var(--cell));grid-auto-rows:var(--cell);
+    height:100%;gap:10px;padding:14px 22px 4px;
+    justify-content:center;align-content:start}
+  .desk-item{position:relative;min-width:0;min-height:0}
+  .desk-item.widget{grid-column:span 2;grid-row:span 2}
+  .desk-item.clock{grid-column:span 4;grid-row:span 2}
+  .desk-inner{height:100%}
+  .desktop.editing .desk-item{touch-action:none}
+  .desktop.editing .desk-inner{animation:desk-jiggle .26s ease-in-out infinite alternate}
+  .desktop.editing .desk-item:nth-child(even) .desk-inner{animation-delay:-.13s}
+  @keyframes desk-jiggle{from{transform:rotate(-1.15deg)}to{transform:rotate(1.15deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .desktop.editing .desk-inner{animation:none}
+    .desk-editbar{transition:none}
+  }
+  .desk-item.drag-src{opacity:0}
+  .drag-clone{position:fixed;z-index:300;pointer-events:none;margin:0;
+    filter:drop-shadow(0 18px 28px rgba(10,10,25,.32))}
+  .drag-clone .desk-inner{transform:scale(1.07)}
+  .drag-clone .widget-remove{display:none !important}
+  .drag-clone.from-dock .app-icon{justify-content:center;gap:0}
+  .drag-clone.from-dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
+  .drag-clone.from-dock .app-icon .tile svg{width:29px;height:29px}
+  .app-icon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:100%;
+    font-size:12.5px;font-weight:500;color:var(--ink)}
+  /* 图标边长约为格子的 3/4（常规宽度下约 62px，和真机/Dock 一致），
+     只随格子等比缩放，不再被行高单独压小 */
+  .app-icon .tile{width:min(62px,calc(var(--cell,84px)*.74));aspect-ratio:1;border-radius:27%;background:var(--card);box-shadow:0 4px 16px rgba(20,20,40,.10);
+    display:flex;align-items:center;justify-content:center;color:var(--ink);transition:transform .15s;position:relative;flex:none}
   .app-icon:active .tile{transform:scale(.9)}
-  .app-icon .tile svg{width:30px;height:30px}
+  .desktop.editing .app-icon:active .tile{transform:none}
+  .app-icon .tile svg{width:47%;height:47%}
   .app-icon .tile .dot-badge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;
     background:var(--danger);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .dock{margin:auto 16px 4px;background:var(--dock);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    border-radius:32px;padding:14px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-  .dock .app-icon{gap:0}
+  .app-icon .app-name{line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dock{flex:none;margin:6px 16px 4px;background:var(--dock);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-radius:32px;padding:12px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-height:86px}
+  .dock .app-icon{justify-content:center;gap:0}
   .dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
+  .dock .app-icon .tile svg{width:29px;height:29px}
+  /* 小组件卡片 */
+  .widget-card{height:100%;width:100%;border-radius:27px;background:var(--card);box-shadow:var(--card-shadow);
+    overflow:hidden;position:relative;text-align:left}
+  .widget-remove{position:absolute;top:-7px;left:-7px;width:25px;height:25px;border-radius:50%;z-index:30;
+    background:var(--card);box-shadow:0 2px 9px rgba(10,10,25,.28);display:none;align-items:center;justify-content:center;color:var(--ink)}
+  .widget-remove svg{width:13px;height:13px}
+  .desktop.editing .widget-remove{display:flex}
+  /* 相册小组件 */
+  .widget-album img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+  .widget-album img.on{opacity:1}
+  .widget-album .wa-cap{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 11px;color:#fff;font-size:12.5px;font-weight:600;
+    background:linear-gradient(transparent,rgba(0,0,0,.42));display:flex;align-items:center;gap:6px}
+  .widget-album .wa-cap svg{width:15px;height:15px;flex:none}
+  .widget-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+    color:var(--ink3);font-size:13px;font-weight:500;padding:16px;text-align:center}
+  .widget-empty svg{width:34px;height:34px}
+  /* 音乐小组件。封面用绝对定位铺满固定尺寸的盒子，避免封面图按原图
+     尺寸撑开/溢出卡片（曾出现封面变成整高黑条、盖住上一首按钮）。 */
+  .widget-music{padding:14px 15px 11px;display:flex;flex-direction:column;min-height:0}
+  .wm-top{display:flex;gap:11px;align-items:center;min-width:0;flex:none}
+  .wm-cover{position:relative;flex:0 0 48px;width:48px;height:48px;border-radius:14px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;color:#fff;background:var(--card2)}
+  .wm-cover img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block}
+  .wm-cover svg{width:23px;height:23px}
+  .wm-meta{min-width:0;flex:1 1 auto}
+  .wm-title{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wm-artist{font-size:12.5px;color:var(--ink2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wm-prog{flex:none;height:4px;border-radius:2px;background:var(--line);margin:12px 2px 4px;overflow:hidden}
+  /* 必须重置 position：播放页的 .mprog-fill 是 absolute+top/bottom:0，
+     不重置的话小组件里的进度条会以整张卡片为定位父级，撑成全高黑块 */
+  .wm-prog .mprog-fill{position:static;display:block;height:100%;width:0;border-radius:2px;background:var(--ink);transition:width .4s linear}
+  .wm-ctrl{flex:none;margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding:2px 2px 0}
+  .wm-btn{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .wm-btn svg{width:23px;height:23px}
+  .wm-btn:active{background:var(--card2)}
+  .wm-play{width:47px;height:47px;background:var(--accent);color:var(--on-accent)}
+  .wm-play svg{width:22px;height:22px}
+  .wm-play:active{background:var(--accent);transform:scale(.93)}
+  /* 纪念日小组件 */
+  .widget-anni{padding:16px;display:flex;flex-direction:column}
+  .wa-head{display:flex;align-items:center;gap:8px;min-width:0}
+  .wa-ico{flex:none;width:30px;height:30px;border-radius:10px;background:#fdecec;color:#e5484d;
+    display:flex;align-items:center;justify-content:center}
+  .wa-ico svg{width:17px;height:17px}
+  .wa-title{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wa-days{margin-top:auto}
+  .wa-num{font-size:42px;font-weight:700;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+  .wa-num small{font-size:16px;font-weight:600;color:var(--ink2);margin-left:3px}
+  .wa-sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wa-ico{background:#47272b;color:#ff8589}}
+  :root[data-theme="dark"] .wa-ico{background:#47272b;color:#ff8589}
+  /* 添加小组件面板 */
+  .widget-pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);
+    border-radius:24px;padding:14px;box-shadow:var(--card-shadow);margin-bottom:12px}
+  .widget-pick:active{transform:scale(.985)}
+  .wp-prev{flex:none;width:66px;height:66px;border-radius:19px;overflow:hidden;position:relative;
+    display:flex;align-items:center;justify-content:center;color:#fff}
+  .wp-prev svg{width:28px;height:28px}
+  .wp-prev .wp-num{font-size:24px;font-weight:700;color:var(--ink)}
+  .wp-main{flex:1;min-width:0}
+  .wp-name{font-size:16px;font-weight:700;color:var(--ink)}
+  .wp-desc{font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.5}
+  .wp-size{font-size:12px;color:var(--ink3);margin-top:4px}
+  .wp-add{flex:none;height:34px;padding:0 15px;border-radius:999px;background:var(--blue-soft);color:var(--blue);
+    font-size:13.5px;font-weight:600;display:flex;align-items:center}
+  /* 相册小组件配置 */
+  .album-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+  .album-thumb{position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--card2)}
+  .album-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .album-thumb .at-del{position:absolute;top:5px;right:5px;width:23px;height:23px;border-radius:50%;
+    background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+  .album-thumb .at-del svg{width:12px;height:12px}
+  .album-add{aspect-ratio:1;border-radius:16px;border:1.6px dashed var(--dashed);color:var(--ink3);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:500}
+  .album-add svg{width:24px;height:24px}
   /* search */
   .search{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:0 20px;margin:8px 0 18px;box-shadow:var(--card-shadow)}
   .search svg{width:19px;height:19px;color:var(--ink3);flex:none}
@@ -713,7 +862,7 @@
 
   /* memory app */
   .dock{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .dock .app-icon .tile{width:54px;height:54px;border-radius:17px}
+  .dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
   .mem-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
   .mem-chip{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:999px;
     padding:6px 14px 6px 8px;font-size:14px;font-weight:500;color:var(--ink);box-shadow:var(--card-shadow)}
@@ -937,7 +1086,6 @@
     .statusbar{display:none}
     .homebar{display:none}
     .desktop{margin-top:0;padding-top:0}
-    .clock-widget{margin-top:20px}
     .tabbar{padding-bottom:calc(2px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .composer{padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .dock{margin-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -955,7 +1103,7 @@
   }
   /* ================= X app ================= */
   .app-icon .tile.x-tile{background:#000;color:#fff}
-  .app-icon .tile.x-tile svg{width:27px;height:27px}
+  .app-icon .tile.x-tile svg{width:46%;height:46%}
   .xapp{--xbg:#ffffff;--xink:#0f1419;--xink2:#536471;--xline:#eff3f4;--xblue:#1d9bf0;
     --xpink:#f91880;--xgreen:#00ba7c;--xhover:rgba(15,20,25,.035);--xchip:#eff3f4;
     --xnav:rgba(255,255,255,.94);--xshadow:0 8px 30px rgba(15,20,25,.16);
@@ -1993,6 +2141,7 @@ var ICONS = {
   bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.5v-5a6 6 0 1 0-12 0v5L4.6 19a.8.8 0 0 0 .7 1.2h13.4a.8.8 0 0 0 .7-1.2z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
   refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6.1"/><path d="M20.8 2.8v4.4h-4.4"/></svg>',
   music:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   headphones:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="2.2"/><rect x="17" y="14" width="4.5" height="7" rx="2.2"/><path d="M19.5 21a3 3 0 0 1-3 2h-2"/></svg>',
   skipBack:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13L8.5 12z"/><rect x="4.5" y="5" width="2.6" height="14" rx="1.2"/></svg>',
   skipFwd:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="m5 5.5 10.5 6.5L5 18.5z"/><rect x="16.9" y="5" width="2.6" height="14" rx="1.2"/></svg>',
@@ -2099,7 +2248,7 @@ function emptyState(){
     personas:[], activePersonaId:"",
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null,
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, desktop:null,
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
@@ -2452,6 +2601,7 @@ function ensureState(){
   ensureXState();
   ensureForumState();
   ensureMusicState();
+  ensureDesktopState();
 }
 
 function save(){ schedulePersist(); }
@@ -2688,7 +2838,10 @@ function bindNav(root){
   });
 }
 function goApp(app){
+  /* 新建角色草稿：填了内容就落库，什么都没填就丢弃，不留空白角色 */
+  if(typeof settleDraftCharacter==="function") settleDraftCharacter();
   nav.app=app;
+  if(app!=="desktop"&&typeof deskEdit!=="undefined") deskEdit=false;
   if(typeof musicSyncMini==="function") setTimeout(musicSyncMini,0);
   if(app!=="chat") setPhoneBg("");
   if(app==="settings") nav.settingsPage="home";
@@ -2704,13 +2857,28 @@ function goApp(app){
   else if(app==="settings") renderSettings();
 }
 /* clock */
+function deskClockParts(hour12,seconds){
+  var d=new Date();
+  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
+  var h=d.getHours(),period="";
+  if(hour12){ period=h<12?"上午":"下午"; h=h%12; if(h===0) h=12; }
+  var time=(hour12?String(h):("0"+h).slice(-2))+":"+("0"+d.getMinutes()).slice(-2)
+    +(seconds?":"+("0"+d.getSeconds()).slice(-2):"");
+  return {date:(d.getMonth()+1)+"月"+d.getDate()+"日 "+week,period:period,time:time};
+}
 function tickClock(){
   var d=new Date();
   var hm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
-  $("#sb-time").textContent=hm;
-  var cw=$("#cw-time"); if(cw) cw.textContent=hm;
+  var sb=$("#sb-time"); if(sb) sb.textContent=hm;
+  /* 桌面时间小组件（可有多个，各自的显示方式存在 data 属性里） */
+  $all("[data-clock-card]").forEach(function(card){
+    var p=deskClockParts(card.getAttribute("data-hour12")==="1",card.getAttribute("data-seconds")==="1");
+    var dateEl=$(".cw-date",card),timeEl=$(".cw-time",card);
+    if(dateEl) dateEl.textContent=p.date;
+    if(timeEl) timeEl.innerHTML=(p.period?'<span class="cw-period">'+p.period+'</span>':"")+p.time;
+  });
 }
-setInterval(tickClock,15000);
+setInterval(tickClock,1000);
 /* ================= desktop ================= */
 var APPS=[
   {id:"chat",name:"聊天",icon:"chat"},
@@ -2727,37 +2895,1035 @@ function totalUnread(){
   var sum=Object.keys(S.unread).reduce(function(s,k){return s+(S.unread[k]||0);},0);
   return sum+Object.keys(S.groupUnread||{}).reduce(function(s,k){return s+(S.groupUnread[k]||0);},0);
 }
-function renderDesktop(){
-  var d=new Date();
-  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
-  var hm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
-  var unread=totalUnread();
-  function tile(app,withLabel){
-    var memPending=app.id==="memory"?memoryStats("all").pendingConfirm:0;
-    var chatBadge=unread+pendingRequestCount();
-    var xBadge=app.id==="x"?xTotalBadge():0;
-    var forumBadge=app.id==="forum"?forumTotalBadge():0;
-    var badge=(app.id==="chat"&&chatBadge)?'<span class="dot-badge">'+chatBadge+'</span>'
-      :(forumBadge?'<span class="dot-badge">'+forumBadge+'</span>'
-      :(xBadge?'<span class="dot-badge">'+xBadge+'</span>'
-      :(memPending?'<span class="dot-badge">'+memPending+'</span>':"")));
-    return '<button class="app-icon" data-open-app="'+app.id+'" aria-label="打开'+app.name+'">'
-      +'<span class="tile'+(app.id==="x"?" x-tile":"")+'">'+ICONS[app.icon]+badge+'</span>'
-      +(withLabel?'<span>'+app.name+'</span>':"")+'</button>';
+/* ---- 桌面布局存档：pages 是分页数组，每页 4 列 × 6 行正方形格子，
+   应用与小组件混排（时间小组件 4×2，其余小组件 2×2）；dock 最多 4 个应用。
+   每项带显式位置 r/c（行/列，0 起）：拖到哪个格子就落在哪个格子，
+   可以留空位，不会依次挤满；拖到别的图标上与它交换位置。
+   桌面上全部应用都在，Dock 是另外四个快捷入口（两边可重复）；长按图标拖动换位（含进出 Dock，
+   Dock 满时与目标图标交换），长按空白处添加小组件，左右滑动翻页，
+   拖动时停在屏幕边缘约半秒自动翻到相邻页。 ---- */
+var DESK_ROWS=6;
+var DESK_COLS=4;
+var DESK_GAP=10;
+var WIDGET_KINDS={
+  clock:{name:"时间",desc:"日期与时间，可设置显示方式",size:"4×2"},
+  album:{name:"相册",desc:"轮播你选的照片，点按切换下一张",size:"2×2"},
+  music:{name:"音乐",desc:"正在播放的歌曲，可直接播放、暂停、切歌",size:"2×2"},
+  anniversary:{name:"纪念日",desc:"重要日子还有多少天，或已经多少天",size:"2×2"}
+};
+function deskClockItem(){
+  return {t:"w",id:uid("wgt"),kind:"clock",showDate:true,hour12:false,seconds:false,r:0,c:0};
+}
+function defaultDesktop(){
+  /* 桌面上全部应用都在，Dock 是另外四个快捷入口，两边可以重复 */
+  var clock=deskClockItem();
+  return {pages:[[clock,
+      {t:"a",id:"chat",r:2,c:0},{t:"a",id:"characters",r:2,c:1},
+      {t:"a",id:"world",r:2,c:2},{t:"a",id:"settings",r:2,c:3},
+      {t:"a",id:"offline",r:3,c:0},{t:"a",id:"x",r:3,c:1},
+      {t:"a",id:"forum",r:3,c:2},{t:"a",id:"music",r:3,c:3},
+      {t:"a",id:"memory",r:4,c:0}]],
+    dock:["chat","offline","characters","settings"],clockSeeded:true};
+}
+function deskItemSize(it){
+  if(!it||it.t==="a") return {w:1,h:1};
+  if(it.kind==="clock") return {w:4,h:2};
+  return {w:2,h:2};
+}
+function deskElSize(el){
+  return {w:Number(el.getAttribute("data-w"))||1,h:Number(el.getAttribute("data-h"))||1};
+}
+/* ---- 显式落位工具：位置是行/列坐标，空位就是空位，不自动补齐 ---- */
+function deskRectOverlap(r1,c1,w1,h1,r2,c2,w2,h2){
+  return r1<r2+h2&&r2<r1+h1&&c1<c2+w2&&c2<c1+w1;
+}
+function deskPosInBounds(r,c,w,h){
+  return r>=0&&c>=0&&r+h<=DESK_ROWS&&c+w<=DESK_COLS;
+}
+/* 某页 items 里，(r,c,w,h) 这块区域是否空着（ignore 为要排除的项本身） */
+function deskAreaFree(items,r,c,w,h,ignore){
+  if(!deskPosInBounds(r,c,w,h)) return false;
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    if(it===ignore) continue;
+    var s=deskItemSize(it);
+    if(deskRectOverlap(r,c,w,h,it.r,it.c,s.w,s.h)) return false;
   }
-  screen.innerHTML='<div class="desktop">'
-    +'<div class="clock-widget"><div class="cw-date">'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+week+'</div>'
-    +'<div class="cw-time" id="cw-time">'+hm+'</div>'
-    +'<div class="cw-sub">'+mainCharacters().length+' 位角色 · '+S.books.length+' 本世界书 · '+memoryStats("all").total+' 条记忆'
-    +(S.offlineStories&&S.offlineStories.length?' · '+S.offlineStories.length+' 段线下剧情':"")+(anyApiReady()?' · API 已配置':' · 还没配置 API')+'</div></div>'
-    +'<div class="app-grid">'+APPS.map(function(a){return tile(a,true);}).join("")+'</div>'
-    +'<div class="dock">'+APPS.filter(function(a){return ["chat","offline","characters","settings"].indexOf(a.id)>=0;})
-      .map(function(a){return tile(a,false);}).join("")+'</div>'
-    +homeBarHTML()+'</div>';
-  $all("[data-open-app]",screen).forEach(function(el){
-    el.addEventListener("click",function(){goApp(el.getAttribute("data-open-app"));});
+  return true;
+}
+/* 在某页从左上到右下找第一块能放下 w×h 的空位，没有返回 null。
+   只用于老存档迁移、补回缺失应用、添加小组件这类自动落位；
+   用户拖动落位不走这里，所以空位不会被自动填上。 */
+function deskFirstFit(items,w,h){
+  for(var r=0;r+h<=DESK_ROWS;r++)
+    for(var c=0;c+w<=DESK_COLS;c++)
+      if(deskAreaFree(items,r,c,w,h,null)) return {r:r,c:c};
+  return null;
+}
+function ensureDesktopState(){
+  if(!S.desktop||typeof S.desktop!=="object") S.desktop=defaultDesktop();
+  var d=S.desktop;
+  if(!Array.isArray(d.dock)) d.dock=[];
+  var appIds={}; APPS.forEach(function(a){appIds[a.id]=true;});
+  var seen={};
+  function validItem(it){
+    if(!it||typeof it!=="object") return false;
+    if(it.t==="a"){
+      if(!appIds[it.id]||seen[it.id]) return false;
+      seen[it.id]=true; return true;
+    }
+    if(it.t==="w"&&WIDGET_KINDS[it.kind]){
+      if(!it.id) it.id=uid("wgt");
+      if(it.kind==="album"&&!Array.isArray(it.photos)) it.photos=[];
+      if(it.kind==="anniversary"){
+        if(it.title==null) it.title="";
+        if(it.date==null) it.date="";
+        if(it.repeat==null) it.repeat=false;
+      }
+      if(it.kind==="clock"){
+        if(it.showDate==null) it.showDate=true;
+        if(it.hour12==null) it.hour12=false;
+        if(it.seconds==null) it.seconds=false;
+      }
+      return true;
+    }
+    return false;
+  }
+  var migrating=!Array.isArray(d.pages);
+  var flat=[];
+  if(migrating){
+    /* 老存档：单网格 grid + 置顶时间卡。把时间卡作为 4×2 小组件放进
+       第一页最前面（之后可拖动/移除/编辑，移除后不会自己回来），
+       其余图标小组件按原顺序装进分页，装不下的顺延到下一页。 */
+    flat=(Array.isArray(d.grid)?d.grid:[]).filter(validItem);
+  }else{
+    d.pages=d.pages.map(function(page){
+      return (Array.isArray(page)?page:[]).filter(validItem);
+    });
+  }
+  /* Dock 与桌面独立：Dock 里的应用在桌面上也保留一份，两边可重复；
+     seen 只统计桌面网格，Dock 内部单独去重 */
+  var dockSeen={};
+  d.dock=d.dock.filter(function(id){
+    if(!appIds[id]||dockSeen[id]) return false;
+    dockSeen[id]=true; return true;
   });
+  while(d.dock.length>4) d.dock.pop();
+  if(migrating){
+    if(!d.clockSeeded) flat.unshift(deskClockItem());
+    d.clockSeeded=true;
+    d.pages=[flat];
+    delete d.grid;
+  }
+  if(!d.pages.length) d.pages=[[]];
+  /* 落位规范化：已有合法位置（不越界、不重叠）的项原地保留，空位
+     就是空位；没有位置的老存档项按原顺序从左上到右下找空位落位，
+     视觉顺序和以前依次排布时一致；一页装不下的顺延到下一页的空位，
+     再装不下就新开一页（比如以前 7 行排布里第 7 行的图标）。 */
+  var carry=[];
+  for(var i=0;i<d.pages.length;i++){
+    var placed=[],pending=carry;
+    carry=[];
+    d.pages[i].forEach(function(it){
+      var s=deskItemSize(it);
+      if(Number.isInteger(it.r)&&Number.isInteger(it.c)
+        &&deskAreaFree(placed,it.r,it.c,s.w,s.h,null)) placed.push(it);
+      else pending.push(it);
+    });
+    pending.forEach(function(it){
+      var s=deskItemSize(it),fit=deskFirstFit(placed,s.w,s.h);
+      if(fit){ it.r=fit.r; it.c=fit.c; placed.push(it); }
+      else carry.push(it);
+    });
+    d.pages[i]=placed;
+    if(carry.length&&i===d.pages.length-1) d.pages.push([]);
+  }
+  /* 桌面上缺失的应用补回来（比如只在 Dock 里的聊天/角色/设置，
+     或更新后新增的应用）：放进第一页起的第一个空位，都满了就新开一页 */
+  APPS.forEach(function(a){
+    if(seen[a.id]) return;
+    seen[a.id]=true;
+    var done=false;
+    for(var pi=0;pi<d.pages.length&&!done;pi++){
+      var fit=deskFirstFit(d.pages[pi],1,1);
+      if(fit){ d.pages[pi].push({t:"a",id:a.id,r:fit.r,c:fit.c}); done=true; }
+    }
+    if(!done) d.pages.push([{t:"a",id:a.id,r:0,c:0}]);
+  });
+  d.pages=d.pages.filter(function(page){return page.length;});
+  if(!d.pages.length) d.pages=[[]];
+  return d;
+}
+function deskAppById(id){ return APPS.filter(function(a){return a.id===id;})[0]||null; }
+function deskWidgetById(id){
+  var found=null;
+  ensureDesktopState().pages.forEach(function(page){
+    page.forEach(function(it){ if(it.t==="w"&&it.id===id) found=it; });
+  });
+  return found;
+}
+var deskPage=0;             /* 当前桌面页码 */
+var deskEdit=false;         /* 编辑模式（图标抖动） */
+var deskPress=null;         /* 按下但还没判定长按/拖动 */
+var deskDrag=null;          /* 正在拖动 */
+var deskSuppressClick=false;/* 长按/拖动后吞掉随之而来的 click */
+var deskSwipe=null;        /* 正在左右滑动翻页 */
+function deskBadgeHTML(app,unread){
+  var memPending=app.id==="memory"?memoryStats("all").pendingConfirm:0;
+  var chatBadge=unread+pendingRequestCount();
+  var xBadge=app.id==="x"?xTotalBadge():0;
+  var forumBadge=app.id==="forum"?forumTotalBadge():0;
+  var n=(app.id==="chat"&&chatBadge)?chatBadge:(forumBadge||xBadge||memPending||0);
+  return n?'<span class="dot-badge">'+n+'</span>':"";
+}
+/* 显式落位：data-r/data-c 供拖动与存档读取，inline grid 位置负责显示 */
+function deskPosAttrs(r,c,w,h){
+  return ' data-r="'+r+'" data-c="'+c+'" style="grid-row:'+(r+1)+' / span '+h
+    +';grid-column:'+(c+1)+' / span '+w+'"';
+}
+function deskAppItemHTML(app,withLabel,unread,zone,pos){
+  return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+app.id+'"'
+    +(pos?deskPosAttrs(pos.r,pos.c,1,1):"")+'>'
+    +'<div class="desk-inner"><button class="app-icon" data-open-app="'+app.id+'" aria-label="打开'+app.name+'">'
+    +'<span class="tile'+(app.id==="x"?" x-tile":"")+'">'+ICONS[app.icon]+deskBadgeHTML(app,unread)+'</span>'
+    +(withLabel?'<span class="app-name">'+app.name+'</span>':"")
+    +'</button></div></div>';
+}
+function deskAlbumInnerHTML(w){
+  var photos=(w.photos||[]).map(safeImgSrc).filter(Boolean);
+  if(!photos.length)
+    return '<div class="widget-empty">'+ICONS.image+'<span>相册<br>点按添加照片</span></div>';
+  return photos.map(function(src,i){
+      return '<img src="'+src+'" alt="" class="'+(i===0?"on":"")+'">';
+    }).join("")
+    +'<div class="wa-cap">'+ICONS.image+'<span>相册 · '+photos.length+' 张</span></div>';
+}
+function deskMusicTrack(){
+  var t=(typeof musicCurrentTrack==="function")?musicCurrentTrack():null;
+  if(t) return t;
+  if(typeof musicState==="function"){
+    var m=musicState();
+    t=musicResolveTrack(m.currentKey||"");
+    if(t) return t;
+    var recent=musicRecentTracks();
+    if(recent.length) return recent[0];
+  }
+  return null;
+}
+function deskMusicInnerHTML(){
+  var t=deskMusicTrack();
+  if(!t)
+    return '<div class="widget-empty">'+ICONS.music+'<span>音乐<br>点按打开音乐选一首</span></div>';
+  var cover=safeImgSrc(t.cover);
+  var playing=(typeof musicRT!=="undefined")&&musicRT.playing;
+  var loading=(typeof musicRT!=="undefined")&&musicRT.loading;
+  var dur=t.duration||0,pos=(typeof musicPosition==="function")?musicPosition():0;
+  var pct=dur>0?Math.min(100,pos/dur*100):0;
+  return '<div class="wm-top">'
+    +'<div class="wm-cover"'+(cover?"":' style="background:'+musicGradFor(t.title+(t.artist||""))+'"')+'>'
+    +(cover?'<img src="'+cover+'" alt="">':ICONS.music)+'</div>'
+    +'<div class="wm-meta"><div class="wm-title">'+esc(t.title||"未知歌曲")+'</div>'
+    +'<div class="wm-artist">'+esc(t.artist||"未知歌手")+'</div></div></div>'
+    +'<div class="wm-prog"><div class="mprog-fill" style="width:'+pct+'%"></div></div>'
+    +'<div class="wm-ctrl">'
+    +'<button class="wm-btn" data-wm="prev" aria-label="上一首">'+ICONS.skipBack+'</button>'
+    +'<button class="wm-btn wm-play" data-wm="toggle" data-music-play-btn aria-label="播放或暂停">'
+    +(loading?'<span class="mspin"></span>':(playing?ICONS.pause:ICONS.play))+'</button>'
+    +'<button class="wm-btn" data-wm="next" aria-label="下一首">'+ICONS.skipFwd+'</button>'
+    +'</div>';
+}
+/* 纪念日天数：repeat 时算到下一个周年；否则按日期方向显示还有/已经 */
+function deskAnniInfo(w){
+  if(!w.date) return null;
+  var p=String(w.date).split("-").map(Number);
+  if(p.length!==3||!p[0]||!p[1]||!p[2]) return null;
+  var today=new Date(); today.setHours(0,0,0,0);
+  var target=new Date(p[0],p[1]-1,p[2]);
+  var years=0;
+  if(w.repeat){
+    while(target<today){ target=new Date(target.getFullYear()+1,p[1]-1,p[2]); }
+    years=target.getFullYear()-p[0];
+  }
+  var days=Math.round((target-today)/86400000);
+  var dateStr=target.getFullYear()+"年"+(target.getMonth()+1)+"月"+target.getDate()+"日";
+  return {days:days,years:years,dateStr:dateStr};
+}
+function deskAnniInnerHTML(w){
+  var info=deskAnniInfo(w);
+  var head='<div class="wa-head"><span class="wa-ico">'+ICONS.heart+'</span>'
+    +'<span class="wa-title">'+esc(w.title||"纪念日")+'</span></div>';
+  if(!info)
+    return head+'<div class="wa-days"><div class="wa-num" style="font-size:21px">点按设置</div>'
+      +'<div class="wa-sub">选一个重要日子</div></div>';
+  var num,sub;
+  if(info.days===0){ num='就是今天'; sub=info.dateStr+(info.years>0?" · 第 "+info.years+" 周年":""); }
+  else if(info.days>0){
+    num=info.days+'<small>天后</small>';
+    sub=info.dateStr+(info.years>0?" · 第 "+info.years+" 周年":"");
+  }else{
+    num=(-info.days)+'<small>天</small>';
+    sub="自 "+info.dateStr+" 起";
+  }
+  return head+'<div class="wa-days"><div class="wa-num">'+num+'</div>'
+    +'<div class="wa-sub">'+esc(sub)+'</div></div>';
+}
+function deskClockInnerHTML(w){
+  var p=deskClockParts(!!w.hour12,!!w.seconds);
+  return (w.showDate!==false?'<div class="cw-date">'+p.date+'</div>':"")
+    +'<div class="cw-time'+(w.seconds?" with-seconds":"")+'">'
+    +(p.period?'<span class="cw-period">'+p.period+'</span>':"")+p.time+'</div>';
+}
+function deskWidgetInnerHTML(w){
+  if(w.kind==="clock") return deskClockInnerHTML(w);
+  if(w.kind==="album") return deskAlbumInnerHTML(w);
+  if(w.kind==="music") return deskMusicInnerHTML();
+  return deskAnniInnerHTML(w);
+}
+function deskWidgetItemHTML(w){
+  var size=deskItemSize(w);
+  var clockAttrs=w.kind==="clock"
+    ?' data-clock-card data-hour12="'+(w.hour12?"1":"0")+'" data-seconds="'+(w.seconds?"1":"0")+'"':"";
+  return '<div class="desk-item '+(w.kind==="clock"?"clock":"widget")+'" data-desk-item data-zone="grid" data-kind="widget"'
+    +' data-w="'+size.w+'" data-h="'+size.h+'" data-id="'+w.id+'"'
+    +deskPosAttrs(w.r,w.c,size.w,size.h)+'>'
+    +'<div class="desk-inner"><div class="widget-card widget-'+(w.kind==="anniversary"?"anni":w.kind)+'"'
+    +' data-widget-card data-widget-kind="'+w.kind+'"'+clockAttrs
+    +' role="button" tabindex="0" aria-label="'+WIDGET_KINDS[w.kind].name+'小组件">'
+    +deskWidgetInnerHTML(w)+'</div></div>'
+    +'<button class="widget-remove" data-remove-widget="'+w.id+'" aria-label="移除'+WIDGET_KINDS[w.kind].name+'小组件">'+ICONS.x+'</button>'
+    +'</div>';
+}
+function deskPageHTML(items,unread){
+  return '<div class="desk-page"><div class="app-grid desk-grid">'
+    +items.map(function(it){
+      if(it.t==="w") return deskWidgetItemHTML(it);
+      var app=deskAppById(it.id);
+      return app?deskAppItemHTML(app,true,unread,"grid",it):"";
+    }).join("")
+    +'</div></div>';
+}
+function deskDotsHTML(count){
+  var out="";
+  for(var i=0;i<count;i++)
+    out+='<button class="desk-dot'+(i===deskPage?" on":"")+'" data-desk-dot="'+i+'" aria-label="第 '+(i+1)+' 页"></button>';
+  return out;
+}
+function renderDesktop(){
+  var unread=totalUnread();
+  var desk=ensureDesktopState();
+  deskPage=Math.max(0,Math.min(deskPage,desk.pages.length-1));
+  var dockHTML=desk.dock.map(function(id){
+    var app=deskAppById(id);
+    return app?deskAppItemHTML(app,false,unread,"dock"):"";
+  }).join("");
+  screen.innerHTML='<div class="desktop'+(deskEdit?" editing":"")+'" id="desktop">'
+    +'<div class="desk-editbar">'
+    +'<button class="desk-edit-btn" id="desk-add-widget" aria-label="添加小组件">'+ICONS.plus+'</button>'
+    +'<button class="desk-edit-btn" id="desk-done">完成</button></div>'
+    +'<div class="desktop-pages" id="desktop-pages">'
+    +desk.pages.map(function(page){return deskPageHTML(page,unread);}).join("")
+    +'</div>'
+    +'<div class="desk-pagebar" id="desk-pagebar">'+deskDotsHTML(desk.pages.length)+'</div>'
+    +'<div class="desk-edge left"></div><div class="desk-edge right"></div>'
+    +'<div class="desk-edit-hint">拖到任意位置可留空位 · 拖到边缘停留翻页</div>'
+    +'<div class="dock" id="desk-dock">'+dockHTML+'</div>'
+    +homeBarHTML()+'</div>';
+  var pages=$("#desktop-pages",screen);
+  if(pages&&deskPage) pages.scrollLeft=deskPage*pages.clientWidth;
+  bindDesktop();
   tickClock();
+}
+/* 翻到某一页（滑动/点圆点/拖动边缘翻页共用） */
+function deskGoPage(i,animate){
+  var pages=$("#desktop-pages",screen);
+  if(!pages) return;
+  var count=$all(".desk-page",pages).length;
+  deskPage=Math.max(0,Math.min(i,count-1));
+  pages.scrollTo({left:deskPage*pages.clientWidth,behavior:animate?"smooth":"auto"});
+  deskSyncDots();
+}
+/* 左右滑动翻页：手指拖动时页面跟手，松手按位移/速度吸附到相邻页 */
+function deskSwipeStart(press,e){
+  var pages=$("#desktop-pages",screen);
+  if(!pages||!pages.clientWidth) return;
+  deskSwipe={id:press.id,x0:press.x,scroll0:pages.scrollLeft,dx:0,
+    lastX:e.clientX,lastT:performance.now(),vel:0};
+  pages.classList.add("swiping");
+  deskSwipeMove(e);
+}
+function deskSwipeMove(e){
+  var pages=$("#desktop-pages",screen);
+  if(!pages||!deskSwipe) return;
+  var now=performance.now(),dt=now-deskSwipe.lastT;
+  if(dt>0) deskSwipe.vel=deskSwipe.vel*0.6+((e.clientX-deskSwipe.lastX)/dt)*0.4;
+  deskSwipe.lastX=e.clientX; deskSwipe.lastT=now;
+  deskSwipe.dx=e.clientX-deskSwipe.x0;
+  pages.scrollLeft=deskSwipe.scroll0-deskSwipe.dx;
+}
+function deskSwipeEnd(){
+  var swipe=deskSwipe; deskSwipe=null;
+  var pages=$("#desktop-pages",screen);
+  if(!pages||!pages.clientWidth) return;
+  var w=pages.clientWidth;
+  var startPage=Math.round(swipe.scroll0/w);
+  var target;
+  if(swipe.dx<-w*0.18||swipe.vel<-0.45) target=startPage+1;
+  else if(swipe.dx>w*0.18||swipe.vel>0.45) target=startPage-1;
+  else target=Math.round(pages.scrollLeft/w);
+  if(Math.abs(swipe.dx)>9){
+    deskSuppressClick=true;
+    setTimeout(function(){deskSuppressClick=false;},350);
+  }
+  deskGoPage(target,true);
+  setTimeout(function(){ pages.classList.remove("swiping"); },380);
+}
+function deskSyncDots(){
+  var bar=$("#desk-pagebar",screen),pages=$("#desktop-pages",screen);
+  if(!bar||!pages) return;
+  var count=$all(".desk-page",pages).length;
+  if($all(".desk-dot",bar).length!==count) bar.innerHTML=deskDotsHTML(count);
+  $all(".desk-dot",bar).forEach(function(dot,i){
+    dot.classList.toggle("on",i===deskPage);
+  });
+  bindDeskDots();
+}
+function bindDeskDots(){
+  $all("[data-desk-dot]",screen).forEach(function(dot){
+    if(dot.__bound) return;
+    dot.__bound=true;
+    dot.addEventListener("click",function(){
+      deskGoPage(Number(dot.getAttribute("data-desk-dot")),true);
+    });
+  });
+}
+function deskCurrentGrid(){
+  var grids=$all(".desk-grid",screen);
+  return grids[Math.max(0,Math.min(deskPage,grids.length-1))]||null;
+}
+function deskSetEdit(on){
+  deskEdit=!!on;
+  var el=$("#desktop",screen);
+  if(el) el.classList.toggle("editing",deskEdit);
+}
+function deskPersistFromDOM(){
+  var grids=$all(".desk-grid",screen),dock=$("#desk-dock",screen);
+  if(!grids.length||!dock) return;
+  var widgets={};
+  ensureDesktopState().pages.forEach(function(page){
+    page.forEach(function(it){ if(it.t==="w") widgets[it.id]=it; });
+  });
+  var newPages=grids.map(function(grid){
+    var items=[];
+    $all("[data-desk-item]",grid).forEach(function(el){
+      var r=Number(el.getAttribute("data-r")),c=Number(el.getAttribute("data-c"));
+      if(el.getAttribute("data-kind")==="widget"){
+        var w=widgets[el.getAttribute("data-id")];
+        if(w){ w.r=r; w.c=c; items.push(w); }
+      }else items.push({t:"a",id:el.getAttribute("data-id"),r:r,c:c});
+    });
+    return items;
+  }).filter(function(page){return page.length;});
+  if(!newPages.length) newPages=[[]];
+  var newDock=$all("[data-desk-item]",dock).map(function(el){return el.getAttribute("data-id");});
+  S.desktop={pages:newPages,dock:newDock,clockSeeded:true};
+  ensureDesktopState();
+  deskPage=Math.max(0,Math.min(deskPage,S.desktop.pages.length-1));
+  save();
+}
+/* ---- 拖动：占位元素在网格/Dock 里实时换位（FLIP 动画），克隆体跟随手指 ---- */
+function deskFlip(mutate){
+  var items=$all(".desk-grid [data-desk-item], #desk-dock [data-desk-item]",screen)
+    .filter(function(el){return !el.classList.contains("drag-src");});
+  var before=items.map(function(el){return el.getBoundingClientRect();});
+  mutate();
+  items.forEach(function(el,i){
+    var now=el.getBoundingClientRect();
+    var dx=before[i].left-now.left,dy=before[i].top-now.top;
+    if(!dx&&!dy) return;
+    el.style.transition="none";
+    el.style.transform="translate("+dx+"px,"+dy+"px)";
+    requestAnimationFrame(function(){
+      el.style.transition="transform .24s cubic-bezier(.3,.9,.3,1)";
+      el.style.transform="";
+      setTimeout(function(){el.style.transition="";},260);
+    });
+  });
+}
+/* 拖动中新建一页（拖到最后一页右边缘停留时） */
+function deskCreatePageEl(){
+  var pages=$("#desktop-pages",screen);
+  if(!pages) return null;
+  var page=document.createElement("div");
+  page.className="desk-page";
+  page.innerHTML='<div class="app-grid desk-grid"></div>';
+  pages.appendChild(page);
+  deskSyncDots();
+  return page;
+}
+/* 拖动中翻页：把占位元素搬到目标页，再按手指位置重新落位 */
+function deskDragFlipPage(dir){
+  var drag=deskDrag; if(!drag) return false;
+  var pages=$("#desktop-pages",screen);
+  if(!pages) return false;
+  var count=$all(".desk-page",pages).length;
+  var target=deskPage+dir;
+  if(target<0||target>=15) return false;
+  if(target>=count){
+    if(!deskCreatePageEl()) return false;
+    count++;
+  }
+  deskPage=target;
+  pages.scrollTo({left:deskPage*pages.clientWidth,behavior:"smooth"});
+  deskSyncDots();
+  var grid=deskCurrentGrid();
+  if(grid&&drag.src.parentNode!==grid){
+    grid.appendChild(drag.src);
+    drag.swappedWith=null;
+    drag.lastDockIdx=-1;
+    var cur=deskElPos(drag.src);
+    if(cur){
+      var others=$all("[data-desk-item]",grid).filter(function(el){return el!==drag.src;});
+      drag.invalid=others.some(function(el){
+        var op=deskElPos(el),os=deskElSize(el);
+        return op&&deskRectOverlap(cur.r,cur.c,drag.w,drag.h,op.r,op.c,os.w,os.h);
+      });
+    }
+  }
+  if(navigator.vibrate) try{navigator.vibrate(8);}catch(e){}
+  deskDragMoveTo(drag.lastX,drag.lastY);
+  return true;
+}
+function deskElPos(el){
+  var r=el.getAttribute("data-r"),c=el.getAttribute("data-c");
+  if(r==null||c==null) return null;
+  r=Number(r); c=Number(c);
+  return (Number.isInteger(r)&&Number.isInteger(c))?{r:r,c:c}:null;
+}
+function deskSetElPos(el,r,c){
+  var size=deskElSize(el);
+  el.setAttribute("data-r",r);
+  el.setAttribute("data-c",c);
+  el.style.gridRow=(r+1)+" / span "+size.h;
+  el.style.gridColumn=(c+1)+" / span "+size.w;
+}
+function deskClearElPos(el){
+  el.removeAttribute("data-r");
+  el.removeAttribute("data-c");
+  el.style.gridRow="";
+  el.style.gridColumn="";
+}
+function deskDragMoveTo(x,y){
+  var drag=deskDrag; if(!drag) return;
+  drag.lastX=x; drag.lastY=y;
+  drag.clone.style.left=(x-drag.offX)+"px";
+  drag.clone.style.top=(y-drag.offY)+"px";
+  var src=drag.src;
+  var grid=(src.parentNode&&src.parentNode.classList&&src.parentNode.classList.contains("desk-grid"))
+    ?src.parentNode:deskCurrentGrid();
+  var dock=$("#desk-dock",screen);
+  if(!grid||!dock) return;
+  var dockRect=dock.getBoundingClientRect();
+  var overDock=drag.kind==="app"&&x>=dockRect.left-6&&x<=dockRect.right+6
+    &&y>=dockRect.top-14&&y<=dockRect.bottom+10;
+  if(overDock){
+    var dockItems=$all("[data-desk-item]",dock).filter(function(el){return el!==src;});
+    if(src.parentNode!==dock&&dockItems.length>=4){
+      /* Dock 已满：与手指下最近的图标交换位置 */
+      var nearest=null,best=1e9;
+      dockItems.forEach(function(el){
+        var r=el.getBoundingClientRect(),cx=r.left+r.width/2;
+        if(Math.abs(cx-x)<best){ best=Math.abs(cx-x); nearest=el; }
+      });
+      if(nearest){
+        var srcPos=deskElPos(src);
+        deskFlip(function(){
+          var next=nearest.nextSibling;
+          grid.appendChild(nearest);
+          if(srcPos) deskSetElPos(nearest,srcPos.r,srcPos.c);
+          deskClearElPos(src);
+          if(next) dock.insertBefore(src,next); else dock.appendChild(src);
+        });
+        drag.swappedWith=nearest;
+        drag.invalid=false;
+      }
+      return;
+    }
+    var idx=0;
+    dockItems.forEach(function(el){
+      var r=el.getBoundingClientRect();
+      if(x>r.left+r.width/2) idx++;
+    });
+    if(src.parentNode===dock&&idx===drag.lastDockIdx) return;
+    drag.lastDockIdx=idx;
+    deskFlip(function(){
+      deskClearElPos(src);
+      if(dockItems[idx]) dock.insertBefore(src,dockItems[idx]); else dock.appendChild(src);
+    });
+    drag.invalid=false;
+    return;
+  }
+  /* 目标在桌面网格 */
+  if(src.parentNode===dock){
+    if(drag.swappedWith&&drag.swappedWith.parentNode===grid){
+      var partner=drag.swappedWith,partnerPos=deskElPos(partner);
+      deskFlip(function(){
+        grid.appendChild(src);
+        if(partnerPos) deskSetElPos(src,partnerPos.r,partnerPos.c);
+        deskClearElPos(partner);
+        dock.appendChild(partner);
+      });
+      drag.swappedWith=null;
+      drag.invalid=false;
+    }else{
+      deskFlip(function(){ grid.appendChild(src); });
+    }
+    drag.lastDockIdx=-1;
+  }
+  var gRect=grid.getBoundingClientRect();
+  var cell=Math.min((gRect.width-74)/DESK_COLS,(gRect.height-68)/DESK_ROWS);
+  var trackW=DESK_COLS*cell+(DESK_COLS-1)*DESK_GAP;
+  var trackLeft=gRect.left+22+Math.max(0,(gRect.width-44-trackW)/2);
+  var trackTop=gRect.top+14;
+  /* 按拖动克隆体的左上角对齐到最近的格子 */
+  var tCol=Math.max(0,Math.min(DESK_COLS-drag.w,
+    Math.round((x-drag.offX-trackLeft)/(cell+DESK_GAP))));
+  var tRow=Math.max(0,Math.min(DESK_ROWS-drag.h,
+    Math.round((y-drag.offY-trackTop)/(cell+DESK_GAP))));
+  var cur=deskElPos(src);
+  if(cur&&cur.r===tRow&&cur.c===tCol&&!drag.invalid) return;
+  var items=$all("[data-desk-item]",grid).filter(function(el){return el!==src;});
+  var occupants=items.filter(function(el){
+    var op=deskElPos(el),os=deskElSize(el);
+    return op&&deskRectOverlap(tRow,tCol,drag.w,drag.h,op.r,op.c,os.w,os.h);
+  });
+  if(!occupants.length){
+    deskFlip(function(){ deskSetElPos(src,tRow,tCol); });
+    drag.invalid=false;
+    return;
+  }
+  if(occupants.length===1&&cur&&!drag.invalid){
+    var other=occupants[0],op2=deskElPos(other),os2=deskElSize(other);
+    var swapOk=deskPosInBounds(cur.r,cur.c,os2.w,os2.h)
+      &&!deskRectOverlap(tRow,tCol,drag.w,drag.h,cur.r,cur.c,os2.w,os2.h)
+      &&items.every(function(el){
+        if(el===other) return true;
+        var ep=deskElPos(el),es=deskElSize(el);
+        return !ep||!deskRectOverlap(cur.r,cur.c,os2.w,os2.h,ep.r,ep.c,es.w,es.h);
+      });
+    if(swapOk){
+      deskFlip(function(){
+        deskSetElPos(other,cur.r,cur.c);
+        deskSetElPos(src,tRow,tCol);
+      });
+      drag.invalid=false;
+      return;
+    }
+  }
+  /* 放不下（被多个图标/小组件占着，或交换后会重叠）：占位留在上一个
+     合法位置，松手就落回那里，其他图标纹丝不动；若还没有合法位置
+     （刚从 Dock 或别的页进来、目标被占），占位先跟到目标格子标为
+     无效，松手时回到拖动起点。 */
+  if(!cur||drag.invalid){
+    deskSetElPos(src,tRow,tCol);
+    drag.invalid=true;
+  }
+}
+function deskDragStart(itemEl,x,y){
+  deskSetEdit(true);
+  var rect=itemEl.getBoundingClientRect();
+  var clone=itemEl.cloneNode(true);
+  clone.classList.add("drag-clone");
+  if(itemEl.parentNode&&itemEl.parentNode.id==="desk-dock") clone.classList.add("from-dock");
+  clone.classList.remove("desk-item");
+  clone.style.width=rect.width+"px";
+  clone.style.height=rect.height+"px";
+  var size0=deskElSize(itemEl);
+  clone.style.setProperty("--cell",((rect.width-(size0.w-1)*DESK_GAP)/size0.w)+"px");
+  clone.style.left=rect.left+"px";
+  clone.style.top=rect.top+"px";
+  document.body.appendChild(clone);
+  itemEl.classList.add("drag-src");
+  var size=deskElSize(itemEl);
+  var homePos=deskElPos(itemEl);
+  var homeParent=itemEl.parentNode;
+  var homeDockIdx=(homeParent&&homeParent.id==="desk-dock")
+    ?$all("[data-desk-item]",homeParent).indexOf(itemEl):-1;
+  deskDrag={src:itemEl,clone:clone,kind:itemEl.getAttribute("data-kind"),
+    w:size.w,h:size.h,invalid:false,
+    homeParent:homeParent,homePos:homePos,homeDockIdx:homeDockIdx,
+    offX:x-rect.left,offY:y-rect.top,lastX:x,lastY:y,swappedWith:null,lastDockIdx:-1,raf:0,
+    edgeSide:0,edgeSince:0};
+  if(navigator.vibrate) try{navigator.vibrate(12);}catch(e){}
+  /* 拖动时把图标/小组件停在屏幕左/右边缘约半秒，自动翻到相邻页；
+     继续停在边缘会接着翻下一页（最后一页往右会新建一页）。 */
+  var step=function(){
+    if(!deskDrag) return;
+    var desk=$("#desktop",screen),pages=$("#desktop-pages",screen);
+    if(desk&&pages){
+      var r=desk.getBoundingClientRect(),pr=pages.getBoundingClientRect();
+      var side=0;
+      if(deskDrag.lastY>=pr.top&&deskDrag.lastY<=pr.bottom){
+        if(deskDrag.lastX<r.left+30) side=-1;
+        else if(deskDrag.lastX>r.right-30) side=1;
+      }
+      desk.classList.toggle("edge-left",side<0);
+      desk.classList.toggle("edge-right",side>0);
+      var now=performance.now();
+      if(side!==deskDrag.edgeSide){
+        deskDrag.edgeSide=side;
+        deskDrag.edgeSince=now;
+      }else if(side!==0&&now-deskDrag.edgeSince>=550){
+        /* 翻页成功后多等一点再翻下一页，避免一口气冲过好几页 */
+        deskDrag.edgeSince=deskDragFlipPage(side)?now+200:now;
+      }
+    }
+    deskDrag.raf=requestAnimationFrame(step);
+  };
+  deskDrag.raf=requestAnimationFrame(step);
+  deskDragMoveTo(x,y);
+}
+function deskDragEnd(){
+  var drag=deskDrag; if(!drag) return;
+  deskDrag=null;
+  cancelAnimationFrame(drag.raf);
+  var desk=$("#desktop",screen);
+  if(desk) desk.classList.remove("edge-left","edge-right");
+  deskSuppressClick=true;
+  setTimeout(function(){deskSuppressClick=false;},350);
+  if(drag.invalid&&drag.homeParent&&drag.homeParent.isConnected){
+    /* 目标位置放不下：回到拖动起点，不挤走任何图标 */
+    if(drag.homeDockIdx>=0){
+      var dockItems=$all("[data-desk-item]",drag.homeParent);
+      deskClearElPos(drag.src);
+      if(dockItems[drag.homeDockIdx])
+        drag.homeParent.insertBefore(drag.src,dockItems[drag.homeDockIdx]);
+      else drag.homeParent.appendChild(drag.src);
+    }else{
+      drag.homeParent.appendChild(drag.src);
+      if(drag.homePos) deskSetElPos(drag.src,drag.homePos.r,drag.homePos.c);
+      var grids=$all(".desk-grid",screen),gi=grids.indexOf(drag.homeParent);
+      var pagesEl=$("#desktop-pages",screen);
+      if(gi>=0&&pagesEl){ deskPage=gi; pagesEl.scrollLeft=gi*pagesEl.clientWidth; deskSyncDots(); }
+    }
+    drag.invalid=false;
+  }
+  var rect=drag.src.getBoundingClientRect();
+  var clone=drag.clone;
+  clone.style.transition="left .2s cubic-bezier(.3,.9,.3,1),top .2s cubic-bezier(.3,.9,.3,1)";
+  clone.style.left=rect.left+"px";
+  clone.style.top=rect.top+"px";
+  deskPersistFromDOM();
+  setTimeout(function(){
+    clone.remove();
+    if(nav.app==="desktop") renderDesktop();
+  },210);
+}
+function deskClearPress(){
+  if(deskPress&&deskPress.timer) clearTimeout(deskPress.timer);
+  deskPress=null;
+}
+function bindDesktop(){
+  var desk=$("#desktop",screen);
+  if(!desk) return;
+  $("#desk-done",desk).addEventListener("click",function(){deskSetEdit(false);});
+  $("#desk-add-widget",desk).addEventListener("click",openWidgetPicker);
+  bindDeskDots();
+  /* 左右滑动翻页时同步页码与圆点（拖动翻页时不抢） */
+  var pages=$("#desktop-pages",desk);
+  if(pages) pages.addEventListener("scroll",function(){
+    if(deskDrag||!pages.clientWidth) return;
+    var i=Math.round(pages.scrollLeft/pages.clientWidth);
+    if(i!==deskPage){ deskPage=i; deskSyncDots(); }
+  },{passive:true});
+  var hb=$(".homebar",desk);
+  if(hb) hb.addEventListener("click",function(){ if(deskEdit) deskSetEdit(false); });
+  $all("[data-open-app]",desk).forEach(function(el){
+    el.addEventListener("click",function(){
+      if(deskSuppressClick||deskEdit) return;
+      goApp(el.getAttribute("data-open-app"));
+    });
+  });
+  $all("[data-remove-widget]",desk).forEach(function(el){
+    el.addEventListener("click",function(e){
+      e.stopPropagation();
+      var id=el.getAttribute("data-remove-widget");
+      var w=deskWidgetById(id);
+      ensureDesktopState().pages.forEach(function(page){
+        for(var i=page.length-1;i>=0;i--)
+          if(page[i].t==="w"&&page[i].id===id) page.splice(i,1);
+      });
+      ensureDesktopState();
+      save();
+      renderDesktop();
+      toast("已移除"+(w?WIDGET_KINDS[w.kind].name:"")+"小组件");
+    });
+  });
+  $all("[data-widget-card]",desk).forEach(function(card){
+    card.addEventListener("click",function(e){
+      if(deskSuppressClick) return;
+      var item=card.closest("[data-desk-item]");
+      var w=item?deskWidgetById(item.getAttribute("data-id")):null;
+      if(!w) return;
+      var wmBtn=e.target.closest?e.target.closest("[data-wm]"):null;
+      if(wmBtn&&!deskEdit){ deskMusicControl(wmBtn.getAttribute("data-wm")); return; }
+      if(deskEdit){
+        if(w.kind==="clock") openClockWidgetConfig(w);
+        else if(w.kind==="album") openAlbumWidgetConfig(w);
+        else if(w.kind==="anniversary") openAnniWidgetConfig(w);
+        return;
+      }
+      if(w.kind==="clock") openClockWidgetConfig(w);
+      else if(w.kind==="album"){
+        if(!(w.photos||[]).length) openAlbumWidgetConfig(w);
+        else deskAlbumNext(card);
+      }else if(w.kind==="music") goApp("music");
+      else openAnniWidgetConfig(w);
+    });
+  });
+  desk.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  desk.addEventListener("pointerdown",function(e){
+    if(deskDrag) return;
+    if(e.target.closest(".desk-editbar,.widget-remove,.homebar,.desk-pagebar")) return;
+    var item=e.target.closest?e.target.closest("[data-desk-item]"):null;
+    if(e.button===2){ deskSetEdit(true); return; }
+    if(e.button!==0&&e.pointerType==="mouse") return;
+    deskClearPress();
+    var press={id:e.pointerId,x:e.clientX,y:e.clientY,item:item,moved:false,timer:null,longFired:false,
+      inPages:!!(e.target.closest&&e.target.closest("#desktop-pages"))};
+    deskPress=press;
+    press.timer=setTimeout(function(){
+      if(deskPress!==press) return;
+      press.longFired=true;
+      deskSuppressClick=true;
+      setTimeout(function(){deskSuppressClick=false;},600);
+      if(item&&item.isConnected) deskDragStart(item,press.x,press.y);
+      else{ deskSetEdit(true); openWidgetPicker(); }
+    },460);
+  });
+  if(!window.__deskGlobalBound){
+    window.__deskGlobalBound=true;
+    window.addEventListener("pointermove",function(e){
+      if(deskDrag){ deskDragMoveTo(e.clientX,e.clientY); return; }
+      if(deskSwipe&&e.pointerId===deskSwipe.id){ deskSwipeMove(e); return; }
+      var press=deskPress;
+      if(!press||e.pointerId!==press.id) return;
+      var dx=e.clientX-press.x,dy=e.clientY-press.y;
+      if(Math.hypot(dx,dy)>9){
+        if(deskEdit&&press.item&&press.item.isConnected&&!press.longFired){
+          /* 编辑模式下按住直接拖，不用再等长按 */
+          clearTimeout(press.timer);
+          var item=press.item;
+          deskPress=null;
+          deskDragStart(item,e.clientX,e.clientY);
+        }else{
+          press.moved=true;
+          clearTimeout(press.timer);
+          /* 横向滑动桌面翻页（编辑模式下从空白处滑也可以；
+             从图标上滑则上面已进入拖动，不会走到这里） */
+          if(press.inPages&&nav.app==="desktop"&&!press.longFired
+            &&!(modalWrap&&modalWrap.classList.contains("on"))
+            &&Math.abs(dx)>Math.abs(dy)*1.15)
+            deskSwipeStart(press,e);
+        }
+      }
+    },{passive:true});
+    var onUp=function(e){
+      if(deskDrag){ deskDragEnd(); deskClearPress(); return; }
+      if(deskSwipe&&e.pointerId===deskSwipe.id){ deskSwipeEnd(); deskClearPress(); return; }
+      var press=deskPress;
+      if(!press||e.pointerId!==press.id) return;
+      var wasBlank=!press.item,wasMoved=press.moved,wasLong=press.longFired;
+      deskClearPress();
+      /* 编辑模式点空白处退出编辑 */
+      if(wasBlank&&!wasMoved&&!wasLong&&deskEdit&&nav.app==="desktop"
+        &&!(e.target.closest&&e.target.closest(".desk-editbar,.homebar,#desk-dock,.desk-pagebar"))){
+        deskSetEdit(false);
+      }
+    };
+    window.addEventListener("pointerup",onUp);
+    window.addEventListener("pointercancel",onUp);
+    /* 长按激活后阻止页面滚动抢走拖动手势 */
+    document.addEventListener("touchmove",function(e){
+      if(deskDrag) e.preventDefault();
+    },{passive:false});
+    /* 相册小组件轮播 */
+    setInterval(function(){
+      if(nav.app!=="desktop"||deskDrag) return;
+      $all(".widget-album",screen).forEach(function(card){ deskAlbumNext(card); });
+    },6000);
+  }
+}
+function deskAlbumNext(card){
+  var imgs=$all("img",card);
+  if(imgs.length<2) return;
+  var cur=0;
+  imgs.forEach(function(im,i){ if(im.classList.contains("on")) cur=i; });
+  imgs[cur].classList.remove("on");
+  imgs[(cur+1)%imgs.length].classList.add("on");
+}
+function deskMusicControl(action){
+  if(typeof musicToggle!=="function") return;
+  var t=deskMusicTrack();
+  if(!t){ goApp("music"); return; }
+  var key=musicTrackKey(t);
+  if(action==="toggle"){
+    if(musicRT.key) musicToggle();
+    else musicPlayListAt([key],0);
+  }else if(action==="next"){
+    if(musicState().queue.length) musicNext(false); else musicPlayListAt([key],0);
+  }else if(action==="prev"){
+    if(musicState().queue.length) musicPrev(); else musicPlayListAt([key],0);
+  }
+  setTimeout(desktopSyncMusicWidgets,60);
+}
+/* 音乐播放状态变化时刷新桌面音乐小组件（由 musicSyncPlayUI 调用） */
+function desktopSyncMusicWidgets(){
+  if(nav.app!=="desktop") return;
+  $all('[data-widget-kind="music"]',screen).forEach(function(card){
+    card.innerHTML=deskMusicInnerHTML();
+  });
+}
+/* ---- 添加小组件 ---- */
+function openWidgetPicker(){
+  deskSetEdit(true);
+  var prev={
+    clock:'<span class="wp-prev" style="background:var(--card2)"><span class="wp-num" style="font-size:19px">'
+      +deskClockParts(false,false).time+'</span></span>',
+    album:'<span class="wp-prev" style="background:linear-gradient(145deg,#f6c177,#e26d5a)">'+ICONS.image+'</span>',
+    music:'<span class="wp-prev" style="background:linear-gradient(145deg,#8ec5fc,#6a7df0)">'+ICONS.music+'</span>',
+    anniversary:'<span class="wp-prev" style="background:var(--card2)"><span class="wp-num">30<small style="font-size:12px;color:var(--ink2)">天</small></span></span>'
+  };
+  openModal('<h3>添加小组件</h3><p class="m-sub">添加到当前页的空位，装不下会自动新开一页。长按拖动到任意位置，可以留空位；拖到屏幕边缘停留可翻页，编辑模式下点左上角减号移除。</p>'
+    +Object.keys(WIDGET_KINDS).map(function(kind){
+      var k=WIDGET_KINDS[kind];
+      return '<button class="widget-pick" data-pick-widget="'+kind+'">'+prev[kind]
+        +'<span class="wp-main"><span class="wp-name">'+k.name+'</span>'
+        +'<span class="wp-desc" style="display:block">'+k.desc+'</span>'
+        +'<span class="wp-size" style="display:block">'+k.size+'</span></span>'
+        +'<span class="wp-add">添加</span></button>';
+    }).join("")
+    +'<button class="btn-ghost" id="wp-cancel">取消</button>');
+  $("#wp-cancel").addEventListener("click",closeModal);
+  $all("[data-pick-widget]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var kind=el.getAttribute("data-pick-widget");
+      var w=kind==="clock"?deskClockItem():{t:"w",id:uid("wgt"),kind:kind};
+      if(kind==="album") w.photos=[];
+      if(kind==="anniversary"){ w.title=""; w.date=""; w.repeat=false; }
+      var desk=ensureDesktopState();
+      deskPage=Math.max(0,Math.min(deskPage,desk.pages.length-1));
+      var page=desk.pages[deskPage];
+      var size=deskItemSize(w),fit=deskFirstFit(page,size.w,size.h);
+      var newPage=false;
+      if(!fit){
+        page=[]; desk.pages.push(page); deskPage=desk.pages.length-1; newPage=true;
+        fit={r:0,c:0};
+      }
+      w.r=fit.r; w.c=fit.c;
+      page.push(w);
+      save();
+      closeModal();
+      deskEdit=true;
+      renderDesktop();
+      toast("已添加"+WIDGET_KINDS[kind].name+"小组件"+(newPage?"到新的一页":"")+"，长按拖动位置");
+      if(kind==="album") setTimeout(function(){openAlbumWidgetConfig(w);},260);
+      if(kind==="anniversary") setTimeout(function(){openAnniWidgetConfig(w);},260);
+    });
+  });
+}
+function openClockWidgetConfig(w){
+  function row(id,title,sub,on){
+    return '<div class="row"><div class="r-main"><div class="r-title">'+title+'</div>'
+      +'<div class="r-sub">'+sub+'</div></div>'
+      +'<button class="switch'+(on?" on":"")+'" id="'+id+'" aria-label="'+title+'开关"></button></div>';
+  }
+  openModal('<h3>时间小组件</h3><p class="m-sub">长按可以拖动位置或拖到其他页，编辑模式下点左上角减号移除。</p>'
+    +'<div class="menu-list">'
+    +row("cw-show-date","显示日期","时间上方显示月日和星期",w.showDate!==false)
+    +row("cw-hour12","12 小时制","显示上午 / 下午",!!w.hour12)
+    +row("cw-seconds","显示秒","时间精确到秒",!!w.seconds)
+    +'</div><button class="btn-primary" id="cw-done">完成</button>');
+  function bindSwitch(id,key){
+    $(id).addEventListener("click",function(ev){
+      ev.currentTarget.classList.toggle("on");
+      w[key]=ev.currentTarget.classList.contains("on");
+      save();
+      if(nav.app==="desktop") renderDesktop();
+    });
+  }
+  bindSwitch("#cw-show-date","showDate");
+  bindSwitch("#cw-hour12","hour12");
+  bindSwitch("#cw-seconds","seconds");
+  $("#cw-done").addEventListener("click",closeModal);
+}
+function openAlbumWidgetConfig(w){
+  if(!Array.isArray(w.photos)) w.photos=[];
+  var thumbs=w.photos.map(function(src,i){
+    var safe=safeImgSrc(src);
+    return '<div class="album-thumb">'+(safe?'<img src="'+safe+'" alt="">':"")
+      +'<button class="at-del" data-album-del="'+i+'" aria-label="删除这张照片">'+ICONS.x+'</button></div>';
+  }).join("");
+  openModal('<h3>相册小组件</h3><p class="m-sub">桌面上每 6 秒轮播一张，点按小组件也可以切换。</p>'
+    +'<div class="album-photos">'+thumbs
+    +'<button class="album-add" id="album-add">'+ICONS.plus+'添加照片</button></div>'
+    +'<button class="btn-primary" id="album-done">完成</button>');
+  $("#album-done").addEventListener("click",function(){closeModal();if(nav.app==="desktop")renderDesktop();});
+  $("#album-add").addEventListener("click",function(){
+    pickFiles("image/*",function(files){
+      var list=files.slice(0,12);
+      var done=0;
+      list.forEach(function(file){
+        compressImage(file,function(dataUrl){
+          w.photos.push(dataUrl);
+          done++;
+          if(done>=list.length){ save(); openAlbumWidgetConfig(w); if(nav.app==="desktop")renderDesktop(); }
+        },720,0.82);
+      });
+      if(!list.length) toast("没有选到照片");
+    });
+  });
+  $all("[data-album-del]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      w.photos.splice(Number(el.getAttribute("data-album-del")),1);
+      save();
+      openAlbumWidgetConfig(w);
+      if(nav.app==="desktop") renderDesktop();
+    });
+  });
+}
+function openAnniWidgetConfig(w){
+  openModal('<h3>纪念日小组件</h3><p class="m-sub">日子还没到显示倒计时，过了显示已经多少天；每年重复适合生日、周年。</p>'
+    +'<div class="field-label">名称</div>'
+    +'<input class="text-input" id="anni-title" maxlength="20" placeholder="比如：和他相识、生日、考试" value="'+esc(w.title||"")+'">'
+    +'<div class="field-label">日期</div>'
+    +'<input class="text-input" id="anni-date" type="date" value="'+esc(w.date||"")+'">'
+    +'<div class="field-label">每年重复</div>'
+    +'<div style="display:flex;gap:10px;margin-bottom:20px">'
+    +'<button class="desk-edit-btn" id="anni-repeat-off" style="flex:1;height:46px">不重复</button>'
+    +'<button class="desk-edit-btn" id="anni-repeat-on" style="flex:1;height:46px">每年重复</button></div>'
+    +'<button class="btn-primary" id="anni-save" style="margin-bottom:11px">保存</button>'
+    +'<button class="btn-ghost" id="anni-cancel">取消</button>');
+  var repeat=!!w.repeat;
+  function paintRepeat(){
+    var on=$("#anni-repeat-on"),off=$("#anni-repeat-off");
+    on.style.background=repeat?"var(--accent)":""; on.style.color=repeat?"var(--on-accent)":"";
+    off.style.background=!repeat?"var(--accent)":""; off.style.color=!repeat?"var(--on-accent)":"";
+  }
+  paintRepeat();
+  $("#anni-repeat-on").addEventListener("click",function(){repeat=true;paintRepeat();});
+  $("#anni-repeat-off").addEventListener("click",function(){repeat=false;paintRepeat();});
+  $("#anni-cancel").addEventListener("click",closeModal);
+  $("#anni-save").addEventListener("click",function(){
+    var date=$("#anni-date").value;
+    if(!date){ toast("先选一个日期"); return; }
+    w.title=$("#anni-title").value.trim()||"纪念日";
+    w.date=date;
+    w.repeat=repeat;
+    save();
+    closeModal();
+    if(nav.app==="desktop") renderDesktop();
+    toast("纪念日已保存");
+  });
 }
 /* ================= chat app shell ================= */
 function feedHeadHTML(){
@@ -3288,13 +4454,11 @@ function openAddFriend(){
   $("#add-friend-close").addEventListener("click",closeModal);
   $("#add-friend-chars").addEventListener("click",function(){ closeModal(); goApp("characters"); });
   $("#add-friend-new").addEventListener("click",function(){
-    var c={id:uid("c"),name:"新角色",avatar:"",age:"",gender:"",role:"",tags:[],desc:"",personality:"",scenario:"",
-      greeting:"你好呀，很高兴认识你。",altGreetings:[],example:"",systemPrompt:"",postHistory:"",
-      creatorNotes:"",bookIds:[],presetId:"",isFriend:true};
-    S.characters.push(c); save(); closeModal();
+    /* 先开草稿编辑页，填了内容保存后才真正建角色并加为好友；空白返回不建 */
+    draftCharacter=newCharacterDraft(true);
+    closeModal();
     nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId="";
-    openCharEditor(c.id,"contactsAdd");
-    toast("已新建并添加为好友，填好设定保存即可");
+    openCharEditor(draftCharacter.id,"contactsAdd");
   });
   $all("[data-add-friend]",modalSheet).forEach(function(el){
     el.addEventListener("click",function(){
@@ -14480,6 +15644,36 @@ return summary;
 }
 
 /* ================= characters app ================= */
+/* 新建角色先是草稿，不进角色库：填了任意一项并保存（或带着内容离开编辑页）
+   才真正创建；什么都没填就离开，草稿直接丢弃，不留空白角色。
+   开场白默认留空，不自动编一句。 */
+var draftCharacter=null;
+function newCharacterDraft(isFriend){
+  return {id:uid("c"),name:"",avatar:"",age:"",gender:"",role:"",tags:[],desc:"",personality:"",scenario:"",
+    greeting:"",altGreetings:[],example:"",systemPrompt:"",postHistory:"",
+    creatorNotes:"",bookIds:[],presetId:"",isFriend:!!isFriend};
+}
+function characterIsBlank(c){
+  if(!c) return true;
+  var name=String(c.name||"").trim();
+  if(name&&name!=="新角色"&&name!=="未命名角色") return false;
+  if(String(c.age||"").trim()||String(c.gender||"").trim()) return false;
+  if(String(c.desc||"").trim()||String(c.greeting||"").trim()) return false;
+  if(String(c.systemPrompt||"").trim()||String(c.creatorNotes||"").trim()) return false;
+  if(c.avatar) return false;
+  if((c.bookIds||[]).length||c.presetId) return false;
+  return true;
+}
+function settleDraftCharacter(){
+  if(!draftCharacter) return null;
+  var c=draftCharacter;
+  draftCharacter=null;
+  if(characterIsBlank(c)) return null;
+  if(!String(c.name||"").trim()) c.name="未命名角色";
+  if(!charById(c.id)) S.characters.push(c);
+  save();
+  return c;
+}
 function renderCharacters(){
   var cards=mainCharacters().map(function(c){
     return '<button class="char-card" data-char="'+c.id+'" data-name="'+esc(c.name)+'">'
@@ -14496,19 +15690,15 @@ function renderCharacters(){
     +'<div class="search">'+ICONS.search+'<input id="char-search" type="text" placeholder="搜索角色"></div>'
     +'<div class="char-grid" id="char-grid">'+cards
     +'<button class="new-card" id="char-new">'+ICONS.plus+'新建角色</button></div>'
-    +'<p class="hint">导入只支持 TXT 和 docx 文件，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。新建或导入的角色先在角色库里，去「聊天 · 联系人」右上角添加好友后，才会出现在好友名录和消息列表里。</p>'
+    +'<p class="hint">导入只支持 TXT 和 docx 文件，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。新建角色填好任意一项保存即可，什么都不填返回不会创建空白角色。新建或导入的角色先在角色库里，去「聊天 · 联系人」右上角添加好友后，才会出现在好友名录和消息列表里。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
   $all("[data-char]",screen).forEach(function(el){
     el.addEventListener("click",function(){openCharEditor(el.getAttribute("data-char"),"characters");});
   });
   $("#char-new").addEventListener("click",function(){
-    var c={id:uid("c"),name:"新角色",avatar:"",age:"",gender:"",role:"",tags:[],desc:"",personality:"",scenario:"",
-      greeting:"你好呀，很高兴认识你。",altGreetings:[],example:"",systemPrompt:"",postHistory:"",
-      creatorNotes:"",bookIds:[],presetId:"",isFriend:false};
-    S.characters.push(c); save();
-    openCharEditor(c.id,"characters");
-    toast("已新建角色，填好设定后添加好友即可聊天");
+    draftCharacter=newCharacterDraft(false);
+    openCharEditor(draftCharacter.id,"characters");
   });
   $("#char-import").addEventListener("click",function(){
     openImportGuide("character");
@@ -14521,7 +15711,9 @@ function renderCharacters(){
   });
 }
 function openCharEditor(charId,fromApp){
-  var c=charById(charId); if(!c) return;
+  var c=charById(charId)||(draftCharacter&&draftCharacter.id===charId?draftCharacter:null);
+  if(!c) return;
+  var isDraft=!!(draftCharacter&&draftCharacter.id===c.id);
   var bookChecks=S.books.length?S.books.map(function(b){
     var on=(c.bookIds||[]).indexOf(b.id)>=0||(b.charIds||[]).indexOf(c.id)>=0;
     return '<button class="check-row'+(on?" on":"")+'" data-book-check="'+b.id+'"><span class="check-box">'+(on?"✓":"")+'</span>'
@@ -14532,20 +15724,20 @@ function openCharEditor(charId,fromApp){
   }).join("");
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="ce-back" aria-label="返回">'+ICONS.back+'</button>'
-    +'<div class="head-title"><h2>角色卡</h2><div class="sub">编辑后保存即可生效</div></div>'
+    +'<div class="head-title"><h2>角色卡</h2><div class="sub">'+(isDraft?"新建角色 · 填好任意一项保存，空白返回不会创建":"编辑后保存即可生效")+'</div></div>'
     +'<button class="icon-btn" id="ce-export" aria-label="导出角色 TXT">'+ICONS.importI+'</button></header>'
     +'<div class="scroll">'
     +'<div class="detail-hero">'+avatarHTML(c.name,c.avatar)
-    +'<h3>'+esc(c.name)+'</h3><p>'+esc(charAgeGenderLine(c)||"年龄 / 性别未设定")+'</p></div>'
+    +'<h3>'+esc(c.name||"未命名角色")+'</h3><p>'+esc(charAgeGenderLine(c)||"年龄 / 性别未设定")+'</p></div>'
     +'<div class="btn-row" style="margin-top:14px">'
     +'<button class="btn-ghost" id="ce-avatar">上传头像</button>'
     +'<button class="btn-ghost" id="ce-avatar-clear">用首字头像</button></div>'
     +'<div class="group" style="margin-top:18px;padding-bottom:20px">'
-    +'<div class="field-label">名字</div><input class="text-input" id="ce-name" value="'+esc(c.name)+'">'
+    +'<div class="field-label">名字</div><input class="text-input" id="ce-name" value="'+esc(c.name)+'" placeholder="角色的名字">'
     +'<div class="field-label">年龄</div><input class="text-input" id="ce-age" value="'+esc(c.age||"")+'" placeholder="如：24（也可以写 24岁 / 不明）">'
     +'<div class="field-label">性别</div><input class="text-input" id="ce-gender" value="'+esc(c.gender||"")+'" placeholder="如：女 / 男 / 其他">'
     +'<div class="field-label">角色描述</div><textarea class="field" id="ce-desc" placeholder="外貌、背景、经历、性格、说话方式…支持 {{char}} {{user}} 宏">'+esc(c.desc)+'</textarea>'
-    +'<div class="field-label">开场白</div><textarea class="field" id="ce-greeting">'+esc(c.greeting)+'</textarea>'
+    +'<div class="field-label">开场白</div><textarea class="field" id="ce-greeting" placeholder="角色说的第一句话（可留空，不会自动添加）">'+esc(c.greeting)+'</textarea>'
     +'<div class="field-label">系统提示（角色专属，可留空）</div><textarea class="field" id="ce-system">'+esc(c.systemPrompt)+'</textarea>'
     +'<div class="field-label">创作者备注</div><textarea class="field" id="ce-notes" style="min-height:52px">'+esc(c.creatorNotes||"")+'</textarea>'
     +'</div>'
@@ -14567,26 +15759,12 @@ function openCharEditor(charId,fromApp){
     +'</div>'
     +'<div class="btn-row"><button class="btn-ghost" id="ce-chat">'+(isFriendChar(c)?"开始聊天":"添加好友并聊天")+'</button>'
     +'<button class="btn-primary" id="ce-save">保存角色</button></div>'
-    +'<div style="height:12px"></div><button class="btn-danger" id="ce-delete">删除角色</button>'
+    +'<div style="height:12px"></div><button class="btn-danger" id="ce-delete">'+(isDraft?"取消新建":"删除角色")+'</button>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
-  $("#ce-back").addEventListener("click",function(){
-    if(fromApp==="chatSettings") renderChatSettings(c.id,true);
-    else if(fromApp==="contactsAdd"){ nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId=""; renderChatApp(); }
-    else goApp(fromApp==="chat"?"chat":"characters");
-  });
-  $all("[data-book-check]",screen).forEach(function(el){
-    el.addEventListener("click",function(){
-      el.classList.toggle("on");
-      $(".check-box",el).textContent=el.classList.contains("on")?"✓":"";
-    });
-  });
-  $("#ce-avatar").addEventListener("click",function(){
-    pickFile("image/*",function(f){compressImage(f,function(data){c.avatar=data;save();openCharEditor(c.id,fromApp);});});
-  });
-  $("#ce-avatar-clear").addEventListener("click",function(){c.avatar="";save();openCharEditor(c.id,fromApp);});
-  function collect(){
-    c.name=$("#ce-name").value.trim()||"未命名角色";
+  function collect(shouldSave){
+    var nm=$("#ce-name").value.trim();
+    c.name=nm||(isDraft?"":"未命名角色");
     c.age=$("#ce-age").value.trim();
     c.gender=$("#ce-gender").value.trim();
     c.desc=$("#ce-desc").value; c.greeting=$("#ce-greeting").value;
@@ -14594,33 +15772,93 @@ function openCharEditor(charId,fromApp){
     c.creatorNotes=$("#ce-notes").value;
     c.presetId=$("#ce-preset").value;
     c.bookIds=$all("[data-book-check].on",screen).map(function(el){return el.getAttribute("data-book-check");});
-    save();
+    if(shouldSave!==false) save();
   }
-  $("#ce-save").addEventListener("click",function(){collect();toast("角色已保存");openCharEditor(c.id,fromApp);});
+  /* 草稿实时同步输入：带着内容从任何入口离开都会落库，空白离开直接丢弃 */
+  if(isDraft){
+    ["ce-name","ce-age","ce-gender","ce-desc","ce-greeting","ce-system","ce-notes"].forEach(function(id){
+      $("#"+id).addEventListener("input",function(){collect(false);});
+    });
+    $("#ce-preset").addEventListener("change",function(){collect(false);});
+  }
+  function leaveEditor(){
+    if(fromApp==="chatSettings") renderChatSettings(c.id,true);
+    else if(fromApp==="contactsAdd"){
+      settleDraftCharacter();
+      nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId=""; renderChatApp();
+    }
+    else goApp(fromApp==="chat"?"chat":"characters");
+  }
+  $("#ce-back").addEventListener("click",function(){
+    if(isDraft){
+      collect(false);
+      if(characterIsBlank(c)) toast("什么都没填，已取消新建，没有创建空白角色");
+    }
+    leaveEditor();
+  });
+  $all("[data-book-check]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      el.classList.toggle("on");
+      $(".check-box",el).textContent=el.classList.contains("on")?"✓":"";
+      if(isDraft) collect(false);
+    });
+  });
+  $("#ce-avatar").addEventListener("click",function(){
+    if(isDraft) collect(false);
+    pickFile("image/*",function(f){compressImage(f,function(data){c.avatar=data;if(!isDraft)save();openCharEditor(c.id,fromApp);});});
+  });
+  $("#ce-avatar-clear").addEventListener("click",function(){
+    if(isDraft) collect(false);
+    c.avatar=""; if(!isDraft) save(); openCharEditor(c.id,fromApp);
+  });
+  $("#ce-save").addEventListener("click",function(){
+    collect(!isDraft);
+    if(isDraft){
+      if(characterIsBlank(c)){ toast("什么都没填，先填任意一项再保存，不会新建空白角色"); return; }
+      settleDraftCharacter();
+      toast("角色已创建");
+      openCharEditor(c.id,fromApp);
+      return;
+    }
+    toast("角色已保存"); openCharEditor(c.id,fromApp);
+  });
+  function draftReady(actionLabel){
+    collect(!isDraft);
+    if(!isDraft) return true;
+    if(characterIsBlank(c)){ toast("什么都没填，先填任意一项再"+actionLabel+"，不会新建空白角色"); return false; }
+    settleDraftCharacter();
+    return true;
+  }
   var ceXBind=$("#ce-x-bind"),ceXEdit=$("#ce-x-edit"),ceXHome=$("#ce-x-home");
   if(ceXBind) ceXBind.addEventListener("click",function(){
-    collect();
+    if(!draftReady("绑定 X 账号")) return;
     xOpenAccountEditor({charId:c.id,returnTo:{charId:c.id,fromApp:fromApp}});
   });
   if(ceXEdit) ceXEdit.addEventListener("click",function(){
-    collect();
+    if(!draftReady("编辑 X 账号")) return;
     xOpenAccountEditor({accountId:xAccountOfChar(c.id).id,returnTo:{charId:c.id,fromApp:fromApp}});
   });
   if(ceXHome) ceXHome.addEventListener("click",function(){
-    collect();
+    if(!draftReady("查看 X 主页")) return;
     nav.app="x"; xOpenProfile(xAccountOfChar(c.id).id);
   });
   $("#ce-chat").addEventListener("click",function(){
-    collect();
+    if(!draftReady("添加好友")) return;
     if(!isFriendChar(c)){ c.isFriend=true; cs(c).blocked=false; save(); toast("已添加「"+c.name+"」为好友"); }
     nav.app="chat"; openChatRoom(c.id);
   });
   $("#ce-export").addEventListener("click",function(){
-    collect();
-    downloadText(c.name+".txt",characterToText(c));
+    if(!draftReady("导出")) return;
+    downloadText((c.name||"未命名角色")+".txt",characterToText(c));
     toast("已导出角色 TXT，可再导入");
   });
   $("#ce-delete").addEventListener("click",function(){
+    if(isDraft){
+      draftCharacter=null;
+      leaveEditor();
+      toast("已取消新建");
+      return;
+    }
     confirmModal("删除角色「"+c.name+"」？","角色、聊天记录、动态与记忆会移入已删除快照（聊天应用「联系人 · 已删除」）。之后它可能重新申请加好友，同意即可恢复；恢复或彻底删除也在那里。","删除",function(){
       if(c.isAlt) deleteCharacter(c.id); else snapshotDeleteFriend(c.id);
       if(fromApp==="contactsAdd"){ nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId=""; renderChatApp(); }
@@ -14632,8 +15870,18 @@ function openCharEditor(charId,fromApp){
 /* ---- TXT / docx import & export (characters & world books) ---- */
 var TEXT_ACCEPT=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 function fileBaseName(name){return String(name||"未命名").replace(/\.(txt|docx)$/i,"");}
+function decodeTextBytes(buf){
+/* TXT 常见 UTF-8 / GBK / UTF-16 三种编码：先按 UTF-8 严格解，失败再试 GB18030，
+   避免 GBK 文档导入后满屏乱码、字段全识别不到。 */
+var bytes=new Uint8Array(buf);
+if(bytes.length>=2&&bytes[0]===0xFF&&bytes[1]===0xFE) return new TextDecoder("utf-16le").decode(bytes);
+if(bytes.length>=2&&bytes[0]===0xFE&&bytes[1]===0xFF) return new TextDecoder("utf-16be").decode(bytes);
+try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}catch(e){}
+try{return new TextDecoder("gb18030").decode(bytes);}catch(e){}
+return new TextDecoder("utf-8").decode(bytes);
+}
 function readImportText(file){
-if(/\.txt$/i.test(file.name)) return file.text();
+if(/\.txt$/i.test(file.name)) return file.arrayBuffer().then(decodeTextBytes);
 if(/\.docx$/i.test(file.name)) return file.arrayBuffer().then(extractDocxText);
 return Promise.reject(new Error("只支持 TXT 和 docx 文件。"));
 }
@@ -14739,45 +15987,357 @@ function splitList(v){
 return String(v||"").split(/[,，、;；]/).map(function(t){return t.trim();}).filter(Boolean);
 }
 function firstLine(v){return String(v||"").split("\n")[0].trim();}
-var CHAR_FIELD_ALIASES={
-"名字":"name","名称":"name","角色名":"name","name":"name",
-"年龄":"age","性别":"gender",
-"身份":"role","角色定位":"role","定位":"role",
-"标签":"tags","描述":"desc","角色描述":"desc","人设":"desc","设定":"desc",
-"性格":"personality","场景":"scenario",
-"开场白":"greeting","第一条消息":"greeting",
-"备选开场白":"altGreetings","备选开场":"altGreetings",
-"示例对话":"example","对话示例":"example",
-"系统提示":"systemPrompt","系统提示词":"systemPrompt",
-"历史后指令":"postHistory","创作者备注":"creatorNotes","备注":"creatorNotes"
+/* 角色文档识别：字段写法尽量兼容（【字段】/字段：内容/字段单独一行/Markdown 标题/
+   加粗/列表/一行多个基本字段/docx 表格里标签与值分行），姓名、年龄、性别没写成
+   字段也会从正文自动识别；外貌、性格、经历等段落和未知标题整段保留进描述，
+   不丢内容；文档没写开场白就留空，绝不自动编一句。 */
+var CHAR_BASIC_ALIASES={
+"名字":"name","姓名":"name","角色名":"name","角色姓名":"name","全名":"name","本名":"name","名称":"name","name":"name",
+"年龄":"age","年纪":"age","岁数":"age","age":"age",
+"性别":"gender","sex":"gender","gender":"gender"
 };
-function parseCharacterText(text,fileName){
-var base=fileBaseName(fileName);
-var parsed=parseFieldSections(text,CHAR_FIELD_ALIASES);
-var c={id:uid("c"),name:base,avatar:"",age:"",gender:"",role:"",tags:[],desc:"",personality:"",
-scenario:"",greeting:"你好呀，很高兴认识你。",altGreetings:[],example:"",
-systemPrompt:"",postHistory:"",creatorNotes:"",bookIds:[],presetId:"",isFriend:false};
-if(!parsed.structured){
-c.desc=String(text||"").trim();
-return {character:c,structured:false};
+var CHAR_SECTION_ALIASES={
+"描述":"desc","角色描述":"desc","人设":"desc","设定":"desc","角色设定":"desc","人物设定":"desc",
+"人物介绍":"desc","角色介绍":"desc","简介":"desc","角色简介":"desc","详细介绍":"desc","description":"desc","desc":"desc",
+"开场白":"greeting","开场":"greeting","开场语":"greeting","第一句话":"greeting","第一句":"greeting",
+"第一条消息":"greeting","初次见面":"greeting","见面语":"greeting","greeting":"greeting","first_mes":"greeting",
+"备选开场白":"alt","备选开场":"alt","其他开场白":"alt",
+"系统提示":"system","系统提示词":"system","系统指令":"system","角色系统提示":"system",
+"历史后指令":"post","创作者备注":"notes","作者备注":"notes","备注":"notes",
+"基本信息":"basic","基础信息":"basic","基本资料":"basic","人物信息":"basic","角色信息":"basic",
+"个人资料":"basic","档案":"basic","角色卡":"basic","人物卡":"basic"
+};
+var CHAR_DESC_LABELS={};
+("外貌 外观 长相 容貌 身高 体重 体型 发型 瞳色 肤色 穿着 服装 气质 性格 性格特点 个性 特点 特征 "+
+"身份 定位 角色定位 职业 工作 种族 物种 国籍 语言 背景 背景故事 经历 人物经历 过去 家庭 关系 人际关系 "+
+"住所 居住地 出生地 生日 星座 血型 喜好 爱好 喜欢 厌恶 讨厌 习惯 口癖 说话方式 语气 声音 能力 技能 "+
+"特长 弱点 秘密 目标 理想 价值观 世界观 场景 标签 示例对话 对话示例 昵称 称呼 外号 代号 补充 补充设定 "+
+"其他 其他设定 设定补充 注意事项 禁忌 雷点 萌点 appearance personality background occupation hobbies likes dislikes scenario tags example"
+).split(" ").forEach(function(k){CHAR_DESC_LABELS[k]=1;});
+function charCleanLabel(s){
+return String(s||"").replace(/\*\*/g,"").replace(/__/g,"")
+.replace(/^[\s#>\-*•·]+/,"").replace(/[\s：:]+$/,"").trim();
 }
-var f=parsed.fields;
-c.name=firstLine(f.name)||base;
-c.age=firstLine(f.age);
-c.gender=firstLine(f.gender);
-c.role=firstLine(f.role);
-c.tags=splitList(f.tags);
-c.desc=f.desc||parsed.preamble||"";
-c.personality=f.personality||"";
-c.scenario=f.scenario||"";
-if(f.greeting) c.greeting=f.greeting;
-c.altGreetings=String(f.altGreetings||"").split("\n")
-.map(function(t){return t.trim().replace(/^[-•·]\s*/,"");}).filter(Boolean);
-c.example=f.example||"";
-c.systemPrompt=f.systemPrompt||"";
-c.postHistory=f.postHistory||"";
-c.creatorNotes=f.creatorNotes||"";
-return {character:c,structured:true};
+function charKnownLabel(label){
+var l=String(label||"").toLowerCase();
+return !!(CHAR_BASIC_ALIASES[label]||CHAR_BASIC_ALIASES[l]||
+CHAR_SECTION_ALIASES[label]||CHAR_SECTION_ALIASES[l]||CHAR_DESC_LABELS[label]||CHAR_DESC_LABELS[l]);
+}
+function charNormalizeAge(v){
+var t=String(v||"").split(/[，；;。]/)[0].trim();
+if(!t) return "";
+var m=t.match(/(\d{1,4})\s*岁/);
+if(m) return m[1];
+if(/^\d{1,4}$/.test(t)) return t;
+m=t.match(/([一二三四五六七八九十]{1,4})\s*岁/);
+if(m){var n=charCnNumber(m[1]); if(n) return String(n);}
+if(/不明|未知|不详|保密|永生/.test(t)) return t.match(/不明|未知|不详|保密|永生/)[0];
+return t.length<=12?t:"";
+}
+function charCnNumber(s){
+var d={"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+if(s==="十") return 10;
+var m=s.match(/^([一二三四五六七八九])?十([一二三四五六七八九])?$/);
+if(m) return (m[1]?d[m[1]]:1)*10+(m[2]?d[m[2]]:0);
+return d[s]||0;
+}
+function charNormalizeGender(v){
+var t=String(v||"").split(/[，；;。\s]/)[0].trim();
+if(!t) return "";
+if(/^(男|男性|男生|男士|男孩|少年|male|m)$/i.test(t)) return "男";
+if(/^(女|女性|女生|女士|女孩|少女|female|f)$/i.test(t)) return "女";
+return t.length<=8?t:"";
+}
+function charValidName(v,strict){
+var t=String(v||"").trim().replace(/^[《【\[“"']|[》】\]”"']$/g,"").trim();
+if(t.length<2||t.length>12) return "";
+if(/[，。；：、！？!?]/.test(t)||/\d/.test(t)) return "";
+if(/^(我|你|他|她|它|这|那|未知|不明|男|女|男性|女性)$/.test(t)) return "";
+if(/^(你的|我的|他的|她的|一个|一名|一位)/.test(t)) return "";
+if(strict&&/的/.test(t)) return "";
+if(strict&&/^(医生|教师|老师|学生|律师|警察|军人|商人|歌手|演员|作家|画家|厨师|司机|护士|工程师|程序员|老板|职员|农民|工人|少年|少女|男人|女人|哥哥|姐姐|弟弟|妹妹|父亲|母亲|爸爸|妈妈|儿子|女儿|爷爷|奶奶|叔叔|阿姨|同学|朋友)$/.test(t)) return "";
+if(/(的|了|是|在|就|都|也|还|把|被|让|给|对|从|到|为|以|之)$/.test(t)) return "";
+return t;
+}
+function parseCharacterText(text,fileName){
+var raw=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+var basic={name:"",age:"",gender:""};
+var descParts=[],preambleBlocks=[],greetingBlocks=[],altBlocks=[],systemBlocks=[],postBlocks=[],notesBlocks=[];
+var structured=false,recognized={};
+var curKind="preamble",curLabel="",curLines=[];
+var pendingBasic=""; /* 【姓名】后值在下一行（导出格式/docx 表格）时等下一行填 */
+function setBasic(key,value){
+if(basic[key]) return;
+var v=key==="age"?charNormalizeAge(value):(key==="gender"?charNormalizeGender(value):
+charValidName(String(value||"").split(/[，；;。]/)[0]));
+if(v){basic[key]=v;recognized[key]=1;structured=true;}
+}
+function flush(){
+var body=curLines.join("\n").trim();
+curLines=[];
+if(body){
+if(curKind==="desc") descParts.push(curLabel?"【"+curLabel+"】\n"+body:body);
+else if(curKind==="greeting") greetingBlocks.push(body);
+else if(curKind==="alt") altBlocks.push(body);
+else if(curKind==="system") systemBlocks.push(body);
+else if(curKind==="post") postBlocks.push(body);
+else if(curKind==="notes") notesBlocks.push(body);
+else if(curKind==="basic"){
+var ls=body.split("\n").filter(function(l){return l.trim();});
+var infoLike=ls.length&&ls.every(function(l){return l.trim().length<=40;});
+descParts.push(infoLike?"【基本信息】\n"+body:body);
+}
+else preambleBlocks.push(body);
+}
+curLabel="";
+}
+function switchTo(kind,label,first){
+flush(); curKind=kind; curLabel=label||"";
+if(first&&String(first).trim()) curLines.push(String(first).trim());
+}
+/* 一行里多个基本字段：姓名：严叙 年龄：24 性别：男，身高：180cm
+   抽走基本字段，其余内容作为 leftover 返回保留进描述。 */
+function parseBasicInline(s){
+var re=/(角色姓名|角色名|姓名|名字|全名|本名|名称|年龄|年纪|岁数|性别|name|age|gender|sex)\s*[：:]/gi;
+var hits=[],m;
+while((m=re.exec(s))!==null) hits.push({label:m[1],start:m.index,end:re.lastIndex});
+if(!hits.length) return s;
+var leftover=[];
+var prefix=s.slice(0,hits[0].start).replace(/[，；;、\s]+$/,"").trim();
+if(prefix) leftover.push(prefix);
+hits.forEach(function(h,i){
+var seg=s.slice(h.end,i+1<hits.length?hits[i+1].start:s.length).trim();
+var parts=seg.split(/[，；;。]/);
+setBasic(CHAR_BASIC_ALIASES[h.label.toLowerCase()]||CHAR_BASIC_ALIASES[h.label],parts[0]);
+var rest=parts.slice(1).join("，").trim();
+if(rest) leftover.push(rest);
+});
+return leftover.join("，");
+}
+function dispatchLabel(label,rest,isHeading){
+var l=label.toLowerCase();
+var basicKey=CHAR_BASIC_ALIASES[label]||CHAR_BASIC_ALIASES[l];
+if(basicKey){
+structured=true; recognized[basicKey]=1;
+flush(); curKind="basic"; curLabel="";
+pendingBasic=(rest&&String(rest).trim())?"":basicKey;
+var leftover=parseBasicInline(label+"："+(rest||""));
+if(leftover) descParts.push(leftover);
+return true;
+}
+pendingBasic="";
+var sec=CHAR_SECTION_ALIASES[label]||CHAR_SECTION_ALIASES[l];
+if(sec){
+structured=true; recognized[sec]=1;
+if(sec==="basic"){
+flush(); curKind="basic"; curLabel="";
+if(rest&&String(rest).trim()){
+var lo=parseBasicInline(String(rest));
+if(lo) curLines.push(lo);
+}
+}else switchTo(sec,"",rest);
+return true;
+}
+if(CHAR_DESC_LABELS[label]||CHAR_DESC_LABELS[l]||isHeading){
+structured=true; recognized.desc=1;
+switchTo("desc",label,rest);
+return true;
+}
+return false;
+}
+/* 没有字段名的基本信息行：严叙，男，24岁 / 24岁 · 女 */
+function tryLooseBasic(t){
+if(t.length>32||/[。！？!?]/.test(t)) return null;
+if(!/(\d{1,4}\s*岁|[一二三四五六七八九十]{1,4}\s*岁)/.test(t)&&
+!/(?:^|[，、·\/|\s])(男|女|男性|女性)(?=$|[，、·\/|\s])/.test(t)) return null;
+var tokens=t.split(/[，、·\/|]/).map(function(x){return x.trim();}).filter(Boolean);
+if(!tokens.length||tokens.length>4) return null;
+var leftover=[],hit=false;
+tokens.forEach(function(tok){
+if(/^\d{1,4}\s*岁$/.test(tok)){setBasic("age",tok);hit=true;}
+else if(/^[一二三四五六七八九十]{1,4}\s*岁$/.test(tok)){setBasic("age",tok);hit=true;}
+else if(/^(男|女|男性|女性)$/.test(tok)){setBasic("gender",tok);hit=true;}
+else if(!basic.name&&tokens.length>1&&charValidName(tok,true)){setBasic("name",tok);hit=true;}
+else leftover.push(tok);
+});
+return hit?leftover.join("，"):null;
+}
+raw.split("\n").forEach(function(rawLine){
+var t=rawLine.trim();
+if(!t){
+if(curLines.length&&curLines[curLines.length-1]!=="") curLines.push("");
+return;
+}
+if(/^-{3,}$/.test(t)||/^={3,}$/.test(t)){
+var keepAlt=curKind==="alt";
+flush(); curKind=keepAlt?"alt":"desc"; curLabel="";
+return;
+}
+var m=t.match(/^(?:#{1,6}\s*)?(?:[-*•·]\s*)?[【\[]\s*([^】\]]{1,24})\s*[】\]]\s*(.*)$/);
+if(m){
+var label=charCleanLabel(m[1]);
+var protectedKind=["greeting","alt","system","post","notes"].indexOf(curKind)>=0;
+if(charKnownLabel(label)||!protectedKind){dispatchLabel(label,m[2],true);return;}
+}
+m=t.match(/^#{1,6}\s+(.+?)\s*#*$/);
+if(m){
+var hLabel=charCleanLabel(m[1]);
+var hm=hLabel.match(/^([^：:]{1,16})[：:]\s*(.*)$/);
+if(hm&&charKnownLabel(charCleanLabel(hm[1]))) dispatchLabel(charCleanLabel(hm[1]),hm[2],true);
+else dispatchLabel(hLabel,"",true);
+return;
+}
+var stripped=t.replace(/^(?:[-*•·>]|\d+[.、)])\s*/,"").replace(/\*\*/g,"").replace(/__/g,"");
+m=stripped.match(/^([^：:\t]{1,16})\s*[：:\t]\s*(.*)$/);
+if(m&&charKnownLabel(charCleanLabel(m[1]))){
+dispatchLabel(charCleanLabel(m[1]),m[2],false);
+return;
+}
+if(stripped.length<=10&&charKnownLabel(charCleanLabel(stripped))){
+dispatchLabel(charCleanLabel(stripped),"",false);
+return;
+}
+if(pendingBasic){
+var pk=pendingBasic; pendingBasic="";
+if(basic[pk]){curLines.push(t);return;}
+if(/(角色姓名|角色名|姓名|名字|年龄|性别|年纪|岁数)\s*[：:]/.test(t)){
+var lo2=parseBasicInline(t);
+if(lo2) curLines.push(lo2);
+return;
+}
+var segs=t.split(/[，；;]/);
+setBasic(pk,segs[0]);
+if(!basic[pk]){curLines.push(t);return;}
+var restSegs=segs.slice(1).join("，").trim();
+if(restSegs){
+var loose2=tryLooseBasic(restSegs);
+if(loose2===null) curLines.push(restSegs);
+else if(loose2) curLines.push(loose2);
+}
+return;
+}
+if(curKind==="preamble"||curKind==="basic"){
+var loose=tryLooseBasic(t);
+if(loose!==null){
+if(loose) curLines.push(loose);
+return;
+}
+}
+curLines.push(t);
+});
+flush();
+/* 没写成字段的姓名 / 年龄 / 性别，从正文里自动识别（只填缺的，不覆盖字段值） */
+if(!basic.name){
+var namePatterns=[
+/(?:角色姓名|角色名|姓名|名字|全名|本名)\s*[：:是为]\s*([^\s，。；、：:（）()【】\d]{2,12})/,
+/(?:名叫|叫做|叫作|名为|唤作|我叫)\s*([^\s，。；、：:（）()【】\d]{2,8})/,
+/我是\s*([^\s，。；、：:（）()【】\d]{2,8})/,
+/(?:^|\n|。)\s*(?:【[^】]{1,12}】\s*)?([^\s，。；、：:（）()【】\d]{2,4})(?=今年(?:\d|[一二三四五六七八九十])|，\s*(?:男|女|\d{1,4}\s*岁))/
+];
+for(var i=0;i<namePatterns.length&&!basic.name;i++){
+var nm=raw.match(namePatterns[i]);
+if(nm){
+var cand=charValidName(nm[1].replace(/(的人|今年|现在|，|。).*$/,""),true);
+if(cand){basic.name=cand;recognized.name=1;}
+}
+}
+}
+var nonEmpty=raw.split("\n").map(function(l){return l.trim();}).filter(Boolean);
+var titleLine=nonEmpty.length?charCleanLabel(nonEmpty[0].replace(/^[《【\[#\s]+|[》】\]\s]+$/g,"")):"";
+if(!basic.name&&titleLine&&titleLine.length>=2&&titleLine.length<=10&&
+!charKnownLabel(titleLine)&&!/[，。；：、！？!?]/.test(titleLine)&&nonEmpty.length>1){
+var second=nonEmpty[1];
+if(/(姓名|名字|年龄|性别|年纪)\s*[：:]/.test(second)||/^\d{1,4}\s*岁/.test(second)||
+/^[【\[]/.test(second)||(second.length<=32&&/(\d{1,4}\s*岁|(?:^|[，、·\/|\s])(男|女|男性|女性)(?=$|[，、·\/|\s]))/.test(second))){
+var titleName=charValidName(titleLine,true);
+if(titleName){basic.name=titleName;recognized.name=1;}
+}
+}
+if(basic.name){
+if(preambleBlocks.length&&preambleBlocks[0].trim()===basic.name) preambleBlocks.shift();
+else if(preambleBlocks.length&&preambleBlocks[0].indexOf(basic.name+"\n")===0){
+preambleBlocks[0]=preambleBlocks[0].slice(basic.name.length+1);
+}
+if(descParts.length&&descParts[0].indexOf("【"+basic.name+"】\n")===0){
+descParts[0]=descParts[0].slice(basic.name.length+3);
+}
+}
+if(!basic.age){
+var ageM=raw.match(/(?:年龄|年纪|岁数|芳龄|现年|今年)\s*[：:是为]?\s*(\d{1,4})\s*岁?(?![号日月年])/);
+if(ageM&&+ageM[1]>=1&&+ageM[1]<=999){basic.age=ageM[1];recognized.age=1;}
+}
+if(!basic.age){
+var ageRe=/(\d{1,4})\s*岁/g,am;
+while((am=ageRe.exec(raw))!==null){
+var before=raw.slice(Math.max(0,am.index-8),am.index);
+var after=raw.slice(ageRe.lastIndex,ageRe.lastIndex+4);
+if(/儿子|女儿|父亲|母亲|弟弟|妹妹|哥哥|姐姐|孩子|徒弟/.test(before)) continue;
+if(/^(那年|的时候|时|生日|之前|以前)/.test(after)) continue;
+if(+am[1]>=1&&+am[1]<=999){basic.age=am[1];recognized.age=1;break;}
+}
+}
+if(!basic.age){
+var cnM=raw.match(/(?:年龄|年纪|岁数|芳龄|现年|今年)?\s*([一二三四五六七八九十]{2,4})\s*岁/);
+if(cnM){var cn=charCnNumber(cnM[1]);if(cn){basic.age=String(cn);recognized.age=1;}}
+}
+if(!basic.gender){
+var gM=raw.match(/性别\s*[：:是为]\s*(男性|女性|男|女)/)||
+raw.match(/\d{1,4}\s*岁[，、\s]*(男性|女性|男|女)(?=[，。；、\s]|$)/)||
+raw.match(/(?:^|[，。；、\s])(男性|女性|男|女)[，、\s]*\d{1,4}\s*岁/);
+if(gM){basic.gender=charNormalizeGender(gM[1]);recognized.gender=1;}
+}
+if(!basic.gender){
+var head=raw.slice(0,1000);
+var roleM=head.match(/(?:是|为)(?:一[名位个])?(少年|少女|男生|女生|男人|女人|先生|小姐|公子|姑娘|男孩|女孩)/);
+if(roleM){
+basic.gender=/少女|女生|女人|小姐|姑娘|女孩/.test(roleM[1])?"女":"男";
+recognized.gender=1;
+}else if(/女性/.test(head)&&!/男性/.test(head)){basic.gender="女";recognized.gender=1;}
+else if(/男性/.test(head)&&!/女性/.test(head)){basic.gender="男";recognized.gender=1;}
+}
+var descBlocks=preambleBlocks.concat(descParts).filter(function(b){return b.trim();});
+var desc=descBlocks.join("\n\n").replace(/\n{3,}/g,"\n\n").trim();
+if(!structured) desc=raw.trim();
+if(desc) recognized.desc=1;
+if(!basic.gender&&desc){
+var she=(desc.match(/她/g)||[]).length,he=(desc.match(/他/g)||[]).length;
+if(she>=3&&she/(she+he)>=0.75){basic.gender="女";recognized.gender=1;}
+else if(he>=3&&he/(she+he)>=0.75){basic.gender="男";recognized.gender=1;}
+}
+if(!basic.name){
+var base=fileBaseName(fileName);
+var cleaned=base.replace(/^(角色卡|角色|人设|设定|人物卡|人物|character|card)[\s\-_—·]*/i,"")
+.replace(/[\s\-_—·]*(角色卡|角色|人设|设定|人物卡|人物|character|card)$/i,"")
+.replace(/\s*[（(]\d+[)）]\s*$/,"").replace(/\s*副本$/,"").trim();
+basic.name=cleaned||base||"未命名角色";
+}
+var greeting=greetingBlocks.join("\n\n").trim();
+var altGreetings=[];
+altBlocks.forEach(function(block){
+var ls=block.split("\n").map(function(l){return l.trim();}).filter(Boolean);
+var listLike=ls.length>1&&ls.every(function(l){return /^[-•·]/.test(l)||/^\d+[.、)]/.test(l);});
+if(listLike){
+ls.forEach(function(l){
+var v=l.replace(/^[-•·]\s*/,"").replace(/^\d+[.、)]\s*/,"").trim();
+if(v) altGreetings.push(v);
+});
+}else{
+block.split(/\n\s*\n/).forEach(function(p){
+var v=p.trim().replace(/^[-•·]\s*/,"").replace(/^\d+[.、)]\s*/,"").trim();
+if(v) altGreetings.push(v);
+});
+}
+});
+if(!greeting&&altGreetings.length) greeting=altGreetings.shift();
+if(greeting) recognized.greeting=1;
+var systemPrompt=systemBlocks.join("\n\n").trim();
+var postHistory=postBlocks.join("\n\n").trim();
+if(postHistory) systemPrompt=(systemPrompt?systemPrompt+"\n\n":"")+"【历史后指令】\n"+postHistory;
+var c={id:uid("c"),name:basic.name,avatar:"",age:basic.age,gender:basic.gender,role:"",tags:[],
+desc:desc,personality:"",scenario:"",greeting:greeting,altGreetings:altGreetings,example:"",
+systemPrompt:systemPrompt,postHistory:"",creatorNotes:notesBlocks.join("\n\n").trim(),
+bookIds:[],presetId:"",isFriend:false};
+return {character:c,structured:structured,recognized:Object.keys(recognized)};
 }
 var BOOK_FIELD_ALIASES={
 "书名":"bookName","世界书名":"bookName",
@@ -14914,9 +16474,11 @@ function fieldExample(pairs){
 return pairs.map(function(pr){return "\u3010"+pr[0]+"\u3011\n"+pr[1];}).join("\n\n");
 }
 var CHAR_FORMAT_EXAMPLE=fieldExample([
-["名字","角色的名字"],["年龄","24"],["性别","女"],
-["描述","外貌、背景、经历、性格、说话方式……"],
-["开场白","角色说的第一句话……"]
+["姓名","角色的名字"],["年龄","24"],["性别","女"],
+["外貌","长相、身高、穿着……"],
+["性格","性格、说话方式、口癖……"],
+["经历","背景、过去、关系……"],
+["开场白","角色说的第一句话（不写就留空，不会自动添加）"]
 ]);
 var BOOK_FORMAT_EXAMPLE=fieldExample([
 ["书名","世界书的名字"],["作用域","指定角色"],["绑定角色","角色名一，角色名二"]
@@ -15032,7 +16594,7 @@ function openImportGuide(kind){
 var isChar=kind==="character",isPreset=kind==="preset",isBook=!isChar&&!isPreset;
 openModal('<h3>'+(isChar?"导入角色":(isPreset?"导入预设":"导入世界书"))+'</h3>'
 +'<p class="m-sub">只支持 TXT 和 docx 文件。字段用 \u3010字段名\u3011 分段（也可用「字段名：内容」），多行内容归属上一字段。'
-+(isChar?"没有结构的纯文本也可以：文件名作名字、全文作描述。"
++(isChar?"姓名、年龄、性别会自动识别填写（写成「姓名：…」或散在正文里都可以）；外貌、性格、经历等其他段落会整段保留进描述，不会丢。文档里没写开场白就留空，不会自动添加。没有结构的纯文本也可以导入：全文作描述，并从正文识别姓名、年龄、性别。"
 :(isPreset?"提示词条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作预设名、全文作系统提示。"
 :"条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作书名、全文作一条常驻条目。可以一次多选多个文件，一键全部导入。"))
 +'导入前会先预览解析结果。</p>'
@@ -15133,14 +16695,17 @@ var result=parseCharacterText(text,fileName);
 var c=result.character;
 function clip(v,n){v=String(v||"").trim();return v.length>(n||90)?v.slice(0,n||90)+"…":(v||"（空）");}
 var summary="名字："+c.name
-+"\n年龄："+(c.age||"（空）")
-+"\n性别："+(c.gender||"（空）")
-+"\n描述："+clip(c.desc)
-+"\n开场白："+clip(c.greeting);
++"\n年龄："+(c.age||"（未识别到，导入后可在角色卡里填）")
++"\n性别："+(c.gender||"（未识别到，导入后可在角色卡里填）")
++"\n描述（共 "+String(c.desc||"").trim().length+" 字）："+clip(c.desc,160)
++"\n开场白："+(c.greeting?clip(c.greeting):"（文档未写，不添加）")
++((c.altGreetings||[]).length?"\n备选开场白："+c.altGreetings.length+" 个":"")
++(c.systemPrompt?"\n系统提示："+clip(c.systemPrompt):"")
++(c.creatorNotes?"\n创作者备注："+clip(c.creatorNotes):"");
 openModal('<h3>导入预览</h3>'
 +'<p class="m-sub">'+(result.structured
-?"已按字段解析「"+esc(fileName)+"」，确认后加入角色列表。"
-:"「"+esc(fileName)+"」没有字段结构，将以文件名作名字、全文作描述导入。")+'</p>'
+?"已解析「"+esc(fileName)+"」：姓名、年龄、性别已自动填写，其余段落都保留在描述里。确认后加入角色列表。"
+:"「"+esc(fileName)+"」没有字段结构，将以全文作描述导入，姓名、年龄、性别已尽量从正文识别。")+'</p>'
 +'<div class="format-pre">'+esc(summary)+'</div>'
 +'<button class="btn-primary" id="pi-confirm" style="margin-bottom:11px">确认导入角色</button>'
 +'<button class="btn-ghost" id="pi-cancel">取消</button>');
@@ -22875,6 +24440,7 @@ function musicSyncPlayUI(){
     var lib=musicLibraryTrackByKey(musicRT.key);
     likeBtn.classList.toggle("on",!!(lib&&lib.liked));
   }
+  if(typeof desktopSyncMusicWidgets==="function") desktopSyncMusicWidgets();
 }
 function musicSyncProgressUI(force){
   var pos=musicPosition(),dur=musicDuration();

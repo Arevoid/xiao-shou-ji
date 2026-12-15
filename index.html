@@ -426,14 +426,17 @@
   .kind.scope{background:var(--card2);color:var(--ink2)}
   .entry-meta{font-size:12.5px;color:var(--ink3);margin-top:7px;line-height:1.7}
   .entry-meta .kw{color:var(--ink2);background:var(--card2);border-radius:6px;padding:1px 7px;margin-right:5px;font-size:12px;display:inline-block}
-  /* switch */
-  .switch{position:relative;flex:none;width:62px;height:36px;border-radius:999px;background:var(--switch-off);border:none;transition:background .22s}
-  .switch::after{content:"";position:absolute;top:3px;left:3px;width:34px;height:30px;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:left .22s}
+  /* switch：小而扁的胶囊（宽高比约 2.25:1，滑块是横向椭圆），
+     ::before 把可点区域撑回约 42px 高，视觉小但不难按 */
+  .switch{position:relative;flex:none;width:54px;height:24px;border-radius:999px;background:var(--switch-off);border:none;transition:background .22s}
+  .switch::before{content:"";position:absolute;inset:-9px -4px}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:30px;height:20px;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:left .22s}
   .switch.on{background:var(--switch-on)}
-  .switch.on::after{left:25px}
-  .switch.sm{width:52px;height:31px}
-  .switch.sm::after{width:28px;height:25px}
-  .switch.sm.on::after{left:21px}
+  .switch.on::after{left:22px}
+  .switch.sm{width:44px;height:20px}
+  .switch.sm::before{inset:-11px -4px}
+  .switch.sm::after{width:24px;height:16px}
+  .switch.sm.on::after{left:18px}
   /* grouped cards / rows */
   .group{background:var(--card);border-radius:28px;padding:8px 20px;margin-bottom:14px;box-shadow:var(--card-shadow)}
   .row{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--line);min-height:60px;width:100%;text-align:left}
@@ -1653,12 +1656,13 @@
   .x-set-sub{font-size:13.5px;color:var(--xink2);margin-top:2px;line-height:1.45}
   .x-set-chev{color:var(--xink2);flex:none}
   .x-set-chev svg{width:17px;height:17px}
-  .x-switch{position:relative;flex:none;width:46px;height:27px;border-radius:999px;background:#cfd9de;transition:background .2s}
+  .x-switch{position:relative;flex:none;width:42px;height:22px;border-radius:999px;background:#cfd9de;transition:background .2s}
   .xapp.dark .x-switch{background:#3a4147}
-  .x-switch::after{content:"";position:absolute;top:2.5px;left:3px;width:22px;height:22px;border-radius:50%;
+  .x-switch::before{content:"";position:absolute;inset:-10px -4px}
+  .x-switch::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:18px;border-radius:999px;
     background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
   .x-switch.on{background:var(--xblue)}
-  .x-switch.on::after{left:21px}
+  .x-switch.on::after{left:16px}
   .x-appear-row{display:flex;align-items:center;gap:14px;padding:14px 16px;width:100%;text-align:left;color:var(--xink)}
   .x-appear-swatch{width:52px;height:38px;border-radius:9px;border:1px solid var(--xline);flex:none;
     display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
@@ -3963,7 +3967,7 @@ function emptyState(){
     activeApiId:"api_default",
     imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
     voiceApi:defaultVoiceApi(),
-    settings:{theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:6000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true}
+    settings:{theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:30000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true}
   };
 }
 var S=emptyState(); /* 启动时由 loadState() 异步读入真实存档后替换 */
@@ -4421,7 +4425,7 @@ function ensureState(){
   if(!S.unread) S.unread={};
   if(!S.chatStarted) S.chatStarted={};
   if(!S.lastSeenAt) S.lastSeenAt=Date.now();
-  if(!S.settings) S.settings={theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:6000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true};
+  if(!S.settings) S.settings={theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:30000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true};
   sanitizeApiUsage();
   (S.characters||[]).forEach(function(c){ cs(c);
     /* 内置聊天主题已删除：选过它的聊天改回跟随全局 */
@@ -4432,6 +4436,13 @@ function ensureState(){
   if(S.settings&&!S.settings.altMomentsMigrated){
     S.settings.altMomentsMigrated=true;
     (S.characters||[]).forEach(function(c){ if(c.isAlt) cs(c).allowMoments=true; });
+  }
+  /* 世界书条目预算默认从 6000 调大到 30000：老存档里存的还是旧默认值时
+     一次性跟上新默认（两本常驻大书叠在一起时，旧预算会把后一本整条挡掉）；
+     自己改过别的数值的不动，之后再调小也不会被这里改回去。 */
+  if(S.settings&&!S.settings.budgetDefaultMigrated){
+    S.settings.budgetDefaultMigrated=true;
+    if(S.settings.budget==null||Number(S.settings.budget)===6000) S.settings.budget=30000;
   }
   ensureGroups();
   ensureMeState();

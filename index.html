@@ -4378,10 +4378,39 @@ function migrateApiAutoDefaults(){
   if(S.music&&S.music.settings) S.music.settings.autoComment=false;
   if(S.memory&&S.memory.settings) S.memory.settings.autoOrganize=false;
 }
+/* 世界书字段归一：旧存档/备份里的书和条目可能缺字段，补齐默认值，
+   保证绑定、触发、注入位置都按界面上看到的样子读。 */
+function normalizeBooks(){
+  if(!Array.isArray(S.books)) S.books=[];
+  S.books.forEach(function(b){
+    if(!b||typeof b!=="object") return;
+    if(!Array.isArray(b.charIds)) b.charIds=[];
+    if(b.scope!=="global"&&b.scope!=="chars")
+      b.scope=b.charIds.length?"chars":"global";
+    if(!Array.isArray(b.entries)) b.entries=[];
+    b.entries.forEach(function(e){
+      if(!e||typeof e!=="object") return;
+      if(!e.id) e.id=uid("e");
+      if(e.title==null) e.title="未命名条目";
+      if(e.content==null) e.content="";
+      if(e.enabled==null) e.enabled=true;
+      e.constant=!!e.constant;
+      e.keys=entryKeys(e.keys);
+      e.secondary=entryKeys(e.secondary);
+      e.position=entryPosition(e);
+      if(e.order==null||isNaN(parseInt(e.order,10))) e.order=100;
+      if(e.probability==null||isNaN(parseInt(e.probability,10))) e.probability=100;
+    });
+  });
+  (S.characters||[]).forEach(function(c){
+    if(c&&!Array.isArray(c.bookIds)) c.bookIds=[];
+  });
+}
 function ensureState(){
   sanitizeIds(S,"");
   delete S.seedMarkers;
   if(!Array.isArray(S.books)) S.books=[];
+  normalizeBooks();
   if(!Array.isArray(S.presets)) S.presets=[];
   if(!Array.isArray(S.apis)||!S.apis.length) S.apis=[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}];
   if(!S.apis.some(function(a){return a.id===S.activeApiId;})) S.activeApiId=S.apis[0].id;
@@ -10623,14 +10652,25 @@ function keyMatches(key,text,entry){
   }
   return hay.indexOf(needle)>=0;
 }
+/* 条目字段容错：旧存档/备份恢复的条目可能缺字段或把关键词存成字符串，
+   缺省一律按「启用、角色定义后」读，不能因为字段不全就整条不注入。 */
+function entryKeys(v){
+  if(Array.isArray(v)) return v;
+  if(typeof v==="string") return v.split(/[,，、;；\n]/).map(function(k){return k.trim();}).filter(Boolean);
+  return [];
+}
+var ENTRY_POSITIONS=["before_char","after_char","before_examples","after_examples","an_top","an_bottom","at_depth"];
+function entryPosition(entry){
+  return ENTRY_POSITIONS.indexOf(entry&&entry.position)>=0?entry.position:"after_char";
+}
 function entryTriggered(entry,scanText){
-  if(!entry.enabled) return false;
+  if(!entry||entry.enabled===false) return false;
   if(entry.constant) return true;
-  var keys=entry.keys||[];
+  var keys=entryKeys(entry.keys);
   if(!keys.length) return false;
   var primaryHit=keys.some(function(k){return keyMatches(k,scanText,entry);});
   if(!primaryHit) return false;
-  var secondary=(entry.secondary||[]).filter(function(k){return String(k).trim();});
+  var secondary=entryKeys(entry.secondary).filter(function(k){return String(k).trim();});
   if(!secondary.length) return true;
   var hits=secondary.map(function(k){return keyMatches(k,scanText,entry);});
   var logic=entry.selectiveLogic||0;
@@ -10640,36 +10680,149 @@ function entryTriggered(entry,scanText){
   if(logic===3) return hits.some(function(h){return !h;});  /* NOT ANY */
   return true;
 }
-function collectTriggered(char,history,opts){
+/* 从候选条目里选出本轮真正注入的：关键词/常驻触发 → 概率 → 递归扫描
+   （已触发条目的内容再参与匹配，直到没有新条目）→ 预算裁剪。
+   聊天与线下共用这一套，免得两边规则不一致（线下以前忽略概率、
+   预算写死 6000 且优先保留顺序与聊天相反）。被预算裁掉的条目挂在
+   返回数组的 dropped 上，供提示词调试里明示，不再静默消失。 */
+function selectTriggered(candidates,opts){
   opts=opts||{};
-  var triggered=[];
-  applicableBooks(char).forEach(function(book){
-    (book.entries||[]).forEach(function(entry){
-      var depth=(entry.scanDepth==null||entry.scanDepth==="")?S.settings.scanDepth:entry.scanDepth;
-      var scanMsgs=history.slice(-Math.max(1,depth||1));
-      var scanText=scanMsgs.map(function(m){return m.text;}).join("\n");
-      if(S.settings.recursive&&opts.extraScan) scanText+="\n"+opts.extraScan;
-      if(entryTriggered(entry,scanText)){
-        if(!opts.preview&&entry.probability!=null&&entry.probability<100){
-          if(Math.random()*100>entry.probability) return;
-        }
-        triggered.push({book:book,entry:entry});
-      }
-    });
+  var triggered=[],seen={};
+  function tryAdd(cand){
+    if(seen[cand.idx]) return false;
+    if(!opts.preview&&cand.entry.probability!=null&&cand.entry.probability<100){
+      if(Math.random()*100>cand.entry.probability){ seen[cand.idx]=true; return false; }
+    }
+    seen[cand.idx]=true;
+    triggered.push({book:cand.book,entry:cand.entry,idx:cand.idx});
+    return true;
+  }
+  candidates.forEach(function(cand){
+    if(entryTriggered(cand.entry,cand.scanText)) tryAdd(cand);
   });
+  if(S.settings.recursive){
+    var grew=true,guard=0;
+    while(grew&&guard++<=candidates.length){
+      grew=false;
+      var extra=triggered.map(function(t){return t.entry.content||"";}).join("\n");
+      if(!extra) break;
+      candidates.forEach(function(cand){
+        if(seen[cand.idx]) return;
+        if(entryTriggered(cand.entry,cand.scanText+"\n"+extra)&&tryAdd(cand)) grew=true;
+      });
+    }
+  }
   /* budget trim: keep higher order first */
-  var budget=S.settings.budget||0;
+  var budget=S.settings.budget||0,dropped=[];
   if(budget>0){
     var sorted=triggered.slice().sort(function(a,b){return (b.entry.order||0)-(a.entry.order||0);});
     var used=0,keep={};
     sorted.forEach(function(t){
-      var len=(t.entry.content||"").length;
-      if(used+len<=budget||used===0){keep[t.entry.id]=true;used+=len;}
+      var len=String(t.entry.content||"").length;
+      if(used+len<=budget||used===0){keep[t.idx]=true;used+=len;}
     });
-    triggered=triggered.filter(function(t){return keep[t.entry.id];});
+    dropped=triggered.filter(function(t){return !keep[t.idx];});
+    triggered=triggered.filter(function(t){return keep[t.idx];});
   }
   triggered.sort(function(a,b){return (a.entry.order||0)-(b.entry.order||0);});
+  dropped.sort(function(a,b){return (a.entry.order||0)-(b.entry.order||0);});
+  triggered.dropped=dropped;
   return triggered;
+}
+function scanTextOfMsg(m){
+  if(!m) return "";
+  return [m.text,m.caption,m.transcript,m.quote&&m.quote.text]
+    .filter(function(t){return t!=null&&String(t)!=="";}).join("\n");
+}
+function collectTriggered(char,history,opts){
+  opts=opts||{};
+  var candidates=[],idx=0;
+  applicableBooks(char).forEach(function(book){
+    (book.entries||[]).forEach(function(entry){
+      var depth=(entry.scanDepth==null||entry.scanDepth==="")?S.settings.scanDepth:entry.scanDepth;
+      var scanMsgs=history.slice(-Math.max(1,depth||1));
+      var scanText=scanMsgs.map(scanTextOfMsg).join("\n");
+      if(opts.extraScan) scanText+="\n"+opts.extraScan;
+      candidates.push({book:book,entry:entry,scanText:scanText,idx:idx++});
+    });
+  });
+  return selectTriggered(candidates,opts);
+}
+/* 说话语言跟随人设：整套脚手架、对方消息和聊天记录通常都是中文，人设里
+   「台词必须是日语」这类规定又常埋在长描述末尾，模型很容易被中文带跑、
+   默认说中文。所以这里做两件事：一是给一条最高优先级的通用规则，讲清
+   语言由人设决定（语言规定 / 国籍母语 / 示例对话与开场白实际用的语言），
+   对方说什么语言、记录里之前说错过什么语言都不算数；二是把人设原文里
+   的语言规定逐行摘出来，复述到提示词最前面和最后提醒里，让埋着的规定
+   重新变得显眼。摘取只认带明确指令意味的行，作者前言之类的元信息跳过。 */
+function charLanguageRules(char){
+  var src=(char&&char.isAlt&&typeof ownerCharOf==="function")?(ownerCharOf(char)||char):char;
+  if(!src) return [];
+  var text=[src.systemPrompt,src.desc,src.personality,src.scenario,src.postHistory]
+    .filter(Boolean).join("\n");
+  var langName=/(日语|日文|日本語|中文|汉语|普通话|英文|英语|韩语|韩文|法语|德语|俄语|西班牙语|意大利语|葡萄牙语|粤语|闽南语|方言|母语|外语)/;
+  var directive=/(必须|只能|只用|只说|只讲|禁止|不要|不许|不得|一律|永远|始终|默认|翻译|原文|台词|独白|心声|说话|发言|回复|对话|语言|不懂|不会说|听不懂|流利)/;
+  var rules=[],seen={};
+  function add(line){
+    var t=String(line||"").trim().replace(/^[-*•·]\s*/,"");
+    if(!t||t.length>160||seen[t]) return;
+    seen[t]=1; rules.push(t);
+  }
+  var lines=text.split(/\n/);
+  for(var i=0;i<lines.length&&rules.length<10;i++){
+    var line=lines[i].trim();
+    if(!line) continue;
+    /* 「语言规范」这类小节标题：把紧跟其后的条目整段摘出 */
+    if(/(语言规范|语言规则|语言要求|语言设定|说话语言|发言语言|台词语言)/.test(line)
+      &&line.replace(/[#=\-\s【】\[\]（）()：:]/g,"").length<=12){
+      var taken=0;
+      for(var j=i+1;j<lines.length&&taken<8&&rules.length<10;j++){
+        var next=lines[j].trim();
+        if(!next){ if(taken) break; else continue; }
+        if(/^#{1,6}\s/.test(next)||/^-{3,}$/.test(next)||/^={3,}$/.test(next)) break;
+        add(next); taken++;
+      }
+      i=j-1;
+      continue;
+    }
+    if(/^(前言|作者|备注|说明|注[：:])/.test(line)) continue;
+    if(/小手机|改成了|我都把|自取|二改|二传/.test(line)) continue;
+    if(/^(语言|母语|常用语言|国籍语言)\s*[：:]/.test(line)){ add(line); continue; }
+    if(langName.test(line)&&directive.test(line)){ add(line); continue; }
+    if(/(speak|reply|respond|write|talk)[^.\n]{0,40}(Japanese|English|Chinese|Korean|French|German|Spanish|Russian|only)/i.test(line)
+      ||/(native language|mother tongue|speaking language)\s*[:：]/i.test(line)){ add(line); }
+  }
+  var total=0;
+  return rules.filter(function(r){ total+=r.length; return total<=900; });
+}
+function charLanguageBlock(char){
+  var rules=charLanguageRules(char);
+  var block="[说话语言 · 按人设来，最高优先级]\n"
+    +"你说话用什么语言，由你的人设决定，不由这份说明、对方消息或聊天记录的语言决定。"
+    +"先看人设里有没有语言规定（包括台词、独白、心声和翻译格式的规定）、你的国籍与母语、"
+    +"以及示例对话和开场白实际用的语言：人设规定或表明你说哪种语言，你说出口和写下的每一句"
+    +"——消息、心声、语音、动态、帖子、私信、评论、日记等——就用哪种语言，不要默认改说中文。"
+    +"人设规定了翻译格式（如原文之后附括号译文）就照那个格式来，译文不能替代原文。"
+    +"对方用别的语言跟你说话，不等于你会那种语言：按人设里你对那种语言的掌握程度反应"
+    +"（听不懂就困惑、请对方换个说法，或用你自己的语言回应），不要突然流利地改用对方的语言，"
+    +"除非人设写明你会、或你们明确约定过切换。"
+    +"聊天记录里你之前如果用错了语言，那是说错了，不要延续，从这一条起改回人设的语言，"
+    +"也不要专门解释或道歉。人设完全没提语言、示例和开场白也看不出时，才跟随对方的语言自然回复。"
+    +"这条只管内容的语言，不改变要求的输出结构和字段名。";
+  if(rules.length){
+    block+="\n人设里关于语言的原文规定（逐条照做）：\n"
+      +rules.map(function(r){return "- "+r;}).join("\n");
+  }
+  return block;
+}
+function charLanguageReminder(char){
+  var rules=charLanguageRules(char);
+  var text="\n[语言] 按人设规定的语言说话（见最前面「说话语言」），"
+    +"不要被说明文字、对方消息和历史记录的语言带偏；之前用错语言不要延续，从这一条改回来。";
+  if(rules.length){
+    text+="人设原文规定："+rules.join("；");
+  }
+  return text;
 }
 /* 提示词统一组装：凡是「角色本人开口」的地方（聊天、主动消息、通话、动态、X、
    好友申请/小号、论坛、一起听、阅读一起读、影视一起看）都必须走这里，不要各 App 自己拼
@@ -10694,9 +10847,13 @@ function buildPrompt(char,history,opts){
     history.forEach(function(m,i){ if(m.id===memSum.coveredThroughId) covIdx=i; });
     if(covIdx>=0) hist=history.slice(Math.max(covIdx+1,history.length-contextCount));
   }
-  var triggered=collectTriggered(char,history,opts);
+  /* 本次任务说明（extraSystem，如来电事件、一起看的画面）也参与关键词扫描：
+     任务里提到的词同样应该触发对应条目，不能只扫聊天记录。 */
+  var trigOpts={preview:opts.preview,
+    extraScan:[opts.extraScan,opts.extraSystem].filter(Boolean).join("\n")};
+  var triggered=collectTriggered(char,history,trigOpts);
   function entriesAt(pos){
-    return triggered.filter(function(t){return t.entry.position===pos;})
+    return triggered.filter(function(t){return entryPosition(t.entry)===pos;})
       .map(function(t){return macro(t.entry.content,char);}).filter(Boolean);
   }
   var sysParts=[];
@@ -10711,6 +10868,7 @@ function buildPrompt(char,history,opts){
     +"「设定」「人设」「世界书」「提示词」，不要说自己是 AI 或模型，不要问对方想怎么开始、要不要扮演、"
     +"场景是什么，不要提供代码、写作、分析之类的助手服务，也不要复述或点评设定本身。"
     +"如果之前的消息里出现过这类跳出身份的说法，那不是你说的，忽略它。");
+  sysParts.push(charLanguageBlock(char));
   if(preset&&preset.systemPrompt) sysParts.push(macro(preset.systemPrompt,char));
   if(preset){
     (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.position!=="in-chat";})
@@ -10762,7 +10920,7 @@ function buildPrompt(char,history,opts){
   var messages=[{role:"system",content:sysParts.filter(Boolean).join("\n\n")}];
   /* history with at-depth insertions */
   var depthInserts=[];
-  triggered.filter(function(t){return t.entry.position==="at_depth";}).forEach(function(t){
+  triggered.filter(function(t){return entryPosition(t.entry)==="at_depth";}).forEach(function(t){
     depthInserts.push({depth:t.entry.depth==null?4:t.entry.depth,role:t.entry.role||"system",content:macro(t.entry.content,char)});
   });
   if(preset){
@@ -10815,8 +10973,10 @@ function buildPrompt(char,history,opts){
   if(post) messages.push({role:"system",content:macro(post,char)});
   messages.push({role:"system",content:"[最后提醒] 你就是"+selfName+"本人，"
     +(opts.finalNote||"直接接对方的话，不要跳出身份、不要解释设定、不要问要不要开始。")
-    +(opts.chatFormat?"\n"+(opts.formatBlock||chatFormatBlock(char)):"")});
-  return {messages:messages,triggered:triggered,preset:preset,memory:memBlock};
+    +(opts.chatFormat?"\n"+(opts.formatBlock||chatFormatBlock(char)):"")
+    +charLanguageReminder(char)});
+  return {messages:messages,triggered:triggered,dropped:triggered.dropped||[],
+    preset:preset,memory:memBlock};
 }
 /* ================= API call ================= */
 function normalizeBase(url){
@@ -15059,13 +15219,19 @@ function renderChatSearch(charId){
 function showPromptDebug(char){
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
   var built=buildPrompt(char,history,{preview:true,chatFormat:true,extraSystem:replyExtraSystem(char)});
+  function trigLine(t){
+    return "· ["+t.book.name+"] "+(t.entry.title||"未命名条目")
+      +"（"+(t.entry.constant?"常驻":"关键词")+" / "+positionLabel(entryPosition(t.entry))
+      +(entryPosition(t.entry)==="at_depth"?" 深度"+t.entry.depth:"")+" / order "+(t.entry.order||0)+"）";
+  }
   var trig=built.triggered.length
-    ? built.triggered.map(function(t){
-        return "· ["+t.book.name+"] "+(t.entry.title||"未命名条目")
-          +"（"+(t.entry.constant?"常驻":"关键词")+" / "+positionLabel(t.entry.position)
-          +(t.entry.position==="at_depth"?" 深度"+t.entry.depth:"")+" / order "+(t.entry.order||0)+"）";
-      }).join("\n")
+    ? built.triggered.map(trigLine).join("\n")
     : "（本轮没有触发任何世界书条目）";
+  if(built.dropped&&built.dropped.length){
+    trig+="\n\n以下条目已触发，但超出条目预算（"+(S.settings.budget||0)
+      +" 字符）本轮没有注入；调大预算或提高 order 可保留：\n"
+      +built.dropped.map(trigLine).join("\n");
+  }
   var body=built.messages.map(function(m,i){
     var text=Array.isArray(m.content)
       ? m.content.map(function(part){
@@ -19255,19 +19421,16 @@ if(uptoSegId) segsAll.forEach(function(s,i){ if(s.id===uptoSegId) uptoIdx=i;});
 var segs=segsAll.slice(0,uptoIdx);
 var recentText=segs.slice(-8).map(function(s){return offSegText(s);}).join("\n");
 var scanText=[story.premise,story.place,story.timeText,recentText,instruction].join("\n");
-var triggered=[];
+var candidates=[],candIdx=0;
 (story.bookIds||[]).forEach(function(bid){
 var book=bookById(bid); if(!book) return;
 (book.entries||[]).forEach(function(entry){
-if(entryTriggered(entry,scanText)) triggered.push(entry);
+candidates.push({book:book,entry:entry,scanText:scanText,idx:candIdx++});
 });
 });
-triggered.sort(function(a,b){return (a.order||0)-(b.order||0);});
-var budget=6000,used=0,bookTexts=[];
-triggered.forEach(function(entry){
-var t=offMacro(entry.content,primary,personaName);
-if(used+t.length<=budget||!bookTexts.length){ bookTexts.push(t); used+=t.length;}
-});
+var bookTexts=selectTriggered(candidates,{}).map(function(t){
+return offMacro(t.entry.content,primary,personaName);
+}).filter(Boolean);
 if(bookTexts.length) sys.push("[世界书设定]\n"+bookTexts.join("\n\n"));
 /* 线上上下文与记忆 */
 if(story.includeChat&&story.onlineContext){
@@ -19310,6 +19473,19 @@ sys.push("[年龄与时间连续性 · 最高优先级] "+(ageLines.length?ageLi
 +"角色卡上写的年龄就是角色现在的年龄，整段剧情里保持不变。剧情里过了一天、几天、跨月甚至跨年，都不等于长了一岁：不要因为日期变化、过年或时间流逝自行把年龄加一，也不要推算、猜测新年龄。"
 +"只有正文或导演指令明确写了某位角色过生日，或明确写了多年时间跳跃并写明新年龄时，年龄才随之改变。"
 +"叙述或对白里提到年龄时一律以角色卡为准；如果已写正文、剧情摘要或记忆里出现过不同的年龄说法，那是写错了，不要延续，之后按角色卡的年龄写，也不要专门解释或纠正。");
+/* 对白语言跟随人设：和线上聊天同一条规则。角色人设规定说哪种语言，
+   对白与内心独白就用哪种，不要因为叙述和导演指令是中文就把台词写成中文；
+   叙述语言人设另有规定（如「叙述可以用中文」）按规定，没规定才用中文。 */
+var langLines=chars.map(function(c){
+var rules=charLanguageRules(c);
+return c.name+"：对白与内心独白按其人设规定的语言写（看人设的语言规定、国籍母语、示例对话实际用的语言），不要默认写成中文"
++(rules.length?"。人设原文规定："+rules.join("；"):"")+"。";
+});
+sys.push("[对白语言 · 按人设来，最高优先级] "+langLines.join("")
++"对方（用户人设）说什么语言，不等于角色会那种语言：按人设里角色对那种语言的掌握程度反应，不要让角色突然流利地改用对方的语言，除非人设写明会、或剧情里明确约定过切换。"
++"人设规定了翻译格式（如原文后附括号译文）就照那个格式，译文不能替代原文。"
++"叙述和描写的语言：人设另有规定的按规定，没规定的用中文。"
++"已写正文里如果有角色用错语言的对白，那是写错了，不要延续，之后按人设的语言写，也不要专门解释或纠正。");
 /* 剧情摘要 + 最近原文 */
 var startIdx=0;
 if(story.summary&&story.summaryThroughId){
@@ -19578,9 +19754,14 @@ function openCharEditor(charId,fromApp){
   if(!c) return;
   var isDraft=!!(draftCharacter&&draftCharacter.id===c.id);
   var bookChecks=S.books.length?S.books.map(function(b){
-    var on=(c.bookIds||[]).indexOf(b.id)>=0||(b.charIds||[]).indexOf(c.id)>=0;
-    return '<button class="check-row'+(on?" on":"")+'" data-book-check="'+b.id+'"><span class="check-box">'+(on?"✓":"")+'</span>'
-      +esc(b.name)+'<span style="color:var(--ink3);font-size:12.5px">（'+(b.scope==="global"?"全局":"指定角色")+' · '+(b.entries||[]).length+' 条）</span></button>';
+    var isGlobal=b.scope==="global";
+    /* 全局书对所有角色生效，这里必须显示为已绑定且不可取消，
+       否则看起来没绑、人物却在读。 */
+    var on=isGlobal||(c.bookIds||[]).indexOf(b.id)>=0||(b.charIds||[]).indexOf(c.id)>=0;
+    return '<button class="check-row'+(on?" on":"")+'" data-book-check="'+b.id+'"'
+      +(isGlobal?' data-book-global="1" aria-disabled="true"':"")
+      +'><span class="check-box">'+(on?"✓":"")+'</span>'
+      +esc(b.name)+'<span style="color:var(--ink3);font-size:12.5px">（'+(isGlobal?"全局 · 所有角色生效":"指定角色")+' · '+(b.entries||[]).length+' 条）</span></button>';
   }).join(""):'<p class="hint" style="margin:4px 2px">还没有世界书，去世界书应用新建或导入。</p>';
   var presetOptions='<option value="">跟随全局预设</option>'+S.presets.map(function(p){
     return '<option value="'+p.id+'"'+(c.presetId===p.id?" selected":"")+'>'+esc(p.name)+'</option>';
@@ -19634,7 +19815,27 @@ function openCharEditor(charId,fromApp){
     c.systemPrompt=$("#ce-system").value;
     c.creatorNotes=$("#ce-notes").value;
     c.presetId=$("#ce-preset").value;
-    c.bookIds=$all("[data-book-check].on",screen).map(function(el){return el.getAttribute("data-book-check");});
+    var checkedIds=$all("[data-book-check].on",screen)
+      .filter(function(el){return !el.getAttribute("data-book-global");})
+      .map(function(el){return el.getAttribute("data-book-check");});
+    /* 全局书的显式绑定保持原样（不在这里增删）；指定角色的书把勾选
+       同步写回书的 charIds，这样解绑是真解绑。草稿角色还没进角色库，
+       只记 bookIds，创建后靠并集读取、编辑时再同步。 */
+    var prevGlobalIds=(c.bookIds||[]).filter(function(id){
+      var b=bookById(id); return b&&b.scope==="global";
+    });
+    c.bookIds=checkedIds.concat(prevGlobalIds.filter(function(id){
+      return checkedIds.indexOf(id)<0;
+    }));
+    if(charById(c.id)){
+      var ownerId=c.isAlt?c.ownerCharId:c.id;
+      S.books.forEach(function(b){
+        if(b.scope==="global") return;
+        var ids=(b.charIds||[]).filter(function(id){return id!==ownerId;});
+        if(checkedIds.indexOf(b.id)>=0) ids.push(ownerId);
+        b.charIds=ids;
+      });
+    }
     if(shouldSave!==false) save();
   }
   /* 草稿实时同步输入：带着内容从任何入口离开都会落库，空白离开直接丢弃 */
@@ -19661,6 +19862,7 @@ function openCharEditor(charId,fromApp){
   });
   $all("[data-book-check]",screen).forEach(function(el){
     el.addEventListener("click",function(){
+      if(el.getAttribute("data-book-global")) return;
       el.classList.toggle("on");
       $(".check-box",el).textContent=el.classList.contains("on")?"✓":"";
       if(isDraft) collect(false);
@@ -19850,7 +20052,7 @@ return {fields:fields,preamble:preamble.join("\n").trim(),
 structured:Object.keys(sections).length>0};
 }
 function splitList(v){
-return String(v||"").split(/[,，、;；]/).map(function(t){return t.trim();}).filter(Boolean);
+return String(v||"").split(/[,，、;；\n]/).map(function(t){return t.trim();}).filter(Boolean);
 }
 function firstLine(v){return String(v||"").split("\n")[0].trim();}
 /* 角色文档识别：字段写法尽量兼容（【字段】/字段：内容/字段单独一行/Markdown 标题/
@@ -20270,12 +20472,22 @@ selectiveLogic:0,position:"after_char",depth:4,role:"system",
 order:100,probability:100,scanDepth:null,caseSensitive:false,matchWholeWords:false};
 }
 var keys=splitList(f.keys);
+/* 散文式世界书里偶然出现「名称：」「位置：」这类行会被认成字段，
+   若又没有【内容】/【关键词】/【常驻】，它其实不是结构化条目：
+   整段原文按常驻条目保留，不能只剩标题、正文被当字段丢掉。 */
+if(f.content==null&&!keys.length&&f.constant==null){
+var prose=ch.trim();
+return {id:uid("e"),title:firstLine(f.title)||firstLine(prose).slice(0,24)||"未命名条目",
+content:prose,enabled:parseYes(f.enabled,true),constant:true,keys:[],secondary:[],
+selectiveLogic:0,position:"after_char",depth:4,role:"system",
+order:100,probability:100,scanDepth:null,caseSensitive:false,matchWholeWords:false};
+}
 var pos=parsePosition(f.position,f.depth);
 var order=parseInt(f.order,10);
 var prob=parseInt(f.probability,10);
 return {id:uid("e"),
 title:firstLine(f.title)||"未命名条目",
-content:f.content||parsed.preamble||"",
+content:[parsed.preamble,f.content].filter(Boolean).join("\n\n"),
 enabled:parseYes(f.enabled,true),
 constant:parseYes(f.constant,keys.length===0),
 keys:keys,secondary:splitList(f.secondary),
@@ -20656,9 +20868,20 @@ function renderWorld(){
   });
   if(seg==="books") bindBooks(); else bindPresets();
 }
+/* 绑定有两个存储位置（书的 charIds 与角色的 bookIds），读取时取并集；
+   下面两个编辑页保存时互相写回，避免一处解绑另一处还留着、人物读到
+   以为已经解绑的书。scopeLabel 同样按并集显示。 */
+function bookBoundCharIds(b){
+  var ids={};
+  (b.charIds||[]).forEach(function(id){ids[id]=true;});
+  (S.characters||[]).forEach(function(c){
+    if(!c.isAlt&&(c.bookIds||[]).indexOf(b.id)>=0) ids[c.id]=true;
+  });
+  return Object.keys(ids);
+}
 function scopeLabel(item){
   if(item.scope==="global") return "全局 · 所有角色";
-  var names=(item.charIds||[]).map(function(id){var c=charById(id);return c?c.name:null;}).filter(Boolean);
+  var names=bookBoundCharIds(item).map(function(id){var c=charById(id);return c?c.name:null;}).filter(Boolean);
   return names.length?("指定角色："+names.join("、")):"指定角色（未绑定）";
 }
 /* 世界书多选删除状态（只在列表页用，不进存档） */
@@ -20795,7 +21018,7 @@ function bindBooks(){
 function openBookEditor(bookId){
   var b=bookById(bookId); if(!b) return;
   var charChecks=mainCharacters().length?mainCharacters().map(function(c){
-    var on=(b.charIds||[]).indexOf(c.id)>=0;
+    var on=(b.charIds||[]).indexOf(c.id)>=0||(c.bookIds||[]).indexOf(b.id)>=0;
     return '<button class="check-row'+(on?" on":"")+'" data-char-check="'+c.id+'"><span class="check-box">'+(on?"✓":"")+'</span>'+esc(c.name)+'</button>';
   }).join(""):'<p class="hint">还没有角色。</p>';
   var entries=(b.entries||[]).map(function(e){
@@ -20856,7 +21079,17 @@ function openBookEditor(bookId){
     b.name=$("#be-name").value.trim()||"未命名世界书";
     var scopeBtn=$("#be-scope button.on",screen);
     b.scope=scopeBtn?scopeBtn.getAttribute("data-scope"):"global";
-    b.charIds=$all("[data-char-check].on",screen).map(function(el){return el.getAttribute("data-char-check");});
+    if(b.scope==="chars"){
+      /* 勾选同步写回每个角色的 bookIds，解绑两边一起解；
+         全局时不覆盖已有绑定，改回指定角色时还在。 */
+      var checkedIds=$all("[data-char-check].on",screen).map(function(el){return el.getAttribute("data-char-check");});
+      b.charIds=checkedIds;
+      mainCharacters().forEach(function(c){
+        var ids=(c.bookIds||[]).filter(function(id){return id!==b.id;});
+        if(checkedIds.indexOf(c.id)>=0) ids.push(b.id);
+        c.bookIds=ids;
+      });
+    }
     save();
   }
   $("#be-save").addEventListener("click",function(){collectBook();toast("世界书已保存");openBookEditor(b.id);});
@@ -25985,6 +26218,7 @@ var instruction="你正在模拟一个真实论坛里网友们的活动。只输
 +"- 生成 "+wantPosts+" 篇新帖和 "+wantReplies+" 条回帖；回帖的 target 只能是下面帖子编号"+(focus?"或 \"FOCUS\"":"")+"。\n"
 +"- 每位网友有鲜明不同的性格、口吻和关注点，像真实论坛用户：有人认真、有人抬杠、有人玩梗、有人分享经历、有人只说一句话。昵称要像真人网名，不要用「网友1」这种。\n"
 +"- 内容必须贴合世界设定与板块：帖子是这个世界里的人会聊的事，有具体细节，不要空泛套话，不要提「设定」「NPC」「AI」之类的话。\n"
++"- 发帖回帖的语言跟随世界设定：设定里规定了语言、国家地区或网友的母语，就用那种语言写，不要默认中文；设定没提语言才用中文。\n"
 +"- 新帖标题像论坛标题（可以带这类前缀），正文 80~320 字，分段自然；回帖 15~140 字，口语化，可以回复楼主也可以接其他楼层的话。\n"
 +"- 偶尔（约四分之一）anonymous 为 true 匿名发帖或回帖，尤其是树洞、情感、敏感话题。\n"
 +"- 不要重复已有帖子的标题和内容，不要让所有网友观点一致。\n\n"
@@ -26353,7 +26587,8 @@ var instruction="你正在模拟论坛网友「"+npc.name+"」在论坛「"+worl
 +(npc.persona?"你的性格身份："+npc.persona+"。":"")
 +(npc.signature?"你的个性签名："+npc.signature+"。":"")
 +"对方昵称是「"+forumMyName(world)+"」，你只把 TA 当论坛网友。"
-+"像真人发私信那样自然分条：只输出一个 JSON 数组，元素格式 {\"type\":\"text\",\"text\":\"消息正文\"}，通常 1~4 条，每条尽量不超过 60 字，不要解释。\n\n"
++"像真人发私信那样自然分条：只输出一个 JSON 数组，元素格式 {\"type\":\"text\",\"text\":\"消息正文\"}，通常 1~4 条，每条尽量不超过 60 字，不要解释。"
++"私信的语言跟随世界设定和这个网友的身份：设定规定了语言或母语就用那种语言，不要默认中文；没提才用中文。\n\n"
 +forumWorldContextText(world)+"\n\n[私信记录]\n"+recent;
 job=callChatAPI([
 {role:"system",content:"你模拟虚构论坛里的真实网友回私信，只输出要求的 JSON 数组。"},

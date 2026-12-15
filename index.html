@@ -283,7 +283,7 @@
      改在吸顶块内放一个，位置和原来一致。 */
   .modal-sheet.widget-picker-sheet>.grab{display:none}
   .wp-top{position:sticky;top:0;z-index:6;background:var(--phone);
-    margin:0 -20px;padding:14px 20px 12px}
+    margin:0 -20px;padding:14px 20px 12px;border-radius:32px 32px 0 0}
   .wp-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 22px}
   .modal-sheet h3.wp-title{font-size:27px;font-weight:700;text-align:left;margin:0;letter-spacing:.01em}
   .wp-close{flex:none;width:42px;height:42px;border-radius:50%;background:var(--card);
@@ -889,7 +889,7 @@
     font-size:13.5px;font-weight:500;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;
     white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 10px 28px rgba(0,0,0,.25)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  .hidden-file{display:none}
+  .hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .conv-tags{display:inline-flex;gap:5px;margin-left:7px;vertical-align:2px}
   .conv-tag{font-size:10.5px;font-weight:600;color:var(--ink2);background:var(--card2);border-radius:999px;padding:2px 7px}
   .conv-tag.blocked{color:var(--danger);background:rgba(217,45,32,.08)}
@@ -2355,7 +2355,7 @@
   .novel-page.paged{overflow:hidden;padding-left:0;padding-right:0;padding-bottom:38px;
     touch-action:none}
   .novel-page.paged .novel-page-inner{height:100%;margin:0 var(--novel-margin);
-    column-gap:calc(var(--novel-margin)*2);column-fill:auto;will-change:transform}
+    column-gap:calc(var(--novel-margin)*2);column-fill:auto}
   .novel-page.paged.anim .novel-page-inner{transition:transform .3s cubic-bezier(.25,.8,.3,1)}
   @media (prefers-reduced-motion:reduce){.novel-page.paged.anim .novel-page-inner{transition:none}}
   .novel-ch-title{font-size:1.22em;font-weight:700;line-height:1.5;margin:14px 0 22px;word-break:break-word;
@@ -3032,7 +3032,7 @@
     <div class="call-wrap" id="call-wrap"></div>
     <div class="music-mini" id="music-mini"></div>
     <div class="toast" id="toast"></div>
-    <input type="file" class="hidden-file" id="file-input">
+    <input type="file" class="hidden-file" id="file-input" aria-hidden="true" tabindex="-1">
   </div>
 </div>
 <script>
@@ -3433,6 +3433,29 @@ function reportPersistError(err,force){
     toast("保存失败："+storageInfo.lastError+"。请尽快到「设置 · 数据管理」导出备份。");
   }
 }
+/* 粗估 JSON 长度：只累加字符串长度，不拼大字符串。
+   存档里有整本书/大量聊天时，全量 stringify 本身就能卡住主线程；
+   镜像超限时更没必要先拼完再丢掉。skipMedia 时图片/语音 data URL
+   按抽走后的 media:编号估算。 */
+function approxJsonBytes(root,skipMedia){
+  var total=0,stack=[root];
+  while(stack.length){
+    var v=stack.pop();
+    if(typeof v==="string"){
+      total+=(skipMedia&&v.length>4096&&MEDIA_DATA_RE.test(v))?24:v.length+2;
+    }else if(Array.isArray(v)){
+      total+=2;
+      for(var i=0;i<v.length;i++) stack.push(v[i]);
+    }else if(v&&typeof v==="object"){
+      var ks=Object.keys(v);
+      total+=2;
+      for(var j=0;j<ks.length;j++){ total+=ks[j].length+4; stack.push(v[ks[j]]); }
+    }else if(typeof v==="number") total+=8;
+    else if(typeof v==="boolean") total+=5;
+    if(total>6000000) return total;
+  }
+  return total;
+}
 function persistNow(){
   var snapshot;
   try{
@@ -3448,10 +3471,15 @@ function persistNow(){
   /* localStorage 轻量镜像同步写：IndexedDB 不可用或事务没跑完时靠它兜底文字存档。
      镜像超过 localStorage 容量量级时直接写 tooBig 标记，不做注定失败的大写入。 */
   try{
-    var mirror=JSON.stringify({__xsjMirror:1,savedAt:savedAt,data:snapshot});
-    if(mirror.length<=4500000) localStorage.setItem(LS_KEY,mirror);
-    else localStorage.setItem(LS_KEY,
-      JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true}));
+    if(approxJsonBytes(snapshot,false)<=4400000){
+      var mirror=JSON.stringify({__xsjMirror:1,savedAt:savedAt,data:snapshot});
+      if(mirror.length<=4500000) localStorage.setItem(LS_KEY,mirror);
+      else localStorage.setItem(LS_KEY,
+        JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true}));
+    }else{
+      localStorage.setItem(LS_KEY,
+        JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true}));
+    }
   }catch(e){
     try{ localStorage.setItem(LS_KEY,JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true})); }catch(e2){}
   }
@@ -3963,14 +3991,32 @@ function editTextModal(title,value,onSave,placeholder){
   setTimeout(function(){$("#et-input").focus();},80);
 }
 /* file picking */
-var fileInput=$("#file-input"),fileCb=null,fileMulti=false;
+var fileInput=$("#file-input"),fileCb=null,fileMulti=false,filePickAt=0;
+function pickGuard(){
+  var now=Date.now();
+  if(now-filePickAt<900) return false;
+  filePickAt=now;
+  /* 文件选择器关掉回到页面时解除守卫，取消后能立刻再点；
+     选择器没打开时守卫 900ms 后自动失效，不会把入口锁死 */
+  window.addEventListener("focus",function onFocus(){
+    window.removeEventListener("focus",onFocus);
+    setTimeout(function(){ filePickAt=0; },350);
+  });
+  return true;
+}
 function pickFile(accept,cb){
+  if(!pickGuard()) return;
   fileInput.value=""; fileInput.removeAttribute("multiple");
-  fileInput.setAttribute("accept",accept); fileCb=cb; fileMulti=false; fileInput.click();
+  if(accept) fileInput.setAttribute("accept",accept);
+  else fileInput.removeAttribute("accept");
+  fileCb=cb; fileMulti=false; fileInput.click();
 }
 function pickFiles(accept,cb){
+  if(!pickGuard()) return;
   fileInput.value=""; fileInput.setAttribute("multiple","");
-  fileInput.setAttribute("accept",accept); fileCb=cb; fileMulti=true; fileInput.click();
+  if(accept) fileInput.setAttribute("accept",accept);
+  else fileInput.removeAttribute("accept");
+  fileCb=cb; fileMulti=true; fileInput.click();
 }
 fileInput.addEventListener("change",function(){
   if(fileInput.files&&fileInput.files.length&&fileCb){
@@ -20071,11 +20117,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 bindSettingsBack();
 function refreshUsage(){
 var textBytes=0;
-try{
-var snap=JSON.parse(JSON.stringify(S));
-extractMediaValue(snap,{});
-textBytes=JSON.stringify(snap).length;
-}catch(e){}
+try{ textBytes=approxJsonBytes(S,true); }catch(e){}
 var estimate=(navigator.storage&&navigator.storage.estimate)
 ?navigator.storage.estimate().catch(function(){return null;})
 :Promise.resolve(null);
@@ -20088,7 +20130,8 @@ if(est&&est.quota) txt+=" · 本站可用空间约 "+fmtBytes(est.quota);
 el.textContent=txt;
 });
 }
-refreshUsage();
+if(window.requestIdleCallback) requestIdleCallback(refreshUsage,{timeout:1500});
+else setTimeout(refreshUsage,80);
 $("#backup-key").addEventListener("click",function(ev){ev.currentTarget.classList.toggle("on");});
 function exportBackup(kind){
 var includeKey=$("#backup-key").classList.contains("on");
@@ -20127,7 +20170,9 @@ finish(skipped?"有 "+skipped+" 个本地视频过大或已丢失未带入备份
 $("#data-export").addEventListener("click",function(){ exportBackup("full"); });
 $("#data-export-text").addEventListener("click",function(){ exportBackup("text"); });
 $("#data-import").addEventListener("click",function(){
-pickFile(".json,application/json",function(file){
+pickFile("",function(file){
+toast("正在读取备份…");
+setTimeout(function(){
 file.text().then(function(t){
 var obj;
 try{obj=JSON.parse(t);}catch(e){toast("备份文件解析失败");return;}
@@ -20157,7 +20202,8 @@ return resolveMedia(S);
 flushPersist(); applyTheme(); goApp("desktop"); toast("备份已恢复");
 });
 },true);
-});
+}).catch(function(){ toast("备份文件读取失败"); });
+},60);
 });
 });
 $("#data-cleanup").addEventListener("click",function(){
@@ -29575,6 +29621,7 @@ function ensureReadingState(){
   Object.keys(d.settings).forEach(function(k){ if(r.settings[k]==null) r.settings[k]=d.settings[k]; });
   novelNormalizeSettings(r.settings);
   r.books=r.books.filter(function(b){ return b&&typeof b==="object"; });
+  var repaired=false;
   r.books.forEach(function(b){
     if(!b.id) b.id=uid("novel");
     if(b.title==null) b.title="未命名";
@@ -29600,7 +29647,9 @@ function ensureReadingState(){
     if(b.totalChars==null) b.totalChars=novelCountChars(b);
     if(b.createdAt==null) b.createdAt=Date.now();
     if(b.lastReadAt==null) b.lastReadAt=0;
+    if(novelRepairBook(b)) repaired=true;
   });
+  if(repaired) save();
   return r;
 }
 function novelState(){ return ensureReadingState(); }
@@ -29632,6 +29681,207 @@ function novelCurrentBook(){ return novelUI.bookId?novelById(novelUI.bookId):nul
 
 /* ---- 正文切章：识别常见章节标题，没有标题就按字数切成若干节 ---- */
 var NOVEL_CHAPTER_RE=/^\s*(?:#{1,3}\s*)?(第\s*[0-9０-９一二三四五六七八九十百千零〇两]+\s*[章节回卷部篇集话](?:\s+.*|[:：、·\-—].*)?|Chapter\s+\d+(?:\s+.*|[:：].*)?|序章(?:\s+.*|[:：].*)?|楔子(?:\s+.*|[:：].*)?|引子(?:\s+.*|[:：].*)?|前言(?:\s+.*|[:：].*)?|尾声(?:\s+.*|[:：].*)?|后记(?:\s+.*|[:：].*)?|番外(?:\s+.*|[:：].*)?|终章(?:\s+.*|[:：].*)?)$/i;
+/* ---- 超大章节切节 ----
+   章节标题没识别出来时整本书会挤在一章里（实测一章 2274 页）：
+   左右翻页要把整章排成两千多列，手机主线程被排版/绘制占满，
+   点什么都没反应、翻页也翻不动。所以任何超过约 1.2 万字的章节
+   都按约 6000 字切成小节，超长单段（整段没换行）也先按句切开。
+   新导入的书在建书时切；已经导入的书在 ensureReadingState 里
+   一次性修复，段评/划线/讨论/阅读进度跟着挪到新位置。 */
+var NOVEL_CHAPTER_SPLIT_AT=12000,NOVEL_CHAPTER_PART=6000,NOVEL_PARA_MAX=3000;
+function novelChunkPara(text){
+  text=String(text==null?"":text);
+  if(text.length<=NOVEL_PARA_MAX) return [{text:text,start:0,end:text.length}];
+  var out=[],start=0;
+  while(text.length-start>NOVEL_PARA_MAX){
+    var cut=start+NOVEL_PARA_MAX;
+    var from=start+Math.floor(NOVEL_PARA_MAX*0.55);
+    var m=text.slice(from,cut).match(/[\s\S]*[。！？…；]/);
+    if(m) cut=from+m[0].length;
+    out.push({text:text.slice(start,cut),start:start,end:cut});
+    start=cut;
+  }
+  if(start<text.length)
+    out.push({text:text.slice(start),start:start,end:text.length});
+  return out;
+}
+/* 返回 {chapters,map,changed}；map[旧章序]={firstNew,lastNew,oldChars,
+   segments(切过的章才有),parts}，供修复时重映射段评与进度 */
+function novelSplitLongChapters(chapters){
+  var out=[],map=[],changed=false;
+  (chapters||[]).forEach(function(ch,oi){
+    var paras=Array.isArray(ch.paragraphs)?ch.paragraphs:[];
+    var total=0,longPara=false;
+    paras.forEach(function(p){
+      var len=String(p==null?"":p).length;
+      total+=len;
+      if(len>NOVEL_PARA_MAX) longPara=true;
+    });
+    if(total<=NOVEL_CHAPTER_SPLIT_AT&&!longPara){
+      map[oi]={firstNew:out.length,lastNew:out.length,oldChars:total,
+        segments:null,parts:null};
+      out.push(ch);
+      return;
+    }
+    changed=true;
+    var units=[];
+    paras.forEach(function(p,pi){
+      novelChunkPara(p).forEach(function(c){
+        units.push({text:c.text,oldPara:pi,charStart:c.start,charEnd:c.end});
+      });
+    });
+    var firstNew=out.length,segments=[],parts=[];
+    var cur=null,curChars=0,part=0,oldPos=0;
+    units.forEach(function(u){
+      if(!cur
+        ||(curChars>=NOVEL_CHAPTER_PART
+          &&curChars+u.text.length>NOVEL_CHAPTER_PART+1000)
+        ||curChars+u.text.length>9000){
+        part++;
+        cur={title:part===1?(ch.title||"")
+          :(ch.title?ch.title+"（续 "+part+"）":"第 "+part+" 节"),
+          paragraphs:[]};
+        out.push(cur);
+        curChars=0;
+        parts.push({newChapter:out.length-1,oldPos:oldPos,chars:0});
+      }
+      segments.push({oldPara:u.oldPara,charStart:u.charStart,
+        charEnd:u.charEnd,newChapter:out.length-1,
+        newPara:cur.paragraphs.length,oldCharPos:oldPos});
+      cur.paragraphs.push(u.text);
+      curChars+=u.text.length;
+      oldPos+=u.text.length;
+      parts[parts.length-1].chars=curChars;
+    });
+    /* 最后一节太短就并回上一节，目录尾巴不挂一节几百字 */
+    if(parts.length>1&&parts[parts.length-1].chars<1500){
+      var lastChars=parts[parts.length-1].chars;
+      var last=out.pop(),prev=out[out.length-1],base=prev.paragraphs.length;
+      last.paragraphs.forEach(function(p){ prev.paragraphs.push(p); });
+      segments.forEach(function(seg){
+        if(seg.newChapter===firstNew+parts.length-1){
+          seg.newChapter=out.length-1;
+          seg.newPara+=base;
+        }
+      });
+      parts.pop();
+      parts[parts.length-1].chars+=lastChars;
+    }
+    map[oi]={firstNew:firstNew,lastNew:out.length-1,oldChars:total,
+      segments:segments,parts:parts};
+  });
+  return {chapters:out,map:map,changed:changed};
+}
+/* 已导入的书一次性修复：切超大章节，并把进度/段评/讨论挪到新位置。
+   splitV 标记保证只查一次，之后打开书架不再全量扫描。 */
+function novelRepairBook(book){
+  if(!book||book.splitV===1||!Array.isArray(book.chapters)) return false;
+  var res=novelSplitLongChapters(book.chapters);
+  book.splitV=1;
+  if(!res.changed) return false;
+  var oldChapters=book.chapters;
+  book.chapters=res.chapters;
+  function mapPos(chapterIdx,paraIdx,offset){
+    var m=res.map[chapterIdx];
+    if(!m) return {chapterIdx:chapterIdx,paraIdx:paraIdx,offset:offset||0};
+    if(!m.segments)
+      return {chapterIdx:m.firstNew,paraIdx:paraIdx,offset:offset||0};
+    var seg=null,lastForPara=null;
+    for(var i=0;i<m.segments.length;i++){
+      var sg=m.segments[i];
+      if(sg.oldPara!==paraIdx) continue;
+      lastForPara=sg;
+      if((offset||0)>=sg.charStart&&(offset||0)<sg.charEnd){ seg=sg; break; }
+    }
+    seg=seg||lastForPara;
+    if(!seg) return {chapterIdx:m.firstNew,paraIdx:0,offset:0};
+    return {chapterIdx:seg.newChapter,paraIdx:seg.newPara,
+      offset:Math.max(0,Math.min(seg.charEnd-seg.charStart,
+        (offset||0)-seg.charStart))};
+  }
+  var prog=book.progress||{chapterIdx:0,scrollRatio:0};
+  var pm=res.map[Math.max(0,
+    Math.min(oldChapters.length-1,prog.chapterIdx||0))];
+  if(pm&&pm.parts&&pm.parts.length){
+    var pos=Math.max(0,Math.min(1,prog.scrollRatio||0))*pm.oldChars;
+    var part=pm.parts[0];
+    pm.parts.forEach(function(pt){ if(pos>=pt.oldPos) part=pt; });
+    prog.chapterIdx=part.newChapter;
+    prog.scrollRatio=part.chars>0
+      ?Math.max(0,Math.min(1,(pos-part.oldPos)/part.chars)):0;
+  }else if(pm){
+    prog.chapterIdx=pm.firstNew;
+  }
+  book.progress=prog;
+  (book.annotations||[]).forEach(function(a){
+    if(!a||a.chapterIdx==null) return;
+    var m=res.map[a.chapterIdx];
+    if(!m) return;
+    if(!m.segments){ a.chapterIdx=m.firstNew; return; }
+    if(Array.isArray(a.segs)&&a.segs.length){
+      var oldChapter=a.chapterIdx;
+      a.segs=a.segs.map(function(seg){
+        var s0=mapPos(oldChapter,seg.paraIdx,seg.start||0);
+        var s1=mapPos(oldChapter,seg.paraIdx,
+          Math.max(seg.start||0,(seg.end||0)-1));
+        var end;
+        if(s1.chapterIdx===s0.chapterIdx&&s1.paraIdx===s0.paraIdx){
+          end=s1.offset+1;
+        }else{
+          /* 选区跨过切节边界：标记先收到本段末尾，引文原文保留 */
+          end=(book.chapters[s0.chapterIdx]
+            .paragraphs[s0.paraIdx]||"").length;
+        }
+        return {paraIdx:s0.paraIdx,start:s0.offset,
+          end:Math.max(s0.offset,end),_ch:s0.chapterIdx};
+      });
+      a.chapterIdx=a.segs[a.segs.length-1]._ch;
+      a.paraIdx=a.segs[a.segs.length-1].paraIdx;
+      a.segs.forEach(function(seg){ delete seg._ch; });
+    }else{
+      var oldParaText=(oldChapters[a.chapterIdx]
+        &&oldChapters[a.chapterIdx].paragraphs[a.paraIdx])||"";
+      var qoff=a.quote?oldParaText.indexOf(a.quote):0;
+      var mp=mapPos(a.chapterIdx,a.paraIdx,qoff>=0?qoff:0);
+      a.chapterIdx=mp.chapterIdx;
+      a.paraIdx=mp.paraIdx;
+    }
+  });
+  (book.discussion||[]).forEach(function(msg){
+    if(!msg) return;
+    if(msg.chapterFrom!=null&&res.map[msg.chapterFrom])
+      msg.chapterFrom=res.map[msg.chapterFrom].firstNew;
+    if(msg.chapterTo!=null&&res.map[msg.chapterTo])
+      msg.chapterTo=res.map[msg.chapterTo].lastNew;
+  });
+  return true;
+}
+/* 章节标题识别：常见写法都认——「第一章 重生」「第一章重生」
+   方括号包住的章节名、「卷一」「上卷」「1、重生」「（一）重生」，
+   免得标题没识别出来整本书挤成一章。带句号/逗号的短行是正文，
+   不当标题。 */
+function novelIsChapterHead(line){
+  if(!line||line.length>60) return false;
+  if(NOVEL_CHAPTER_RE.test(line)) return true;
+  if(line.charAt(0)==="【"&&line.charAt(line.length-1)==="】"){
+    var inner=line.slice(1,-1).trim();
+    if(inner&&inner!==line&&novelIsChapterHead(inner)) return true;
+  }
+  var m=line.match(/^第\s*[0-9０-９一二三四五六七八九十百千零〇两]+\s*[章节回卷部篇集话](.+)$/);
+  if(m){
+    var rest=m[1].trim();
+    if(rest&&line.length<=34&&!/[。！？；，、]/.test(rest)) return true;
+  }
+  var volume=/^(?:卷\s*[0-9０-９一二三四五六七八九十百]+|[上下中]卷)(?:\s+.*|[:：、·\-—].*)?$/;
+  if(volume.test(line)) return true;
+  if(line.length<=40&&!/[。！？；]/.test(line)){
+    if(/^[0-9０-９]{1,4}\s*[.、．:：]\s*\S/.test(line)) return true;
+    if(/^[一二三四五六七八九十百]{1,5}\s*[、.．:：]\s*\S/.test(line)) return true;
+    if(/^[（(][一二三四五六七八九十百0-9]{1,4}[）)]\s*\S/.test(line)) return true;
+  }
+  if(/^[0-9０-９]{1,4}$/.test(line)) return true;
+  return false;
+}
 function novelSplitChapters(text){
   var lines=String(text||"").replace(/\r\n?/g,"\n").split("\n");
   var chapters=[],cur=null;
@@ -29642,10 +29892,12 @@ function novelSplitChapters(text){
   lines.forEach(function(raw){
     var line=raw.trim();
     if(!line) return;
-    var isHead=line.length<=60&&NOVEL_CHAPTER_RE.test(line);
+    var isHead=novelIsChapterHead(line);
     if(isHead){
       pushCur();
-      cur={title:line.replace(/^#{1,3}\s*/,""),paragraphs:[]};
+      cur={title:line.replace(/^#{1,3}\s*/,"")
+        .replace(/^\u3010\s*/,"").replace(/\s*\u3011$/,"")
+        .trim(),paragraphs:[]};
       return;
     }
     if(!cur) cur={title:"",paragraphs:[]};
@@ -29654,22 +29906,10 @@ function novelSplitChapters(text){
   pushCur();
   chapters=chapters.filter(function(c){ return c.paragraphs.length; });
   if(!chapters.length) return [];
-  /* 只有一章且很长（没有章节标题的整本书）：按约 6000 字切节，方便阅读与生成 */
-  if(chapters.length===1&&novelCountChars({chapters:chapters})>9000){
-    var paras=chapters[0].paragraphs,out=[],buf=[],len=0;
-    paras.forEach(function(p){
-      buf.push(p); len+=p.length;
-      if(len>=6000){ out.push({title:"第 "+(out.length+1)+" 节",paragraphs:buf}); buf=[]; len=0; }
-    });
-    if(buf.length){
-      if(out.length&&len<1500) out[out.length-1].paragraphs=out[out.length-1].paragraphs.concat(buf);
-      else out.push({title:"第 "+(out.length+1)+" 节",paragraphs:buf});
-    }
-    if(chapters[0].title&&out.length) out[0].title=chapters[0].title;
-    return out;
-  }
   chapters.forEach(function(c,i){ if(!c.title) c.title=i===0?"开始":"第 "+(i+1)+" 章"; });
-  return chapters;
+  /* 不管切出几章，超大章节一律再切小节：标题只识别到后半本时，
+     前半本挤在一章里同样会把阅读器卡死 */
+  return novelSplitLongChapters(chapters).chapters;
 }
 function novelGuessMeta(text,fileName){
   var title=String(fileName||"").replace(/\.(txt|docx|epub)$/i,"").trim();
@@ -29690,10 +29930,12 @@ function novelGuessMeta(text,fileName){
   return {title:title||"未命名",author:author};
 }
 function novelMakeBook(meta,chapters,format,cover){
+  chapters=novelSplitLongChapters(chapters||[]).chapters;
   var book={id:uid("novel"),title:meta.title||"未命名",author:meta.author||"",
     cover:cover||"",format:format||"txt",chapters:chapters,
     progress:{chapterIdx:0,scrollRatio:0},companions:[],memoryOptIn:{},
-    annotations:[],discussion:[],createdAt:Date.now(),lastReadAt:0,totalChars:0};
+    annotations:[],discussion:[],createdAt:Date.now(),lastReadAt:0,totalChars:0,
+    splitV:1};
   book.totalChars=novelCountChars(book);
   return book;
 }
@@ -30039,8 +30281,26 @@ function novelParaAnnotations(book,chapterIdx,paraIdx){
     return novelAnnTouchesPara(a,chapterIdx,paraIdx);
   });
 }
-function novelParaHTML(book,chapterIdx,paraIdx,text){
-  var anns=novelParaAnnotations(book,chapterIdx,paraIdx);
+/* 本章标注按段建索引：整章渲染时每段只查自己那一份，
+   不再每段都把全部段评过滤一遍 */
+function novelAnnIndex(book,chapterIdx){
+  var byPara={},comments={};
+  (book.annotations||[]).forEach(function(a){
+    if(!a||a.chapterIdx!==chapterIdx) return;
+    if(a.kind==="comment") comments[a.paraIdx]=(comments[a.paraIdx]||0)+1;
+    var paras={};
+    if(Array.isArray(a.segs)&&a.segs.length){
+      a.segs.forEach(function(seg){ paras[seg.paraIdx]=true; });
+    }else paras[a.paraIdx]=true;
+    Object.keys(paras).forEach(function(k){
+      (byPara[k]=byPara[k]||[]).push(a);
+    });
+  });
+  return {byPara:byPara,comments:comments};
+}
+function novelParaHTML(book,chapterIdx,paraIdx,text,annIndex){
+  var anns=annIndex?(annIndex.byPara[paraIdx]||[])
+    :novelParaAnnotations(book,chapterIdx,paraIdx);
   var ranges=[];
   anns.forEach(function(a){
     var kind=a.kind==="underline"?"ul":(a.kind==="highlight"?"hl":"cm");
@@ -30082,9 +30342,10 @@ function novelParaHTML(book,chapterIdx,paraIdx,text){
     }
   }
   /* 段评数徽标挂在标注锚点段（选区最后一段）段末，点它看段评 */
-  var comments=(book.annotations||[]).filter(function(a){
-    return a.chapterIdx===chapterIdx&&a.paraIdx===paraIdx&&a.kind==="comment";
-  }).length;
+  var comments=annIndex?(annIndex.comments[paraIdx]||0)
+    :(book.annotations||[]).filter(function(a){
+      return a.chapterIdx===chapterIdx&&a.paraIdx===paraIdx&&a.kind==="comment";
+    }).length;
   return '<p class="novel-para" data-novel-para="'+paraIdx+'">'+inner
     +(comments?'<button class="novel-para-count" data-novel-para-notes="'+paraIdx
       +'" aria-label="第 '+(paraIdx+1)+' 段有 '+comments+' 条段评，点击查看">'
@@ -30237,6 +30498,7 @@ function novelReaderHTML(book){
   var chapter=book.chapters[idx]||{title:"",paragraphs:[]};
   var chapterTitle=chapter.title||("第 "+(idx+1)+" 章");
   var names=novelCompanionNames(book);
+  var novelAnnIndexCache=novelAnnIndex(book,idx);
   var paged=st.pageMode==="page";
   var night=st.theme==="night";
   /* 默认全屏正文；点中间区域弹出上下菜单（参考 Reeden 图二），
@@ -30254,7 +30516,9 @@ function novelReaderHTML(book){
     +(paged&&st.pageAnim==="slide"?" anim":"")+'" id="novel-page">'
     +'<div class="novel-page-inner" id="novel-page-inner">'
     +'<div class="novel-ch-title">'+esc(chapterTitle)+'</div>'
-    +chapter.paragraphs.map(function(p,pi){ return novelParaHTML(book,idx,pi,p); }).join("")
+    +chapter.paragraphs.map(function(p,pi){
+      return novelParaHTML(book,idx,pi,p,novelAnnIndexCache);
+    }).join("")
     +'<div class="novel-ch-end">'+(idx>=book.chapters.length-1?"—— 全书完 ——":"—— 本章完 ——")+'</div>'
     +'</div></div>';
   var foot='<div class="novel-reader-foot"><span>'+esc(chapterTitle)+'</span>'

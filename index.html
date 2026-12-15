@@ -939,7 +939,7 @@
   .fav-map{display:inline-block;margin-top:8px;color:var(--blue);font-weight:600;font-size:13.5px;text-decoration:none}
   /* moments feed (Muse style) */
   .feed-scroll{padding:0;background:var(--feed)}
-  .feed-head{flex:none;background:var(--feed);display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:start;gap:8px;padding:12px 18px 12px;width:100%;max-width:100%}
+  .feed-head{flex:none;background:var(--feed);display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:start;gap:8px;padding:10px 18px 6px;width:100%;max-width:100%}
   .feed-circle{width:52px;height:52px;border-radius:50%;background:var(--card);border:1px solid var(--btn-border);
     display:flex;align-items:center;justify-content:center;color:var(--ink);justify-self:start;transition:transform .15s}
   .feed-circle.right{justify-self:end}
@@ -950,18 +950,18 @@
   .feed-persona-name{position:relative;z-index:1;margin-top:-13px;background:var(--card);border:1px solid var(--line);
     box-shadow:var(--card-shadow);border-radius:999px;padding:3px 15px;font-size:14px;font-weight:600;color:var(--ink);
     max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .moment{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:20px 20px 17px;width:100%;max-width:100%;
+  .moment{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;padding:15px 18px 13px;width:100%;max-width:100%;
     border-bottom:1px solid var(--line);background:var(--feed)}
   .moment-main{min-width:0;max-width:100%}
-  .moment-side .avatar{width:40px;height:40px;border-radius:50%;font-size:16px;margin-top:3px}
-  .moment-title{font-size:20px;line-height:1.42;font-weight:700;margin:0;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
-  .moment-body{font-size:17.5px;line-height:1.62;margin-top:8px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
+  .moment-side .avatar{width:38px;height:38px;border-radius:50%;font-size:15px;margin-top:2px}
+  .moment-title{font-size:18px;line-height:1.34;font-weight:700;margin:0;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
+  .moment-body{font-size:15.5px;line-height:1.47;margin-top:5px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
   .moment-body a{color:var(--blue);text-decoration:underline;text-underline-offset:2px;word-break:break-all;overflow-wrap:anywhere}
-  .moment-images{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;
-    max-width:calc(100% + 20px);margin:16px -20px 2px 0;padding-right:20px;
+  .moment-images{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;
+    max-width:calc(100% + 18px);margin:12px -18px 2px 0;padding-right:18px;
     scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
   .moment-images::-webkit-scrollbar{display:none}
-  .moment-images img{flex:none;width:min(82%,330px);aspect-ratio:1/.94;object-fit:cover;border-radius:20px;
+  .moment-images img{flex:none;width:min(82%,330px);aspect-ratio:1/.94;object-fit:cover;border-radius:16px;
     scroll-snap-align:start;background:var(--card2);display:block}
   .moment-img-wrap{position:relative;flex:none;width:min(82%,330px);scroll-snap-align:start}
   .moment-images .moment-img-wrap img{width:100%}
@@ -974,23 +974,23 @@
     border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:moment-ai-spin .8s linear infinite}
   @keyframes moment-ai-spin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion: reduce){.moment-ai-btn .ai-spin{animation:none}}
-  .moment-actions{display:flex;align-items:center;gap:22px;margin-top:16px;max-width:100%}
-  .moment-actions>button{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink);font-weight:500;padding:4px 0;flex:none;white-space:nowrap}
+  .moment-actions{display:flex;align-items:center;gap:18px;margin-top:11px;max-width:100%}
+  .moment-actions>button{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--ink);font-weight:500;padding:4px 0;flex:none;white-space:nowrap}
   .moment-actions>button svg{width:26px;height:26px}
-  .moment-actions .like-count{font-size:14px;color:var(--ink3);font-weight:500}
+  .moment-actions .like-count{font-size:13px;color:var(--ink3);font-weight:500}
   .moment-actions button.liked svg{fill:var(--ink);stroke:var(--ink)}
-  .moment-meta{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink3);font-size:14.5px;min-width:0;white-space:nowrap}
+  .moment-meta{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--ink3);font-size:13px;min-width:0;white-space:nowrap}
   .moment-meta .m-author{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px}
   .moment-meta .m-info{display:flex;color:var(--ink2);padding:2px}
-  .moment-meta .m-info svg{width:24px;height:24px}
-  .comments{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
-  .comment{font-size:15px;line-height:1.65;padding:4px 0;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
+  .moment-meta .m-info svg{width:21px;height:21px}
+  .comments{margin-top:11px;border-top:1px solid var(--line);padding-top:9px}
+  .comment{font-size:14px;line-height:1.55;padding:3px 0;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
   .comment b{font-weight:600}
-  .comment-box{display:flex;gap:8px;margin-top:12px;align-items:center}
-  .comment-box input{flex:1;border:none;background:var(--card2);border-radius:999px;padding:11px 16px;font-size:14.5px;outline:none;min-width:0;color:var(--ink)}
-  .comment-box button{flex:none;color:var(--blue);font-weight:600;font-size:14.5px;padding:8px 4px}
-  .char-reply-row{margin-top:10px}
-  .feed-empty{padding:64px 28px;text-align:center;color:var(--ink3);font-size:15px;line-height:1.9;background:var(--feed)}
+  .comment-box{display:flex;gap:8px;margin-top:9px;align-items:center}
+  .comment-box input{flex:1;border:none;background:var(--card2);border-radius:999px;padding:9px 14px;font-size:14px;outline:none;min-width:0;color:var(--ink)}
+  .comment-box button{flex:none;color:var(--blue);font-weight:600;font-size:14px;padding:8px 4px}
+  .char-reply-row{margin-top:7px}
+  .feed-empty{padding:48px 28px;text-align:center;color:var(--ink3);font-size:14px;line-height:1.75;background:var(--feed)}
   .compose-imgs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .compose-imgs img{width:76px;height:76px;object-fit:cover;border-radius:14px;display:block}
   /* settings navigation */
@@ -1277,8 +1277,8 @@
   .status-tag.blocked{background:rgba(217,45,32,.09);color:var(--danger)}
   .status-tag.deleted{background:var(--card2);color:var(--ink2)}
   /* 发动态：配图 / 文字图 / 可见范围 */
-  .vis-tag{display:inline-flex;align-items:center;gap:5px;margin-top:13px;font-size:12px;font-weight:600;
-    color:var(--ink2);background:var(--card2);border-radius:999px;padding:4px 11px;max-width:100%}
+  .vis-tag{display:inline-flex;align-items:center;gap:5px;margin-top:9px;font-size:11.5px;font-weight:600;
+    color:var(--ink2);background:var(--card2);border-radius:999px;padding:3px 9px;max-width:100%}
   .vis-tag svg{width:13px;height:13px;flex:none}
   .vis-tag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .compose-imgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -1329,12 +1329,12 @@
   .vis-friend .avatar{width:44px;height:44px;border-radius:50%;font-size:17px}
   .fav-actions{flex-wrap:wrap}
   @media(max-width:400px){
-    .moment{padding:18px 16px 15px;gap:11px}
+    .moment{padding:14px 16px 12px;gap:11px}
     .moment-images{margin-right:-16px;padding-right:16px;max-width:calc(100% + 16px)}
     .moment-actions{gap:15px}
-    .moment-actions>button{font-size:15px;gap:6px}
+    .moment-actions>button{font-size:14px;gap:5px}
     .moment-actions>button svg{width:23px;height:23px}
-    .moment-meta{font-size:13px;gap:6px}
+    .moment-meta{font-size:12.5px;gap:6px}
     .moment-meta .m-author{max-width:52px}
     .scroll{padding-left:16px;padding-right:16px}
     .feed-scroll{padding:0}
@@ -6883,16 +6883,13 @@ function contactsHTML(){
     .sort(function(a,b){return displayName(a).localeCompare(displayName(b),"zh-CN");});
   var blocked=friendCharacters().filter(function(c){return cs(c).blocked;})
     .sort(function(a,b){return (cs(b).blockedAt||0)-(cs(a).blockedAt||0);});
-  var deleted=S.deletedFriends.slice()
-    .sort(function(a,b){return (b.deletedAt||0)-(a.deletedAt||0);});
-  var totals={pending:pending.length,blocked:blocked.length,deleted:deleted.length};
+  var totals={pending:pending.length,blocked:blocked.length};
   var query=contactsUI.searchOpen?contactsUI.query.trim():"";
   if(query){
     var hit=function(parts){return parts.filter(Boolean).join(" ").indexOf(query)>=0;};
     pending=pending.filter(function(r){return hit([r.displayName,r.role,r.message]);});
     friends=friends.filter(function(c){return hit([displayName(c),c.name,c.role,c.desc]);});
     blocked=blocked.filter(function(c){return hit([displayName(c),c.name,c.role]);});
-    deleted=deleted.filter(function(d){return hit([displayName(d.char),d.char.name,d.char.role]);});
   }
 
   var reqInner=pending.length?pending.map(function(r){
@@ -6903,7 +6900,7 @@ function contactsHTML(){
       +'<div class="req-msg">'+esc(r.message)+'</div>'
       +'<div class="req-actions"><button class="req-reject" data-contact-req-reject="'+r.id+'">拒绝</button>'
       +'<button class="req-accept" data-contact-req-accept="'+r.id+'">同意</button></div></div>';
-  }).join(""):contactEmpty("暂无新的好友申请<br>拉黑或删除好友后，它可能会重新申请，也可能换个小号来");
+  }).join(""):contactEmpty("暂无新的好友申请");
 
   var friendInner=friends.length?'<div class="list-card">'+friends.map(function(c){
     var st=cs(c),last=lastMsgOf(c.id),unread=S.unread[c.id]||0;
@@ -6931,20 +6928,9 @@ function contactsHTML(){
   }).join("")+'</div>'
     :contactEmpty("没有被拉黑的好友");
 
-  var deletedInner=deleted.length?'<div class="list-card">'+deleted.map(function(d){
-    var c=d.char;
-    return '<div class="contact-row" data-contact-search="'+contactSearchText([displayName(c),c.name,c.role])+'">'
-      +'<button class="contact-main" data-contact-profile-deleted="'+c.id+'">'+avatarHTML(displayName(c),chatAvatarOf(c))
-      +'<span class="conv-main"><span class="conv-name">'+esc(displayName(c))+'<span class="conv-tags"><span class="conv-tag">已删除</span></span></span>'
-      +'<span class="conv-preview" style="display:block;margin-top:3px">'+esc("删除于 "+fmtTime(d.deletedAt)+" · 聊天与记忆保留在快照里")+'</span></span></button>'
-      +'<span class="contact-actions"><button data-contact-restore="'+c.id+'">恢复好友</button>'
-      +'<button class="danger" data-contact-purge="'+c.id+'">彻底删除</button></span></div>';
-  }).join("")+'</div>'
-    :contactEmpty("没有已删除的好友<br>删除好友后会先保留在这里，可以恢复");
-
   var searching=!!query;
   var manageOpen=contactsUI.manageOpen||searching;
-  var manageHas=pending.length||blocked.length||deleted.length;
+  var manageHas=pending.length||blocked.length;
   function subLabel(title,count){
     return '<div class="contact-sub-label">'+title+'<span class="contact-count">'+count+'</span></div>';
   }
@@ -6958,7 +6944,7 @@ function contactsHTML(){
       +'<button class="contact-manage-head" id="contact-manage-toggle" aria-expanded="'+(manageOpen?"true":"false")+'">'
       +'<span><span class="contact-manage-title">好友申请与管理</span>'
       +'<span class="contact-manage-sub" style="display:block">新的好友申请 '+totals.pending
-      +' · 已拉黑 '+totals.blocked+' · 已删除 '+totals.deleted+'</span></span>'
+      +' · 已拉黑 '+totals.blocked+'</span></span>'
       +(totals.pending?'<span class="contact-manage-badge">'+totals.pending+'</span>':"")
       +'<span class="contact-manage-chev">'+ICONS.chev+'</span></button>'
       +'<div class="contact-manage-body" id="contact-manage-body"'+(manageOpen?"":' style="display:none"')+'>'
@@ -6966,8 +6952,6 @@ function contactsHTML(){
         :subLabel("新的好友申请",pending.length?pending.length+" 条待处理":"")+reqInner)
       +((searching&&!blocked.length)?""
         :subLabel("已拉黑",blocked.length?blocked.length+" 位":"")+blockedInner)
-      +((searching&&!deleted.length)?""
-        :subLabel("已删除",deleted.length?deleted.length+" 位":"")+deletedInner)
       +'</div></section>')
     +((searching&&!friends.length&&!manageHas)
       ?'<div class="list-card" style="margin-top:16px"><div class="contact-empty">没有找到匹配的联系人</div></div>'
@@ -7307,18 +7291,25 @@ function momentsHTML(){
     var vis=momentVisibility(m);
     var charInteract="";
     if(m.authorType==="char"&&charById(m.authorId)&&cs(charById(m.authorId)).allowMoments!==false&&!cs(charById(m.authorId)).blocked&&apiReadyFor(charById(m.authorId))){
-      charInteract='<div class="char-reply-row"><button class="link-text" data-char-reply="'+m.id+'" style="font-size:14px">让'+esc(a.name)+'回复评论</button></div>';
+      charInteract='<div class="char-reply-row"><button class="link-text" data-char-reply="'+m.id+'" style="font-size:13px">让'+esc(a.name)+'回复评论</button></div>';
     }else if(m.authorType==="me"){
-      if(vis.type==="private") charInteract='<div class="char-reply-row" style="color:var(--ink3);font-size:13.5px">私人可见，角色看不到这条动态</div>';
-      else if(momentCommentCandidates(m).length) charInteract='<div class="char-reply-row"><button class="link-text" data-char-comment="'+m.id+'" style="font-size:14px">让好友来评论</button></div>';
-      else charInteract='<div class="char-reply-row" style="color:var(--ink3);font-size:13.5px">'
+      if(vis.type==="private") charInteract='<div class="char-reply-row" style="color:var(--ink3);font-size:12.5px">私人可见，角色看不到这条动态</div>';
+      else if(momentCommentCandidates(m).length) charInteract='<div class="char-reply-row"><button class="link-text" data-char-comment="'+m.id+'" style="font-size:13px">让好友来评论</button></div>';
+      else charInteract='<div class="char-reply-row" style="color:var(--ink3);font-size:12.5px">'
         +(vis.type==="friends"?"被选中的好友还没配置 API 或已关闭朋友圈生成":"还没有能评论的好友（需配置 API 并开启朋友圈生成）")+'</div>';
     }
-    var discuss=open
+    /* 有讨论留言就直接显示在动态下面，不用点「讨论」才看得到；
+       点「讨论」只展开写评论的输入框（和让角色回复/评论的入口），
+       收起输入框时留言仍然留着。没有留言时照旧，点开才显示。 */
+    var hasComments=(m.comments||[]).length>0;
+    var discuss=(open||hasComments)
       ? '<div class="comments">'+(comments||'<div class="comment" style="color:var(--ink3)">还没有评论，来说点什么吧</div>')
-        +charInteract
-        +'<div class="comment-box"><input type="text" data-comment-input="'+m.id+'" placeholder="写评论…">'
-        +'<button data-comment-send="'+m.id+'">发送</button></div></div>'
+        +(open
+          ? charInteract
+            +'<div class="comment-box"><input type="text" data-comment-input="'+m.id+'" placeholder="写评论…">'
+            +'<button data-comment-send="'+m.id+'">发送</button></div>'
+          : "")
+        +'</div>'
       : "";
     return '<article class="moment" data-moment="'+m.id+'">'
       +'<div class="moment-side">'+avatarHTML(a.name,a.avatar)+'</div>'
@@ -7330,7 +7321,7 @@ function momentsHTML(){
       +'<div class="moment-actions">'
       +'<button data-like="'+m.id+'" class="'+(m.liked?"liked":"")+'" aria-label="点赞">'+ICONS.heart
       +((m.likes||0)>0?'<span class="like-count">'+m.likes+'</span>':"")+'</button>'
-      +'<button data-discuss="'+m.id+'" aria-label="讨论">'+ICONS.chat+'讨论'
+      +'<button data-discuss="'+m.id+'" aria-label="讨论" aria-expanded="'+(open?"true":"false")+'">'+ICONS.chat+'讨论'
       +((m.comments||[]).length?'<span class="like-count">'+m.comments.length+'</span>':"")+'</button>'
       +'<button data-fav-moment="'+m.id+'" class="'+(isFavorited("moment",m.id)?"faved":"")+'" aria-label="收藏动态">'+ICONS.star+'</button>'
       +'<span class="moment-meta"><span class="m-author">'+esc(a.name)+'</span><span>'+fmtRelative(m.ts)+'</span>'
@@ -10278,8 +10269,7 @@ function stickersHTML(){
     +'<div class="row"><div class="r-main"><div class="r-title">允许角色回表情包</div>'
     +'<div class="r-sub">角色按人设偶尔从你的表情包里回一个；每个聊天里也能单独开关</div></div>'
     +'<button class="switch'+(S.stickerSettings.charReply?" on":"")+'" id="sticker-char-reply" aria-label="允许角色回表情包开关"></button></div>'
-    +'</div>'
-    +'<p class="hint">在聊天输入区点笑脸按钮就能发送表情包。点上面的表情包可以改名、换分组或删除。</p>';
+    +'</div>';
 }
 /* 批量导入表情包：每行「名称 + 链接」，分隔符支持空格 / 中英文冒号 */
 function parseStickerBatch(text){
@@ -14359,7 +14349,6 @@ function renderGroupSettings(groupId,keepScroll){
     +navRowChat("gs-clear","清空群聊记录","删这个群的全部消息，连同它留在成员记忆里的内容一起清掉",true)
     +navRowChat("gs-dissolve","解散群聊","群聊、记录和它留在成员记忆里的内容一起删除",true)
     +'</div>'
-    +'<p class="hint">以上设置只对群聊「'+esc(groupDisplayName(group))+'」生效，保存在本机浏览器，刷新不丢。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
   settingsScrollBind(gsScrollKey,"gs-scroll",gsRestoreTop);
@@ -14586,25 +14575,21 @@ function renderChatSettings(charId,keepScroll){
     +'<span class="head-spacer"></span></header>'
     +'<div class="scroll" id="cs-scroll" data-settings-scroll-key="'+csScrollKey+'">'
     /* 资料 */
-    +'<div class="group" style="margin-top:6px;padding-top:18px;padding-bottom:18px">'
-    +'<div style="display:flex;align-items:center;gap:15px">'
-    +'<button id="cs-avatar-btn" aria-label="修改头像" style="flex:none">'+avatarHTML(displayName(char),chatAvatarOf(char))+'</button>'
-    +'<div class="r-main"><div style="font-size:18px;font-weight:700">'+esc(displayName(char))+'</div>'
-    +'<div class="r-sub">'+esc(char.name)+(char.role?" · "+esc(char.role):"")+'</div></div></div>'
-    +'<div class="btn-row" style="margin-top:16px">'
-    +'<button class="btn-ghost" id="cs-avatar-upload">修改聊天头像</button>'
-    +'<button class="btn-ghost" id="cs-avatar-clear">恢复角色库头像</button></div>'
-    +'<p class="hint" style="margin:10px 2px 0">这里是聊天里用的头像，角色库里上传的头像不受影响；角色自己换的头像也会显示在这里。</p>'
-    +'<div class="field-label">备注名（联系人、聊天标题、动态里优先显示）</div>'
-    +'<div style="display:flex;gap:9px"><input class="text-input" id="cs-remark" value="'+esc(st.remark||"")+'" placeholder="留空则显示角色名「'+esc(char.name)+'」" style="flex:1">'
-    +'<button class="btn-ghost" id="cs-remark-save" style="width:auto;padding:0 20px;flex:none">保存</button></div>'
+    +'<div class="group" style="margin-top:6px;padding-top:14px;padding-bottom:6px">'
+    +'<div style="display:flex;align-items:center;gap:12px">'
+    +'<button id="cs-avatar-btn" aria-label="点击上传聊天头像" title="点击上传聊天头像" style="flex:none;padding:0">'+avatarHTML(displayName(char),chatAvatarOf(char))+'</button>'
+    +'<div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px">'
+    +'<div style="font-size:17px;font-weight:700;flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(char.name)+'</div>'
+    +'<input class="text-input" id="cs-remark" value="'+esc(st.remark||"")+'" placeholder="备注名" aria-label="备注名" style="flex:1;min-width:0;min-height:38px;padding:8px 12px;border-radius:12px">'
+    +'</div></div>'
+    +'<button id="cs-avatar-clear" style="display:block;width:100%;margin-top:12px;padding:11px 0 5px;border-top:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--blue);text-align:center">恢复角色库头像</button>'
     +'</div>'
     +'<div class="group">'
     +navRowChat("cs-wallpaper","聊天背景壁纸",wallpaperLabel(st.wallpaper)+" · 只作用于这个聊天")
     +navRowChat("cs-beauty","美化样式",(function(){
         var item=typeof btCharChatThemeItem==="function"?btCharChatThemeItem(char):null;
-        return item?"「"+esc(item.name)+"」 · 只作用于这个聊天"
-          :"跟随美化里的聊天主题 · 可单独给这个聊天选一套";
+        return item?"「"+esc(item.name)+"」 · 仅此聊天"
+          :"跟随美化主题 · 可单独选择";
       })())
     +navRowChat("cs-char-detail","角色详情","人设、开场白、绑定世界书与预设")
     +switchRow("pinned","置顶聊天","在消息列表里排在最前面",st.pinned)
@@ -14620,10 +14605,10 @@ function renderChatSettings(charId,keepScroll){
     +'</select></div>'
     +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
     +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
-    +switchRow("allowAvatarChange","允许角色自己换头像","角色可从他自己生成的图片或你发的图片里自己选一张，换聊天头像；不改角色库头像",st.allowAvatarChange!==false)
-    +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号里的动作/心理描写；口癖热梗括号（如（确信））和单独的？！会保留，长按气泡可看原文",st.filterBrackets)
-    +switchRow("timeAware","时间感知","让角色感知当前时间与消息间隔（时间分隔始终显示）",st.timeAware)
-    +switchRow("autoTranslate","全部自动翻译","角色回复自动译为简体中文显示在原文下",st.autoTranslate)
+    +switchRow("allowAvatarChange","允许角色自己换头像","从生成图或你发的图里自选换头像",st.allowAvatarChange!==false)
+    +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号动作，长按气泡看原文",st.filterBrackets)
+    +switchRow("timeAware","时间感知","感知当前时间与消息间隔",st.timeAware)
+    +switchRow("autoTranslate","全部自动翻译","自动译为简中，显示在原文下",st.autoTranslate)
     +'</div>'
     /* 主动联系 */
     +'<div class="label">主动联系</div><div class="group">'
@@ -14632,7 +14617,7 @@ function renderChatSettings(charId,keepScroll){
       st.proactive&&st.nextProactiveAt?"下次约 "+esc(fmtTime(st.nextProactiveAt))
         :"每天 "+windowLabel(st.proactiveStart,st.proactiveEnd)+" 之间随机某个时刻",
       st.proactiveStart,st.proactiveEnd)
-    +switchRow("offlineProactive","主动线下邀约","开启后角色可以邀请你线下见面，邀约以卡片弹出",st.offlineProactive)
+    +switchRow("offlineProactive","主动线下邀约","角色可发卡片邀你线下见面",st.offlineProactive)
     +windowRow("cs-invite","线下邀约时间段",
       st.offlineProactive&&st.nextInviteAt?"下次约 "+esc(fmtTime(st.nextInviteAt))
         :"每天 "+windowLabel(st.inviteStart,st.inviteEnd)+" 之间，角色可能发来见面邀约",
@@ -14645,7 +14630,7 @@ function renderChatSettings(charId,keepScroll){
     +'</div>'
     +'<div class="btn-row"><button class="btn-ghost" id="cs-test-proactive">立即发一条主动消息</button>'
     +'<button class="btn-ghost" id="cs-test-call">立即模拟来电</button></div>'
-    +'<button class="btn-ghost" id="cs-test-invite" style="margin-bottom:4px">立即让角色发一张线下邀约</button>'
+    +'<button class="btn-ghost" id="cs-test-invite" style="margin-top:11px;margin-bottom:4px">立即让角色发一张线下邀约</button>'
     /* 小号玩法 */
     +(char.isAlt
       ? '<div class="label">小号</div><div class="group">'
@@ -14656,7 +14641,7 @@ function renderChatSettings(charId,keepScroll){
           : navRowChat("cs-alt-reveal","揭穿小号","当面质问对方是不是小号"))
         +'</div>'
       : '<div class="label">小号玩法</div><div class="group">'
-        +switchRow("allowAlt","允许角色创建小号","正常聊天时，角色可能按性格偷偷注册陌生人小号来加你",st.allowAlt)
+        +switchRow("allowAlt","允许角色创建小号","角色可能偷偷注册小号来加你",st.allowAlt)
         +'<div class="row"><div class="r-main"><div class="r-title">小号频率</div>'
         +'<div class="r-sub">'+(st.allowAlt&&st.nextAltAt?"下次检查约 "+esc(fmtTime(st.nextAltAt)):"开启后按此频率检查")+'</div></div>'
         +'<select class="text-input freq-select" id="cs-alt-freq" aria-label="小号频率">'+freqOptions(st.altFreq)+'</select></div>'
@@ -14699,7 +14684,6 @@ function renderChatSettings(charId,keepScroll){
     +navRowChat("cs-clear-memory","清空全部记忆","删聊天记录与记忆，保留角色本身",true)
     +navRowChat("cs-delete-friend","删除好友",char.isAlt?"删除这个小号账号，不影响大号":"移入已删除快照，角色之后可能重新申请",true)
     +'</div>'
-    +'<p class="hint">以上设置只对「'+esc(displayName(char))+'」生效，保存在本机浏览器，刷新不丢。</p>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
   settingsScrollBind(csScrollKey,"cs-scroll",csRestoreTop);
@@ -14711,16 +14695,24 @@ function renderChatSettings(charId,keepScroll){
       toast("聊天头像已更新，角色库头像不变");
     });});
   }
-  $("#cs-avatar-upload").addEventListener("click",uploadAvatar);
   $("#cs-avatar-btn").addEventListener("click",uploadAvatar);
   $("#cs-avatar-clear").addEventListener("click",function(){
     if(!st.chatAvatar){ toast("当前就是角色库头像"); return; }
     st.chatAvatar=""; st.chatAvatarDesc="";
     save(); renderChatSettings(char.id,true); toast("已恢复角色库头像");
   });
-  $("#cs-remark-save").addEventListener("click",function(){
-    st.remark=$("#cs-remark").value.trim(); save();
-    renderChatSettings(char.id,true); toast(st.remark?"备注名已保存":"已清除备注名");
+  var remarkInput=$("#cs-remark");
+  remarkInput.addEventListener("blur",function(){
+    var v=remarkInput.value.trim();
+    if(v===(st.remark||"")) return;
+    st.remark=v; save();
+    /* 不整页重渲染：点空白处失焦保存时，紧接着那一下点击（开关/返回等）不能被吞掉；只同步页眉副标题 */
+    var headSub=screen.querySelector(".head-title .sub");
+    if(headSub) headSub.textContent=displayName(char);
+    toast(st.remark?"备注名已保存":"已清除备注名");
+  });
+  remarkInput.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); remarkInput.blur(); }
   });
   $("#cs-wallpaper").addEventListener("click",function(){openWallpaperPicker(char);});
   $("#cs-beauty").addEventListener("click",function(){renderChatThemePicker(char.id);});
@@ -18370,7 +18362,7 @@ screen.innerHTML='<header class="head">'
 +'<span class="head-spacer"></span></header>'
 +'<div class="scroll">'
 +'<div class="label" style="margin-top:6px">整理</div><div class="group">'
-+sw("enabled","启用记忆","关闭后不记录事件、不注入记忆，已有数据保留")
++sw("enabled","启用记忆","关闭后不记录、不注入记忆")
 +sw("autoOrganize","自动整理","待整理消息达到阈值时后台整理")
 +num("ms-threshold","自动整理阈值","未处理消息达到此数触发",st.threshold,4,200)
 +num("ms-keep","保留原文条数","最近这些消息不进摘要",st.keepRecent,2,60)
@@ -19023,11 +19015,8 @@ return '<span class="tag">'+esc(c)+'</span>';}).join("")+'</div>'
 +'<button class="link-text" id="off-write-opening">我先写开场</button></div>')
 +'<div style="height:8px"></div></div>'
 +'<div class="off-tools">'
-+'<button class="off-chip" id="off-continue" '+(generating||!apiOk?"disabled":"")+'>继续生成</button>'
-+'<button class="off-chip" id="off-chapter">章节</button>'
++'<button class="off-chip" id="off-continue" '+(generating||!apiOk?"disabled":"")+'>继续生成章节</button>'
 +'<button class="off-chip" id="off-scene">场景切换</button>'
-+'<button class="off-chip" id="off-timejump">时间跳跃</button>'
-+'<button class="off-chip" id="off-place">地点变更</button>'
 +'<button class="off-chip'+(offUI.mode==="director"?" on":"")+'" id="off-director-mode">导演指令</button>'
 +'</div>'
 +'<div class="composer">'
@@ -19111,10 +19100,7 @@ toast("已删除这一段，相关记忆也已清除");
 $("#off-continue").addEventListener("click",function(){
 generateOffline(story,"紧接上文继续推进剧情：让场景自然流动，角色有新的动作或对白，往前走一步，不要原地打转，也不要替用户做重大决定。",{});
 });
-$("#off-chapter").addEventListener("click",function(){openOfflineChapter(story);});
 $("#off-scene").addEventListener("click",function(){openOfflineScene(story,"scene");});
-$("#off-timejump").addEventListener("click",function(){openOfflineScene(story,"time");});
-$("#off-place").addEventListener("click",function(){openOfflineScene(story,"place");});
 $("#off-director-mode").addEventListener("click",function(){
 offUI.mode=offUI.mode==="director"?"action":"director";
 renderOfflineStory(true);
@@ -20682,12 +20668,12 @@ var PRESET_FORMAT_EXAMPLE=fieldExample([
 function openImportGuide(kind){
 var isChar=kind==="character",isPreset=kind==="preset",isBook=!isChar&&!isPreset;
 openModal('<h3>'+(isChar?"导入角色":(isPreset?"导入预设":"导入世界书"))+'</h3>'
-+'<p class="m-sub">只支持 TXT 和 docx 文件。字段用 \u3010字段名\u3011 分段（也可用「字段名：内容」），多行内容归属上一字段。'
++(isBook?'<p class="m-sub">只支持 TXT和docx文件。可以一次多选多个文件，一键全部导入。导入前会先预览解析结果。</p>'
+:'<p class="m-sub">只支持 TXT 和 docx 文件。字段用 \u3010字段名\u3011 分段（也可用「字段名：内容」），多行内容归属上一字段。'
 +(isChar?"姓名、年龄、性别会自动识别填写（写成「姓名：…」或散在正文里都可以）；外貌、性格、经历等其他段落会整段保留进描述，不会丢。文档里没写开场白就留空，不会自动添加。没有结构的纯文本也可以导入：全文作描述，并从正文识别姓名、年龄、性别。"
-:(isPreset?"提示词条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作预设名、全文作系统提示。"
-:"条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作书名、全文作一条常驻条目。可以一次多选多个文件，一键全部导入。"))
+:"提示词条目之间用单独一行 --- 分隔；没有结构的纯文本也可以：文件名作预设名、全文作系统提示。")
 +'导入前会先预览解析结果。</p>'
-+'<div class="format-pre">'+esc(isChar?CHAR_FORMAT_EXAMPLE:(isPreset?PRESET_FORMAT_EXAMPLE:BOOK_FORMAT_EXAMPLE))+'</div>'
++'<div class="format-pre">'+esc(isChar?CHAR_FORMAT_EXAMPLE:PRESET_FORMAT_EXAMPLE)+'</div>')
 +'<button class="btn-primary" id="ig-pick" style="margin-bottom:11px">'+(isBook?"选择 TXT / docx 文件（可多选）":"选择 TXT / docx 文件")+'</button>'
 +'<button class="btn-ghost" id="ig-cancel">取消</button>');
 $("#ig-cancel").addEventListener("click",closeModal);

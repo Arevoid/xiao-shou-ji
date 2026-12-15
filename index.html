@@ -133,7 +133,8 @@
   .profile-desc-scroll::-webkit-scrollbar-thumb{background:var(--dashed);border-radius:2px}
   /* desktop：仿真实手机桌面。长按图标进入编辑模式（抖动）并可自由拖动
      到任意格子（可留空位），长按空白处添加小组件；小组件与图标同网格
-     排布，Dock 最多 4 个应用。桌面分页（每页 4 列 × 6 行正方形格子），
+     排布，Dock 最多 4 个应用。桌面分页（每页 4 列正方形格子，状态栏
+     开时 6 行、关时多一行变 7 行），
      左右滑动翻页；拖动时把图标/小组件停在屏幕左/右边缘约半秒，自动
      翻到相邻页（最后一页再往右拖会新建一页）。 */
   .desktop{flex:1;display:flex;flex-direction:column;background:var(--wall);min-height:0;margin-top:-34px;padding-top:34px;
@@ -179,7 +180,8 @@
     display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:600;color:var(--ink)}
   .desk-edit-btn svg{width:19px;height:19px}
   .desk-edit-btn:active{transform:scale(.94)}
-  /* 网格：每页 4 列 × 6 行，和真机一样是正方形格子——格子边长同时受
+  /* 网格：每页 4 列 × 6 行（状态栏关时 7 行，见下），和真机一样是
+     正方形格子——格子边长同时受
      宽度和高度约束（取较小者），行高恒等于列宽，所以 2×2 小组件永远
      是正方形，图标也不会被行高压小。每个图标/小组件用显式的行列
      位置落位（见 desk-item 的 inline grid-row/grid-column），可以
@@ -190,6 +192,15 @@
     grid-template-rows:repeat(6,var(--cell));grid-auto-rows:var(--cell);
     height:100%;gap:10px;padding:14px 22px 4px;
     justify-content:center;align-content:start}
+  /* 状态栏关闭时桌面多一行（7 行）：--cell 公式不变（仍按 6 行算），
+     图标/小组件大小、间距、名称都不变，多出的一行用状态栏让出的
+     高度加上网格底部原有的空位。矮屏实在放不下时网格长高、桌面
+     可上下滑动够到最后一行，而不是把格子压小（压小会裁图标名称、
+     缩小图标，之前试过被否掉）。状态栏开启时仍是 6 行，不能往
+     第 7 行放东西。 */
+  .phone.sb-off .app-grid{grid-template-rows:repeat(7,var(--cell));
+    height:auto;min-height:100%}
+  .phone.sb-off .desktop-pages{overflow-y:auto}
   .desk-item{position:relative;min-width:0;min-height:0}
   .desk-item.widget{grid-column:span 2;grid-row:span 2}
   .desk-item.clock{grid-column:span 4;grid-row:span 2}
@@ -208,8 +219,8 @@
   .drag-clone .desk-inner{transform:scale(1.07)}
   .drag-clone .widget-remove{display:none !important}
   .drag-clone.from-dock .app-icon{justify-content:center;gap:0}
-  .drag-clone.from-dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
-  .drag-clone.from-dock .app-icon .tile svg{width:29px;height:29px}
+  .drag-clone.from-dock .app-icon .tile{width:var(--dock-tile,60px);height:var(--dock-tile,60px);border-radius:27%}
+  .drag-clone.from-dock .app-icon .tile svg{width:47%;height:47%}
   .app-icon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;height:100%;
     font-size:12.5px;font-weight:500;color:var(--ink)}
   /* 图标边长约为格子的 3/4（常规宽度下约 62px，和真机/Dock 一致），
@@ -225,8 +236,11 @@
   .dock{flex:none;margin:6px 16px 4px;background:var(--dock);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
     border-radius:32px;padding:12px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-height:86px}
   .dock .app-icon{justify-content:center;gap:0}
-  .dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
-  .dock .app-icon .tile svg{width:29px;height:29px}
+  /* Dock 图标边长跟随桌面图标的实际边长（--dock-tile 由
+     deskSyncDockTile 量桌面图标后写入），不再写死 60px——桌面图标
+     随格子大小变（矮屏时约 52px），写死会让 Dock 明显大一圈 */
+  .dock .app-icon .tile{width:var(--dock-tile,60px);height:var(--dock-tile,60px);border-radius:27%}
+  .dock .app-icon .tile svg{width:47%;height:47%}
   /* 小组件卡片 */
   .widget-card{height:100%;width:100%;border-radius:27px;background:var(--card);box-shadow:var(--card-shadow);
     overflow:hidden;position:relative;text-align:left}
@@ -1105,7 +1119,7 @@
 
   /* memory app */
   .dock{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .dock .app-icon .tile{width:60px;height:60px;border-radius:18px}
+  .dock .app-icon .tile{width:var(--dock-tile,60px);height:var(--dock-tile,60px);border-radius:27%}
   .mem-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
   .mem-chip{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:999px;
     padding:6px 14px 6px 8px;font-size:14px;font-weight:500;color:var(--ink);box-shadow:var(--card-shadow)}
@@ -2909,7 +2923,7 @@
   .bt-desk-preview .bt-desk-dock{flex:1.55 1 0;margin:0;min-height:0;
     padding:7px 8px;gap:4px}
   .bt-desk-preview .bt-desk-dock .app-icon .tile{
-    width:calc(32px*var(--bt-icon-scale,1));height:calc(32px*var(--bt-icon-scale,1))}
+    width:calc(40px*var(--bt-icon-scale,1));height:calc(40px*var(--bt-icon-scale,1))}
   .bt-desk-preview .dock .app-icon .tile svg{width:47%;height:47%}
   .bt-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);
     min-height:56px;width:100%;text-align:left}
@@ -3158,7 +3172,6 @@
   .ws-credit a{color:var(--ink3)}
   /* 桌面上的工坊作品：自定义应用图标与沙盒小组件 */
   .app-icon .tile.ws-custom-tile{color:#fff;font-size:26px;font-weight:700;line-height:1}
-  .dock .app-icon .tile.ws-custom-tile{font-size:25px}
   /* 工坊小组件不套桌面卡片底：作品自带设计（莓莓时间/头像/搜索
      都是透明底直接落在壁纸上），宿主再加白底+投影就多出一层背景。
      美化主题的 .widget-card 底色/毛玻璃同理不作用到它身上
@@ -4332,7 +4345,8 @@ function totalUnread(){
   var sum=Object.keys(S.unread).reduce(function(s,k){return s+(S.unread[k]||0);},0);
   return sum+Object.keys(S.groupUnread||{}).reduce(function(s,k){return s+(S.groupUnread[k]||0);},0);
 }
-/* ---- 桌面布局存档：pages 是分页数组，每页 4 列 × 6 行正方形格子，
+/* ---- 桌面布局存档：pages 是分页数组，每页 4 列正方形格子（状态栏
+   开时 6 行、关时 7 行，见 deskRows），
    应用与小组件混排（时间小组件 4×2，其余小组件 2×2）；dock 最多 4 个应用。
    每项带显式位置 r/c（行/列，0 起）：拖到哪个格子就落在哪个格子，
    可以留空位，不会依次挤满；拖到别的图标/小组件上时，被压到的会
@@ -4340,7 +4354,16 @@ function totalUnread(){
    桌面上全部应用都在，Dock 是另外四个快捷入口（两边可重复）；长按图标拖动换位（含进出 Dock，
    Dock 满时与目标图标交换），长按空白处添加小组件，左右滑动翻页，
    拖动时停在屏幕边缘约半秒自动翻到相邻页。 ---- */
-var DESK_ROWS=6;
+/* 桌面行数随顶部状态栏开关变：开时 6 行，关时状态栏让出的高度
+   加上网格底部空位刚好多放一行，变 7 行（格子边长公式不变，图标/
+   小组件大小与间距都不动，CSS 见 .phone.sb-off .app-grid）。
+   重新开启状态栏时，第 7 行里的图标/小组件由 ensureDesktopState
+   的落位规范化挪到本页空位或下一页，不会丢。 */
+var DESK_ROWS_ON=6;
+var DESK_ROWS_OFF=7;
+function deskRows(){
+  return statusBarEnabled()?DESK_ROWS_ON:DESK_ROWS_OFF;
+}
 var DESK_COLS=4;
 var DESK_GAP=10;
 var WIDGET_KINDS={
@@ -4385,7 +4408,7 @@ function deskRectOverlap(r1,c1,w1,h1,r2,c2,w2,h2){
   return r1<r2+h2&&r2<r1+h1&&c1<c2+w2&&c2<c1+w1;
 }
 function deskPosInBounds(r,c,w,h){
-  return r>=0&&c>=0&&r+h<=DESK_ROWS&&c+w<=DESK_COLS;
+  return r>=0&&c>=0&&r+h<=deskRows()&&c+w<=DESK_COLS;
 }
 /* 某页 items 里，(r,c,w,h) 这块区域是否空着（ignore 为要排除的项本身） */
 function deskAreaFree(items,r,c,w,h,ignore){
@@ -4402,7 +4425,8 @@ function deskAreaFree(items,r,c,w,h,ignore){
    只用于老存档迁移、补回缺失应用、添加小组件这类自动落位；
    用户拖动落位不走这里，所以空位不会被自动填上。 */
 function deskFirstFit(items,w,h){
-  for(var r=0;r+h<=DESK_ROWS;r++)
+  var rows=deskRows();
+  for(var r=0;r+h<=rows;r++)
     for(var c=0;c+w<=DESK_COLS;c++)
       if(deskAreaFree(items,r,c,w,h,null)) return {r:r,c:c};
   return null;
@@ -4700,6 +4724,17 @@ function deskDotsHTML(count){
     out+='<button class="desk-dot'+(i===deskPage?" on":"")+'" data-desk-dot="'+i+'" aria-label="第 '+(i+1)+' 页"></button>';
   return out;
 }
+/* Dock 图标边长 = 桌面图标实际边长：桌面图标随格子大小变（格子同时
+   受宽度/高度约束，矮屏或关状态栏、键盘弹出时都会变），Dock 在网格
+   外拿不到 --cell，所以量一个桌面图标写进 --dock-tile。offsetWidth
+   不受编辑模式抖动/按压缩放的 transform 影响。ResizeObserver 盯着
+   桌面图标，尺寸一变（旋转、状态栏开关、键盘、图标大小滑杆）就同步。 */
+var deskTileRO=null;
+function deskSyncDockTile(){
+  var tile=screen.querySelector(".desk-grid .app-icon .tile");
+  if(!tile||!tile.offsetWidth) return;
+  document.documentElement.style.setProperty("--dock-tile",tile.offsetWidth+"px");
+}
 function renderDesktop(){
   var unread=totalUnread();
   var desk=ensureDesktopState();
@@ -4722,6 +4757,15 @@ function renderDesktop(){
     +homeBarHTML()+'</div>';
   var pages=$("#desktop-pages",screen);
   if(pages&&deskPage) pages.scrollLeft=deskPage*pages.clientWidth;
+  deskSyncDockTile();
+  if(window.ResizeObserver){
+    if(deskTileRO) deskTileRO.disconnect();
+    var tileEl=screen.querySelector(".desk-grid .app-icon .tile");
+    if(tileEl){
+      deskTileRO=new ResizeObserver(deskSyncDockTile);
+      deskTileRO.observe(tileEl);
+    }
+  }
   bindDesktop();
   if(typeof workshopMountDesktopWidgets==="function") workshopMountDesktopWidgets();
   tickClock();
@@ -4916,6 +4960,7 @@ function deskClearElPos(el){
    （{el,r,c,w,h}），cur 为拖动项当前合法位置（从 Dock/别的页进来
    还没有合法位置时传 null）。返回 [{el,r,c}] 或 null。 ---- */
 function deskPlanDisplace(items,srcW,srcH,cur,tRow,tCol){
+  var rows=deskRows();
   var occupants=items.filter(function(it){
     return deskRectOverlap(tRow,tCol,srcW,srcH,it.r,it.c,it.w,it.h);
   });
@@ -4924,7 +4969,7 @@ function deskPlanDisplace(items,srcW,srcH,cur,tRow,tCol){
   occupants.forEach(function(it){ occIdx[items.indexOf(it)]=true; });
   function candidates(it){
     var list=[];
-    for(var r=0;r+it.h<=DESK_ROWS;r++) for(var c=0;c+it.w<=DESK_COLS;c++){
+    for(var r=0;r+it.h<=rows;r++) for(var c=0;c+it.w<=DESK_COLS;c++){
       if(deskRectOverlap(r,c,it.w,it.h,tRow,tCol,srcW,srcH)) continue;
       var dist=Math.abs(r-it.r)+Math.abs(c-it.c);
       if(!dist) continue;
@@ -5068,14 +5113,20 @@ function deskDragMoveTo(x,y){
     drag.lastDockIdx=-1;
   }
   var gRect=grid.getBoundingClientRect();
-  var cell=Math.min((gRect.width-74)/DESK_COLS,(gRect.height-68)/DESK_ROWS);
+  /* 格子边长与 CSS 的 --cell 同公式：按页（desk-page）宽高算，不能用
+     网格自身高度——状态栏关时网格可能比页高（可上下滑），用网格高
+     会把 cell 算大、落位对不齐。键盘期间 CSS 只按宽度算，这里同步。 */
+  var pageH=grid.parentNode?grid.parentNode.clientHeight:gRect.height;
+  var cell=(document.documentElement.classList.contains("kb-open"))
+    ?(gRect.width-74)/DESK_COLS
+    :Math.min((gRect.width-74)/DESK_COLS,(pageH-68)/DESK_ROWS_ON);
   var trackW=DESK_COLS*cell+(DESK_COLS-1)*DESK_GAP;
   var trackLeft=gRect.left+22+Math.max(0,(gRect.width-44-trackW)/2);
   var trackTop=gRect.top+14;
   /* 按拖动克隆体的左上角对齐到最近的格子 */
   var tCol=Math.max(0,Math.min(DESK_COLS-drag.w,
     Math.round((x-drag.offX-trackLeft)/(cell+DESK_GAP))));
-  var tRow=Math.max(0,Math.min(DESK_ROWS-drag.h,
+  var tRow=Math.max(0,Math.min(deskRows()-drag.h,
     Math.round((y-drag.offY-trackTop)/(cell+DESK_GAP))));
   var cur=deskElPos(src);
   if(cur&&cur.r===tRow&&cur.c===tCol&&!drag.invalid) return;
@@ -21164,7 +21215,7 @@ screen.innerHTML=settingsHead("系统设置","外观与通知")
 +'<button data-theme-val="dark" class="'+(S.settings.theme==="dark"?"on":"")+'">深色</button></div>'
  +'<div class="label">状态栏</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">顶部状态栏</div>'
-+'<div class="r-sub">在顶部显示时间、信号与电量；开启时灵动岛贴在状态栏上，关闭后灵动岛稍微下移</div></div>'
++'<div class="r-sub">在顶部显示时间、信号与电量；开启时灵动岛贴在状态栏上，关闭后桌面多出一行、灵动岛稍微下移</div></div>'
 +'<button class="switch'+(S.settings.statusBarOn!==false?" on":"")+'" id="set-statusbar-on" aria-label="顶部状态栏开关"></button></div>'
 +'</div>'
  +'<div class="label">灵动岛</div><div class="group">'
@@ -21213,11 +21264,26 @@ toast(S.settings.islandOn?"灵动岛已开启，听歌状态会收进灵动岛":
 var statusBarBtn=$("#set-statusbar-on");
 if(statusBarBtn) statusBarBtn.addEventListener("click",function(ev){
 ev.currentTarget.classList.toggle("on");
-S.settings.statusBarOn=ev.currentTarget.classList.contains("on");
+var turningOn=ev.currentTarget.classList.contains("on");
+/* 开启状态栏时桌面从 7 行变回 6 行：第 7 行里的图标/小组件先记下，
+   切换后由 ensureDesktopState 挪到本页空位或下一页，不会丢 */
+var hadExtraRow=false;
+if(turningOn){
+hadExtraRow=ensureDesktopState().pages.some(function(page){
+return page.some(function(it){
+return Number.isInteger(it.r)&&it.r+deskItemSize(it).h>DESK_ROWS_ON;
+});
+});
+}
+S.settings.statusBarOn=turningOn;
+if(turningOn) ensureDesktopState();
 save();
 syncStatusBar();
 if(typeof islandSync==="function") islandSync();
-toast(S.settings.statusBarOn?"顶部状态栏已开启，灵动岛贴在状态栏上":"顶部状态栏已关闭，灵动岛稍微下移");
+toast(turningOn
+?(hadExtraRow?"顶部状态栏已开启，桌面恢复 6 行，最下面一行已挪到空位或下一页"
+:"顶部状态栏已开启，灵动岛贴在状态栏上")
+:"顶部状态栏已关闭，桌面多出一行，灵动岛稍微下移");
 });
 $all("#island-pos-seg button",screen).forEach(function(el){
 el.addEventListener("click",function(){
@@ -28438,10 +28504,9 @@ function musicImportNcmById(nid){
 /* ---- 网易云音乐：走 NeteaseCloudMusicApiEnhanced 接口（扫码登录 /login/qr/*） ----
    GitHub 开源项目 NeteaseCloudMusicApiEnhanced/api-enhanced 提供扫码等接口，
    官方明确不提供线上 demo，并警告不要轻信他人公开服务以免泄露账号。
-   所以这里不内置默认接口、也不提供第三方公开实例的一键填入：
-   只引导用户部署自己的实例，地址由用户自己填。下面这个地址
-   仅用于识别用户此前已填入的第三方公开实例，好在绑定页持续
-   警告登录 Cookie 会经过它，绝不主动填入或静默使用。 */
+   所以这里不内置默认接口：推荐用户部署自己的实例。第三方公开实例
+   只在用户主动点「直接用第三方公开实例」时才填入，绑定页会持续
+   警告登录 Cookie 会经过它，绝不静默使用。 */
 var NCM_GITHUB_URL="https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced";
 var NCM_PUBLIC_PRESET="https://api-enhanced-nine-cyan.vercel.app";
 function ncmBase(){ return normalizeBase(musicState().ncm.apiBase||""); }
@@ -29319,6 +29384,9 @@ function musicNcmBindHTML(){
     +(ncmUsingPublicPreset()
       ?'<div class="ncm-warn"><b>当前用的是第三方公开实例。</b>扫码登录的 Cookie 会经过它，'
         +'等于把登录凭证交给陌生人，有泄露账号的风险，也可能随时失效。长期用建议换成自己部署的地址。</div>':"")
+    +(ncmUsingPublicPreset()?""
+      :'<div style="height:14px"></div>'
+        +'<button class="btn-ghost" id="ncm-use-public">直接用第三方公开实例</button>')
     +'<div style="height:14px"></div><div class="btn-row">'
     +'<button class="btn-ghost" id="ncm-save-base">保存地址</button>'
     +'<button class="btn-ghost" id="ncm-test-base">测试连接</button></div>'
@@ -29780,6 +29848,12 @@ function musicEnsureDelegation(){
   screen.addEventListener("click",function(e){
     if(nav.app!=="music"||musicUI.view!=="ncm") return;
     var id=e.target.id;
+    if(id==="ncm-use-public"){
+      musicState().ncm.apiBase=NCM_PUBLIC_PRESET; save();
+      toast("已填入第三方公开实例");
+      renderMusicApp(true);
+      return;
+    }
     if(id==="ncm-save-base"||id==="ncm-test-base"){
       var base=normalizeBase($("#ncm-api-base").value);
       if(base&&!/^https?:\/\//i.test(base)){ toast("接口地址要以 http:// 或 https:// 开头"); return; }
@@ -36772,8 +36846,10 @@ function beautyGeneratedCSS(d,c){
   lines.push(":root{--bt-icon-scale:"+scale+"}");
   lines.push(".app-icon .tile{width:min(calc(62px*"+scale+"),calc(var(--cell,84px)*.74*"+scale+"))"
     +";border-radius:"+d.iconRadius+"%}");
-  lines.push(".dock .app-icon .tile{width:calc(60px*"+scale+");height:calc(60px*"+scale
-    +");border-radius:"+d.iconRadius+"%}");
+  /* Dock 边长跟随桌面图标实际边长（--dock-tile 已含图标大小滑杆的
+     缩放，量的是缩放后的桌面图标），这里不再乘 scale */
+  lines.push(".dock .app-icon .tile{width:var(--dock-tile,60px);height:var(--dock-tile,60px)"
+    +";border-radius:"+d.iconRadius+"%}");
   lines.push(".bt-icon-cell .tile{border-radius:"+d.iconRadius+"%}");
   /* 图标名称 */
   if(!d.showLabels) lines.push(".app-icon .app-name{display:none}");

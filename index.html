@@ -45,7 +45,7 @@
     --tabbar:rgba(255,255,255,.94); --btn-border:#e7e7ec; --dashed:#cfcfd6;
     --av-ink:#45414c; --composer-btn:40px;
     --wall:linear-gradient(165deg,#f4f4f7 0%,#e8e8ee 46%,#dedee6 100%);
-    --dock:rgba(255,255,255,.55); --feed:#ffffff;
+    --dock:rgba(255,255,255,.55); --feed:#ffffff; --chrome-top:#f2f2f4;
   }
   @media (prefers-color-scheme:dark){
     :root:not([data-theme="light"]){
@@ -73,11 +73,17 @@
     --wall:linear-gradient(165deg,#26262c 0%,#1b1b20 50%,#121216 100%);
     --dock:rgba(255,255,255,.10); --feed:#141416;
   }
+  html{background:var(--chrome-top)}
   body{font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--outer);color:var(--ink);height:100dvh}
   .stage{width:100%;height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
   .phone{position:relative;flex:none;width:min(412px,100%);max-width:100%;height:min(892px,calc(100dvh - 40px));
     background:var(--phone);border-radius:46px;box-shadow:var(--shadow);border:1px solid var(--line);
     overflow:hidden;display:flex;flex-direction:column}
+  /* 真实手机顶部安全区（状态栏那一条）：颜色由 JS 按当前页面顶部背景
+     同步到 --chrome-top，桌面壁纸/各应用底色都能和状态栏连成一片，
+     不再露出写死的浅灰或真实手机桌面 */
+  .phone::before{content:"";position:absolute;top:0;left:0;right:0;z-index:1;
+    height:env(safe-area-inset-top,0px);background:var(--chrome-top);pointer-events:none}
   /* status bar */
   /* 顶部状态栏（时间/信号/电量）：系统设置里可关；开启时灵动岛贴在状态栏上 */
   .statusbar{flex:none;display:flex;justify-content:space-between;align-items:center;height:34px;
@@ -302,16 +308,20 @@
      每个小组件的样式（复用桌面上的 .widget-card 渲染），点按即添加；
      名称与尺寸标在预览下方。4 列宽的小组件占满整行，2×2 两两并排。 */
   /* 画廊弹窗近全高（和参考图一致），搜索过滤时标题/搜索框不跳动 */
-  .modal-sheet.widget-picker-sheet{height:min(92%,92dvh)}
-  .wp-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 14px}
+  .modal-sheet.widget-picker-sheet{height:min(92%,92dvh);padding-top:0}
+  /* 顶部整块吸顶：拖动条、标题、关闭按钮和搜索框一起固定，
+     列表滑动时不滚走，背景与弹窗一致盖住滑过去的预览。
+     openModal 自带的拖动条在吸顶块外会滚走，这里藏掉，
+     改在吸顶块内放一个，位置和原来一致。 */
+  .modal-sheet.widget-picker-sheet>.grab{display:none}
+  .wp-top{position:sticky;top:0;z-index:6;background:var(--phone);
+    margin:0 -20px;padding:14px 20px 12px}
+  .wp-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 22px}
   .modal-sheet h3.wp-title{font-size:27px;font-weight:700;text-align:left;margin:0;letter-spacing:.01em}
   .wp-close{flex:none;width:42px;height:42px;border-radius:50%;background:var(--card);
     box-shadow:var(--card-shadow);display:flex;align-items:center;justify-content:center;color:var(--ink)}
   .wp-close svg{width:18px;height:18px}
   .wp-close:active{transform:scale(.93)}
-  /* 搜索框吸顶：列表滑动时一直能搜，背景与弹窗一致盖住滑过去的预览 */
-  .wp-search-wrap{position:sticky;top:0;z-index:6;background:var(--phone);
-    margin:0 -20px;padding:8px 20px 12px}
   .wp-search{display:flex;align-items:center;gap:9px;height:48px;border-radius:999px;
     background:rgba(120,120,140,.13);padding:0 8px 0 18px}
   .wp-search>svg{width:19px;height:19px;color:var(--ink3);flex:none}
@@ -860,6 +870,23 @@
   .nav-ico svg{width:21px;height:21px}
   .nav-row .chev{color:var(--ink3);flex:none;display:flex}
   .nav-row .chev svg{width:17px;height:17px}
+  /* API 调用记录 */
+  .au-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin:6px 0 4px}
+  .au-stat{background:var(--card);border-radius:24px;padding:16px 18px;box-shadow:var(--card-shadow);min-width:0}
+  .au-stat .au-num{font-size:23px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;word-break:break-all}
+  .au-stat .au-lab{font-size:12.5px;color:var(--ink3);margin-top:3px;line-height:1.5}
+  .au-search{margin:12px 0 2px}
+  .au-row{padding:15px 0;border-bottom:1px solid var(--line)}
+  .au-row:last-child{border-bottom:none}
+  .au-top{display:flex;align-items:flex-start;gap:10px}
+  .au-src{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.45;word-break:break-word}
+  .au-pill{flex:none;font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--blue-soft);color:var(--blue)}
+  .au-pill.err{background:rgba(217,45,32,.12);color:var(--danger)}
+  .au-pill.cancel{background:var(--card2);color:var(--ink2)}
+  .au-meta{font-size:12.5px;color:var(--ink3);line-height:1.65;margin-top:4px;word-break:break-all;font-variant-numeric:tabular-nums}
+  .au-tok{font-size:13px;color:var(--ink2);line-height:1.65;margin-top:2px;font-variant-numeric:tabular-nums}
+  .au-tok b{color:var(--ink);font-weight:700}
+  .au-err{font-size:12.5px;color:var(--danger);line-height:1.6;margin-top:3px;word-break:break-word}
   .format-pre{background:var(--card);border-radius:20px;padding:16px 18px;font-size:13px;line-height:1.8;
     white-space:pre-wrap;word-break:break-word;color:var(--ink2);margin:0 0 14px;text-align:left;box-shadow:var(--card-shadow)}
   /* persona / detail hero */
@@ -1167,6 +1194,7 @@
      顶部状态栏保留（系统设置里可关），灵动岛贴在它上面 */
   @media(max-width:640px){
     .stage{padding:0}
+    body{background:var(--chrome-top)}
     .phone{width:100%;height:100%;height:100dvh;border-radius:0;border:none;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
     .homebar{display:none}
     .tabbar{padding-bottom:calc(2px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -1176,6 +1204,7 @@
   }
   @media(display-mode:standalone){
     .stage{padding:0}
+    body{background:var(--chrome-top)}
     .phone{width:100%;height:100%;height:100dvh;border-radius:0;border:none;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}
     .homebar{display:none}
     .tabbar{padding-bottom:calc(2px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -2089,11 +2118,11 @@
   .mlisten-input textarea{flex:1 1 auto;border:none;background:none;outline:none;resize:none;font-size:15px;
     line-height:1.5;max-height:110px;padding:8px 2px;color:var(--ink);min-width:0;width:100%}
   .mlisten-input textarea::placeholder{color:var(--ink3)}
-  /* 灵动岛：听歌等状态收进黑色胶囊，紧贴顶部——状态栏开启时与状态栏
-     同高（34px）同行，关闭时稍微下移一点；左右位置在系统设置里调
-     （左/中/右）。收起时做小：居中不碰右侧信号，选左/右时也避开
-     左侧时间与右侧信号/电量，不遮挡状态栏。 */
-  .island-wrap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 0px);left:0;right:0;z-index:45;
+  /* 灵动岛：听歌等状态收进黑色胶囊，压在状态栏一行上，但和顶部边缘
+     留一点空隙（8px），不贴死；状态栏关闭时再稍微下移一点。左右位置
+     在系统设置里调（左/中/右）。收起时做小：居中不碰右侧信号，选左/右
+     时也避开左侧时间与右侧信号/电量，不遮挡状态栏。 */
+  .island-wrap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:0;right:0;z-index:45;
     display:flex;justify-content:center;pointer-events:none;padding:0 14px;
     transition:top .35s cubic-bezier(.3,.9,.3,1),padding .35s cubic-bezier(.3,.9,.3,1)}
   .phone.sb-off .island-wrap{top:calc(env(safe-area-inset-top,0px) + 12px)}
@@ -2103,34 +2132,35 @@
      电量（右约 136px）；展开时恢复整行宽度 */
   .phone.sb-on .island-wrap.pos-left:not(.expanded){padding-left:74px}
   .phone.sb-on .island-wrap.pos-right:not(.expanded){padding-right:136px}
-  .island{pointer-events:auto;display:none;align-items:center;gap:7px;background:#101013;color:#fff;
-    border-radius:999px;padding:0 13px;height:34px;max-width:100%;text-align:left;cursor:pointer;
+  .island{pointer-events:auto;display:none;align-items:center;gap:6px;background:#101013;color:#fff;
+    border-radius:999px;padding:0 11px;height:30px;max-width:100%;text-align:left;cursor:pointer;
     box-shadow:0 4px 14px rgba(10,10,25,.22);transition:width .35s cubic-bezier(.3,.9,.3,1),
     height .35s cubic-bezier(.3,.9,.3,1),border-radius .35s cubic-bezier(.3,.9,.3,1),
     padding .35s cubic-bezier(.3,.9,.3,1)}
   .island.on{display:flex}
-  .island .isl-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#4ade80}
+  .island .isl-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#4ade80}
   .island.paused .isl-dot{background:#8b8b93}
-  .island .isl-label{font-size:13px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.04em}
-  .island .isl-eq{flex:none;display:flex;align-items:flex-end;gap:2.5px;height:13px}
+  .island .isl-label{font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;letter-spacing:.04em}
+  .island .isl-eq{flex:none;display:flex;align-items:flex-end;gap:2.5px;height:11px}
   @media (max-width:380px){
-    .island{gap:6px;padding:0 11px}
-    .island .isl-label{font-size:12.5px}
+    .island{gap:5px;padding:0 10px}
+    .island .isl-label{font-size:12px}
   }
-  .island .isl-eq i{width:3px;border-radius:2px;background:#4ade80;height:5px}
-  .island.playing .isl-eq i{animation:meq 1s ease-in-out infinite}
+  .island .isl-eq i{width:3px;border-radius:2px;background:#4ade80;height:4px}
+  @keyframes isl-eq{0%,100%{height:4px}50%{height:11px}}
+  .island.playing .isl-eq i{animation:isl-eq 1s ease-in-out infinite}
   .island.playing .isl-eq i:nth-child(2){animation-delay:.18s}
   .island.playing .isl-eq i:nth-child(3){animation-delay:.36s}
   .island.playing .isl-eq i:nth-child(4){animation-delay:.54s}
-  @media (prefers-reduced-motion:reduce){.island.playing .isl-eq i{animation:none;height:10px}
+  @media (prefers-reduced-motion:reduce){.island.playing .isl-eq i{animation:none;height:9px}
     .island,.island-wrap,.statusbar #sb-time,.statusbar .sicons{transition:none}}
-  .island.expanded{border-radius:28px;padding:13px 15px;width:min(348px,100%);height:auto}
-  .island .mcover{width:44px;height:44px;border-radius:12px}
+  .island.expanded{border-radius:24px;padding:11px 13px;width:min(348px,100%);height:auto}
+  .island .mcover{width:42px;height:42px;border-radius:11px}
   .isl-main{flex:1;min-width:0}
-  .isl-title{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .isl-sub{display:block;font-size:12.5px;color:#aeaeb6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .isl-btn{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
-  .isl-btn svg{width:20px;height:20px}
+  .isl-title{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .isl-sub{display:block;font-size:12px;color:#aeaeb6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .isl-btn{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
+  .isl-btn svg{width:19px;height:19px}
   .isl-btn:active{background:rgba(255,255,255,.16)}
   .isl-play{background:#fff;color:#101013}
   .isl-play:active{background:#e8e8ee}
@@ -2535,9 +2565,18 @@
   .bt-preview{border-radius:22px;overflow:hidden;background:var(--phone);
     border:1px solid var(--btn-border);box-shadow:var(--card-shadow);
     display:flex;flex-direction:column}
+  /* 预览顶部栏：和真实聊天房间同一套结构，聊天主题对顶部栏的
+     修改（姓名、在线状态、按钮形状）也能在预览里直接看到 */
+  /* 右侧留出置顶图钉的位置，不挡住顶部栏右侧按钮 */
+  .bt-preview .head{padding:10px 50px 6px 12px;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}
+  /* 美化样式选择页的预览没有图钉，顶部栏右侧不用留空 */
+  .bt-preview-nopin .bt-preview .head{padding-right:12px}
+  .bt-preview .icon-btn{width:40px;height:40px}
+  .bt-preview .room-head-avatar .avatar{width:34px;height:34px}
+  .bt-preview .room-head-name h2{font-size:15.5px}
   /* 消息区压到约一半高，消息多时在预览内滚动 */
   .bt-preview .msgs{flex:none;overflow-y:auto;overscroll-behavior:contain;
-    max-height:100px;padding:12px 14px 2px;scrollbar-width:none}
+    max-height:118px;padding:12px 14px 2px;scrollbar-width:none}
   .bt-preview .msgs::-webkit-scrollbar{display:none}
   .bt-preview .msg-name{font-size:11.5px;margin-bottom:2px}
   .bt-preview .bubble{padding:8px 12px;line-height:1.55}
@@ -2695,6 +2734,7 @@ var ICONS = {
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor" stroke="none"/></svg>',
   image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.6" cy="10" r="1.6"/><path d="m5 18 4.6-4.6 2.8 2.8 3-3L20 17.8"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>',
   zap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 4.5 13.5H11L9.5 21.5 19 10h-6.5z"/></svg>',
   archive:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.6"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V9"/><path d="M10 13.5h4"/></svg>',
   phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.08 4.18 2 2 0 0 1 4.06 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
@@ -2838,7 +2878,7 @@ function emptyState(){
     personas:[], activePersonaId:"",
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, desktop:null, beauty:null,
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, desktop:null, beauty:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
@@ -3215,7 +3255,11 @@ function ensureState(){
   if(!S.chatStarted) S.chatStarted={};
   if(!S.lastSeenAt) S.lastSeenAt=Date.now();
   if(!S.settings) S.settings={theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:6000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true};
-  (S.characters||[]).forEach(function(c){ cs(c); });
+  sanitizeApiUsage();
+  (S.characters||[]).forEach(function(c){ cs(c);
+    /* 内置聊天主题已删除：选过它的聊天改回跟随全局 */
+    if(cs(c).chatThemeId==="builtin:love-you") cs(c).chatThemeId="";
+  });
   /* 老存档里小号默认关了朋友圈生成；小号现在也能发动态，一次性打开，
      之后用户在小号聊天设置里关掉会保留，不再被这里改回去。 */
   if(S.settings&&!S.settings.altMomentsMigrated){
@@ -3260,6 +3304,146 @@ function effectiveApi(c){
 }
 function apiReadyFor(c){var a=effectiveApi(c);return !!(a&&a.baseUrl&&a.model);}
 function anyApiReady(){return S.characters.some(function(c){return apiReadyFor(c);})||apiReady();}
+
+/* ================= API 调用记录 =================
+   每次真正发出的模型接口请求记一条：时间、来源（哪个应用/功能触发）、
+   接口与模型、耗时、成功/失败/取消，以及 token 用量。接口返回 usage
+   时用真实数字；没返回时按文本长度估算并标 est，界面上会注明「估算」。
+   只记元数据，不记提示词、回复正文和 API Key。最多保留最近 500 条，
+   随存档一起保存在本机（也进备份）。相同请求的在途去重只记一次，
+   因为只真正发了一次；MCP 只记工具调用，不记初始化/列工具；
+   网易云等非模型接口不记。 */
+var API_USAGE_MAX=500;
+function apiUsageList(){
+  if(!Array.isArray(S.apiUsage)) S.apiUsage=[];
+  return S.apiUsage;
+}
+function sanitizeApiUsage(){
+  if(!Array.isArray(S.apiUsage)){ S.apiUsage=[]; return; }
+  function num(v){ v=parseFloat(v); return isFinite(v)&&v>=0?Math.round(v):null; }
+  function str(v,n){ return String(v==null?"":v).slice(0,n||120); }
+  S.apiUsage=S.apiUsage.filter(function(e){
+    return e&&typeof e==="object"&&isFinite(parseFloat(e.ts));
+  }).slice(0,API_USAGE_MAX).map(function(e){
+    return {id:str(e.id,40)||uid("au"),ts:parseFloat(e.ts),dur:num(e.dur)||0,
+      source:str(e.source,80)||"未知来源",kind:str(e.kind,20)||"chat",
+      model:str(e.model,120),api:str(e.api,80),base:str(e.base,160),
+      status:["ok","error","cancelled"].indexOf(e.status)>=0?e.status:"ok",
+      http:num(e.http),stream:!!e.stream,
+      inTok:num(e.inTok),outTok:num(e.outTok),totalTok:num(e.totalTok),
+      cachedTok:num(e.cachedTok),reasonTok:num(e.reasonTok),est:!!e.est,
+      inChars:num(e.inChars),outChars:num(e.outChars),
+      note:str(e.note,160),error:str(e.error,240)};
+  });
+}
+/* 粗略 token 估算：汉字/假名/谚文约 1 字 1 token，其余约 4 字符 1 token。
+   只在接口没返回 usage 时用，界面上明确标「估算」，不冒充真实用量。 */
+function estimateTokensText(text){
+  var t=String(text||""),cjk=0,other=0;
+  for(var i=0;i<t.length;i++){
+    var c=t.charCodeAt(i);
+    if((c>=0x4e00&&c<=0x9fff)||(c>=0x3040&&c<=0x30ff)||(c>=0xac00&&c<=0xd7af)) cjk++;
+    else if(c>32) other++;
+  }
+  return Math.ceil(cjk+other/4);
+}
+function apiUsageInputStats(messages){
+  var chars=0,tokens=0,images=0;
+  (messages||[]).forEach(function(m){
+    tokens+=4; /* 每条消息的结构开销 */
+    var c=m?m.content:"";
+    if(typeof c==="string"){ chars+=c.length; tokens+=estimateTokensText(c); }
+    else if(Array.isArray(c)) c.forEach(function(part){
+      if(part&&part.type==="text"&&part.text){
+        chars+=String(part.text).length;
+        tokens+=estimateTokensText(part.text);
+      }else if(part&&part.type==="image_url") images++;
+    });
+    if(m&&m.tool_calls) tokens+=estimateTokensText(JSON.stringify(m.tool_calls));
+  });
+  return {chars:chars,tokens:tokens,images:images};
+}
+/* 兼容 OpenAI（prompt/completion_tokens）与 Anthropic 风格
+   （input/output_tokens），以及缓存/推理 token 的明细字段 */
+function normalizeApiUsage(u){
+  if(!u||typeof u!=="object") return null;
+  function n(v){ v=parseFloat(v); return isFinite(v)&&v>=0?Math.round(v):null; }
+  var inTok=n(u.prompt_tokens!=null?u.prompt_tokens:u.input_tokens);
+  var outTok=n(u.completion_tokens!=null?u.completion_tokens:u.output_tokens);
+  var total=n(u.total_tokens);
+  if(total==null&&inTok!=null&&outTok!=null) total=inTok+outTok;
+  if(inTok==null&&outTok==null&&total==null) return null;
+  var cached=n(u.cache_read_input_tokens);
+  if(cached==null&&u.prompt_tokens_details) cached=n(u.prompt_tokens_details.cached_tokens);
+  if(cached==null&&u.input_tokens_details) cached=n(u.input_tokens_details.cached_tokens);
+  var reason=null;
+  if(u.completion_tokens_details) reason=n(u.completion_tokens_details.reasoning_tokens);
+  if(reason==null&&u.output_tokens_details) reason=n(u.output_tokens_details.reasoning_tokens);
+  return {inTok:inTok,outTok:outTok,totalTok:total,cachedTok:cached,reasonTok:reason};
+}
+function apiUsageHost(base){
+  var b=String(base||"").trim();
+  if(!b) return "";
+  try{ return new URL(b).host; }catch(e){ return b.replace(/^https?:\/\//,"").split("/")[0]; }
+}
+function recordApiUsage(entry){
+  try{
+    var list=apiUsageList();
+    list.unshift(entry);
+    if(list.length>API_USAGE_MAX) S.apiUsage=list.slice(0,API_USAGE_MAX);
+    save();
+  }catch(e){ /* 记录失败绝不影响正常调用 */ }
+}
+/* 用法：var log=beginApiUsage({source,kind,model,api,base,stream,inChars,inTokEst});
+   请求结束调 log({status,http,usage,outText,outChars,note,error})，只记第一次。
+   usage 为接口返回的原始 usage 对象；没有且成功/取消时用估算补齐。 */
+function beginApiUsage(meta){
+  meta=meta||{};
+  var startedAt=Date.now(),done=false;
+  return function finish(patch){
+    if(done) return; done=true;
+    patch=patch||{};
+    var usage=normalizeApiUsage(patch.usage);
+    var status=patch.status||"ok";
+    var outChars=patch.outChars!=null?patch.outChars
+      :(patch.outText!=null?String(patch.outText).length:null);
+    var inTok=usage?usage.inTok:null;
+    var outTok=usage?usage.outTok:null;
+    var totalTok=usage?usage.totalTok:null;
+    var est=false;
+    if(!usage&&status!=="error"&&meta.estimate!==false){
+      est=true;
+      if(inTok==null&&meta.inTokEst!=null) inTok=meta.inTokEst;
+      if(outTok==null&&patch.outText!=null) outTok=estimateTokensText(patch.outText);
+      if(totalTok==null&&(inTok!=null||outTok!=null))
+        totalTok=(inTok||0)+(outTok||0);
+    }
+    recordApiUsage({
+      id:uid("au"),ts:startedAt,dur:Math.max(0,Date.now()-startedAt),
+      source:String(meta.source||"未知来源").slice(0,80),
+      kind:meta.kind||"chat",
+      model:String(meta.model||"").slice(0,120),
+      api:String(meta.api||"").slice(0,80),
+      base:apiUsageHost(meta.base),
+      status:status,
+      http:patch.http||null,
+      stream:!!meta.stream,
+      inTok:inTok,outTok:outTok,totalTok:totalTok,
+      cachedTok:usage?usage.cachedTok:null,
+      reasonTok:usage?usage.reasonTok:null,
+      est:est,
+      inChars:meta.inChars!=null?meta.inChars:null,
+      outChars:outChars,
+      note:String(patch.note||meta.note||"").slice(0,160),
+      error:String(patch.error||"").slice(0,240)
+    });
+  };
+}
+function apiUsageErrorStatus(err){
+  return (err&&(err.name==="AbortError"||/abort/i.test(err.message||"")))
+    ?"cancelled":"error";
+}
+
 function applyTheme(){
   var t=S.settings.theme;
   if(t==="system") document.documentElement.removeAttribute("data-theme");
@@ -3561,7 +3745,8 @@ function totalUnread(){
 /* ---- 桌面布局存档：pages 是分页数组，每页 4 列 × 6 行正方形格子，
    应用与小组件混排（时间小组件 4×2，其余小组件 2×2）；dock 最多 4 个应用。
    每项带显式位置 r/c（行/列，0 起）：拖到哪个格子就落在哪个格子，
-   可以留空位，不会依次挤满；拖到别的图标上与它交换位置。
+   可以留空位，不会依次挤满；拖到别的图标/小组件上时，被压到的会
+   自动避让到腾出的格子或就近空位（图标对图标就是交换位置）。
    桌面上全部应用都在，Dock 是另外四个快捷入口（两边可重复）；长按图标拖动换位（含进出 Dock，
    Dock 满时与目标图标交换），长按空白处添加小组件，左右滑动翻页，
    拖动时停在屏幕边缘约半秒自动翻到相邻页。 ---- */
@@ -3955,7 +4140,7 @@ function renderDesktop(){
     +'</div>'
     +'<div class="desk-pagebar" id="desk-pagebar">'+deskDotsHTML(desk.pages.length)+'</div>'
     +'<div class="desk-edge left"></div><div class="desk-edge right"></div>'
-    +'<div class="desk-edit-hint">拖到任意位置可留空位 · 拖到边缘停留翻页</div>'
+    +'<div class="desk-edit-hint">拖动时其他图标/小组件会自动避让 · 拖到边缘停留翻页</div>'
     +'<div class="dock" id="desk-dock">'+dockHTML+'</div>'
     +homeBarHTML()+'</div>';
   var pages=$("#desktop-pages",screen);
@@ -4143,6 +4328,100 @@ function deskClearElPos(el){
   el.style.gridRow="";
   el.style.gridColumn="";
 }
+/* ---- 自动避让规划：拖动图标/小组件压到其他图标/小组件时，给被压到的
+   每一项找一个新位置，让它们躲开。优先躲进拖动项腾出的格子（cur，
+   这样往回拖时它们大致能回到原处），其次就近的空位；被压到的是
+   小组件、就近没有整块空位时，允许它顺势挤开旁边的图标（连锁
+   避让，最多多挤 4 项）。代价按移动距离平方计、连锁多挤一项加
+   惩罚，搜索总代价最小的方案（节点数封顶，找不到就返回 null，
+   拖动项留在上一个合法位置）。items 是网格里除拖动项外的全部项
+   （{el,r,c,w,h}），cur 为拖动项当前合法位置（从 Dock/别的页进来
+   还没有合法位置时传 null）。返回 [{el,r,c}] 或 null。 ---- */
+function deskPlanDisplace(items,srcW,srcH,cur,tRow,tCol){
+  var occupants=items.filter(function(it){
+    return deskRectOverlap(tRow,tCol,srcW,srcH,it.r,it.c,it.w,it.h);
+  });
+  if(!occupants.length) return [];
+  var occIdx={};
+  occupants.forEach(function(it){ occIdx[items.indexOf(it)]=true; });
+  function candidates(it){
+    var list=[];
+    for(var r=0;r+it.h<=DESK_ROWS;r++) for(var c=0;c+it.w<=DESK_COLS;c++){
+      if(deskRectOverlap(r,c,it.w,it.h,tRow,tCol,srcW,srcH)) continue;
+      var dist=Math.abs(r-it.r)+Math.abs(c-it.c);
+      if(!dist) continue;
+      var cost=8+dist*dist+((r!==it.r&&c!==it.c)?1:0);
+      if(cur){
+        if(r>=cur.r&&c>=cur.c&&r+it.h<=cur.r+srcH&&c+it.w<=cur.c+srcW) cost-=6;
+        else if(deskRectOverlap(r,c,it.w,it.h,cur.r,cur.c,srcW,srcH)) cost-=2;
+      }
+      list.push({r:r,c:c,cost:cost});
+    }
+    list.sort(function(a,b){return a.cost-b.cost||a.r-b.r||a.c-b.c;});
+    var top=list.slice(0,14);
+    /* 远处不用连锁挤人的空位也保留两个候选，免得近处全被占时
+       只剩连锁方案或直接无解 */
+    list.filter(function(cand){
+      return !items.some(function(o,oi){
+        return !occIdx[oi]&&o!==it
+          &&deskRectOverlap(cand.r,cand.c,it.w,it.h,o.r,o.c,o.w,o.h);
+      });
+    }).slice(0,2).forEach(function(cand){
+      if(top.indexOf(cand)<0) top.push(cand);
+    });
+    return top;
+  }
+  var candCache={};
+  function cands(it){
+    var key=items.indexOf(it);
+    return candCache[key]||(candCache[key]=candidates(it));
+  }
+  var best=null,bestCost=Infinity,nodes=0;
+  function dfs(toPlace,placed,untouched,cost,extra){
+    if(cost>=bestCost||++nodes>4000) return;
+    if(!toPlace.length){
+      bestCost=cost;
+      best=Object.keys(placed).map(function(key){
+        return {el:items[Number(key)].el,r:placed[key].r,c:placed[key].c};
+      });
+      return;
+    }
+    /* 先放大项（小组件），小图标随后填空 */
+    var idx=0;
+    for(var i=1;i<toPlace.length;i++)
+      if(toPlace[i].w*toPlace[i].h>toPlace[idx].w*toPlace[idx].h) idx=i;
+    var it=toPlace[idx];
+    var rest=toPlace.slice(0,idx).concat(toPlace.slice(idx+1));
+    var list=cands(it);
+    for(var k=0;k<list.length;k++){
+      var cand=list[k],clash=false;
+      for(var key in placed){
+        var p=placed[key];
+        if(deskRectOverlap(cand.r,cand.c,it.w,it.h,p.r,p.c,p.w,p.h)){ clash=true; break; }
+      }
+      if(clash) continue;
+      var added=[],nextUntouched={};
+      for(var ukey in untouched) nextUntouched[ukey]=untouched[ukey];
+      items.forEach(function(o,oi){
+        if(nextUntouched[oi]
+          &&deskRectOverlap(cand.r,cand.c,it.w,it.h,o.r,o.c,o.w,o.h)){
+          added.push(o); delete nextUntouched[oi];
+        }
+      });
+      if(extra+added.length>4) continue;
+      var nextCost=cost+cand.cost+added.length*5;
+      if(nextCost>=bestCost) continue;
+      placed[items.indexOf(it)]={r:cand.r,c:cand.c,w:it.w,h:it.h};
+      dfs(rest.concat(added),placed,nextUntouched,nextCost,extra+added.length);
+      delete placed[items.indexOf(it)];
+      if(nodes>4000) return;
+    }
+  }
+  var untouched={};
+  items.forEach(function(it,oi){ if(!occIdx[oi]) untouched[oi]=it; });
+  dfs(occupants.slice(),{},untouched,0,0);
+  return best;
+}
 function deskDragMoveTo(x,y){
   var drag=deskDrag; if(!drag) return;
   drag.lastX=x; drag.lastY=y;
@@ -4222,35 +4501,61 @@ function deskDragMoveTo(x,y){
     Math.round((y-drag.offY-trackTop)/(cell+DESK_GAP))));
   var cur=deskElPos(src);
   if(cur&&cur.r===tRow&&cur.c===tCol&&!drag.invalid) return;
-  var items=$all("[data-desk-item]",grid).filter(function(el){return el!==src;});
-  var occupants=items.filter(function(el){
-    var op=deskElPos(el),os=deskElSize(el);
-    return op&&deskRectOverlap(tRow,tCol,drag.w,drag.h,op.r,op.c,os.w,os.h);
+  var items=$all("[data-desk-item]",grid).filter(function(el){return el!==src;})
+    .map(function(el){
+      var p=deskElPos(el),s=deskElSize(el);
+      return p?{el:el,r:p.r,c:p.c,w:s.w,h:s.h}:null;
+    }).filter(Boolean);
+  var occupants=items.filter(function(it){
+    return deskRectOverlap(tRow,tCol,drag.w,drag.h,it.r,it.c,it.w,it.h);
   });
   if(!occupants.length){
     deskFlip(function(){ deskSetElPos(src,tRow,tCol); });
     drag.invalid=false;
+    drag.lastFailKey="";
     return;
   }
+  /* 只压到一项且它能整块换到拖动项原来的位置：直接交换（图标对
+     图标就是这个效果，和以前一致） */
   if(occupants.length===1&&cur&&!drag.invalid){
-    var other=occupants[0],op2=deskElPos(other),os2=deskElSize(other);
-    var swapOk=deskPosInBounds(cur.r,cur.c,os2.w,os2.h)
-      &&!deskRectOverlap(tRow,tCol,drag.w,drag.h,cur.r,cur.c,os2.w,os2.h)
-      &&items.every(function(el){
-        if(el===other) return true;
-        var ep=deskElPos(el),es=deskElSize(el);
-        return !ep||!deskRectOverlap(cur.r,cur.c,os2.w,os2.h,ep.r,ep.c,es.w,es.h);
+    var other=occupants[0];
+    var swapOk=deskPosInBounds(cur.r,cur.c,other.w,other.h)
+      &&!deskRectOverlap(tRow,tCol,drag.w,drag.h,cur.r,cur.c,other.w,other.h)
+      &&items.every(function(it){
+        return it===other
+          ||!deskRectOverlap(cur.r,cur.c,other.w,other.h,it.r,it.c,it.w,it.h);
       });
     if(swapOk){
       deskFlip(function(){
-        deskSetElPos(other,cur.r,cur.c);
+        deskSetElPos(other.el,cur.r,cur.c);
         deskSetElPos(src,tRow,tCol);
       });
       drag.invalid=false;
+      drag.lastFailKey="";
       return;
     }
   }
-  /* 放不下（被多个图标/小组件占着，或交换后会重叠）：占位留在上一个
+  /* 其余情况（小组件压到多个图标、压到别的小组件、图标压到小组件
+     等）：规划自动避让，被压到的图标/小组件躲进腾出的格子或就近
+     空位，FLIP 动画滑过去。同一目标刚规划失败过就别在每次
+     pointermove 时重算，等目标或布局变了再试。 */
+  var failKey=tRow+","+tCol+"|"+(cur?cur.r+","+cur.c:"-")+"|"
+    +items.map(function(it){return it.r+","+it.c;}).join(";");
+  if(drag.lastFailKey!==failKey){
+    var plan=deskPlanDisplace(items,drag.w,drag.h,
+      (!drag.invalid&&cur)?cur:null,tRow,tCol);
+    if(plan){
+      deskFlip(function(){
+        plan.forEach(function(move){ deskSetElPos(move.el,move.r,move.c); });
+        deskSetElPos(src,tRow,tCol);
+      });
+      drag.invalid=false;
+      drag.lastFailKey="";
+      return;
+    }
+    drag.lastFailKey=failKey;
+  }
+  /* 实在避让不开（整页挤满、连锁也腾不出地方）：占位留在上一个
      合法位置，松手就落回那里，其他图标纹丝不动；若还没有合法位置
      （刚从 Dock 或别的页进来、目标被占），占位先跟到目标格子标为
      无效，松手时回到拖动起点。 */
@@ -4282,7 +4587,7 @@ function deskDragStart(itemEl,x,y){
   deskDrag={src:itemEl,clone:clone,kind:itemEl.getAttribute("data-kind"),
     w:size.w,h:size.h,invalid:false,
     homeParent:homeParent,homePos:homePos,homeDockIdx:homeDockIdx,
-    offX:x-rect.left,offY:y-rect.top,lastX:x,lastY:y,swappedWith:null,lastDockIdx:-1,raf:0,
+    offX:x-rect.left,offY:y-rect.top,lastX:x,lastY:y,swappedWith:null,lastDockIdx:-1,raf:0,lastFailKey:"",
     edgeSide:0,edgeSince:0};
   if(navigator.vibrate) try{navigator.vibrate(12);}catch(e){}
   /* 拖动时把图标/小组件停在屏幕左/右边缘约半秒，自动翻到相邻页；
@@ -4529,6 +4834,7 @@ function syncStatusBar(){
   var phone=$("#phone"); if(!phone) return;
   phone.classList.toggle("sb-off",!statusBarEnabled());
   phone.classList.toggle("sb-on",statusBarEnabled());
+  if(typeof syncChromeColor==="function") syncChromeColor();
   tickClock();
   sbSyncBattery();
   sbSyncWifi();
@@ -4557,6 +4863,184 @@ function sbSyncWifi(){
 }
 window.addEventListener("online",sbSyncWifi);
 window.addEventListener("offline",sbSyncWifi);
+/* ================= 真实状态栏颜色 =================
+   以前 theme-color 写死浅灰/深灰，桌面换成白色壁纸后，真实手机顶部
+   状态栏那一条还是灰的，和小手机背景对不上（看起来像露出了真实
+   手机桌面）。现在按当前页面顶部的实际背景实时同步：桌面按壁纸
+   （纯色/预置渐变取顶部色，图片壁纸取顶部一条的平均色），其他应用
+   取顶部容器或机身底色（X 黑白、动态白底、阅读主题色等），弹窗
+   打开时再按遮罩压暗。同步到 theme-color（安卓状态栏）和
+   --chrome-top（安全区那条与页面底色）。 */
+var chromeTopColor="";
+var chromeImgCache={};
+var chromeSyncSeq=0;
+function chromeParseColor(v){
+  if(!v) return null;
+  v=String(v).trim();
+  var m=v.match(/^#([0-9a-f]{6})$/i);
+  if(m){ var n=parseInt(m[1],16); return [n>>16&255,n>>8&255,n&255,1]; }
+  m=v.match(/^rgba?\(([^)]+)\)$/i);
+  if(m){
+    var p=m[1].split(/[,\/]/).map(function(x){ return parseFloat(x); });
+    if(p.length>=3&&isFinite(p[0])&&isFinite(p[1])&&isFinite(p[2]))
+      return [p[0],p[1],p[2],p.length>3&&isFinite(p[3])?p[3]:1];
+  }
+  return null;
+}
+function chromeHex(c){
+  return "#"+c.slice(0,3).map(function(x){
+    return ("0"+Math.max(0,Math.min(255,Math.round(x))).toString(16)).slice(-2);
+  }).join("");
+}
+function chromeComposite(fg,bg){
+  var a=Math.max(0,Math.min(1,fg[3]));
+  return [fg[0]*a+bg[0]*(1-a),fg[1]*a+bg[1]*(1-a),fg[2]*a+bg[2]*(1-a),1];
+}
+function chromeApply(color){
+  if(!color||color===chromeTopColor) return;
+  chromeTopColor=color;
+  document.documentElement.style.setProperty("--chrome-top",color);
+  $all('meta[name="theme-color"]').forEach(function(m){
+    m.setAttribute("content",color);
+  });
+}
+/* 元素顶部背景：纯色/渐变直接取色；图片返回 {img,el} 待采样；
+   透明返回 null（由调用方退到机身底色） */
+function chromeElColor(el,base){
+  if(!el) return null;
+  var cs=getComputedStyle(el);
+  var img=cs.backgroundImage||"";
+  if(img&&img!=="none"&&img.indexOf("gradient(")>=0){
+    var gm=img.match(/rgba?\([^)]+\)|#[0-9a-f]{6}\b/i);
+    var g=gm?chromeParseColor(gm[0]):null;
+    if(g) return g[3]>=0.98?g:chromeComposite(g,base);
+  }
+  var c=chromeParseColor(cs.backgroundColor);
+  if(c&&c[3]>0.03) return c[3]>=0.98?c:chromeComposite(c,base);
+  if(img&&img.indexOf("url(")>=0){
+    /* 桌面图片壁纸直接用存档里的原图采样，不从计算样式里抠几 MB 的 data URL */
+    if(el.classList&&el.classList.contains("desktop")
+        &&typeof beautyDesktop==="function"){
+      try{
+        var w=beautyDesktop().wallpaper||"";
+        if(w&&w.indexOf("preset:")!==0&&w.indexOf("color:")!==0)
+          return {img:w,el:el};
+      }catch(e){}
+    }
+    var um=img.match(/url\("([^"]+)"\)|url\('([^']+)'\)|url\(([^)]+)\)/);
+    var src=um?(um[1]||um[2]||um[3]||""):"";
+    if(src) return {img:src,el:el};
+  }
+  return null;
+}
+/* 图片顶部一条的平均色：按 cover 裁切算出屏幕顶部实际露出的那一条，
+   状态栏颜色就是那一条的延续。结果按图+尺寸缓存，换页不重复采样。 */
+function chromeSampleImage(src,el,done){
+  var key=src.length+"|"+src.slice(0,80)+"|"+src.slice(-80)
+    +"|"+(el?el.clientWidth+"x"+el.clientHeight:"");
+  if(key in chromeImgCache){ done(chromeImgCache[key]); return; }
+  function fail(){ chromeImgCache[key]=null; done(null); }
+  function load(useCors){
+    var im=new Image();
+    if(useCors) im.crossOrigin="anonymous";
+    im.onload=function(){
+      try{
+        var W=el&&el.clientWidth?el.clientWidth:412;
+        var H=el&&el.clientHeight?el.clientHeight:892;
+        var scale=Math.max(W/im.naturalWidth,H/im.naturalHeight);
+        var sx=Math.max(0,(im.naturalWidth-W/scale)/2);
+        var sy=Math.max(0,(im.naturalHeight-H/scale)/2);
+        var sw=Math.min(im.naturalWidth-sx,W/scale);
+        var sh=Math.max(1,Math.min(im.naturalHeight-sy,(H*0.02)/scale));
+        var cv=document.createElement("canvas");
+        cv.width=32; cv.height=4;
+        var ctx=cv.getContext("2d");
+        ctx.drawImage(im,sx,sy,sw,sh,0,0,32,4);
+        var data=ctx.getImageData(0,0,32,4).data;
+        var r=0,g=0,b=0,n=0;
+        for(var i=0;i<data.length;i+=4){
+          if(data[i+3]<16) continue;
+          r+=data[i]; g+=data[i+1]; b+=data[i+2]; n++;
+        }
+        if(!n){ fail(); return; }
+        var hex=chromeHex([r/n,g/n,b/n]);
+        chromeImgCache[key]=hex;
+        done(hex);
+      }catch(e){ fail(); }
+    };
+    im.onerror=function(){
+      if(useCors) load(false); else fail();
+    };
+    im.src=src;
+  }
+  load(src.indexOf("data:")!==0&&src.indexOf("blob:")!==0);
+}
+function syncChromeColor(){
+  var phone=$("#phone"); if(!phone||!screen) return;
+  var seq=++chromeSyncSeq;
+  var base=chromeParseColor(getComputedStyle(phone).backgroundColor)
+    ||[242,242,244,1];
+  if(base[3]<0.98) base=chromeComposite(base,[255,255,255,1]);
+  var result=null;
+  var call=$("#call-wrap");
+  if(call&&call.classList.contains("on")) result=chromeElColor(call,base);
+  if(!result){
+    var first=screen.firstElementChild;
+    result=chromeElColor(first,base);
+    /* 音乐播放页：顶部是模糊封面层（.34 不透明度压在机身底色上） */
+    if(!result&&first&&first.querySelector){
+      var layer=first.querySelector(":scope > .mplayer-bg");
+      if(layer){
+        result=chromeElColor(layer,base);
+        if(result&&result.img) result.alpha=0.34;
+      }
+    }
+    if(!result) result=base;
+  }
+  var modalOn=typeof modalWrap!=="undefined"&&modalWrap
+    &&modalWrap.classList.contains("on");
+  function finish(c){
+    if(seq!==chromeSyncSeq||!c) return;
+    if(modalOn) c=chromeComposite([10,10,16,0.42],c);
+    chromeApply(chromeHex(c));
+  }
+  if(result&&result.img){
+    var alpha=result.alpha||1;
+    chromeSampleImage(result.img,result.el,function(hex){
+      var c=hex?chromeParseColor(hex):null;
+      finish(c?chromeComposite([c[0],c[1],c[2],alpha],base):base);
+    });
+  }else finish(result);
+}
+/* 页面切换/重渲染、弹窗与通话开关、系统深浅色变化、窗口尺寸变化
+   （壁纸裁切位置变了）时都重新同步 */
+if(window.MutationObserver&&screen){
+  /* 整页重渲染（直接子节点替换）与子页面 class 切换（如阅读主题色）
+     分开观察：后者只看 class，拖动图标改 transform 不会频繁触发 */
+  new MutationObserver(function(){ syncChromeColor(); })
+    .observe(screen,{childList:true});
+  new MutationObserver(function(){ syncChromeColor(); })
+    .observe(screen,{attributes:true,attributeFilter:["class"],subtree:true});
+  var chromePhone=$("#phone");
+  if(chromePhone) new MutationObserver(function(){ syncChromeColor(); })
+    .observe(chromePhone,{attributes:true,attributeFilter:["style"]});
+  ["#modal-wrap","#call-wrap"].forEach(function(sel){
+    var el=$(sel);
+    if(el) new MutationObserver(function(){ syncChromeColor(); })
+      .observe(el,{attributes:true,attributeFilter:["class"]});
+  });
+}
+if(window.matchMedia){
+  var chromeScheme=window.matchMedia("(prefers-color-scheme: dark)");
+  if(chromeScheme.addEventListener)
+    chromeScheme.addEventListener("change",function(){ syncChromeColor(); });
+}
+var chromeResizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(chromeResizeTimer);
+  chromeResizeTimer=setTimeout(syncChromeColor,200);
+});
+syncChromeColor();
 /* ================= 灵动岛 =================
    听歌状态收进顶部黑色胶囊（绿点 +「听歌中」+ 律动条），点按展开成
    封面/歌名/暂停切歌，展开后点歌名打开播放器。位置与开关在系统设置里调；
@@ -4572,8 +5056,9 @@ function islandSync(){
   if(!wrap||!isl) return;
   wrap.className="island-wrap pos-"+islandPos()+(islandExpanded?" expanded":"");
   var t=(typeof musicCurrentTrack==="function")?musicCurrentTrack():null;
+  /* 不看底部迷你播放器的 miniDismissed：关过迷你条再开灵动岛，
+     岛也照常出现，不用重启 */
   var show=islandEnabled()&&!!t&&nav.app!=="music"
-    &&!(typeof musicRT!=="undefined"&&musicRT.miniDismissed)
     &&!(nav.app==="desktop"&&deskEdit);
   isl.classList.toggle("on",show);
   var phone=$("#phone");
@@ -4583,8 +5068,8 @@ function islandSync(){
     if(phone) phone.classList.remove("isl-cover-left","isl-cover-right");
     return;
   }
-  /* 收起时岛与状态栏同高且避开时间/信号，不遮挡；只有展开占满
-     整行时才隐去两侧的时间/图标 */
+  /* 收起时岛比状态栏略矮（30px）且避开时间/信号，不遮挡；只有展开
+     占满整行时才隐去两侧的时间/图标 */
   if(phone){
     phone.classList.toggle("isl-cover-left",islandExpanded);
     phone.classList.toggle("isl-cover-right",islandExpanded);
@@ -4612,7 +5097,7 @@ function islandSync(){
     +'<button class="isl-btn isl-play" data-isl="toggle" aria-label="播放或暂停">'
     +(loading?'<span class="mspin"></span>':(playing?ICONS.pause:ICONS.play))+'</button>'
     +'<button class="isl-btn" data-isl="next" aria-label="下一首">'+ICONS.skipFwd+'</button>'
-    +'<button class="isl-btn isl-close" data-isl="close" aria-label="收起灵动岛，不再显示">'
+    +'<button class="isl-btn isl-close" data-isl="close" aria-label="收起灵动岛，缩回小胶囊">'
     +ICONS.x+'</button>';
 }
 (function islandBind(){
@@ -4626,7 +5111,8 @@ function islandSync(){
       else if(act==="prev") musicPrev();
       else if(act==="next") musicNext(false);
       else if(act==="close"){
-        musicRT.miniDismissed=true; islandExpanded=false; islandSync();
+        /* × 只把展开的岛缩回小胶囊，不关掉灵动岛本身 */
+        islandExpanded=false; islandSync();
       }
       return;
     }
@@ -4715,9 +5201,10 @@ function openWidgetPicker(){
     anniversary:"天数 纪念 日子",avatar:"气泡 圆形",bigtime:"时钟 星期",
     searchbar:"热门 搜索框"
   };
-  openModal('<div class="wp-head"><h3 class="wp-title">添加小组件</h3>'
+  openModal('<div class="wp-top"><div class="grab"></div>'
+    +'<div class="wp-head"><h3 class="wp-title">添加小组件</h3>'
     +'<button class="wp-close" id="wp-close" aria-label="关闭">'+ICONS.x+'</button></div>'
-    +'<div class="wp-search-wrap"><div class="wp-search">'+ICONS.search
+    +'<div class="wp-search">'+ICONS.search
     +'<input id="wp-search-input" type="text" inputmode="search" placeholder="搜索小组件" '
     +'aria-label="搜索小组件" autocomplete="off" enterkeyhint="search">'
     +'<button class="wp-clear" id="wp-clear" aria-label="清除搜索">'+ICONS.x+'</button>'
@@ -5836,7 +6323,7 @@ function aiGenerateMomentImage(momentId,idx){
     if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp();
   }
   momentAiGenKey=m.id+":"+idx; rerenderMoments();
-  generateAiImage(desc).then(function(src){
+  generateAiImage(desc,"动态 · AI 配图").then(function(src){
     momentAiGenKey="";
     m.images[idx]=src;
     if(!Array.isArray(m.imageKinds)) m.imageKinds=[];
@@ -6047,11 +6534,16 @@ function imageApiReady(){
   var cfg=S.imageApi||{};
   return !!(cfg.baseUrl&&cfg.model);
 }
-function generateAiImage(prompt){
+function generateAiImage(prompt,usageSource){
   var cfg=S.imageApi||{};
   if(!cfg.baseUrl||!cfg.model){
     return Promise.reject(new Error("还没配置图片 API：先去「设置 · 图片 API 连接」填 Base URL 和模型。"));
   }
+  var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
+    model:cfg.model,api:"图片 API",base:cfg.baseUrl,
+    inChars:String(prompt||"").length,estimate:false,
+    note:"尺寸 "+(cfg.size||"1024x1024")});
+  var imgHttp=null,imgUsage=null,imgRetried=false;
   function request(withFormat){
     var body={model:cfg.model,prompt:prompt,n:1,size:cfg.size||"1024x1024"};
     if(withFormat) body.response_format="b64_json";
@@ -6060,12 +6552,14 @@ function generateAiImage(prompt){
     return fetch(normalizeBase(cfg.baseUrl)+"/images/generations",{
       method:"POST",headers:headers,body:JSON.stringify(body)
     }).then(function(res){
+      imgHttp=res.status;
       if(!res.ok){
         return res.text().then(function(t){
           var detail=t.slice(0,300);
-          try{var j=JSON.parse(t);detail=(j.error&&(j.error.message||j.error))||detail;}catch(e){}
+          try{var j=JSON.parse(t);detail=(j.error&&(j.error.message||j.error))||detail;
+            if(j.usage) imgUsage=j.usage;}catch(e){}
           var err=new Error("图片接口返回 "+res.status+"："+detail);
-          err.detail=detail;
+          err.detail=detail; err.httpStatus=res.status;
           throw err;
         });
       }
@@ -6073,9 +6567,12 @@ function generateAiImage(prompt){
     });
   }
   return request(true).catch(function(err){
-    if(err&&/response_format/i.test(err.detail||err.message||"")) return request(false);
+    if(err&&/response_format/i.test(err.detail||err.message||"")){
+      imgRetried=true; return request(false);
+    }
     throw err;
   }).then(function(j){
+    if(j&&j.usage) imgUsage=j.usage;
     var item=j&&j.data&&j.data[0];
     if(!item) throw new Error("图片接口返回里没有图片："+JSON.stringify(j).slice(0,200));
     if(item.b64_json) return shrinkDataUrl("data:image/png;base64,"+item.b64_json,1024,0.85);
@@ -6091,6 +6588,15 @@ function generateAiImage(prompt){
       }).catch(function(){ return item.url; });
     }
     throw new Error("图片接口返回里没有可用的图片数据。");
+  }).then(function(src){
+    logUsage({status:"ok",http:imgHttp,usage:imgUsage,
+      note:"尺寸 "+(cfg.size||"1024x1024")+(imgRetried?" · 首次请求被拒后已自动重试":"")});
+    return src;
+  }).catch(function(err){
+    logUsage({status:apiUsageErrorStatus(err),
+      http:(err&&err.httpStatus)||imgHttp,usage:imgUsage,
+      error:apiErrorMessage(err)});
+    throw err;
   });
 }
 /* ---- 发动态编辑器 ---- */
@@ -6184,7 +6690,7 @@ function openComposeMoment(){
       return;
     }
     state.generating=true; render();
-    generateAiImage(desc).then(function(src){
+    generateAiImage(desc,"动态 · AI 配图").then(function(src){
       state.generating=false;
       if(addImage(src,"ai",desc)){ state.showText=false; toast("图片已生成并加入配图"); }
       render();
@@ -6326,7 +6832,7 @@ function generateMoment(prepared){
     +"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。"
     +"除最后一行外不要提配图，也不要解释，只输出标题、正文和最后一行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 发动态"}).then(function(text){
     var raw=String(text||"").trim();
     if(!raw) throw new Error("接口没有返回动态内容，这次不发动态。");
     /* 摘出角色自己决定的配图：[配图] 画面描述 / [不配图]，不进正文 */
@@ -6388,7 +6894,7 @@ function charCommentMoment(momentId,btn,prepared){
     +((m.images||[]).length?"\n（配图 "+m.images.length+" 张"+(((m.imageDescs||[]).filter(Boolean).length)?"，画面："+(m.imageDescs||[]).filter(Boolean).join("；"):"")+"）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
   var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
     var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
@@ -6419,7 +6925,7 @@ function charReplyMoment(momentId,btn,prepared){
   var tb=momentTitleBody(m);
   var thread="动态标题："+tb.title+"\n动态正文："+tb.body+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
   var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset}).then(function(text){
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 回复评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
     var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
@@ -6583,7 +7089,7 @@ function generateRequestContent(owner,kind){
     {recallQuery:owner.name+" 与 "+me+" 的关系、最近的争执与未说完的话",
      finalNote:"按上面括号里的要求完成这次申请，不要跳出身份、不要解释设定，只输出要求的内容。"});
   return callChatAPI(built.messages,
-    {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600})
+    {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600,usageSource:"聊天 · "+owner.name+(isAlt?" 小号申请":" 好友申请")})
     .then(function(text){
       var raw=String(text||"").trim();
       if(!raw) throw new Error("接口没有返回好友申请内容，这次不发申请。");
@@ -7088,7 +7594,7 @@ function openTextImageSender(char,mode){
       render(); return;
     }
     state.generating=true; render();
-    generateAiImage(desc).then(function(src){
+    generateAiImage(desc,"动态 · AI 配图").then(function(src){
       state.generating=false; state.preview=src; render();
     }).catch(function(err){
       state.generating=false; state.error=apiErrorMessage(err); render();
@@ -7189,21 +7695,39 @@ function audioDurationOf(src){
     a.src=src;
   });
 }
-function transcribeAudioBlob(blob){
+function transcribeAudioBlob(blob,usageSource){
   var cfg=S.voiceApi||{};
   var base=cfg.asrBaseUrl||cfg.ttsBaseUrl,model=cfg.asrModel;
   if(!base||!model) return Promise.resolve("");
+  var logUsage=beginApiUsage({source:usageSource||"聊天 · 语音转文字",kind:"asr",
+    model:model,api:"语音识别 API",base:base,estimate:false,
+    note:"音频 "+fmtBytes(blob&&blob.size||0)});
   var fd=new FormData();
   fd.append("file",blob,"voice.webm");
   fd.append("model",model);
   var headers={};
   var key=cfg.asrKey||cfg.ttsKey;
   if(key) headers["Authorization"]="Bearer "+key;
+  var asrHttp=null;
   return fetch(normalizeBase(base)+"/audio/transcriptions",{method:"POST",headers:headers,body:fd})
     .then(function(res){
-      if(!res.ok) return res.text().then(function(t){throw new Error("语音识别接口返回 "+res.status+"："+t.slice(0,160));});
+      asrHttp=res.status;
+      if(!res.ok) return res.text().then(function(t){
+        var err=new Error("语音识别接口返回 "+res.status+"："+t.slice(0,160));
+        err.httpStatus=res.status; throw err;
+      });
       return res.json();
-    }).then(function(j){ return String((j&&j.text)||"").trim(); });
+    }).then(function(j){
+      var text=String((j&&j.text)||"").trim();
+      logUsage({status:"ok",http:asrHttp,usage:j&&j.usage,outText:text,
+        note:"音频 "+fmtBytes(blob&&blob.size||0)
+          +((j&&j.duration)?" · "+Math.round(j.duration)+" 秒":"")});
+      return text;
+    }).catch(function(err){
+      logUsage({status:apiUsageErrorStatus(err),
+        http:(err&&err.httpStatus)||asrHttp,error:apiErrorMessage(err)});
+      throw err;
+    });
 }
 function openVoiceSender(char){
   var state={audio:"",duration:0,transcript:"",source:"record",status:"",recording:false,elapsed:0,busy:false};
@@ -7346,7 +7870,7 @@ function openVoiceSender(char){
         render(); return;
       }
       state.busy=true; state.status="正在合成语音…"; render();
-      synthesizeVoiceDataUrl(text).then(function(dataUrl){
+      synthesizeVoiceDataUrl(text,"聊天 · 语音合成").then(function(dataUrl){
         return audioDurationOf(dataUrl).then(function(dur){
           setAudio(dataUrl,dur||Math.max(1,Math.round(text.length/4)),"tts","已合成语音，试听一下再发送。");
         });
@@ -7932,6 +8456,9 @@ function setRoomTyping(char,label){
     sub.textContent=room.generating
       ? (room.typingLabel||"正在回复")+"…"
       : (cs(char).blocked?"已拉黑":(charAgeGenderLine(char)||"点头像看心声"));
+    /* 状态标记供聊天主题 CSS 区分在线 / 正在回复 / 已拉黑 */
+    sub.setAttribute("data-status",room.generating?"typing"
+      :(cs(char).blocked?"blocked":"online"));
   }
 }
 function delayMs(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
@@ -7970,7 +8497,7 @@ function materializeAssistantItem(char,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(desc)
+      return generateAiImage(desc,"聊天 · 角色发图片")
         .then(function(src){ return done(src,"ai"); })
         .catch(function(){ return done(makeTextCardImage(desc,"white",displayName(char)),"text"); });
     }
@@ -7978,7 +8505,7 @@ function materializeAssistantItem(char,it,flags){
   }
   if(it.type==="voice"){
     if(voiceTtsReady()){
-      return synthesizeVoiceDataUrl(it.text).then(function(audio){
+      return synthesizeVoiceDataUrl(it.text,"聊天 · 角色语音").then(function(audio){
         return audioDurationOf(audio).then(function(dur){
           dur=Math.max(1,Math.round(dur||Math.max(1,it.text.length/4)));
           return appendAssistantMessage(char,"[语音消息 "+dur+"秒："+it.text+"]",
@@ -8930,6 +9457,15 @@ function callChatAPI(messages,opts){
   if(dedupeKey&&apiInFlight[dedupeKey]) return apiInFlight[dedupeKey];
   var promise=callChatAPIInner(messages,opts).catch(function(err){
     var msg=(err&&err.message)||"";
+    /* 个别接口不认 stream_options：去掉它重试一次，聊天不受影响；
+       这次被拒的尝试不记调用记录（见 callChatAPIInner），只记重试那次 */
+    if(opts.stream&&!opts._noStreamUsage
+      &&/stream_options|include_usage/i.test(msg)){
+      var retryOpts={};
+      Object.keys(opts).forEach(function(k){ retryOpts[k]=opts[k]; });
+      retryOpts._noStreamUsage=true;
+      return callChatAPIInner(messages,retryOpts);
+    }
     if(messagesHaveVision(messages)&&!/failed to fetch|networkerror|load failed/i.test(msg)
       &&(/image|vision|multimodal|unsupported|content|invalid|接口返回 4(00|13|15|22)/i.test(msg))){
       toast("当前接口或模型不支持看图，已改用图片说明发送");
@@ -8960,21 +9496,47 @@ function callChatAPIInner(messages,opts){
     max_tokens:api.maxTokens?api.maxTokens:(opts.maxTokens||(preset&&preset.maxTokens?preset.maxTokens:S.settings.maxTokens))
   };
   if(opts.tools&&opts.tools.length){body.tools=opts.tools;body.tool_choice="auto";}
+  /* 流式时请接口在最后一块带上 usage，这样记录里是真实 token；
+     不支持的接口会在 callChatAPI 里自动去掉重试 */
+  if(opts.stream&&!opts._noStreamUsage) body.stream_options={include_usage:true};
   var headers={"Content-Type":"application/json"};
   if(api.apiKey) headers["Authorization"]="Bearer "+api.apiKey;
+  var inStats=apiUsageInputStats(messages);
+  var logUsage=beginApiUsage({
+    source:opts.usageSource||"文字模型调用",kind:"chat",
+    model:api.model,api:api.name||"",base:api.baseUrl,
+    stream:!!opts.stream,inChars:inStats.chars,inTokEst:inStats.tokens,
+    note:(inStats.images?("含 "+inStats.images+" 张图片"):"")
+      +((opts.tools&&opts.tools.length)?(inStats.images?" · ":"")+"带 MCP 工具":"")
+  });
+  var httpStatus=null,usageRaw=null,finishReason="",outText="";
   return fetch(normalizeBase(api.baseUrl)+"/chat/completions",{
     method:"POST",headers:headers,body:JSON.stringify(body),signal:opts.signal
   }).then(function(res){
+    httpStatus=res.status;
     if(!res.ok){
       return res.text().then(function(t){
         var detail=t.slice(0,300);
-        try{var j=JSON.parse(t);detail=(j.error&&(j.error.message||j.error))||detail;}catch(e){}
-        throw new Error("接口返回 "+res.status+"："+detail);
+        try{
+          var j=JSON.parse(t);
+          detail=(j.error&&(j.error.message||j.error))||detail;
+          if(j.usage) usageRaw=j.usage;
+        }catch(e){}
+        var err=new Error("接口返回 "+res.status+"："+detail);
+        err.httpStatus=res.status;
+        throw err;
       });
     }
     if(!opts.stream){
       return res.json().then(function(j){
-        var msg=j.choices&&j.choices[0]&&j.choices[0].message;
+        if(j.usage) usageRaw=j.usage;
+        var choice=j.choices&&j.choices[0];
+        if(choice&&choice.finish_reason) finishReason=choice.finish_reason;
+        var msg=choice&&choice.message;
+        if(msg){
+          outText=String(msg.content||"")
+            +(msg.tool_calls?JSON.stringify(msg.tool_calls):"");
+        }
         if(opts.raw) return msg||{role:"assistant",content:""};
         var c=msg&&msg.content;
         if(c==null) throw new Error("接口返回里没有回复内容："+JSON.stringify(j).slice(0,200));
@@ -8985,7 +9547,7 @@ function callChatAPIInner(messages,opts){
     var reader=res.body.getReader(),decoder=new TextDecoder(),buffer="",full="";
     function pump(){
       return reader.read().then(function(r){
-        if(r.done) return full;
+        if(r.done){ outText=full; return full; }
         buffer+=decoder.decode(r.value,{stream:true});
         var lines=buffer.split("\n");
         buffer=lines.pop();
@@ -8996,15 +9558,31 @@ function callChatAPIInner(messages,opts){
           if(data==="[DONE]") return;
           try{
             var j=JSON.parse(data);
-            var delta=j.choices&&j.choices[0]&&j.choices[0].delta;
+            if(j.usage) usageRaw=j.usage;
+            var choice=j.choices&&j.choices[0];
+            if(choice&&choice.finish_reason) finishReason=choice.finish_reason;
+            var delta=choice&&choice.delta;
             var piece=delta&&(delta.content||delta.reasoning_content);
-            if(piece){full+=piece;if(opts.onDelta)opts.onDelta(full);}
+            if(piece){full+=piece;outText=full;if(opts.onDelta)opts.onDelta(full);}
           }catch(e){}
         });
         return pump();
       });
     }
     return pump();
+  }).then(function(result){
+    logUsage({status:"ok",http:httpStatus,usage:usageRaw,outText:outText,
+      note:finishReason&&finishReason!=="stop"?("结束原因 "+finishReason):""});
+    return result;
+  }).catch(function(err){
+    var msg=(err&&err.message)||"";
+    /* stream_options 被拒的那次不记，callChatAPI 会去掉它重试并记重试那次 */
+    if(!(opts.stream&&!opts._noStreamUsage&&/stream_options|include_usage/i.test(msg))){
+      logUsage({status:apiUsageErrorStatus(err),
+        http:(err&&err.httpStatus)||httpStatus,usage:usageRaw,
+        outText:outText,error:apiErrorMessage(err)});
+    }
+    throw err;
   });
 }
 var WALLPAPERS=[
@@ -9131,7 +9709,7 @@ function translateMessage(char,msg,force){
   return callChatAPI([
     {role:"system",content:"你是翻译助手。把用户给出的文本翻译为简体中文，只输出译文，不要解释、不要加引号。保留原有的语气、换行与称呼。"},
     {role:"user",content:msg.text}
-  ],{stream:false,api:effectiveApi(char),temperature:0.2}).then(function(text){
+  ],{stream:false,api:effectiveApi(char),temperature:0.2,usageSource:"聊天 · 翻译 · "+displayName(char)}).then(function(text){
     delete translating[msg.id];
     msg.translation=String(text||"").trim();
     msg.translationError="";
@@ -9156,6 +9734,12 @@ function maybeAutoTranslate(char,msg){
 /* MCP over HTTP JSON-RPC */
 var mcpSessions={},mcpInitTried={};
 function mcpRequest(server,method,params,isNotification){
+  /* 调用记录只记真正的工具调用，初始化/列工具不记，免得刷屏 */
+  var logUsage=method==="tools/call"
+    ?beginApiUsage({source:"聊天 · MCP 工具调用",kind:"mcp",
+      model:(params&&params.name)||"",api:server.name||"",base:server.url,
+      estimate:false,note:"MCP 服务器「"+(server.name||"")+"」"})
+    :null;
   var headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream"};
   if(mcpSessions[server.id]) headers["Mcp-Session-Id"]=mcpSessions[server.id];
   var payload={jsonrpc:"2.0",method:method,params:params||{}};
@@ -9181,8 +9765,10 @@ function mcpRequest(server,method,params,isNotification){
     }
     if(!data) throw new Error("MCP 服务器「"+server.name+"」返回了无法解析的内容");
     if(data.error) throw new Error("MCP 服务器「"+server.name+"」报错："+((data.error&&data.error.message)||JSON.stringify(data.error).slice(0,160)));
+    if(logUsage) logUsage({status:"ok"});
     return data.result;
   }).catch(function(err){
+    if(logUsage) logUsage({status:apiUsageErrorStatus(err),error:apiErrorMessage(err)});
     if(/failed to fetch|networkerror|load failed/i.test(err.message||"")){
       throw new Error("连不上 MCP 服务器「"+server.name+"」（"+server.url+"）：地址不对、服务没开，或该服务不支持浏览器跨域直连（CORS）。");
     }
@@ -9240,7 +9826,7 @@ function generateWithTools(char,messages,opts){
     var msgs=messages.slice();
     var rounds=0;
     function step(){
-      return callChatAPI(msgs,{stream:false,raw:true,api:opts.api,preset:opts.preset,tools:collected.tools,signal:opts.signal})
+      return callChatAPI(msgs,{stream:false,raw:true,api:opts.api,preset:opts.preset,tools:collected.tools,signal:opts.signal,usageSource:(opts.usageSource||"聊天 · 回复")+"（工具轮次）"})
       .then(function(msg){
         var calls=msg.tool_calls||[];
         if(!calls.length||rounds>=3) return msg.content||"";
@@ -9446,7 +10032,7 @@ function renderChatRoom(){
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="room-back" aria-label="返回消息">'+ICONS.back+'</button>'
     +'<button class="room-head-avatar" id="room-avatar" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),chatAvatarOf(char))
-    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在回复")+"…"):(charAgeGenderLine(char)||"点头像看心声")))+'</div></span></button>'
+    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub" data-status="'+(st.blocked?"blocked":((room.generating&&room.generatingCharId===char.id)?"typing":"online"))+'">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在回复")+"…"):(charAgeGenderLine(char)||"点头像看心声")))+'</div></span></button>'
     +'<button class="icon-btn" id="room-menu" aria-label="聊天设置">'+ICONS.more+'</button></header>'
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
     +(st.blocked?'<div class="blocked-banner"><span style="flex:1">你已拉黑'+esc(displayName(char))+'，不能发送消息，角色也不会主动联系你。</span><button class="link-text" id="room-unblock">解除拉黑</button></div>':"")
@@ -10353,7 +10939,7 @@ function generateReply(prepared,continueMode){
     signal:room.abort?room.abort.signal:undefined,
     onMcpError:function(errs){mcpNotes=mcpNotes.concat(errs);},
     onToolCall:function(tool){ setRoomTyping(char,"正在调用工具 "+tool.name); },
-    onDelta:function(full){ streamText=full; }
+    usageSource:"聊天 · "+displayName(char)+(continueMode?" 续写回复":" 回复"),onDelta:function(full){ streamText=full; }
   }).then(function(items){
     if(mcpNotes.length){
       S.chats[char.id].push({id:uid("msg"),role:"system",text:"MCP 提示："+mcpNotes.join("；")+" 普通聊天不受影响。",ts:Date.now()});
@@ -10748,7 +11334,7 @@ function renderGroupRoom(){
     +'<button class="icon-btn back-btn" id="room-back" aria-label="返回消息">'+ICONS.back+'</button>'
     +'<button class="room-head-avatar" id="room-avatar" aria-label="群聊设置">'+groupAvatarHTML(group)
     +'<span class="room-head-name"><h2>'+esc(groupDisplayName(group))+'</h2>'
-    +'<div class="sub" id="room-sub">'+esc(groupHeadSub(group))+'</div></span></button>'
+    +'<div class="sub" id="room-sub" data-status="group">'+esc(groupHeadSub(group))+'</div></span></button>'
     +'<button class="icon-btn" id="room-menu" aria-label="群聊设置">'+ICONS.more+'</button></header>'
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
     +(room.panel==="emoji"?emojiPanelHTML():(room.panel==="plus"?groupPlusPanelHTML():""))
@@ -11777,7 +12363,7 @@ function materializeGroupItem(group,member,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(desc)
+      return generateAiImage(desc,"群聊 · 角色发图片")
         .then(function(src){ return done(src,"ai"); })
         .catch(function(){ return done(makeTextCardImage(desc,"white",displayName(member)),"text"); });
     }
@@ -11818,7 +12404,7 @@ function materializeGroupItem(group,member,it,flags){
   }
   if(it.type==="voice"){
     if(voiceTtsReady()){
-      return synthesizeVoiceDataUrl(it.text).then(function(audio){
+      return synthesizeVoiceDataUrl(it.text,"群聊 · 角色语音").then(function(audio){
         return audioDurationOf(audio).then(function(dur){
           dur=Math.max(1,Math.round(dur||Math.max(1,it.text.length/4)));
           return appendGroupAssistantMessage(group,member,"[语音消息 "+dur+"秒："+it.text+"]",
@@ -12043,7 +12629,7 @@ function generateGroupReply(onlyCharId,opts){
           }
           return generateChatItems(member,msgs,{
             stream:!!S.settings.stream,preset:built.preset,api:effectiveApi(member),
-            signal:groupGen.abort?groupGen.abort.signal:undefined,group:true
+            signal:groupGen.abort?groupGen.abort.signal:undefined,group:true,usageSource:"群聊 · "+displayName(member)+" 回复"
           }).then(function(items){
             var allowed={text:1,sticker:1,image:1,voice:1,location:1,x_follow:1,
               group_redpacket:1,group_collect:1,grab_redpacket:1,pay_collect:1};
@@ -12710,12 +13296,13 @@ function renderChatThemePicker(charId,keepScroll){
     +'<div class="head-title"><h2>美化样式</h2><div class="sub">'+esc(displayName(char))+'</div></div>'
     +'<span class="head-spacer"></span></header>'
     +'<div class="scroll" id="ctp-scroll">'
-    +'<div class="bt-preview-card" style="margin-top:2px">'
+    +'<div class="bt-preview-card bt-preview-nopin" style="margin-top:2px">'
     +btChatPreviewHTML(btEffectiveChatTheme(),displayName(char))+'</div>'
     +'<div class="label">选择聊天主题</div><div class="group">'+rows+'</div>'
     +(list.length?""
-      :'<p class="hint">还没有已创建或已导入的聊天主题。先去美化应用的'
-        +'「聊天主题」里调好后保存，或导入别人的主题文件，之后就能在这里选用。</p>'
+      :'<p class="hint">还没有自己创建或导入的聊天主题。可以去美化应用的'
+        +'「聊天主题」里调好后保存，或导入别人的主题文件，'
+        +'之后就能在这里选用。</p>'
         +'<button class="btn-ghost" id="ctp-goto-beauty">去美化创建或导入</button>')
     +'<p class="hint">这里选的主题只作用于和「'+esc(displayName(char))
     +'」的聊天，其他聊天不受影响。主题的调节、保存、导入和删除在美化应用里。</p>'
@@ -12899,7 +13486,7 @@ function renderCharApiSettings(charId){
     var statusEl=$("#ca-status");
     if(!cu.baseUrl||!cu.model){statusEl.innerHTML='<p class="hint" style="margin:0">先填 Base URL 和模型。</p>';return;}
     statusEl.innerHTML='<p class="hint" style="margin:0">正在测试连接（发一条最小请求）…</p>';
-    callChatAPI([{role:"user",content:"ping"}],{stream:false,api:effectiveApi(char)})
+    callChatAPI([{role:"user",content:"ping"}],{stream:false,api:effectiveApi(char),usageSource:"设置 · 专属接口测试 · "+displayName(char)})
       .then(function(){statusEl.innerHTML='<p class="hint" style="margin:0">连接成功，模型「'+esc(cu.model)+'」可以正常回复。</p>';toast("连接成功");})
       .catch(function(err){statusEl.innerHTML='<div class="err-note" style="margin:0"><b>测试失败。</b>'+esc(apiErrorMessage(err))+'</div>';});
   });
@@ -13090,7 +13677,7 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
   var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
     {chatFormat:true,extraSystem:replyExtraSystem(char)});
   return generateChatItems(char,built.messages,
-    {stream:false,api:effectiveApi(char),preset:built.preset})
+    {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"聊天 · "+displayName(char)+" 主动消息"})
     .then(function(items){
       if(!items.length){ delete proactiveBusy[char.id]; return null; }
       return deliverAssistantItems(char,items,
@@ -13132,7 +13719,7 @@ function sendOfflineInvite(char,reason,prepared){
   var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
     {chatFormat:true,extraSystem:replyExtraSystem(char)});
   return generateChatItems(char,built.messages,
-    {stream:false,api:effectiveApi(char),preset:built.preset})
+    {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"聊天 · "+displayName(char)+" 主动线下邀约"})
     .then(function(items){
       /* 模型没输出邀约元素时只发它真正生成的文字，不替它补邀约卡。 */
       return deliverAssistantItems(char,items,{proactive:true},{}).then(function(delivered){
@@ -13421,26 +14008,43 @@ function renderCallScreen(char){
   $("#call-send").addEventListener("click",send);
   input.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send();}});
 }
-function fetchTtsBlob(text){
+function fetchTtsBlob(text,usageSource){
   var cfg=S.voiceApi;
   if(!cfg||!cfg.ttsBaseUrl||!cfg.ttsModel) return Promise.reject(new Error("还没配置语音 API"));
   var headers={"Content-Type":"application/json"};
   if(cfg.ttsKey) headers["Authorization"]="Bearer "+cfg.ttsKey;
+  var logUsage=beginApiUsage({source:usageSource||"语音合成",kind:"tts",
+    model:cfg.ttsModel,api:"语音 API",base:cfg.ttsBaseUrl,
+    inChars:String(text||"").length,estimate:false,
+    note:"音色 "+(cfg.voice||"alloy")});
+  var ttsHttp=null;
   return fetch(normalizeBase(cfg.ttsBaseUrl)+"/audio/speech",{
     method:"POST",headers:headers,
     body:JSON.stringify({model:cfg.ttsModel,voice:cfg.voice||"alloy",input:text})
   }).then(function(res){
-    if(!res.ok) return res.text().then(function(t){throw new Error("语音接口返回 "+res.status+"："+t.slice(0,140));});
+    ttsHttp=res.status;
+    if(!res.ok) return res.text().then(function(t){
+      var err=new Error("语音接口返回 "+res.status+"："+t.slice(0,140));
+      err.httpStatus=res.status; throw err;
+    });
     return res.blob();
+  }).then(function(blob){
+    logUsage({status:"ok",http:ttsHttp,
+      note:"音色 "+(cfg.voice||"alloy")+" · 音频 "+fmtBytes(blob&&blob.size||0)});
+    return blob;
+  }).catch(function(err){
+    logUsage({status:apiUsageErrorStatus(err),
+      http:(err&&err.httpStatus)||ttsHttp,error:apiErrorMessage(err)});
+    throw err;
   });
 }
-function synthesizeVoiceDataUrl(text){
-  return fetchTtsBlob(text).then(function(blob){ return blobToDataUrl(blob); });
+function synthesizeVoiceDataUrl(text,usageSource){
+  return fetchTtsBlob(text,usageSource).then(function(blob){ return blobToDataUrl(blob); });
 }
-function speakText(text){
+function speakText(text,usageSource){
   var cfg=S.voiceApi;
   if(!cfg||!cfg.ttsBaseUrl||!cfg.ttsModel) return Promise.resolve(false);
-  return fetchTtsBlob(text).then(function(blob){
+  return fetchTtsBlob(text,usageSource||"通话 · 语音播报").then(function(blob){
     var url=URL.createObjectURL(blob);
     var audio=new Audio(url);
     if(callState) callState.audio=audio;
@@ -13481,7 +14085,7 @@ function generateCallReply(char,openingInstruction){
       ? "[视频通话中] 你正在和"+userNameFor(char)+"视频通话"+(callState.camOff||callState.camError?"（对方摄像头没开，你看不到对方画面，不要假装看到）":"（对方开着摄像头）")+"。用口语短句说话，一次说 1~3 句，不要写动作描写和括号。"
       : "[通话中] 你正在和"+userNameFor(char)+"打电话。用口语短句说话，一次说 1~3 句，不要写动作描写和括号。")
   });
-  generateWithTools(char,built.messages,{stream:false,api:effectiveApi(char),preset:built.preset})
+  generateWithTools(char,built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"通话 · "+displayName(char)+" 回复"})
     .then(function(text){
       if(!callState) return;
       callState.busy=false;
@@ -13795,7 +14399,7 @@ function decideOutgoingCall(char,mode,state){
   state.abort=controller;
   callChatAPI(built.messages,{
     stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:600,
-    signal:controller?controller.signal:undefined
+    usageSource:"通话 · "+displayName(char)+" 是否接听判断",signal:controller?controller.signal:undefined
   }).then(function(text){
     settle(parseCallDecision(text)||fallback);
   }).catch(function(){
@@ -14426,22 +15030,38 @@ function embeddingReady(){
 var e=memSettings().embedding;
 return!!(e.baseUrl&&e.model);
 }
-function embedTexts(texts){
+function embedTexts(texts,usageSource){
 var e=memSettings().embedding;
 if(!embeddingReady()) return Promise.reject(new Error("未配置 Embedding 接口"));
 var headers={"Content-Type":"application/json"};
 if(e.apiKey) headers["Authorization"]="Bearer "+e.apiKey;
+var embChars=(texts||[]).reduce(function(n,t){return n+String(t||"").length;},0);
+var logUsage=beginApiUsage({source:usageSource||"记忆 · Embedding",kind:"embedding",
+model:e.model,api:"Embedding 接口",base:e.baseUrl,inChars:embChars,
+inTokEst:(texts||[]).reduce(function(n,t){return n+estimateTokensText(t);},0),
+note:(texts||[]).length+" 条文本"});
+var embHttp=null,embUsage=null;
 return fetch(normalizeBase(e.baseUrl)+"/embeddings",{
 method:"POST",headers:headers,
 body:JSON.stringify({model:e.model,input:texts})
 }).then(function(res){
-if(!res.ok) return res.text().then(function(t){throw new Error("Embedding 接口返回 "+res.status+"："+t.slice(0,200));});
+embHttp=res.status;
+if(!res.ok) return res.text().then(function(t){
+var err=new Error("Embedding 接口返回 "+res.status+"："+t.slice(0,200));
+err.httpStatus=res.status; throw err;
+});
 return res.json();
 }).then(function(j){
+if(j&&j.usage) embUsage=j.usage;
 var data=(j.data||[]).slice().sort(function(a,b){return (a.index||0)-(b.index||0);});
 var vecs=data.map(function(d){return d.embedding;}).filter(function(v){return Array.isArray(v)&&v.length;});
 if(vecs.length!==texts.length) throw new Error("Embedding 接口返回的向量数量对不上");
+logUsage({status:"ok",http:embHttp,usage:embUsage,outText:""});
 return vecs;
+}).catch(function(err){
+logUsage({status:apiUsageErrorStatus(err),
+http:(err&&err.httpStatus)||embHttp,usage:embUsage,error:apiErrorMessage(err)});
+throw err;
 });
 }
 function memHash(s){
@@ -14453,7 +15073,7 @@ function prepareMemoryQuery(char,query){
 if(!embeddingReady()||!query) return Promise.resolve(null);
 var key=(char?char.id:"all")+"|"+memHash(query);
 if(memQueryCache.key===key) return Promise.resolve(memQueryCache.vec);
-return embedTexts([query]).then(function(vecs){
+return embedTexts([query],"记忆 · 召回向量").then(function(vecs){
 memQueryCache={key:key,vec:vecs[0],mode:"vector"};
 return vecs[0];
 }).catch(function(){
@@ -14467,7 +15087,7 @@ var todo=(items||S.memory.items).filter(function(it){
 return (it.status==="active"||it.status==="pending")&&!(it.embedding&&it.embedding.length);
 }).slice(0,64);
 if(!todo.length) return Promise.resolve(0);
-return embedTexts(todo.map(function(it){return (it.title?it.title+"。":"")+it.content;})).then(function(vecs){
+return embedTexts(todo.map(function(it){return (it.title?it.title+"。":"")+it.content;}),"记忆 · 记忆向量化").then(function(vecs){
 todo.forEach(function(it,i){ it.embedding=vecs[i];});
 save();
 return todo.length;
@@ -14792,7 +15412,7 @@ var user="角色："+char.name+(char.role?"（"+char.role+"）":"")+"\n用户：
 +"scope 默认 char，只有双方公开、其他角色也该知道的才填 global；profile 每项 20~80 字，基于全部材料更新。";
 memBusy[charId]=true;
 return callChatAPI([{role:"system",content:sys},{role:"user",content:user}],{
-stream:false,api:effectiveApi(char),temperature:0.2,maxTokens:2600
+stream:false,api:effectiveApi(char),temperature:0.2,maxTokens:2600,usageSource:"记忆 · "+displayName(char)+(opts.manual?" 手动整理":" 自动整理")
 }).then(function(text){
 delete memBusy[charId];
 var raw=String(text||"").replace(/```json|```/g,"").trim();
@@ -15640,7 +16260,7 @@ collect();
 var box=$("#ms-emb-status");
 if(!embeddingReady()){box.innerHTML='<p class="hint" style="margin:0">先填 Base URL 和模型。</p>';return;}
 box.innerHTML='<p class="hint" style="margin:0">正在请求 '+esc(emb.baseUrl)+'/embeddings …</p>';
-embedTexts(["记忆召回测试"]).then(function(){
+embedTexts(["记忆召回测试"],"记忆 · Embedding 测试").then(function(){
 return embedMemoryItems();
 }).then(function(n){
 box.innerHTML='<p class="hint" style="margin:0">Embedding 连接正常，已为 '+n+' 条记忆生成向量，之后召回走混合打分。</p>';
@@ -16763,7 +17383,7 @@ var stream=S.settings.stream!==false;
 callChatAPI(built.messages,{
 stream:stream,api:effectiveApi(primary),preset:built.preset,
 signal:offGen.abort?offGen.abort.signal:undefined,
-maxTokens:built.maxTokens,temperature:0.9,
+maxTokens:built.maxTokens,usageSource:"线下 · 剧情生成"+(isRegen?"（重写）":""),temperature:0.9,
 onDelta:function(full){
 partial=full;
 var el=document.querySelector('[data-seg-body="'+seg.id+'"]');
@@ -16853,7 +17473,7 @@ var user="剧情：《"+offTitle(story)+"》\n出场："
 +"\n\n请输出 400~700 字摘要，包含：人物关系与情绪变化、已发生的关键事件、当前场景与时间、未完成的事与约定、重要物品或承诺。已有摘要与正文合并，不要遗漏早期关键事实。人物年龄以出场行里角色卡的年龄为准，不要因为剧情里时间流逝（过了一天、跨年等）自行增减年龄；正文或已有摘要里与角色卡不一致的年龄说法是写错了，不要写进新摘要。";
 return callChatAPI(
 [{role:"system",content:sys},{role:"user",content:user}],
-{stream:false,api:effectiveApi(primary),temperature:0.2,maxTokens:1400}
+{stream:false,api:effectiveApi(primary),temperature:0.2,maxTokens:1400,usageSource:"线下 · 剧情摘要"}
 ).then(function(text){
 var summary=clipText(String(text||"").trim(),2400);
 if(!summary) throw new Error("模型没有返回摘要");
@@ -18552,14 +19172,26 @@ if(!base){statusEl.innerHTML='<p class="hint" style="margin:0">先填 Base URL�
 statusEl.innerHTML='<p class="hint" style="margin:0">正在请求 '+esc(base)+'/models …</p>';
 var headers={};
 if(apiKey) headers["Authorization"]="Bearer "+apiKey;
+var logUsage=beginApiUsage({source:"设置 · "+String(label||"").trim()+"测试连接",
+kind:"models",model:"",api:String(label||"").trim(),base:base,estimate:false,
+note:"请求 /models 列表"});
+var modelsHttp=null;
 fetch(base+"/models",{headers:headers}).then(function(res){
-if(!res.ok) return res.text().then(function(t){throw new Error("接口返回 "+res.status+"："+t.slice(0,200));});
+modelsHttp=res.status;
+if(!res.ok) return res.text().then(function(t){
+var err=new Error("接口返回 "+res.status+"："+t.slice(0,200));
+err.httpStatus=res.status; throw err;
+});
 return res.json().catch(function(){return {};});
 }).then(function(j){
 var list=(j.data||j.models||[]).length;
+logUsage({status:"ok",http:modelsHttp,
+note:"请求 /models 列表"+(list?" · 返回 "+list+" 个模型":"")});
 statusEl.innerHTML='<p class="hint" style="margin:0">'+esc(label)+'连接正常'+(list?"，接口返回 "+list+" 个模型":"")+'。</p>';
 toast(label+"连接正常");
 }).catch(function(err){
+logUsage({status:apiUsageErrorStatus(err),
+http:(err&&err.httpStatus)||modelsHttp,error:apiErrorMessage(err)});
 statusEl.innerHTML='<div class="err-note" style="margin:0"><b>测试失败。</b>'+esc(apiErrorMessage(err))+'</div>';
 });
 }
@@ -18568,12 +19200,14 @@ var page=nav.settingsPage||"home";
 if(page==="api") return renderSettingsApi();
 if(page==="image") return renderSettingsImage();
 if(page==="voice") return renderSettingsVoice();
+if(page==="usage") return renderSettingsApiUsage();
 if(page==="system") return renderSettingsSystem();
 if(page==="data") return renderSettingsData();
 return renderSettingsHome();
 }
 function renderSettingsHome(){
 var api=activeApi();
+var usageToday=apiUsageSummary(apiUsageInRange("today"));
 var owner=ownerProfile();
 var themeLabel={system:"跟随系统",light:"浅色",dark:"深色"}[S.settings.theme]||"跟随系统";
 function navRow(page,icon,title,sub){
@@ -18592,6 +19226,10 @@ screen.innerHTML=headHTML("设置","连接、系统与数据")
 +navRow("api","zap","API 连接",(apiReady()?("当前："+api.name+" · "+api.model):"文字模型接口，还没配置")+" · 生成默认值")
 +navRow("image","image","图片 API 连接",S.imageApi.model?("模型："+S.imageApi.model+" · "+S.imageApi.size):"生图接口，还没配置")
 +navRow("voice","mic","语音 API 连接",S.voiceApi.ttsModel?("TTS："+S.voiceApi.ttsModel+(S.voiceApi.voice?" · 音色 "+S.voiceApi.voice:"")):"语音合成与识别，还没配置")
++navRow("usage","chart","API 调用记录",apiUsageList().length
+?("今日 "+usageToday.count+" 次 · "+fmtApiNum(usageToday.totalTok)+" token"
++(usageToday.estCount?"（含估算）":"")+" · 点开看每次调用")
+:"还没有记录，之后每次调用接口都会记在这里")
 +'</div>'
 +'<div class="label">通用</div><div class="nav-group">'
 +navRow("system","gear","系统设置","外观"+themeLabel+" · 通知"+(S.settings.notify?"开":"关")
@@ -18749,6 +19387,250 @@ $("#voice-save").addEventListener("click",function(){
 collect(); toast("语音 API 配置已保存"); openSettings("home");
 });
 }
+/* ---- API 调用记录页 ---- */
+var apiUsageUI={range:"all",q:""};
+function fmtApiNum(n){
+  n=Math.round(Number(n)||0);
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+}
+function apiUsageDayStart(offsetDays){
+  var d=new Date(); d.setHours(0,0,0,0);
+  return d.getTime()-(offsetDays||0)*86400000;
+}
+function apiUsageInRange(range){
+  var list=apiUsageList();
+  if(range==="today"){
+    var t=apiUsageDayStart(0);
+    return list.filter(function(e){ return e.ts>=t; });
+  }
+  if(range==="week"){
+    var w=apiUsageDayStart(6);
+    return list.filter(function(e){ return e.ts>=w; });
+  }
+  if(range==="failed"){
+    return list.filter(function(e){ return e.status!=="ok"; });
+  }
+  return list.slice();
+}
+function apiUsageSummary(list){
+  var sum={count:list.length,ok:0,error:0,cancelled:0,
+    inTok:0,outTok:0,totalTok:0,estCount:0,noTokCount:0};
+  list.forEach(function(e){
+    if(e.status==="ok") sum.ok++;
+    else if(e.status==="cancelled") sum.cancelled++;
+    else sum.error++;
+    if(e.totalTok==null) sum.noTokCount++;
+    else{
+      sum.inTok+=e.inTok||0; sum.outTok+=e.outTok||0;
+      sum.totalTok+=e.totalTok||0;
+      if(e.est) sum.estCount++;
+    }
+  });
+  return sum;
+}
+function apiUsageKindLabel(kind){
+  return {chat:"文字模型",image:"图片生成",tts:"语音合成",asr:"语音识别",
+    embedding:"Embedding",models:"模型列表",mcp:"MCP 工具"}[kind]||kind||"接口";
+}
+function apiUsageTimeText(ts){
+  var d=new Date(ts),pad=function(n){ return ("0"+n).slice(-2); };
+  return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+}
+function apiUsageDayLabel(ts){
+  var start=apiUsageDayStart(0);
+  if(ts>=start) return "今天";
+  if(ts>=start-86400000) return "昨天";
+  var d=new Date(ts);
+  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
+  return (d.getMonth()+1)+"月"+d.getDate()+"日 "+week
+    +(d.getFullYear()!==new Date().getFullYear()?" · "+d.getFullYear()+"年":"");
+}
+function apiUsageDurText(ms){
+  ms=Number(ms)||0;
+  if(ms<1000) return ms+" 毫秒";
+  return (ms/1000).toFixed(ms<10000?1:0)+" 秒";
+}
+function apiUsageRowHTML(e){
+  var pill=e.status==="ok"
+    ?'<span class="au-pill">成功</span>'
+    :(e.status==="cancelled"
+      ?'<span class="au-pill cancel">已取消</span>'
+      :'<span class="au-pill err">失败</span>');
+  var meta=[apiUsageTimeText(e.ts),apiUsageKindLabel(e.kind)];
+  if(e.model) meta.push(e.model);
+  if(e.api) meta.push(e.api);
+  if(e.base) meta.push(e.base);
+  if(e.kind==="chat") meta.push(e.stream?"流式":"非流式");
+  if(e.http) meta.push("HTTP "+e.http);
+  meta.push("耗时 "+apiUsageDurText(e.dur));
+  if(e.note) meta.push(e.note);
+  var tok;
+  if(e.totalTok!=null){
+    tok="输入 <b>"+fmtApiNum(e.inTok||0)+"</b> · 输出 <b>"
+      +fmtApiNum(e.outTok||0)+"</b> · 合计 <b>"+fmtApiNum(e.totalTok)
+      +"</b> token"+(e.est?"（估算，接口未返回用量）":"");
+    if(e.cachedTok) tok+=" · 缓存命中 "+fmtApiNum(e.cachedTok);
+    if(e.reasonTok) tok+=" · 推理 "+fmtApiNum(e.reasonTok);
+  }else{
+    tok="token 未返回"+(e.kind==="chat"?"":"（这类接口通常不返回 token 用量）");
+  }
+  var chars=[];
+  if(e.inChars!=null) chars.push("输入约 "+fmtApiNum(e.inChars)+" 字");
+  if(e.outChars!=null) chars.push("输出 "+fmtApiNum(e.outChars)+" 字");
+  return '<div class="au-row"><div class="au-top">'
+    +'<div class="au-src">'+esc(e.source)+'</div>'+pill+'</div>'
+    +'<div class="au-meta">'+esc(meta.join(" · "))+'</div>'
+    +'<div class="au-tok">'+tok
+    +(chars.length?' <span style="color:var(--ink3)">· '+esc(chars.join(" · "))+'</span>':"")
+    +'</div>'
+    +(e.error?'<div class="au-err">'+esc(e.error)+'</div>':"")
+    +'</div>';
+}
+function apiUsageGroupSummaryHTML(list,keyOf,title){
+  var map={},order=[];
+  list.forEach(function(e){
+    var k=keyOf(e);
+    if(!k) return;
+    if(!map[k]){ map[k]={key:k,count:0,totalTok:0,error:0}; order.push(k); }
+    map[k].count++;
+    map[k].totalTok+=e.totalTok||0;
+    if(e.status!=="ok") map[k].error++;
+  });
+  var rows=order.map(function(k){ return map[k]; })
+    .sort(function(a,b){ return b.totalTok-a.totalTok||b.count-a.count; })
+    .slice(0,8);
+  if(rows.length<2) return "";
+  return '<div class="label">'+title+'</div><div class="group">'
+    +rows.map(function(r){
+      return '<div class="row"><div class="r-main">'
+        +'<div class="r-title">'+esc(r.key)+'</div>'
+        +'<div class="r-sub">'+r.count+' 次'
+        +(r.error?" · 失败/取消 "+r.error+" 次":"")+'</div></div>'
+        +'<div style="flex:none;text-align:right;font-variant-numeric:tabular-nums">'
+        +'<div style="font-weight:700">'+fmtApiNum(r.totalTok)+'</div>'
+        +'<div class="r-sub">token</div></div></div>';
+    }).join("")
+    +'</div>';
+}
+function renderSettingsApiUsage(){
+  var all=apiUsageList();
+  var today=apiUsageSummary(apiUsageInRange("today"));
+  var week=apiUsageSummary(apiUsageInRange("week"));
+  var total=apiUsageSummary(all);
+  var filtered=apiUsageInRange(apiUsageUI.range);
+  var q=apiUsageUI.q.trim().toLowerCase();
+  if(q) filtered=filtered.filter(function(e){
+    return (e.source+" "+e.model+" "+e.api+" "+e.base+" "
+      +apiUsageKindLabel(e.kind)).toLowerCase().indexOf(q)>=0;
+  });
+  var fSum=apiUsageSummary(filtered);
+  function statCard(num,label){
+    return '<div class="au-stat"><div class="au-num">'+num+'</div>'
+      +'<div class="au-lab">'+label+'</div></div>';
+  }
+  var rangeSeg=[["all","全部"],["today","今天"],["week","近 7 天"],["failed","失败"]]
+    .map(function(x){
+      return '<button data-au-range="'+x[0]+'" class="'
+        +(apiUsageUI.range===x[0]?"on":"")+'">'+x[1]+'</button>';
+    }).join("");
+  var shown=filtered.slice(0,100);
+  var listHTML="",lastDay="";
+  shown.forEach(function(e){
+    var day=apiUsageDayLabel(e.ts);
+    if(day!==lastDay){
+      if(lastDay) listHTML+='</div>';
+      listHTML+='<div class="label" style="margin-top:18px">'+esc(day)+'</div><div class="group">';
+      lastDay=day;
+    }
+    listHTML+=apiUsageRowHTML(e);
+  });
+  if(lastDay) listHTML+='</div>';
+  screen.innerHTML=settingsHead("API 调用记录","每次调用的时间、来源与 token")
+  +'<div class="scroll">'
+  +'<div class="au-stats">'
+  +statCard(today.count+" 次","今日调用"
+    +(today.error||today.cancelled?" · 失败/取消 "+(today.error+today.cancelled)+" 次":""))
+  +statCard(fmtApiNum(today.totalTok),"今日 token"
+    +(today.estCount?"（含 "+today.estCount+" 次估算）":""))
+  +statCard(week.count+" 次","近 7 天调用")
+  +statCard(fmtApiNum(week.totalTok),"近 7 天 token"
+    +(week.estCount?"（含 "+week.estCount+" 次估算）":""))
+  +'</div>'
+  +'<p class="hint">累计保留最近 '+all.length+' 条（最多 '+API_USAGE_MAX+' 条）：成功 '
+  +total.ok+' 次、失败 '+total.error+' 次、取消 '+total.cancelled
+  +' 次；输入 '+fmtApiNum(total.inTok)+' · 输出 '+fmtApiNum(total.outTok)
+  +' · 合计 '+fmtApiNum(total.totalTok)+' token'
+  +(total.estCount?"，其中 "+total.estCount+" 次是接口未返回用量时的估算":"")
+  +(total.noTokCount?"，"+total.noTokCount+" 次接口未返回 token":"")+'。</p>'
+  +'<div class="seg" style="margin:16px 0 4px">'+rangeSeg+'</div>'
+  +'<div class="au-search"><input class="text-input" id="au-q" value="'
+  +esc(apiUsageUI.q)+'" placeholder="搜索来源、模型或接口" aria-label="搜索调用记录" '
+  +'autocapitalize="off" autocorrect="off"></div>'
+  +(all.length
+    ?(filtered.length
+      ?'<p class="hint">当前筛选 '+fSum.count+' 次 · 合计 '
+        +fmtApiNum(fSum.totalTok)+' token'
+        +(filtered.length>shown.length
+          ?"；下面只显示最近 "+shown.length+" 条，导出记录可看全部":"")
+        +'。</p>'
+        +apiUsageGroupSummaryHTML(filtered,function(e){ return e.source; },"按来源汇总")
+        +apiUsageGroupSummaryHTML(filtered,function(e){ return e.model; },"按模型汇总")
+        +listHTML
+      :'<div class="group" style="margin-top:14px"><div class="empty">'
+        +'这个筛选下没有记录<br>换个范围或清空搜索试试</div></div>')
+    :'<div class="group" style="margin-top:14px"><div class="empty">'
+      +'还没有调用记录<br>从现在起，聊天、动态、X、论坛、线下、阅读、记忆、'
+      +'图片、语音等每次调用接口，都会记在这里：什么时间、哪里调用的、'
+      +'用的哪个模型、花了多少 token。</div></div>')
+  +(all.length
+    ?'<div class="btn-row" style="margin-top:16px">'
+      +'<button class="btn-ghost" id="au-export">导出记录</button>'
+      +'<button class="btn-danger" id="au-clear">清空记录</button></div>'
+    :"")
+  +'<p class="hint">记录只保存在本机存档里（导出整合备份时也会带上），'
+  +'不记录提示词、回复正文和 API Key。接口返回 usage 时显示真实 token；'
+  +'没返回时按文本长度估算并标明「估算」，和接口后台的账单可能有出入，'
+  +'以接口方为准。相同请求的并发去重只真正发一次，也只记一次；'
+  +'MCP 只记工具调用，网易云等非模型接口不记。</p>'
+  +'</div>'+homeBarHTML();
+  bindSettingsBack();
+  $all("[data-au-range]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      apiUsageUI.range=el.getAttribute("data-au-range");
+      renderSettingsApiUsage();
+    });
+  });
+  var qInput=$("#au-q");
+  if(qInput) qInput.addEventListener("input",function(){
+    apiUsageUI.q=qInput.value;
+    var pos=qInput.selectionStart;
+    renderSettingsApiUsage();
+    var next=$("#au-q");
+    if(next){ next.focus(); try{ next.setSelectionRange(pos,pos); }catch(e){} }
+  });
+  var exportBtn=$("#au-export");
+  if(exportBtn) exportBtn.addEventListener("click",function(){
+    var stamp=new Date().toISOString().slice(0,10);
+    downloadJSON("小手机-API调用记录-"+stamp+".json",{
+      app:"xiaoshouji",type:"api-usage",exportedAt:new Date().toISOString(),
+      records:apiUsageList().map(function(e){
+        var copy={}; Object.keys(e).forEach(function(k){ copy[k]=e[k]; });
+        copy.time=new Date(e.ts).toISOString();
+        return copy;
+      })
+    });
+    toast("调用记录已导出");
+  });
+  var clearBtn=$("#au-clear");
+  if(clearBtn) clearBtn.addEventListener("click",function(){
+    confirmModal("清空 API 调用记录？",
+      "只删这份记录，不影响聊天和任何设置；清空后累计数字从零开始，不能恢复。",
+      "清空记录",function(){
+        S.apiUsage=[]; save(); renderSettingsApiUsage();
+        toast("调用记录已清空");
+      },true);
+  });
+}
 function renderSettingsSystem(){
 screen.innerHTML=settingsHead("系统设置","外观与通知")
 +'<div class="scroll">'
@@ -18878,7 +19760,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、美化主题、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，文件较大；纯文字备份不带图片，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、美化主题、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，文件较大；纯文字备份不带图片，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -19063,18 +19945,30 @@ function openApiEditor(apiId){
     status('<p class="hint" style="margin:0">正在请求 '+esc(a.baseUrl)+'/models …</p>');
     var headers={};
     if(a.apiKey) headers["Authorization"]="Bearer "+a.apiKey;
+    var logUsage=beginApiUsage({source:"设置 · 拉取模型列表",kind:"models",
+      model:"",api:a.name||"",base:a.baseUrl,estimate:false,
+      note:"请求 /models 列表"});
+    var modelsHttp=null;
     return fetch(a.baseUrl+"/models",{headers:headers}).then(function(res){
-      if(!res.ok) return res.text().then(function(t){throw new Error("接口返回 "+res.status+"："+t.slice(0,200));});
+      modelsHttp=res.status;
+      if(!res.ok) return res.text().then(function(t){
+        var err=new Error("接口返回 "+res.status+"："+t.slice(0,200));
+        err.httpStatus=res.status; throw err;
+      });
       return res.json();
     }).then(function(j){
       var list=sortModels((j.data||j.models||[]).map(function(m){return typeof m==="string"?m:m.id;}).filter(Boolean));
       if(!list.length) throw new Error("接口返回里没有模型列表");
+      logUsage({status:"ok",http:modelsHttp,
+        note:"请求 /models 列表 · 返回 "+list.length+" 个模型"});
       modelList=list;
       a.modelsCache=list; a.modelsCacheBase=a.baseUrl; save();
       status('<p class="hint" style="margin:0">拉取成功，共 '+list.length+' 个模型，已按名称排序。在上方列表里点选即可，也可以搜索。</p>');
       openModelPanel(true);
       return list;
     }).catch(function(err){
+      logUsage({status:apiUsageErrorStatus(err),
+        http:(err&&err.httpStatus)||modelsHttp,error:apiErrorMessage(err)});
       status('<div class="err-note" style="margin:0"><b>失败。</b>'+esc(apiErrorMessage(err))+'</div>');
       throw err;
     });
@@ -19092,7 +19986,7 @@ function openApiEditor(apiId){
     status('<p class="hint" style="margin:0">正在测试连接（发一条最小请求）…</p>');
     var prevActive=S.activeApiId;
     S.activeApiId=a.id;
-    callChatAPI([{role:"user",content:"ping"}],{stream:false})
+    callChatAPI([{role:"user",content:"ping"}],{stream:false,usageSource:"设置 · API 连接测试"})
       .then(function(){
         status('<p class="hint" style="margin:0">连接成功，模型「'+esc(a.model)+'」可以正常回复。</p>');
         toast("连接成功");
@@ -20100,7 +20994,7 @@ function xGenerateText(account,kind,ctx){
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
     {recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
      extraSystem:xAccountContextText(account)+(factsText?"\n"+factsText:"")});
-  return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500})
+  return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500,usageSource:"X · "+displayName(char)+" "+({post:"发帖",reply:"回复",quote:"引用转发",dm:"私信回复"}[kind]||"生成内容")})
     .then(function(text){
       if(kind==="dm"){
         var bubbles=xSplitDmBubbles(text);
@@ -22047,7 +22941,7 @@ function bindXApp(){
           if(xUI.composeMedia.length>=4){ toast("一条帖子最多 4 个媒体"); return; }
           if(imageApiReady()){
             toast("正在用图片 API 生成…");
-            generateAiImage(desc).then(function(url){
+            generateAiImage(desc,"X · AI 配图").then(function(url){
               return shrinkDataUrl(url,1024,0.85);
             }).then(function(data){
               xUI.composeMedia.push({type:"image",src:data,alt:desc});
@@ -22905,7 +23799,7 @@ var messages=[
 {role:"system",content:"你负责模拟一个虚构世界里的真实论坛：网友们按世界设定生活、发帖、回帖、抬杠、互助。只输出要求的 JSON。"},
 {role:"user",content:instruction}
 ];
-return callChatAPI(messages,{stream:false,maxTokens:2600,temperature:0.95})
+return callChatAPI(messages,{stream:false,maxTokens:2600,temperature:0.95,usageSource:"论坛 · 网友发帖回帖 · "+world.name})
 .then(function(text){
 var parsed=forumParseJSON(text);
 var actions=parsed&&(parsed.actions||parsed.items||parsed.posts);
@@ -22997,7 +23891,7 @@ recallQuery:char.name+" 最近的生活、心情与在论坛上的活动",
 extraSystem:forumWorldContextText(world)+"\n\n"+forumIdentityNote(world,member,char)
 });
 return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
-preset:built.preset,maxTokens:kind==="post"?900:600});
+preset:built.preset,maxTokens:kind==="post"?900:600,usageSource:"论坛 · "+displayName(char)+" "+({post:"发帖",reply:"回帖",dm:"私信回复"}[kind]||"生成内容")+" · "+world.name});
 }
 function forumCharPost(world,member,char,opts){
 opts=opts||{};
@@ -23269,7 +24163,7 @@ var instruction="你正在模拟论坛网友「"+npc.name+"」在论坛「"+worl
 job=callChatAPI([
 {role:"system",content:"你模拟虚构论坛里的真实网友回私信，只输出要求的 JSON 数组。"},
 {role:"user",content:instruction}
-],{stream:false,maxTokens:500,temperature:0.95}).then(function(text){
+],{stream:false,maxTokens:500,temperature:0.95,usageSource:"论坛 · 网友私信回复 · "+world.name}).then(function(text){
 var bubbles=(typeof xSplitDmBubbles==="function")?xSplitDmBubbles(text):[text];
 return bubbles.filter(Boolean);
 });
@@ -28052,7 +28946,7 @@ function musicListenReply(char,trigger){
     finalNote:"你正在和"+userNameFor(char)+"一起听歌，直接接话聊歌，不要跳出身份。",
     chatFormat:true,formatBlock:musicListenFormatBlock(char)});
   return generateChatItems(char,built.messages,
-    {stream:false,api:effectiveApi(char),preset:built.preset})
+    {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"音乐 · 一起听 · "+displayName(char)+" 回复"})
     .then(function(items){
       musicUI.listenTyping=false;
       var delivered=0;
@@ -30008,7 +30902,7 @@ function novelGenerate(book,from,to,kind,chars){
           +(others.length?"、"+others.join("、"):"")+"一起读这本小说，当前读到"+rangeLabel+"。",
         finalNote:"按括号里的要求只输出 JSON 对象，不要跳出身份、不要解释设定。"});
       return callChatAPI(built.messages,{
-        stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:2200
+        stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:2200,usageSource:"阅读 · "+displayName(char)+" "+(kind==="annotations"?"段评":kind==="discussion"?"讨论":"讨论与段评")+" · 《"+book.title+"》"
       }).then(function(text){
         var parsed=novelParseGenerateResult(text);
         if(!parsed) throw new Error("返回内容解析失败");
@@ -30714,7 +31608,7 @@ function novelRemoveChar(charId){
 function beautyDefaultDesktop(){
   return {wallpaper:"",iconStyle:"default",iconImages:{},themeColor:"",
     iconOpacity:100,widgetOpacity:100,dockOpacity:100,iconScale:100,
-    iconRadius:27,widgetRadius:27,dockRadius:32,
+    iconRadius:27,widgetRadius:27,dockRadius:32,dockColor:"",
     showLabels:true,labelColor:"auto",
     font:{mode:"default",preset:"",name:"",dataUrl:"",format:"",url:"",family:""},
     css:""};
@@ -30769,6 +31663,7 @@ function btSanitizeDesktop(raw){
   d.iconRadius=btClampNum(raw.iconRadius,0,50,27);
   d.widgetRadius=btClampNum(raw.widgetRadius,0,44,27);
   d.dockRadius=btClampNum(raw.dockRadius,0,44,32);
+  d.dockColor=btColor(raw.dockColor);
   d.showLabels=raw.showLabels!==false;
   if(["auto","white","black"].indexOf(raw.labelColor)>=0) d.labelColor=raw.labelColor;
   var f=(raw.font&&typeof raw.font==="object")?raw.font:{};
@@ -30861,6 +31756,23 @@ function ensureBeautyState(){
       btSanitizedRefs[key]=S.beauty[key];
     }
   });
+  /* 内置聊天主题「Love you · 黑白胶囊」已删除（一次性迁移）：
+     它正被用作全局聊天主题、且没被用户保存成自己的主题时，恢复默认，
+     不让用户卡在一个已经删掉的主题上；自己保存过的那份在主题库里保留，
+     可以在「我的聊天主题」里自行删除。 */
+  if(!S.beauty.builtinLoveYouRemoved){
+    S.beauty.builtinLoveYouRemoved=true;
+    var curCss=(S.beauty.chat&&S.beauty.chat.css)||"";
+    if(curCss.indexOf("Love you · 黑白胶囊（内置主题")>=0){
+      var savedAsOwn=S.beauty.savedChat.some(function(item){
+        return btDeepEqual(item.theme,S.beauty.chat);
+      });
+      if(!savedAsOwn){
+        S.beauty.chat=beautyDefaultChat();
+        btSanitizedRefs.chat=S.beauty.chat;
+      }
+    }
+  }
   return S.beauty;
 }
 function beautyDesktop(){
@@ -30885,7 +31797,8 @@ function btCharChatThemeItem(char){
   if(!char) return null;
   var id=cs(char).chatThemeId;
   if(!id) return null;
-  return btSavedThemes("chat").filter(function(x){ return x.id===id; })[0]||null;
+  return btSavedThemes("chat")
+    .filter(function(x){ return x.id===id; })[0]||null;
 }
 /* 当前真正生效的聊天主题：在单聊房间（或该聊天的美化样式预览）里
    且该聊天单独选了主题时用那一份，其余时候用美化里的全局聊天主题 */
@@ -30961,7 +31874,8 @@ function btApplySavedTheme(kind,item){
   toast("已选用「"+item.name+"」");
 }
 function btChooseSavedTheme(kind,id){
-  var item=btSavedThemes(kind).filter(function(x){ return x.id===id; })[0];
+  var pool=btSavedThemes(kind);
+  var item=pool.filter(function(x){ return x.id===id; })[0];
   if(!item) return;
   if(btDeepEqual(item.theme,btCurrentTheme(kind))){
     toast("正在使用「"+item.name+"」");
@@ -31323,8 +32237,11 @@ function beautyGeneratedCSS(d,c){
     +"color-mix(in srgb,var(--card) "+d.widgetOpacity+"%,transparent)"
     +(d.widgetOpacity<100
       ?";backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)":"")+"}");
+  /* Dock 颜色：没选时跟随系统毛玻璃色，选了就用该色，
+     两种情况都再乘 Dock 透明度滑杆 */
   lines.push(".dock{border-radius:"+d.dockRadius+"px;background:"
-    +"color-mix(in srgb,var(--dock) "+d.dockOpacity+"%,transparent)}");
+    +"color-mix(in srgb,"+(d.dockColor||"var(--dock)")+" "
+    +d.dockOpacity+"%,transparent)}");
   /* ---- 聊天主题（.chat-scope 内） ---- */
   lines.push(".chat-scope{--bt-frame-scale:"+(c.avatarFrameScale/100).toFixed(3)+"}");
   lines.push(".chat-scope .msg .avatar{width:"+c.avatarSize+"px;height:"+c.avatarSize
@@ -31466,6 +32383,8 @@ function applyBeauty(){
   /* 通话界面也在聊天主题作用域内（语音/视频通话样式可由聊天 CSS 修改） */
   var callWrap=$("#call-wrap");
   if(callWrap) callWrap.classList.add("chat-scope");
+  /* 壁纸/用户 CSS 变了，真实状态栏颜色跟着当前页面顶部重新对齐 */
+  if(typeof syncChromeColor==="function") syncChromeColor();
 }
 /* 调节时按帧合并应用（滑杆/取色器一秒触发几十次 input），
    保存等停手 700ms 后再落盘；关页面时 flushPersist 会结清。 */
@@ -31587,13 +32506,22 @@ function btChatPreviewHTML(theme,themName){
       +'<div class="msg-wrap"><div class="msg-name">'+esc(themName)+'</div>'
       +'<span class="bubble" style="display:block">那先从最开心的那件说起。</span>'
       +'</div></div>';
-  return '<div class="bt-preview chat-scope">'
+  /* 顶部栏和真实房间同结构（返回、头像姓名与状态、右侧按钮），
+     主题对顶部栏的修改在预览里也能看到；状态带 data-status，
+     和房间里一样供主题 CSS 区分在线 / 正在回复 / 已拉黑 */
+  var head='<div class="head" aria-hidden="true">'
+    +'<span class="icon-btn back-btn">'+ICONS.back+'</span>'
+    +'<span class="room-head-avatar">'+avatarHTML(themName,"")
+    +'<span class="room-head-name"><h2>'+esc(themName)+'</h2>'
+    +'<div class="sub" data-status="online">点头像看心声</div></span></span>'
+    +'<span class="icon-btn">'+ICONS.more+'</span></div>';
+  return '<div class="bt-preview chat-scope">'+head
     +'<div class="msgs">'+body+'</div>'
     +'<div class="composer"><span class="composer-ico" aria-hidden="true">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>'
     +'<div class="box"><span class="composer-emoji-in" aria-hidden="true">'
     +ICONS.smile+'</span>'
-    +'<span style="flex:1;color:var(--ink3);font-size:13px;padding:5px 2px">发消息…</span>'
+    +'<span class="composer-placeholder" style="flex:1;color:var(--ink3);font-size:13px;padding:5px 2px">发消息…</span>'
     +'<span class="send-btn" aria-hidden="true">'+ICONS.send+'</span>'
     +'</div></div></div>';
 }
@@ -31677,6 +32605,8 @@ function btDesktopTabHTML(){
     +'<div class="label">小组件与 Dock 栏</div><div class="group">'
     +btRangeHTML("desktop.widgetOpacity","小组件透明度",20,100,1,"%")
     +btRangeHTML("desktop.widgetRadius","小组件圆角",0,44,1,"px")
+    +btColorHTML("desktop.dockColor","Dock 颜色","#ffffff",
+      "不选时跟随默认毛玻璃，选色后透明度滑杆同样生效")
     +btRangeHTML("desktop.dockOpacity","Dock 透明度",0,100,1,"%")
     +btRangeHTML("desktop.dockRadius","Dock 圆角",0,44,1,"px")
     +'</div>'
@@ -31800,6 +32730,8 @@ function btChatTabHTML(){
     +'线下邀约 <code>.invite-card</code>、译文 <code>.trans-block</code>、'
     +'正在输入 <code>.typing-bubble</code><br>'
     +'顶部栏 <code>.head</code>、圆形按钮 <code>.icon-btn</code>、'
+    +'顶部姓名 <code>.room-head-name</code>、在线状态 <code>.room-head-name .sub</code>'
+    +'（<code>data-status</code> 为 online / typing / blocked / group）、'
     +'输入栏 <code>.composer</code>、输入框 <code>.composer .box</code>、'
     +'发送按钮 <code>.send-btn</code>、加号按钮 <code>.composer-ico</code>、'
     +'表情按钮 <code>.composer-emoji-in</code>、长按菜单 <code>.msg-actions</code><br>'

@@ -2921,6 +2921,10 @@
     overflow:hidden;position:relative}
   .ws-preview iframe{display:block;width:100%;border:none;background:transparent}
   .ws-preview.app iframe{height:min(460px,58dvh)}
+  /* 小组件预览同样不垫卡片底，所见即桌面上的样子（透明底）；
+     应用预览仍是白卡。overflow 放开让作品自己的投影不被裁掉 */
+  .ws-preview.widget-2x2,.ws-preview.widget-4x2,.ws-preview.widget-4x1,
+  .ws-preview.widget-2x1{background:transparent;box-shadow:none;overflow:visible}
   .ws-preview.widget-2x2{max-width:280px;margin:0 auto}
   .ws-preview.widget-2x2 iframe{aspect-ratio:1}
   .ws-preview.widget-2x1{max-width:280px;margin:0 auto}
@@ -2985,7 +2989,12 @@
   /* 桌面上的工坊作品：自定义应用图标与沙盒小组件 */
   .app-icon .tile.ws-custom-tile{color:#fff;font-size:26px;font-weight:700;line-height:1}
   .dock .app-icon .tile.ws-custom-tile{font-size:25px}
-  .widget-card.widget-custom{padding:0}
+  /* 工坊小组件不套桌面卡片底：作品自带设计（莓莓时间/头像/搜索
+     都是透明底直接落在壁纸上），宿主再加白底+投影就多出一层背景。
+     美化主题的 .widget-card 底色/毛玻璃同理不作用到它身上
+     （本条选择器权重更高）；需要卡片底的作品自己在代码里画。 */
+  .widget-card.widget-custom{padding:0;background:transparent;box-shadow:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none}
   .widget-card.widget-custom iframe{display:block;width:100%;height:100%;border:none;
     background:transparent;border-radius:inherit}
   .ws-widget-shield{position:absolute;inset:0;z-index:20;border-radius:27px;display:none}
@@ -37190,7 +37199,7 @@ function workshopSystemPrompt(draft,simple){
     simple?""
       :"- 需要调用 AI 时用 MiniApp.ai.chat(提示词)（返回 Promise，只在用户点按时调用，要有加载和失败重试）；需要角色名单时用 MiniApp.characters.list()。用不到就别写。",
     isWidget
-      ?"- 小组件尺寸有限：一眼看清核心，点按区域够大，尽量不滚动；用 height:100% 撑满卡片，圆角约 24px，留足内边距。"
+      ?"- 小组件尺寸有限：一眼看清核心，点按区域够大，尽量不滚动；用 height:100% 撑满。桌面不给小组件加背景，默认透明直接落在壁纸上，不要默认整块白底；需要卡片底时自己在根元素上加背景色、圆角（约 24px）和内边距，文字要能在壁纸上看清。"
       :"- 全屏应用：手机竖屏优先，内容区可滚动，宽度 100% 不要写死像素，底部操作别贴死边缘。",
     "- 界面简体中文，配色克制，正文不小于 13px；每个按钮点了都要有反应，空状态/加载/失败都要有反馈，不要 TODO 和假数据。",
     "- 代码精简完整，html+css+js 合计不超过"+(isWidget?" 6000 ":" 12000 ")

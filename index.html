@@ -120,6 +120,12 @@
   html.kb-open .homebar,html.kb-open .tabbar,html.kb-open .x-nav,html.kb-open .forum-nav{display:none}
   html.kb-open .modal-sheet{bottom:var(--kb,0px);max-height:calc(92dvh - var(--kb,0px))}
   html.kb-open .toast{bottom:calc(110px + var(--kb,0px))}
+  /* 键盘弹出时桌面不跟着压缩：格子边长平时同时受高度约束，键盘一弹
+     可用高度变小，整页图标/小组件就等比缩小（在工坊小组件里点输入框
+     编辑时最明显）。键盘期间格子只按宽度算、保持原大小，下半部分
+     暂时被键盘盖住，桌面可上下滑动够到靠下的小组件，键盘收起恢复。 */
+  html.kb-open .app-grid{--cell:calc((100cqw - 74px)/4)}
+  html.kb-open .desktop-pages{overflow-y:auto}
   /* 好友资料简介：限高，内容长时在框内滑动，不整段撑开页面 */
   .profile-desc-scroll{max-height:92px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
     white-space:pre-wrap;padding-right:6px;scrollbar-width:thin}
@@ -39789,18 +39795,32 @@ function renderWorkshopRunner(id){
 
 /* 键盘避让：visualViewport 变矮（键盘弹出）时把 --kb 设为键盘占的高度，
    #screen 底部留白，X 发帖工具栏/回复框、聊天输入栏等底部菜单被顶到键盘上方。
-   Chrome Android 有 interactive-widget=resizes-content 时布局自己会缩，--kb 自然为 0，不重复顶。 */
+   Chrome Android 有 interactive-widget=resizes-content 时布局自己会缩，--kb 自然为 0，不重复顶；
+   但那种情况下 inset 也为 0、kb-open 不会加上，桌面格子仍会被缩小的高度压小。
+   所以再记一份「无键盘时 visualViewport 的最大高度」（按宽度分开记，横竖屏不串），
+   当前高度比它矮出一截（>140，避开地址栏伸缩）同样判定键盘弹出，只加 kb-open 不设 --kb。 */
 (function(){
   var vv=window.visualViewport;
   if(!vv) return;
+  var baseByWidth={};
+  var coarse=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
   function applyKb(){
     var inset=Math.round(window.innerHeight-vv.height-vv.offsetTop);
-    if(inset>60&&vv.scale<1.05){
-      document.documentElement.style.setProperty("--kb",inset+"px");
+    var key=Math.round(vv.width);
+    if(vv.scale<1.05&&vv.height>(baseByWidth[key]||0)) baseByWidth[key]=vv.height;
+    var drop=(baseByWidth[key]||vv.height)-vv.height;
+    var open=vv.scale<1.05&&(inset>60||(coarse&&drop>140));
+    if(open){
+      document.documentElement.style.setProperty("--kb",(inset>60?inset:0)+"px");
       document.documentElement.classList.add("kb-open");
     }else{
       document.documentElement.style.setProperty("--kb","0px");
-      document.documentElement.classList.remove("kb-open");
+      if(document.documentElement.classList.contains("kb-open")){
+        document.documentElement.classList.remove("kb-open");
+        /* 键盘期间桌面可上下滑，收起后回到顶部，免得停在半截 */
+        var pages=document.querySelector(".desktop-pages");
+        if(pages) pages.scrollTop=0;
+      }
     }
   }
   vv.addEventListener("resize",applyKb);

@@ -903,7 +903,7 @@
   .modal-wrap{position:absolute;inset:0;z-index:50;display:none}
   .modal-wrap.on{display:block}
   .modal-bg{position:absolute;inset:0;background:rgba(10,10,16,.42)}
-  .modal-sheet{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:100%;max-height:min(92%,92dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--phone);
+  .modal-sheet{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:100%;max-height:min(92%,92dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--phone);
     border-radius:32px 32px 0 0;padding:14px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     animation:sheetup .26s cubic-bezier(.3,.9,.3,1);scrollbar-width:none}
   .modal-sheet::-webkit-scrollbar{display:none}
@@ -911,6 +911,9 @@
   @media (prefers-reduced-motion:reduce){.modal-sheet{animation:none}}
   .grab{width:40px;height:5px;border-radius:3px;background:var(--dashed);margin:0 auto 16px}
   .modal-sheet h3{margin:0 0 6px;font-size:18px;text-align:center}
+  /* 长弹窗（如添加哔哩哔哩）：按钮吸底，不用滑到底也能点；文本框上竖滑交给弹窗滚动 */
+  .modal-actions{position:sticky;bottom:-1px;z-index:2;background:var(--phone);padding:12px 0 2px;margin-top:6px}
+  .modal-sheet textarea.field{touch-action:pan-y}
   .modal-sheet .m-sub{color:var(--ink2);font-size:13.5px;line-height:1.7;text-align:center;margin:0 0 18px;white-space:pre-wrap}
   .menu-list{background:var(--card);border-radius:24px;padding:6px 18px;box-shadow:var(--card-shadow);margin-bottom:12px}
   .menu-list .row{font-size:15.5px}
@@ -2374,11 +2377,16 @@
   .novel-page{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;position:relative;
     padding:22px var(--novel-margin) 40px;scrollbar-width:none;min-height:0;min-width:0;
     -webkit-overflow-scrolling:touch;font-size:var(--novel-fs);line-height:var(--novel-lh);
-    letter-spacing:var(--novel-ls);font-family:var(--novel-font)}
+    letter-spacing:var(--novel-ls);font-family:var(--novel-font);
+    /* 上下滚动模式：纵向归浏览器原生滚动，横向滑动交给 JS 整屏翻页 */
+    touch-action:pan-y}
   .novel-page::-webkit-scrollbar{display:none}
   .novel-page.selecting{touch-action:none}
-  /* 左右翻页：正文排进等宽多列，每列一页，横向平移翻页 */
-  .novel-page.paged{overflow:hidden;padding-left:0;padding-right:0;padding-bottom:38px}
+  /* 左右翻页：正文排进等宽多列，每列一页，横向平移翻页。
+     touch-action:none 让四向滑动都交给 JS，否则浏览器会接管手势
+     并发 pointercancel，滑动翻页在真机上基本触发不了 */
+  .novel-page.paged{overflow:hidden;padding-left:0;padding-right:0;padding-bottom:38px;
+    touch-action:none}
   .novel-page.paged .novel-page-inner{height:100%;margin:0 var(--novel-margin);
     column-gap:calc(var(--novel-margin)*2);column-fill:auto;will-change:transform}
   .novel-page.paged.anim .novel-page-inner{transition:transform .3s cubic-bezier(.25,.8,.3,1)}
@@ -2536,6 +2544,177 @@
   /* 阅读设置弹窗只占屏幕 2/5 高，调整时能看到上方正文的实时效果，内容在弹窗内滚动 */
   .modal-sheet.novel-settings-sheet{height:40%;max-height:40%}
   html.kb-open .modal-sheet.novel-settings-sheet{max-height:40%}
+  /* ================= 影视 app =================
+     本地视频 / 哔哩哔哩嵌入 + 邀请角色一起看。页面沿用小手机的浅灰底与
+     白卡片，只有播放器本身是黑色 16:9 框。 */
+  .filmapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+  .film-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:4px 18px 26px;scrollbar-width:none;min-height:0;-webkit-overflow-scrolling:touch}
+  .film-scroll::-webkit-scrollbar{display:none}
+  .film-sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 4px 12px}
+  .film-sec-head h3{margin:0;font-size:16.5px;font-weight:700;color:var(--ink)}
+  .film-sec-head span{font-size:12.5px;color:var(--ink3)}
+  .film-list{display:flex;flex-direction:column;gap:14px}
+  .film-card{background:var(--card);border-radius:24px;box-shadow:var(--card-shadow);
+    overflow:hidden;text-align:left;width:100%;display:block;padding:0}
+  .film-card:active{background:var(--card2)}
+  .film-cover{position:relative;aspect-ratio:16/9;background:#17181d;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.55)}
+  .film-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .film-cover>svg{width:44px;height:44px}
+  .film-cover .film-dur{position:absolute;right:10px;bottom:10px;z-index:2;
+    background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:600;
+    padding:3px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+  .film-cover .film-src{position:absolute;left:10px;top:10px;z-index:2;
+    background:rgba(0,0,0,.55);color:#fff;font-size:11.5px;font-weight:600;
+    padding:3px 9px;border-radius:999px}
+  .film-card-main{padding:13px 16px 15px}
+  .film-card-title{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .film-card-sub{font-size:12.5px;color:var(--ink3);margin-top:4px;line-height:1.6;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .film-prog{height:5px;border-radius:3px;background:var(--card2);margin-top:10px;overflow:hidden}
+  .film-prog i{display:block;height:100%;border-radius:3px;background:var(--blue)}
+  .film-empty{text-align:center;color:var(--ink3);padding:36px 22px 20px;font-size:14px;line-height:1.85}
+  .film-empty h3{color:var(--ink);font-size:18px;margin:0 0 8px}
+  .film-empty-ico{width:62px;height:62px;border-radius:21px;background:var(--card);
+    box-shadow:var(--card-shadow);display:flex;align-items:center;justify-content:center;
+    margin:0 auto 16px;color:var(--ink2)}
+  .film-empty-ico svg{width:29px;height:29px}
+  /* 一起看页：深色派对房——视频全宽贴边，下方是深紫黑聊天区
+     （圆头像+名字在气泡上方、对方深灰气泡、自己紫色气泡、
+     底部无框输入栏）。播放器固定在上，讨论区独立滚动，
+     聊天更新不重建播放器。 */
+  .filmapp.film-dark{background:#191423;color:#f4f1fa}
+  /* 一起看时顶部状态栏也连成深色，和派对房底色一片 */
+  .phone.film-dark-sb{background:#191423}
+  .phone.film-dark-sb .statusbar{color:#fff}
+  .film-dark .head{padding:10px 12px 8px;grid-template-columns:40px minmax(0,1fr) 40px}
+  .film-dark .head h2{color:#fff;font-size:17px}
+  .film-dark .head .sub{color:rgba(235,230,255,.5)}
+  .film-dark .icon-btn{width:40px;height:40px;background:transparent;
+    border-color:transparent;box-shadow:none;color:#fff}
+  .film-watch{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;
+    background:#191423}
+  .film-player-wrap{flex:none;padding:0}
+  .film-player{position:relative;aspect-ratio:16/9;background:#000;border-radius:0;
+    overflow:hidden}
+  .film-player video,.film-player iframe{position:absolute;inset:0;width:100%;height:100%;
+    border:none;display:block;background:#000}
+  .film-player video{object-fit:contain}
+  /* 本地视频双击左右区域快退/快进 5 秒；点按层只盖住控制条上方，
+     底部进度条/音量/全屏仍是原生控件。单击层内切换播放/暂停。 */
+  .film-tap-layer{position:absolute;left:0;right:0;top:0;bottom:54px;z-index:3;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .film-seek-fx{position:absolute;top:50%;z-index:4;pointer-events:none;opacity:0;
+    transform:translateY(-50%);background:rgba(10,6,24,.58);color:#fff;
+    font-size:15px;font-weight:700;padding:10px 17px;border-radius:999px;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    font-variant-numeric:tabular-nums}
+  .film-seek-fx.left{left:11%}
+  .film-seek-fx.right{right:11%}
+  .film-seek-fx.show{animation:filmSeekFx .65s ease forwards}
+  @keyframes filmSeekFx{0%{opacity:0;scale:.82}22%{opacity:1;scale:1}
+    70%{opacity:1}100%{opacity:0;scale:1.04}}
+  @media (prefers-reduced-motion:reduce){.film-seek-fx.show{animation-duration:.01s}}
+  .film-player-empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;
+    align-items:center;justify-content:center;color:rgba(255,255,255,.75);
+    font-size:13.5px;line-height:1.7;text-align:center;padding:20px}
+  .film-player-empty svg{width:40px;height:40px;opacity:.7}
+  .film-player-empty button{background:#fff;color:#111;border-radius:999px;
+    padding:9px 18px;font-size:14px;font-weight:600}
+  .film-status{flex:none;padding:12px 16px 0}
+  .film-status-row{display:flex;align-items:center;gap:10px;min-width:0}
+  .film-companion{display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left;padding:0}
+  .film-companion .avatar{width:38px;height:38px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .film-companion .avatar svg{width:20px;height:20px}
+  .film-companion-main{min-width:0}
+  .film-companion-name{font-size:15px;font-weight:700;color:#fff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .film-companion-sub{font-size:12px;color:rgba(235,230,255,.5);margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .film-pos{flex:none;text-align:right;font-variant-numeric:tabular-nums}
+  .film-pos b{display:block;font-size:14.5px;color:#fff;font-weight:700}
+  .film-pos span{font-size:11.5px;color:rgba(235,230,255,.45)}
+  .film-cue{margin-top:11px;background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.08);border-radius:14px;
+    padding:9px 13px;font-size:13px;line-height:1.6;color:rgba(244,241,250,.82);
+    min-height:42px;display:flex;align-items:center;gap:9px}
+  .film-cue svg{width:16px;height:16px;flex:none;color:#b79cff}
+  .film-cue .film-cue-text{min-width:0;word-break:break-word}
+  .film-cue .film-cue-time{flex:none;font-size:11.5px;color:rgba(235,230,255,.45);
+    font-variant-numeric:tabular-nums}
+  .film-tools{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 2px}
+  .film-tool{flex:none;border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.07);border-radius:999px;padding:7px 13px;
+    font-size:12.5px;font-weight:600;color:#ece8f7;
+    display:inline-flex;align-items:center;gap:6px;min-height:34px}
+  .film-tool svg{width:14px;height:14px}
+  .film-tool:active{background:rgba(255,255,255,.15)}
+  .film-tool.blue{color:#cdb4ff;border-color:transparent;
+    background:rgba(147,112,232,.24)}
+  .film-tool.on{background:#7d58ec;color:#fff;border-color:transparent}
+  .film-tool:disabled{opacity:.45}
+  .film-msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:16px 16px 10px;scrollbar-width:none;min-height:0;-webkit-overflow-scrolling:touch}
+  .film-msgs::-webkit-scrollbar{display:none}
+  .film-msgs .lmsg{margin-bottom:18px;align-items:flex-start;gap:10px}
+  .film-msgs .avatar-btn{border-radius:50%}
+  .film-msgs .avatar{width:38px;height:38px;border-radius:50%;font-size:15px}
+  .film-msgs .lmsg-wrap{max-width:72%}
+  .film-msg-name{display:block;font-size:12px;line-height:1.4;
+    color:rgba(235,230,255,.55);margin:1px 3px 5px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .film-msgs .lmsg.me .film-msg-name{text-align:right}
+  .film-msgs .lbubble{padding:10px 14px;border-radius:16px;font-size:15px;
+    line-height:1.6;background:#322c47;color:#f6f3fc;box-shadow:none;
+    border-bottom-left-radius:16px}
+  .film-msgs .lmsg.me .lbubble{border-radius:16px;color:#fff;
+    background:linear-gradient(135deg,#9d7bf3,#7d58ec)}
+  .film-msgs .lmsg-meta{color:rgba(235,230,255,.36);font-size:10.5px;margin:4px 3px 0}
+  .film-msgs .lmsg-quote{background:rgba(255,255,255,.14)}
+  .film-msgs .lsys{color:rgba(235,230,255,.45)}
+  .film-msgs .typing i{background:rgba(255,255,255,.65)}
+  .film-frame-img{display:block;width:100%;max-width:300px;border-radius:12px;margin-bottom:7px}
+  .film-msg-pos{display:block;font-size:11px;opacity:.62;margin-top:5px;
+    font-variant-numeric:tabular-nums}
+  .film-composer{flex:none;display:flex;align-items:flex-end;gap:8px;
+    background:#201a31;border-top:1px solid rgba(255,255,255,.07);
+    padding:9px 14px calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .film-composer .box{flex:1;min-width:0;display:flex;align-items:flex-end;
+    background:none;border:none;border-radius:0;padding:0 2px;box-shadow:none}
+  .film-composer textarea{flex:1;min-width:0;border:none;background:none;outline:none;
+    resize:none;font-size:15px;line-height:1.5;color:#f6f3fc;max-height:110px;
+    padding:8px 0;font-family:inherit}
+  .film-composer textarea::placeholder{color:rgba(235,230,255,.4)}
+  @media (pointer:coarse){.film-composer textarea{font-size:16px}}
+  .film-send{flex:none;width:38px;height:38px;border-radius:50%;color:#fff;
+    background:linear-gradient(135deg,#9d7bf3,#7d58ec);
+    display:flex;align-items:center;justify-content:center}
+  .film-send svg{width:17px;height:17px}
+  .film-send:disabled{opacity:.45}
+  .film-note{font-size:12.5px;color:var(--ink3);line-height:1.75;margin:10px 4px 0}
+  .film-sync-big{font-size:34px;font-weight:700;color:var(--ink);text-align:center;
+    font-variant-numeric:tabular-nums;margin:6px 0 2px}
+  .film-sync-sub{text-align:center;font-size:12.5px;color:var(--ink3);margin-bottom:14px}
+  .film-jump-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+  .film-cue-list{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;
+    border-radius:16px;background:var(--card2);padding:6px;scrollbar-width:none}
+  .film-cue-list::-webkit-scrollbar{display:none}
+  .film-cue-row{display:flex;gap:11px;width:100%;text-align:left;padding:9px 11px;
+    border-radius:12px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+  .film-cue-row:active{background:var(--card)}
+  .film-cue-row.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+  .film-cue-row .t{flex:none;font-size:12px;color:var(--ink3);padding-top:2px;
+    font-variant-numeric:tabular-nums}
+  .film-cue-row.on .t{color:var(--blue)}
+  .film-page-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .modal-sheet .film-tool{border-color:var(--btn-border);background:var(--card);
+    color:var(--ink);padding:8px 14px;font-size:13px;min-height:37px}
+  .modal-sheet .film-tool:active{background:var(--card2)}
+  .modal-sheet .film-tool.on{background:var(--accent);color:var(--on-accent);
+    border-color:var(--accent)}
   /* ================= 美化 app =================
      桌面主题与聊天主题的快捷调节 + 自定义 CSS。快捷调节生成的样式由
      applyBeauty() 写进动态 <style>，这里只放美化页本身的界面样式，
@@ -2780,6 +2959,7 @@ var ICONS = {
   volume:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/><path d="M15 9.5a4 4 0 0 1 0 5M17.8 7a7.5 7.5 0 0 1 0 10"/></svg>',
   disc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/></svg>',
   history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6.1"/><path d="M3.5 21.5v-4.4h4.4"/><path d="M12 7.5V12l3 2"/></svg>',
+  film:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5h17"/><path d="m4.2 10.5 1.1-5.1A1.8 1.8 0 0 1 7.4 4h12.3a1.8 1.8 0 0 1 1.7 2.2l-.7 4.3"/><path d="m8.2 4.3-1.5 6.2M13.4 4.3l-1.5 6.2M18.6 4.3l-1.5 6.2"/><rect x="3.5" y="10.5" width="17" height="9.5" rx="2"/><path d="m10.4 13.4 4.2 2.4-4.2 2.4z" fill="currentColor" stroke="none"/></svg>',
   reading:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H12v18H4.5A2.5 2.5 0 0 0 2 22.5z"/><path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H12v18h7.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>',
   moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>',
   sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>',
@@ -2878,7 +3058,7 @@ function emptyState(){
     personas:[], activePersonaId:"",
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, desktop:null, beauty:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, film:null, desktop:null, beauty:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
@@ -3021,6 +3201,35 @@ function dataUrlToBlob(dataUrl){
   var bytes=new Uint8Array(bin.length);
   for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   return new Blob([bytes],{type:mime});
+}
+/* 本地影视文件单独以 Blob 存 media store，状态里只留 localMediaId，
+   不把整部电影转成 data URL 塞进存档（保存时要克隆/镜像，会卡死或爆容量）。 */
+function storeBlobMedia(blob,prefix){
+  var id=(prefix||"blob")+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,10);
+  return idbRequest("media","readwrite",function(store){
+    return store.put({id:id,blob:blob,ts:Date.now()});
+  }).then(function(){ mediaKnown[id]=true; return id; });
+}
+function getBlobMedia(id){
+  if(!id) return Promise.resolve(null);
+  return idbRequest("media","readonly",function(store){ return store.get(id); })
+    .then(function(rec){ return rec&&rec.blob?rec.blob:null; })
+    .catch(function(){ return null; });
+}
+function deleteBlobMedia(id){
+  if(!id) return Promise.resolve();
+  delete mediaKnown[id]; delete mediaCache[id];
+  return idbRequest("media","readwrite",function(store){ return store.delete(id); })
+    .catch(function(){});
+}
+function collectLocalMediaIds(node,set){
+  if(Array.isArray(node)){ node.forEach(function(v){ collectLocalMediaIds(v,set); }); return; }
+  if(node&&typeof node==="object"){
+    Object.keys(node).forEach(function(k){
+      if(k==="localMediaId"&&typeof node[k]==="string"&&node[k]) set[node[k]]=true;
+      else collectLocalMediaIds(node[k],set);
+    });
+  }
 }
 function readLocalCandidate(){
   try{
@@ -3165,6 +3374,7 @@ function cleanupOrphanMedia(){
   catch(e){ return Promise.resolve({removed:0,bytes:0}); }
   var found={};
   extractMediaValue(snapshot,found);
+  collectLocalMediaIds(snapshot,found);
   return idbRequest("media","readonly",function(store){ return store.getAll(); })
     .then(function(recs){
       var orphans=(recs||[]).filter(function(r){ return !found[r.id]; });
@@ -3274,6 +3484,7 @@ function ensureState(){
   ensureForumState();
   ensureMusicState();
   ensureReadingState();
+  if(typeof ensureFilmState==="function") ensureFilmState();
   ensureBeautyState();
   ensureDesktopState();
   migrateApiAutoDefaults();
@@ -3680,6 +3891,7 @@ function goApp(app,opts){
   screen.classList.remove("chat-scope");
   if(app!=="desktop"&&typeof deskEdit!=="undefined") deskEdit=false;
   if(typeof musicSyncMini==="function") setTimeout(musicSyncMini,0);
+  if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
   if(app!=="chat") setPhoneBg("");
   if(app==="settings") nav.settingsPage="home";
   if(app==="desktop") renderDesktop();
@@ -3689,6 +3901,7 @@ function goApp(app,opts){
   else if(app==="forum") renderForumApp();
   else if(app==="music") renderMusicApp();
   else if(app==="reading") renderReadingApp();
+  else if(app==="film") renderFilmApp();
   else if(app==="beauty") renderBeautyApp();
   else if(app==="characters") renderCharacters();
   else if(app==="world") renderWorld();
@@ -3732,6 +3945,7 @@ var APPS=[
   {id:"forum",name:"论坛",icon:"forum"},
   {id:"music",name:"音乐",icon:"music"},
   {id:"reading",name:"阅读",icon:"reading"},
+  {id:"film",name:"影视",icon:"film"},
   {id:"beauty",name:"美化",icon:"palette"},
   {id:"characters",name:"角色",icon:"users"},
   {id:"world",name:"世界书",icon:"book"},
@@ -3774,7 +3988,7 @@ function defaultDesktop(){
       {t:"a",id:"offline",r:3,c:0},{t:"a",id:"x",r:3,c:1},
       {t:"a",id:"forum",r:3,c:2},{t:"a",id:"music",r:3,c:3},
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
-      {t:"a",id:"beauty",r:4,c:2}]],
+      {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
@@ -8080,6 +8294,10 @@ function chatFormatBlock(char){
     var musicActLine=musicActionFormatLine(char);
     if(musicActLine) lines.push(musicActLine);
   }
+  if(typeof filmActionFormatLine==="function"){
+    var filmActLine=filmActionFormatLine(char);
+    if(filmActLine) lines.push(filmActLine);
+  }
   lines.push('结构示例（只看结构，不要照抄占位文字）：[{"type":"inner","text":"（心声）"},{"type":"text","text":"（第一条消息）"},{"type":"text","text":"（第二条消息）"}]');
   lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；正文里不要带心理旁白。");
   if(rich){
@@ -8150,7 +8368,9 @@ function normalizeReplyItem(it){
     "群收款":"group_collect",grab:"grab_redpacket","抢红包":"grab_redpacket",
     pay:"pay_collect","付款":"pay_collect",
     share_music:"music_share",song:"music_share","分享歌曲":"music_share","音乐分享":"music_share",
-    music:"music_action","音乐操作":"music_action"};
+    music:"music_action","音乐操作":"music_action",
+    film:"film_action",video_action:"film_action",watch_action:"film_action",
+    "影视操作":"film_action","播放器操作":"film_action"};
   type=alias[type]||type;
   function pick(){
     for(var i=0;i<arguments.length;i++){
@@ -8209,6 +8429,17 @@ function normalizeReplyItem(it){
     if(["pause","resume","next","prev","restart","seek"].indexOf(act)<0) return null;
     var sec=parseFloat(it.seconds!=null?it.seconds:(it.second!=null?it.second:it.offset));
     return {type:type,action:act,seconds:isFinite(sec)?Math.max(-600,Math.min(600,sec)):0};
+  }
+  if(type==="film_action"){
+    var fact=pick("action","act","do").toLowerCase();
+    var factMap={pause:"pause","暂停":"pause",resume:"play",play:"play","播放":"play","继续播放":"play",
+      seek:"seek","跳到":"seek","跳转":"seek",forward:"forward","快进":"forward",
+      back:"back",rewind:"back","快退":"back","后退":"back"};
+    fact=factMap[fact]||fact;
+    if(["pause","play","seek","forward","back"].indexOf(fact)<0) return null;
+    var fsec=parseFloat(it.seconds!=null?it.seconds:(it.second!=null?it.second:(it.offset!=null?it.offset:it.time)));
+    return {type:type,action:fact,
+      seconds:isFinite(fsec)?Math.max(-86400,Math.min(86400,fsec)):0};
   }
   if(type==="transfer"||type==="redpacket"){
     var amt=Math.round((parseFloat(it.amount!=null?it.amount:(it.money!=null?it.money:it.value))||0)*100)/100;
@@ -8379,6 +8610,9 @@ function processReplyItems(char,items,opts){
       if(!musicActionSeen&&typeof musicListenActiveWith==="function"&&musicListenActiveWith(char.id)){
         musicActionSeen=true; out.push(it);
       }
+    }else if(it.type==="film_action"){
+      if(typeof filmActionActiveWith==="function"&&filmActionActiveWith(char.id)
+          &&!out.some(function(x){return x.type==="film_action";})) out.push(it);
     }else if(it.type==="offline_invite"){
       /* 线下邀约每轮最多一张，且只在开启「主动线下邀约」时才发得出来 */
       if(!inviteSeen&&cs(char).offlineProactive){ inviteSeen=true; out.push(it); }
@@ -8444,7 +8678,7 @@ function typingLabelForItem(it){
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
     change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在回复",
-    x_follow:"正在回复",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器"}[it.type]||"正在回复";
+    x_follow:"正在回复",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在回复";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -8549,6 +8783,11 @@ function materializeAssistantItem(char,it,flags){
   }
   if(it.type==="music_action"){
     if(typeof musicApplyCharAction==="function") musicApplyCharAction(char,it);
+    return Promise.resolve(null);
+  }
+  if(it.type==="film_action"){
+    if(typeof filmApplyCharActionFromChat==="function")
+      filmApplyCharActionFromChat(char,it);
     return Promise.resolve(null);
   }
   if(it.type==="change_avatar"){
@@ -9275,7 +9514,10 @@ function collectTriggered(char,history,opts){
   return triggered;
 }
 /* 提示词统一组装：凡是「角色本人开口」的地方（聊天、主动消息、通话、动态、X、
-   好友申请/小号）都必须走这里，不要各 App 自己拼 system。共用资料顺序：
+   好友申请/小号、论坛、一起听、阅读一起读、影视一起看）都必须走这里，不要各 App 自己拼
+   system。各 App 只通过 extraSystem / finalNote / 本次任务消息说明这一次干什么
+   和输出什么格式；结构化输出（一起读的 JSON 对象等）要在 finalNote 里写全格式
+   并声明优先于预设/世界书里的聊天格式。共用资料顺序：
    身份锚定 → 预设 → 对方 persona → 世界书触发条目 → 角色人设 → 记忆 → X 互动记录
    → 说话样子 → 近期对话 → 本次任务（extraSystem / finalNote / chatFormat）。
    线下是叙事作者视角，走 buildOfflinePrompt，但同样要带齐人设/世界书/记忆/X。
@@ -9350,6 +9592,8 @@ function buildPrompt(char,history,opts){
   if(forumBlock) sysParts.push(forumBlock);
   var musicBlock=(typeof musicPromptBlock==="function")?musicPromptBlock(char):"";
   if(musicBlock) sysParts.push(musicBlock);
+  var filmBlock=(typeof filmPromptBlock==="function")?filmPromptBlock(char):"";
+  if(filmBlock) sysParts.push(filmBlock);
   entriesAt("after_char").forEach(function(t){sysParts.push(t);});
   entriesAt("before_examples").forEach(function(t){sysParts.push(t);});
   if(char.example) sysParts.push("[你平时说话的样子 · 模仿这个语气，不要复述]\n"+macro(char.example,char));
@@ -9376,7 +9620,7 @@ function buildPrompt(char,history,opts){
     var quotePrefix=m.quote?("[引用了"+(m.quote.role==="me"?(role==="user"?"自己":"对方"):(role==="user"?"你":"自己"))+"之前的消息：「"+m.quote.text+"」]\n"):"";
     if(imgAttach[mi]){
       return {role:role,content:[
-        {type:"text",text:quotePrefix+macro(m.text,char)+"\n（这是发来的一张图片，请结合图片内容自然回应；如果你看不到图片，就根据上面的说明回应，不要假装看清了细节。）"},
+        {type:"text",text:quotePrefix+macro(m.text,char)+"\n（"+(m.imageNote?String(m.imageNote).slice(0,300):"这是发来的一张图片，请结合图片内容自然回应")+"；如果你看不到图片，就根据上面的说明回应，不要假装看清了细节。）"},
         {type:"image_url",image_url:{url:m.image}}
       ]};
     }
@@ -13347,6 +13591,7 @@ function deleteCharacter(charId){
   removeCharFromGroups(charId);
   if(typeof forumRemoveChar==="function") forumRemoveChar(charId);
   if(typeof novelRemoveChar==="function") novelRemoveChar(charId);
+  if(typeof filmRemoveChar==="function") filmRemoveChar(charId);
   S.characters=S.characters.filter(function(x){return x.id!==charId;});
   delete S.chats[charId]; delete S.unread[charId]; delete S.chatStarted[charId];
   S.books.forEach(function(b){b.charIds=(b.charIds||[]).filter(function(id){return id!==charId;});});
@@ -14645,7 +14890,7 @@ ev.text="[小号「"+altChar.name+"」会话] "+ev.text;
 }
 if(app==="dynamic"&&!st.shareMoments) return null;
 if(app==="call"&&!st.shareCalls) return null;
-if(["chat","alt-chat","dynamic","call","manual","friend","offline","x","group","forum","music","reading"].indexOf(app)<0&&!st.shareFuture) return null;
+if(["chat","alt-chat","dynamic","call","manual","friend","offline","x","group","forum","music","reading","film"].indexOf(app)<0&&!st.shareFuture) return null;
 if(ev.refId){
 var dup=S.memory.events.filter(function(e){return e.refId===ev.refId&&e.type===ev.type;})[0];
 if(dup) return dup;
@@ -14958,7 +15203,7 @@ return logMemoryEvent({sourceApp:appId||"future",charId:charId||"",type:type||"e
 text:text,refId:refId||"",scope:scope||"",actor:charId||"me"});
 }
 function memSourceLabel(app){
-return {chat:"聊天",dynamic:"动态",call:"来电",manual:"手动","alt-chat":"小号会话",friend:"好友申请",offline:"线下",x:"X",group:"群聊",forum:"论坛",music:"音乐",reading:"阅读"}[app]||app||"应用";
+return {chat:"聊天",dynamic:"动态",call:"来电",manual:"手动","alt-chat":"小号会话",friend:"好友申请",offline:"线下",x:"X",group:"群聊",forum:"论坛",music:"音乐",reading:"阅读",film:"影视"}[app]||app||"应用";
 }
 function memScopeLabel(scope){
 return {char:"仅该角色",global:"全局共享",user:"仅我可见"}[scope]||scope;
@@ -19723,7 +19968,7 @@ copy.characters.forEach(function(c){if(c.chatSettings&&c.chatSettings.customApi)
 }
 /* 纯文字备份：去掉图片/语音数据，只留文字存档，文件小得多 */
 function stripMediaData(node){
-if(typeof node==="string") return MEDIA_DATA_RE.test(node)?"":node;
+if(typeof node==="string") return (MEDIA_DATA_RE.test(node)||/^data:video\//i.test(node))?"":node;
 if(Array.isArray(node)) return node.map(stripMediaData);
 if(node&&typeof node==="object"){
 var out={};
@@ -19760,7 +20005,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、美化主题、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，文件较大；纯文字备份不带图片，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -19790,11 +20035,33 @@ var copy=JSON.parse(JSON.stringify(S));
 if(!includeKey) stripBackupKeys(copy);
 if(kind==="text") copy=stripMediaData(copy);
 var stamp=new Date().toISOString().slice(0,10);
+function finish(note){
 downloadJSON(kind==="text"?"小手机纯文字备份-"+stamp+".json":"小手机整合备份-"+stamp+".json",
 {app:"xiaoshouji",version:3,kind:kind,exportedAt:new Date().toISOString(),data:copy});
 toast(kind==="text"
-?"纯文字备份已导出（不含图片/语音"+(includeKey?"，含 API Key":"")+"）"
-:(includeKey?"整合备份已导出（含图片与 API Key，请妥善保管）":"整合备份已导出（含图片，不含 API Key）"));
+?"纯文字备份已导出（不含图片/语音/本地视频"+(includeKey?"，含 API Key":"")+"）"
+:(includeKey?"整合备份已导出（含图片与 API Key，请妥善保管）":"整合备份已导出（含图片，不含 API Key）")
++(note?"；"+note:""));
+}
+if(kind!=="full"||!copy.film||!Array.isArray(copy.film.items)){ finish(""); return; }
+/* 本地电影以 Blob 单独存放：整合备份把 80MB 以内的视频文件带上，
+   更大的只留条目/字幕/讨论，恢复后重新关联原文件，避免 JSON 备份把手机内存撑爆。 */
+var jobs=[],skipped=0,total=0;
+copy.film.items.forEach(function(item){
+if(!item||item.source!=="local"||!item.localMediaId) return;
+var size=Number(item.fileSize)||0;
+if(size>80*1024*1024||total+size>80*1024*1024){ skipped++; return; }
+total+=size;
+jobs.push(getBlobMedia(item.localMediaId).then(function(blob){
+if(!blob){ skipped++; return; }
+return blobToDataUrl(blob).then(function(url){ item.videoData=url; });
+}).catch(function(){ skipped++; }));
+});
+if(!jobs.length){ finish(skipped?"有 "+skipped+" 个本地视频过大未带入备份":""); return; }
+toast("正在打包本地视频…");
+Promise.all(jobs).then(function(){
+finish(skipped?"有 "+skipped+" 个本地视频过大或已丢失未带入备份":"");
+});
 }
 $("#data-export").addEventListener("click",function(){ exportBackup("full"); });
 $("#data-export-text").addEventListener("click",function(){ exportBackup("text"); });
@@ -19809,8 +20076,23 @@ toast("这不像小手机的备份文件");return;
 }
 var kindNote=obj&&obj.kind==="text"?"这是纯文字备份，图片/语音不在里面，恢复后头像等图片位置会是空的。":"";
 confirmModal("用备份覆盖当前数据？","当前角色、世界书、聊天记录等会被备份内容替换。"+kindNote,"覆盖恢复",function(){
+/* 备份里带上的本地视频先抽回 Blob 存储，状态里只留编号 */
+var filmJobs=[];
+if(data.film&&Array.isArray(data.film.items)){
+data.film.items.forEach(function(item){
+if(item&&typeof item.videoData==="string"&&/^data:video\//i.test(item.videoData)){
+var vd=item.videoData; delete item.videoData;
+filmJobs.push(Promise.resolve().then(function(){ return dataUrlToBlob(vd); })
+.then(function(blob){ return storeBlobMedia(blob,"film"); })
+.then(function(id){ item.localMediaId=id; })
+.catch(function(){}));
+}else if(item) delete item.videoData;
+});
+}
+Promise.all(filmJobs).then(function(){
 S=data; ensureState();
-resolveMedia(S).then(function(){
+return resolveMedia(S);
+}).then(function(){
 flushPersist(); applyTheme(); goApp("desktop"); toast("备份已恢复");
 });
 },true);
@@ -27739,8 +28021,7 @@ function musicNcmBindHTML(){
     html+='<div class="group" style="padding-top:16px;padding-bottom:20px">'
       +'<div class="r-title" style="font-size:15.5px;font-weight:600">扫码登录从哪来</div>'
       +'<p class="hint" style="margin:6px 0 0">在 GitHub 上找到维护中的开源项目 '
-      +'NeteaseCloudMusicApiEnhanced/api-enhanced，扫码登录接口就是它提供的。'
-      +'官方明确不提供公开服务，还警告不要轻信他人部署的公开服务，以免泄露账号。所以两条路：</p>'
+      +'NeteaseCloudMusicApiEnhanced/api-enhanced，扫码登录接口就是它提供的。</p>'
       +'<div class="field-label">推荐：部署自己的（免费，几分钟）</div>'
       +'<ol class="ncm-steps"><li>打开项目，点右上角 Fork 到你的 GitHub</li>'
       +'<li>登录 Vercel，New Project 里导入你 Fork 的 api-enhanced</li>'
@@ -27748,9 +28029,6 @@ function musicNcmBindHTML(){
       +'<li>把部署好的地址（形如 xxx.vercel.app）填到下面</li></ol>'
       +'<div class="music-actions"><a class="ncm-link" href="'+NCM_GITHUB_URL
       +'" target="_blank" rel="noopener noreferrer">'+ICONS.globe+'打开 GitHub 项目'+ICONS.chev+'</a></div>'
-      +'<div class="field-label">或者：快速试用公开实例</div>'
-      +'<p class="hint" style="margin:0">搜到一个他人部署的公开实例，现在能通，但没法验证它可信不可信、能用多久。'
-      +'用它扫码，登录 Cookie 会经过那个第三方服务。</p>'
       +'<div class="music-actions"><button class="music-chip" id="ncm-use-public">使用公开实例（第三方）</button>'
       +'<a class="ncm-link" href="'+NCM_PUBLIC_DOCS+'" target="_blank" rel="noopener noreferrer">它的文档'+ICONS.chev+'</a></div>'
       +'</div>';
@@ -28242,15 +28520,9 @@ function musicEnsureDelegation(){
       return;
     }
     if(id==="ncm-use-public"){
-      confirmModal("使用第三方公开实例？",
-        "这是他人部署在 Vercel 上的公开服务（api-enhanced-nine-cyan.vercel.app），没法验证它可信不可信、能用多久。"
-        +"用它扫码登录，登录 Cookie 会经过这个服务，等于把登录凭证交给陌生人，可能泄露账号。"
-        +"项目官方也警告不要轻信他人公开服务。长期用更推荐按上面步骤部署自己的。",
-        "我知道风险，使用它",function(){
-          musicState().ncm.apiBase=NCM_PUBLIC_PRESET; save();
-          toast("已填入公开实例地址，点「测试连接」确认能通，再扫码");
-          renderMusicApp(true);
-        },true);
+      musicState().ncm.apiBase=NCM_PUBLIC_PRESET; save();
+      toast("已填入公开实例地址，点「测试连接」确认能通，再扫码");
+      renderMusicApp(true);
       return;
     }
     if(id==="ncm-qr-start"){
@@ -29300,7 +29572,7 @@ function novelProgressPct(book){
   return Math.max(0,Math.min(100,Math.round(pct)));
 }
 var novelUI={view:"shelf",bookId:"",query:"",menuOpen:false,readerMenu:false,genBusy:false,
-  genStatus:"",discDraft:"",delegated:false,pressAt:null,
+  genStatus:"",discDraft:"",delegated:false,pressAt:null,savedReaderPos:null,
   page:0,pages:1,pageFromEnd:false,pageRestoreRatio:null,selSuppressClickUntil:0};
 function novelCurrentBook(){ return novelUI.bookId?novelById(novelUI.bookId):null; }
 
@@ -29795,12 +30067,17 @@ function novelApplyReaderSettings(){
   }
   novelPositionSelection();
 }
-/* 左右翻页：量出列宽与总页数，把正文平移到当前页 */
+/* 左右翻页：量出列宽与总页数，把正文平移到当前页。
+   定位一律不带滑动动画：重渲染/改排版/窗口变化后正文直接停在当前页，
+   不先闪回第一页再滑回来（看起来像整页刷新）。翻页动画只在
+   novelTurnPage 里走 novelApplyPageTransform，不经过这里。 */
 function novelSetupPaged(book,ratio){
   var st=novelState().settings;
   var page=$("#novel-page",screen);
   var inner=$("#novel-page-inner",screen);
   if(!page||!inner||st.pageMode!=="page") return;
+  var hadAnim=page.classList.contains("anim");
+  if(hadAnim) page.classList.remove("anim");
   var margin=st.margin;
   var colW=Math.max(120,page.clientWidth-margin*2);
   var gap=margin*2;
@@ -29820,6 +30097,11 @@ function novelSetupPaged(book,ratio){
   }
   novelUI.page=Math.max(0,Math.min(pages-1,novelUI.page));
   novelApplyPageTransform(book,colW,gap);
+  if(hadAnim){
+    /* 先让无动画的定位落定，再恢复翻页动画，免得恢复时补滑一遍 */
+    void page.offsetWidth;
+    page.classList.add("anim");
+  }
 }
 function novelApplyPageTransform(book,colW,gap){
   var st=novelState().settings;
@@ -30007,7 +30289,7 @@ function novelDiscussionHTML(book){
     +'</div></div>';
   return head+body+input;
 }
-function renderReadingApp(keepScroll){
+function renderReadingApp(keepScroll,restorePos){
   ensureReadingState();
   nav.app="reading";
   novelEnsureDelegation();
@@ -30022,26 +30304,39 @@ function renderReadingApp(keepScroll){
     screen.innerHTML=novelReaderHTML(book);
     var page=$("#novel-page",screen);
     var st=novelState().settings;
+    /* 从一起读返回时带回离开前的确切页码/滚动位置（restorePos）；
+       定位在同一次渲染里同步完成，浏览器首帧画的就是当前页，
+       不先闪章首/第一页再跳回来 */
+    var restore=restorePos&&restorePos.bookId===book.id
+      &&restorePos.chapterIdx===(book.progress.chapterIdx||0)
+      ?restorePos:null;
     if(page&&st.pageMode==="page"){
       /* keepScroll 时停在当前页；新打开/跳章时按存档进度比例定位 */
       var ratio=keepScroll?null:(book.progress.scrollRatio||0);
-      requestAnimationFrame(function(){ novelSetupPaged(book,ratio); });
-      /* 网页字体晚到会改变分页，稍后再校准一次（不改变当前页码比例） */
-      setTimeout(function(){
-        if(nav.app==="reading"&&novelUI.view==="reader"
-          &&novelState().settings.pageMode==="page"){
-          novelSetupPaged(book,novelUI.pages>1
-            ?novelUI.page/(novelUI.pages-1):0);
-        }
-      },350);
+      if(restore){ novelUI.page=restore.page; ratio=null; }
+      if(page.clientWidth>0) novelSetupPaged(book,ratio);
+      else requestAnimationFrame(function(){ novelSetupPaged(book,ratio); });
+      /* 自定义字体晚到会改变分页，字体就绪后再无动画校准一次
+         （按当前页码比例，不改变正在看的位置） */
+      if(document.fonts&&document.fonts.ready){
+        var bookId=book.id,chapterIdx=book.progress.chapterIdx||0;
+        document.fonts.ready.then(function(){
+          if(nav.app==="reading"&&novelUI.view==="reader"
+            &&novelUI.bookId===bookId
+            &&(book.progress.chapterIdx||0)===chapterIdx
+            &&novelState().settings.pageMode==="page"){
+            novelSetupPaged(book,novelUI.pages>1
+              ?novelUI.page/(novelUI.pages-1):0);
+          }
+        });
+      }
     }else if(page){
-      requestAnimationFrame(function(){
-        if(keepScroll){ page.scrollTop=prevPageTop; return; }
-        if(book.progress.scrollRatio>0){
-          var max=page.scrollHeight-page.clientHeight;
-          if(max>0) page.scrollTop=max*Math.min(1,book.progress.scrollRatio);
-        }
-      });
+      if(restore) page.scrollTop=restore.scrollTop;
+      else if(keepScroll) page.scrollTop=prevPageTop;
+      else if(book.progress.scrollRatio>0){
+        var max=page.scrollHeight-page.clientHeight;
+        if(max>0) page.scrollTop=max*Math.min(1,book.progress.scrollRatio);
+      }
     }
     novelBindReaderScroll(book);
     /* 菜单里的章节滑杆：拖动时显示目标章节名，松手才跳章 */
@@ -30838,17 +31133,204 @@ function novelRecentDiscussionText(book){
     return name+"："+clipText(m.text,300);
   }).join("\n");
 }
-function novelParseGenerateResult(text){
-  var raw=String(text||"").replace(/```json|```/g,"").trim();
+/* 一起读返回解析：和聊天一样走 buildPrompt 统一组装（预设/世界书/persona/记忆
+   都是共用的），所以预设或后置提示词里的聊天格式要求可能把模型带偏，回成
+   气泡 JSON 数组、纯文本，或带未转义引号、尾随逗号、被截断的 JSON。
+   这里按聊天 parseReplyItems 的思路做容错抢救，绝不因为格式小毛病整批丢掉
+   已经花钱生成的内容；抢救不出的原始 JSON 不直接露给用户。 */
+function novelRepairJson(s){
+  /* 修复模型最常见的 JSON 毛病：字符串里裸换行、字符串里未转义的英文双引号。
+     判断一个双引号是不是字符串结尾：看它后面第一个非空白字符是不是 , } ] : 或结尾；
+     不是的话它多半是正文里的引号，转义后继续留在字符串里。 */
+  var out="",inStr=false;
+  for(var i=0;i<s.length;i++){
+    var ch=s[i];
+    if(inStr){
+      if(ch==="\\"){ out+=ch+(s[i+1]||""); i++; continue; }
+      if(ch==='"'){
+        var j=i+1;
+        while(j<s.length&&/\s/.test(s[j])) j++;
+        var next=s[j]||"";
+        if(!next||next===","||next==="}"||next==="]"||next===":"){
+          inStr=false; out+=ch;
+        }else out+='\\"';
+        continue;
+      }
+      if(ch==="\n"){ out+="\\n"; continue; }
+      if(ch==="\r"){ continue; }
+      if(ch==="\t"){ out+="\\t"; continue; }
+      out+=ch;
+    }else{
+      if(ch==='"') inStr=true;
+      out+=ch;
+    }
+  }
+  return out.replace(/,\s*([}\]])/g,"$1");
+}
+function novelTryParseJson(s){
+  if(!s) return null;
+  try{ return JSON.parse(s); }catch(e){}
+  try{ return JSON.parse(novelRepairJson(s)); }catch(e){}
+  /* 中文弯引号当 JSON 引号用的情况 */
+  var smart=s.replace(/[“”]/g,'"');
+  if(smart!==s){
+    try{ return JSON.parse(smart); }catch(e){}
+    try{ return JSON.parse(novelRepairJson(smart)); }catch(e){}
+  }
+  return null;
+}
+function novelItemText(it){
+  if(typeof it==="string") return it.trim();
+  if(!it||typeof it!=="object") return "";
+  var v=it.text!=null?it.text:(it.content!=null?it.content
+    :(it.message!=null?it.message:(it.body!=null?it.body
+    :(it.comment!=null?it.comment:it["段评"]))));
+  return String(v||"").trim();
+}
+function novelNum(v){
+  if(typeof v==="number"&&isFinite(v)) return Math.round(v);
+  var m=String(v==null?"":v).match(/\d+/);
+  return m?parseInt(m[0],10):null;
+}
+function novelNormalizeAnnotation(it,opts){
+  if(!it||typeof it!=="object") return null;
+  var text=novelItemText(it);
+  if(!text) return null;
+  var chapter=null,para=null;
+  if(it.chapter!=null) chapter=novelNum(it.chapter);
+  else if(it.chapterNo!=null) chapter=novelNum(it.chapterNo);
+  else if(it["章"]!=null) chapter=novelNum(it["章"]);
+  else if(it.chapterIdx!=null){ var ci=novelNum(it.chapterIdx); chapter=ci==null?null:ci+1; }
+  else if(it.chapterIndex!=null){ var cj=novelNum(it.chapterIndex); chapter=cj==null?null:cj+1; }
+  if(it.para!=null) para=novelNum(it.para);
+  else if(it.paragraph!=null) para=novelNum(it.paragraph);
+  else if(it.paraNo!=null) para=novelNum(it.paraNo);
+  else if(it["段"]!=null) para=novelNum(it["段"]);
+  else if(it.paraIdx!=null){ var pi=novelNum(it.paraIdx); para=pi==null?null:pi+1; }
+  else if(it.paraIndex!=null){ var pj=novelNum(it.paraIndex); para=pj==null?null:pj+1; }
+  /* 模型把这次选的几章按相对序号 1、2、3 编号时，换算回全书章号 */
+  if(opts&&opts.from!=null&&opts.to!=null&&chapter!=null
+    &&(chapter<opts.from+1||chapter>opts.to+1)
+    &&chapter>=1&&chapter<=(opts.to-opts.from+1)){
+    chapter=opts.from+chapter;
+  }
+  if(chapter==null||para==null) return null;
+  return {chapter:chapter,para:para,
+    quote:String(it.quote||it["原文"]||it["划线"]||"").trim(),
+    text:text,
+    replyToId:String(it.replyToId||it.replyId||it["回复段评id"]||"").trim()};
+}
+function novelNormalizeResult(data,opts){
+  var discussion=[],annotations=[];
+  function addDiscussion(it){
+    if(it&&typeof it==="object"&&String(it.type||"")==="inner") return;
+    var text=novelItemText(it);
+    if(!text) return;
+    discussion.push({text:text,
+      replyToName:String((it&&typeof it==="object"
+        &&(it.replyToName||it.replyTo||it["回复"]))||"").trim()});
+  }
+  function addAny(it){
+    var ann=novelNormalizeAnnotation(it,opts);
+    if(ann) annotations.push(ann);
+    else addDiscussion(it);
+  }
+  if(Array.isArray(data)){
+    /* 被聊天格式带偏回成的气泡数组 / 字符串数组：文字条目当讨论，
+       带章段定位的条目当段评，心声条目丢弃 */
+    data.forEach(addAny);
+  }else if(data&&typeof data==="object"){
+    var discKeys=["discussion","discussions","messages","replies","讨论","讨论区"];
+    var annKeys=["annotations","annotation","notes","段评"];
+    var discArr=null,annArr=null;
+    discKeys.forEach(function(k){ if(!discArr&&Array.isArray(data[k])) discArr=data[k]; });
+    annKeys.forEach(function(k){ if(!annArr&&Array.isArray(data[k])) annArr=data[k]; });
+    if(!discArr&&!annArr&&Array.isArray(data.comments)){
+      /* comments 既可能是讨论也可能是段评，看条目带不带章段定位 */
+      if(data.comments.some(function(it){
+        return it&&typeof it==="object"
+          &&(it.chapter!=null||it.chapterIdx!=null||it.para!=null||it.paraIdx!=null);
+      })) annArr=data.comments;
+      else discArr=data.comments;
+    }
+    if(discArr) discArr.forEach(addDiscussion);
+    if(annArr) annArr.forEach(function(it){
+      var ann=novelNormalizeAnnotation(it,opts);
+      if(ann) annotations.push(ann);
+    });
+    if(!discArr&&!annArr) addAny(data);
+  }
+  if(!discussion.length&&!annotations.length) return null;
+  return {discussion:discussion,annotations:annotations};
+}
+function novelSalvageItems(raw,opts){
+  /* 外层 JSON 被截断时，逐个抢救里面已经完整的条目对象 */
+  var items=[];
+  for(var i=0;i<raw.length;i++){
+    if(raw[i]!=="{") continue;
+    var depth=0,inStr=false,end=-1;
+    for(var j=i;j<raw.length;j++){
+      var ch=raw[j];
+      if(inStr){
+        if(ch==="\\") j++;
+        else if(ch==='"') inStr=false;
+      }else if(ch==='"') inStr=true;
+      else if(ch==="{") depth++;
+      else if(ch==="}"){
+        depth--;
+        if(depth===0){ end=j; break; }
+      }
+    }
+    /* 这个 { 没闭合（外层被截断）：不放弃，继续往里找已经完整的条目 */
+    if(end<0) continue;
+    var obj=novelTryParseJson(raw.slice(i,end+1));
+    if(obj&&typeof obj==="object"&&!Array.isArray(obj)
+      &&novelItemText(obj)
+      &&!Array.isArray(obj.discussion)&&!Array.isArray(obj.annotations)){
+      items.push(obj);
+      i=end;
+    }
+  }
+  return items.length?novelNormalizeResult(items,opts):null;
+}
+function novelParseGenerateResult(text,opts){
+  opts=opts||{};
+  var raw=String(text||"")
+    .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi,"")
+    .replace(/```(?:json)?/gi,"")
+    .trim();
+  if(!raw) return null;
+  var candidates=[raw];
   var a=raw.indexOf("{"),b=raw.lastIndexOf("}");
-  if(a<0||b<=a) return null;
-  try{
-    var data=JSON.parse(raw.slice(a,b+1));
-    return {
-      discussion:Array.isArray(data.discussion)?data.discussion:[],
-      annotations:Array.isArray(data.annotations)?data.annotations:[]
-    };
-  }catch(e){ return null; }
+  if(a>=0&&b>a) candidates.push(raw.slice(a,b+1));
+  var c=raw.indexOf("["),d=raw.lastIndexOf("]");
+  if(c>=0&&d>c) candidates.push(raw.slice(c,d+1));
+  /* 候选和抢救结果都算一遍，取条目最全的：外层被截断时 discussion 数组
+     那一段能单独解析成功，但会把后面的段评丢掉，不能先到先得 */
+  var best=null,bestScore=-1;
+  function consider(result){
+    if(!result) return;
+    var score=result.discussion.length+result.annotations.length;
+    if(score>bestScore){ best=result; bestScore=score; }
+  }
+  for(var i=0;i<candidates.length;i++){
+    var parsed=novelTryParseJson(candidates[i]);
+    if(parsed!=null) consider(novelNormalizeResult(parsed,opts));
+  }
+  consider(novelSalvageItems(raw,opts));
+  if(best) return best;
+  /* 模型完全没按 JSON 回、直接开口说话：当讨论收下（只要段评时调用方会丢弃，
+     因为纯文本没有章段定位）。带 { [ 的半截 JSON 不走这里，不把原始 JSON 露出去。 */
+  if(raw.indexOf("{")<0&&raw.indexOf("[")<0){
+    var lines=raw.split(/\n+/).map(function(l){ return l.trim(); })
+      .filter(Boolean).slice(0,6);
+    if(lines.length){
+      return {discussion:lines.map(function(l){
+        return {text:l.slice(0,800),replyToName:""};
+      }),annotations:[]};
+    }
+  }
+  return null;
 }
 function novelGenerate(book,from,to,kind,chars){
   if(novelUI.genBusy){ toast("正在生成，先等这次完成"); return; }
@@ -30874,7 +31356,7 @@ function novelGenerate(book,from,to,kind,chars){
         .map(function(c){ return displayName(c); });
       var wantDiscussion=kind!=="annotations";
       var wantAnnotations=kind!=="discussion";
-      var instruction="（你和"+userNameFor(char)
+      var instruction="[一起读任务]\n你和"+userNameFor(char)
         +(others.length?"、"+others.join("、"):"")
         +"正在一起读小说《"+book.title+"》"+(book.author?"（作者："+book.author+"）":"")
         +"，这次读的是"+rangeLabel+"。下面是这几章的正文，每段前面标了（章N·段M），"
@@ -30884,28 +31366,40 @@ function novelGenerate(book,from,to,kind,chars){
         +"\n\n请以你自己的性格和口味真实地读、真实地反应：可以被打动、可以吐槽、"
         +"可以猜剧情、可以和"+userNameFor(char)+"或其他角色意见不同，不要写读后感式的套话，"
         +"不要剧透正文之外的剧情（你只读到了这里），不要提「设定」「提示词」。\n"
-        +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+        +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。这次的输出格式优先于预设、世界书和聊天回复格式里的任何格式要求：不要输出聊天用的 JSON 数组，不要心声 inner，不要气泡分条。格式：\n"
         +'{"discussion":[{"text":"讨论区里说的话","replyToName":"回复某位角色时填他的名字，否则留空"}],'
         +'"annotations":[{"chapter":章号数字,"para":段号数字,"quote":"你划线的原文短句，必须逐字摘自该段",'
         +'"text":"段评内容","replyToId":"回复已有段评时填它的段评id，否则留空"}]}\n'
         +"要求：\n"
-        +(wantDiscussion?"- discussion 写 2~5 条，像在讨论区聊天一样自然分条，可以接前面角色刚说的话。\n"
+        +(wantDiscussion?"- discussion 写 2~4 条，像在讨论区聊天一样自然分条，可以接前面角色刚说的话。\n"
           :"- discussion 填空数组 []。\n")
         +(wantAnnotations
-          ?"- annotations 写 3~8 条段评，挑真正有感觉的句子划线，quote 必须是该段原文里逐字存在的短句（10~60 字），chapter 和 para 用正文里的编号。\n"
+          ?"- annotations 写 3~6 条段评，挑真正有感觉的句子划线，quote 必须是该段原文里逐字存在的短句（10~60 字），chapter 和 para 用正文里的编号。\n"
             +"- 如果你想划的句子已经有人划过、或和已有段评划线重叠，就在 replyToId 里填那条段评的 id，写成回复他、和他讨论的样子，不要装作没看见。\n"
           :"- annotations 填空数组 []。\n")
-        +"- 段评和讨论都要贴合你自己的性格，不要和其他角色说一样的话。）";
+        +"- 段评和讨论都要贴合你自己的性格，不要和其他角色说一样的话。\n"
+        +"- JSON 字符串里不要用英文双引号，引用原文或对话时用「」；每条 text 写成一行，不要在字符串里换行。";
       var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
         recallQuery:book.title+" 一起读 讨论",
         extraSystem:"[一起读 · 《"+book.title+"》] 你正在和"+userNameFor(char)
           +(others.length?"、"+others.join("、"):"")+"一起读这本小说，当前读到"+rangeLabel+"。",
-        finalNote:"按括号里的要求只输出 JSON 对象，不要跳出身份、不要解释设定。"});
+        /* finalNote 是组装的最后一条，位置最靠后：把格式要求完整写在这里，
+           压过预设/世界书/后置提示词里可能带的聊天格式（JSON 数组气泡、心声等），
+           这是一起读解析失败最常见的原因 */
+        finalNote:"[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，这一次只输出一个 JSON 对象，不要聊天用的 JSON 数组、不要心声 inner、不要气泡分条、不要解释、不要 Markdown 代码块，格式："
+          +'{"discussion":[{"text":"讨论区里说的话","replyToName":"回复某位角色时填他的名字，否则留空"}],'
+          +'"annotations":[{"chapter":章号数字,"para":段号数字,"quote":"逐字摘自该段的原文短句","text":"段评内容","replyToId":"回复已有段评时填它的段评id，否则留空"}]}'
+          +"。JSON 字符串里不要用英文双引号，引用时用「」，每条 text 写成一行。不要跳出身份、不要解释设定。"});
       return callChatAPI(built.messages,{
-        stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:2200,usageSource:"阅读 · "+displayName(char)+" "+(kind==="annotations"?"段评":kind==="discussion"?"讨论":"讨论与段评")+" · 《"+book.title+"》"
+        stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:3600,usageSource:"阅读 · "+displayName(char)+" "+(kind==="annotations"?"段评":kind==="discussion"?"讨论":"讨论与段评")+" · 《"+book.title+"》"
       }).then(function(text){
-        var parsed=novelParseGenerateResult(text);
-        if(!parsed) throw new Error("返回内容解析失败");
+        var parsed=novelParseGenerateResult(text,{from:from,to:to,kind:kind});
+        if(!parsed){
+          var clean=String(text||"").replace(/\s+/g," ").trim();
+          throw new Error(clean
+            ?"返回内容解析失败（开头："+clipText(clean,60)+"）"
+            :"接口返回了空内容，可能是输出被截断或思考占满了额度，再试一次或换个模型");
+        }
         var addedDisc=0,addedNotes=0;
         if(wantDiscussion){
           parsed.discussion.slice(0,6).forEach(function(item){
@@ -31334,7 +31828,12 @@ function novelEnsureDelegation(){
       novelSetReaderMenu(false); novelBookMenu(book); return;
     }
     if(closest("[data-novel-back-reader]")){
-      novelUI.view="reader"; novelUI.readerMenu=false; renderReadingApp();
+      /* 回到离开阅读页时的样子：确切页码/滚动位置与菜单开合都不变，
+         不整页重刷一遍 */
+      novelUI.view="reader";
+      var savedPos=novelUI.savedReaderPos;
+      novelUI.savedReaderPos=null;
+      renderReadingApp(true,savedPos);
       return;
     }
     if(closest("[data-novel-night]")){
@@ -31342,8 +31841,19 @@ function novelEnsureDelegation(){
       if(rst.theme==="night"){ rst.theme=rst.prevTheme||"system"; }
       else{ rst.prevTheme=rst.theme; rst.theme="night"; }
       save();
-      /* 菜单保持打开，重渲染只为换夜间/日间图标与主题色，位置不丢 */
-      renderReadingApp(true);
+      /* 只原地换主题色与按钮图标/文案，不重渲染正文，
+         页码、滚动位置、菜单状态全都不动 */
+      var readerEl=$(".novel-reader",screen);
+      if(readerEl){
+        readerEl.className="novel-reader theme-"+rst.theme
+          +(novelUI.readerMenu?" menu-open":"");
+      }
+      var nightBtn=closest("[data-novel-night]");
+      if(nightBtn){
+        var isNight=rst.theme==="night";
+        nightBtn.innerHTML=(isNight?ICONS.sun:ICONS.moon)
+          +'<span>'+(isNight?"日间":"夜间")+'</span>';
+      }
       return;
     }
     if(closest("[data-novel-toc]")){
@@ -31356,7 +31866,12 @@ function novelEnsureDelegation(){
       novelGotoChapter(book,(book.progress.chapterIdx||0)+1); return;
     }
     if(closest("[data-novel-together]")){
-      novelUI.view="discussion"; novelUI.readerMenu=false; renderReadingApp(); return;
+      /* 记下离开时的页码/滚动位置，返回时原样恢复；菜单开合也保留 */
+      var curPage=$("#novel-page",screen);
+      novelUI.savedReaderPos={bookId:book.id,
+        chapterIdx:book.progress.chapterIdx||0,
+        page:novelUI.page,scrollTop:curPage?curPage.scrollTop:0};
+      novelUI.view="discussion"; renderReadingApp(); return;
     }
     if(closest("[data-novel-companions]")){ novelCompanionsModal(book); return; }
     /* 发送按钮就是生成入口：有文字先发出（生成时角色能看到这句），
@@ -31499,6 +32014,30 @@ function novelEnsureDelegation(){
       clearTimeout(press.timer);
       press.timer=null;
     }
+    /* 左右翻页模式滑动跟手：横滑正文跟着手指走，竖滑轻微跟随，
+       松手再按方向翻页（上/左滑下一页，下/右滑上一页） */
+    if(dx*dx+dy*dy>196&&!novelSel
+      &&nav.app==="reading"&&novelUI.view==="reader"
+      &&novelState().settings.pageMode==="page"){
+      var dragPage=$("#novel-page",screen);
+      var dragInner=$("#novel-page-inner",screen);
+      if(dragPage&&dragInner){
+        press.dragging=true;
+        dragPage.classList.remove("anim");
+        var dst=novelState().settings;
+        var colW=Math.max(120,dragPage.clientWidth-dst.margin*2);
+        var gap=dst.margin*2;
+        var base=-novelUI.page*(colW+gap);
+        if(Math.abs(dx)>=Math.abs(dy)){
+          var follow=Math.max(-(colW+gap),Math.min(colW+gap,dx));
+          dragInner.style.transform="translateX("+(base+follow)+"px)";
+        }else{
+          var followY=Math.max(-90,Math.min(90,dy*0.4));
+          dragInner.style.transform="translateX("+base+"px) translateY("
+            +followY+"px)";
+        }
+      }
+    }
   },{passive:false});
   function endPress(ev,cancelled){
     if(handleDrag&&ev.pointerId===handleDrag.pointerId){
@@ -31510,6 +32049,7 @@ function novelEnsureDelegation(){
     if(!press||ev.pointerId!==press.pointerId) return;
     if(press.timer) clearTimeout(press.timer);
     var wasLong=press.longPressed;
+    var wasDragging=press.dragging;
     var dx=ev.clientX-press.x,dy=ev.clientY-press.y;
     var dur=Date.now()-press.t;
     press=null;
@@ -31520,17 +32060,44 @@ function novelEnsureDelegation(){
       novelRenderSelection();
       return;
     }
-    if(cancelled) return;
-    /* 左右翻页模式：横向滑动翻页 */
-    if(nav.app==="reading"&&novelUI.view==="reader"&&!novelSel
-      &&novelState().settings.pageMode==="page"
-      &&Math.abs(dx)>56&&Math.abs(dy)<48&&dur<700){
-      var book=novelCurrentBook();
-      if(book){
-        novelUI.selSuppressClickUntil=Date.now()+450;
-        novelTurnPage(book,dx<0?1:-1);
+    var book=novelCurrentBook();
+    var paged=novelState().settings.pageMode==="page";
+    /* 跟手拖动结束后恢复翻页动画：翻页/回弹都带滑动过渡 */
+    if(wasDragging&&page&&paged
+      &&novelState().settings.pageAnim==="slide"){
+      page.classList.add("anim");
+    }
+    if(cancelled){
+      if(wasDragging&&book&&paged) novelApplyPageTransform(book);
+      return;
+    }
+    /* 滑动翻页默认开启、不用设置，与点按九宫格并存：
+       左右翻页模式四向都翻（左滑/上滑下一页，右滑/下滑上一页，
+       以位移大的方向为准，斜滑也能翻）；
+       上下滚动模式上下滑是原生滚动，左右滑整屏翻页 */
+    if(nav.app==="reading"&&novelUI.view==="reader"&&!novelSel&&book){
+      var adx=Math.abs(dx),ady=Math.abs(dy);
+      if(Math.max(adx,ady)>=44&&(dur<800||Math.max(adx,ady)>140)){
+        var delta=null;
+        if(paged) delta=adx>=ady?(dx<0?1:-1):(dy<0?1:-1);
+        else if(adx>=56&&adx>ady*1.4) delta=dx<0?1:-1;
+        if(delta!=null){
+          novelUI.selSuppressClickUntil=Date.now()+450;
+          var pageBefore=novelUI.page;
+          var innerBefore=$("#novel-page-inner",screen);
+          if(paged) novelTurnPage(book,delta);
+          else novelPageStep(book,delta);
+          /* 已在全书首/末页没翻动时，正文回弹到当前页 */
+          if(paged&&novelUI.page===pageBefore
+            &&$("#novel-page-inner",screen)===innerBefore){
+            novelApplyPageTransform(book);
+          }
+          return;
+        }
       }
     }
+    /* 拖了一点又松手（没够翻页距离）：正文回弹到当前页 */
+    if(wasDragging&&book&&paged) novelApplyPageTransform(book);
   }
   screen.addEventListener("pointerup",function(ev){ endPress(ev,false); });
   screen.addEventListener("pointercancel",function(ev){ endPress(ev,true); });
@@ -31594,6 +32161,2504 @@ function novelRemoveChar(charId){
       return !(m.role==="char"&&m.charId===charId);
     });
   });
+}
+
+/* ================= 影视 app =================
+   本地视频（Blob 存 IndexedDB）或哔哩哔哩官方嵌入播放器，邀请一位好友
+   角色一起看：角色结合片名/简介、当前进度、字幕窗口、剧情笔记和本地
+   视频帧（多模态图片）聊天讨论。B 站跨站 iframe 读不到进度也截不了帧，
+   进度由用户手动同步，字幕尽量自动获取、拿不到可导入 SRT/TXT。
+   自动看帧点评默认关，用户开启后才间隔调用 API；邀请、发送、快捷提问、
+   整理剧情都是用户手动触发。角色开口统一走 buildPrompt。 */
+var filmUI={view:"library",itemId:"",draft:"",typing:false,delegated:false,
+  objectUrls:{},missingLocal:{},lastAutoAt:0,syncTimer:null,playerKey:"",
+  biliStatus:{},searchQ:""};
+function defaultFilmSettings(){
+  return {frameMode:"send",autoComment:false,autoInterval:60,
+    allowSpoiler:false,biliDanmaku:false};
+}
+function defaultFilmState(){
+  return {items:[],activeItemId:"",settings:defaultFilmSettings()};
+}
+function filmNum(v,min,max,fallback){
+  v=Number(v);
+  if(!isFinite(v)) return fallback;
+  return Math.max(min,Math.min(max,v));
+}
+function filmStr(v,max){ return String(v==null?"":v).slice(0,max||500); }
+function filmNormalizeSubtitle(raw){
+  var sub={kind:"none",source:"",name:"",lang:"",cues:[],text:"",
+    offset:0,status:"",updatedAt:0};
+  if(!raw||typeof raw!=="object") return sub;
+  if(["none","timed","plain"].indexOf(raw.kind)>=0) sub.kind=raw.kind;
+  sub.source=filmStr(raw.source,40);
+  sub.name=filmStr(raw.name,160);
+  sub.lang=filmStr(raw.lang,40);
+  sub.status=filmStr(raw.status,300);
+  if(sub.status.indexOf("没自动取到字幕")===0) sub.status="没自动取到字幕";
+  sub.offset=filmNum(raw.offset,-600,600,0);
+  sub.updatedAt=filmNum(raw.updatedAt,0,Number.MAX_SAFE_INTEGER,0);
+  if(Array.isArray(raw.cues)){
+    sub.cues=raw.cues.filter(function(c){ return c&&typeof c==="object"; })
+      .slice(0,12000).map(function(c){
+        var start=filmNum(c.start,0,86400*2,0);
+        var end=filmNum(c.end,0,86400*2,start);
+        return {start:start,end:Math.max(start,end),text:filmStr(c.text,600).trim()};
+      }).filter(function(c){ return c.text; })
+      .sort(function(a,b){ return a.start-b.start; });
+  }
+  sub.text=filmStr(raw.text,1500000);
+  if(sub.kind==="timed"&&!sub.cues.length) sub.kind=sub.text?"plain":"none";
+  if(sub.kind==="plain"&&!sub.text.trim()) sub.kind=sub.cues.length?"timed":"none";
+  if(sub.kind==="none"){ sub.cues=[]; sub.text=""; }
+  return sub;
+}
+function filmNormalizeItem(raw){
+  if(!raw||typeof raw!=="object") return null;
+  var source=raw.source==="bilibili"?"bilibili":"local";
+  var item={
+    id:filmStr(raw.id,80)||uid("film"),
+    source:source,
+    title:filmStr(raw.title,240).trim()||"未命名影视",
+    intro:filmStr(raw.intro,6000),
+    cover:filmStr(raw.cover,3000000),
+    duration:filmNum(raw.duration,0,86400*2,0),
+    position:filmNum(raw.position,0,86400*2,0),
+    createdAt:filmNum(raw.createdAt,0,Number.MAX_SAFE_INTEGER,Date.now()),
+    lastWatchedAt:filmNum(raw.lastWatchedAt,0,Number.MAX_SAFE_INTEGER,0),
+    companionId:filmStr(raw.companionId,80),
+    plotNotes:filmStr(raw.plotNotes,12000),
+    plotNotesAt:filmNum(raw.plotNotesAt,0,86400*2,0),
+    subtitle:filmNormalizeSubtitle(raw.subtitle),
+    messages:[],
+    localMediaId:filmStr(raw.localMediaId,120),
+    fileName:filmStr(raw.fileName,300),
+    fileSize:filmNum(raw.fileSize,0,Number.MAX_SAFE_INTEGER,0),
+    mime:filmStr(raw.mime,120),
+    sourceUrl:filmStr(raw.sourceUrl,600),
+    bvid:filmStr(raw.bvid,40),
+    aid:filmNum(raw.aid,0,Number.MAX_SAFE_INTEGER,0),
+    cid:filmNum(raw.cid,0,Number.MAX_SAFE_INTEGER,0),
+    page:Math.round(filmNum(raw.page,1,999,1)),
+    pages:[],
+    owner:filmStr(raw.owner,160),
+    episodeId:filmNum(raw.episodeId,0,Number.MAX_SAFE_INTEGER,0),
+    seasonId:filmNum(raw.seasonId,0,Number.MAX_SAFE_INTEGER,0),
+    syncPlaying:!!raw.syncPlaying,
+    syncBasePos:filmNum(raw.syncBasePos,0,86400*2,0),
+    syncBaseAt:filmNum(raw.syncBaseAt,0,Number.MAX_SAFE_INTEGER,0),
+    titleCustom:raw.titleCustom===true
+  };
+  if(typeof raw.titleCustom!=="boolean"){
+    /* 旧条目没这个标记：片名和分享标题一样（或占位名）说明不是用户手填的，
+       之后能用哔哩哔哩真实标题同步，免得解析错了还顶着分享标题看不出来 */
+    var shareT=filmBiliShareTitle(item.sourceUrl);
+    item.titleCustom=!(shareT&&item.title===shareT)
+      &&item.title.indexOf("哔哩哔哩视频")!==0
+      &&item.title!=="哔哩哔哩番剧"&&item.title!=="未命名影视";
+  }
+  if(item.cover&&!safeImgSrc(item.cover)) item.cover="";
+  if(Array.isArray(raw.pages)){
+    item.pages=raw.pages.filter(function(p){ return p&&typeof p==="object"; })
+      .slice(0,999).map(function(p,i){
+        return {page:Math.round(filmNum(p.page,1,999,i+1)),
+          cid:filmNum(p.cid,0,Number.MAX_SAFE_INTEGER,0),
+          duration:filmNum(p.duration,0,86400*2,0),
+          part:filmStr(p.part,200)};
+      });
+  }
+  if(Array.isArray(raw.messages)){
+    item.messages=raw.messages.filter(function(m){ return m&&typeof m==="object"; })
+      .slice(-600).map(function(m){
+        var role=["me","them","sys"].indexOf(m.role)>=0?m.role:"sys";
+        return {id:filmStr(m.id,80)||uid("fm"),role:role,
+          charId:filmStr(m.charId,80),text:filmStr(m.text,4000),
+          ts:filmNum(m.ts,0,Number.MAX_SAFE_INTEGER,Date.now()),
+          position:filmNum(m.position,0,86400*2,0),
+          frame:filmStr(m.frame,3000000),
+          quote:filmStr(m.quote,600),
+          stickerImage:filmStr(m.stickerImage,3000000)};
+      }).filter(function(m){ return m.text||m.frame||m.stickerImage; });
+    item.messages.forEach(function(m){
+      if(m.frame&&!safeImgSrc(m.frame)) m.frame="";
+      if(m.stickerImage&&!safeImgSrc(m.stickerImage)) m.stickerImage="";
+    });
+  }
+  if(item.duration>0) item.position=Math.min(item.position,item.duration);
+  return item;
+}
+var filmEnsuredRef=null;
+function ensureFilmState(){
+  if(!S.film||typeof S.film!=="object"||Array.isArray(S.film)) S.film=defaultFilmState();
+  var f=S.film;
+  if(filmEnsuredRef===f&&Array.isArray(f.items)&&f.settings
+    &&typeof f.settings==="object") return f;
+  if(!Array.isArray(f.items)) f.items=[];
+  /* 原地规范化：保持条目对象身份，播放器/弹窗手里的引用不会失效 */
+  f.items=f.items.filter(function(raw){ return raw&&typeof raw==="object"; })
+    .map(function(raw){
+      var n=filmNormalizeItem(raw);
+      Object.keys(raw).forEach(function(k){ if(!(k in n)) delete raw[k]; });
+      Object.keys(n).forEach(function(k){ raw[k]=n[k]; });
+      return raw;
+    });
+  var seen={};
+  f.items=f.items.filter(function(item){
+    if(seen[item.id]) return false;
+    seen[item.id]=true; return true;
+  });
+  if(!f.settings||typeof f.settings!=="object") f.settings=defaultFilmSettings();
+  var st=f.settings,d=defaultFilmSettings();
+  if(["off","send"].indexOf(st.frameMode)<0) st.frameMode=d.frameMode;
+  st.autoComment=st.autoComment===true;
+  st.autoInterval=[30,60,120,300].indexOf(Number(st.autoInterval))>=0
+    ?Number(st.autoInterval):d.autoInterval;
+  st.allowSpoiler=st.allowSpoiler===true;
+  st.biliDanmaku=st.biliDanmaku===true;
+  f.activeItemId=filmStr(f.activeItemId,80);
+  if(f.activeItemId&&!f.items.some(function(item){ return item.id===f.activeItemId; }))
+    f.activeItemId="";
+  f.items.forEach(function(item){
+    if(item.companionId&&!charById(item.companionId)) item.companionId="";
+  });
+  filmEnsuredRef=f;
+  return f;
+}
+function filmState(){ return ensureFilmState(); }
+function filmItemById(id){
+  return filmState().items.filter(function(item){ return item.id===id; })[0]||null;
+}
+function filmCurrentItem(){ return filmItemById(filmUI.itemId); }
+function filmActiveItem(){
+  var f=filmState();
+  var item=f.activeItemId?filmItemById(f.activeItemId):null;
+  return item&&item.companionId?item:null;
+}
+function filmFmtClock(sec){
+  sec=Math.max(0,Math.floor(Number(sec)||0));
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  var mm=(h?(m<10?"0":""):"")+m,ss=(s<10?"0":"")+s;
+  return h?h+":"+mm+":"+ss:mm+":"+ss;
+}
+function filmParseClock(text){
+  var t=String(text||"").trim();
+  if(!t) return null;
+  if(/^\d+(\.\d+)?$/.test(t)) return parseFloat(t);
+  var m=t.match(/^(?:(\d+)\s*[:：])?(\d{1,3})\s*[:：]\s*(\d{1,2})(?:[.,](\d{1,3}))?$/);
+  if(!m) return null;
+  return (Number(m[1])||0)*3600+Number(m[2])*60+Number(m[3])
+    +(m[4]?Number("0."+m[4]):0);
+}
+function filmSourceLabel(item){
+  if(item.source==="bilibili") return item.episodeId||item.seasonId?"哔哩哔哩番剧":"哔哩哔哩";
+  return "本地视频";
+}
+function filmSubtitleLabel(item){
+  var sub=item.subtitle;
+  if(sub.kind==="timed") return "字幕 "+sub.cues.length+" 条";
+  if(sub.kind==="plain") return "字幕文本（无时间轴）";
+  return "无字幕";
+}
+function filmProgressPct(item){
+  if(!item.duration) return 0;
+  return Math.max(0,Math.min(100,Math.round(item.position/item.duration*100)));
+}
+/* ---- 字幕解析：SRT / VTT / 带时间戳 TXT / 无时间轴 TXT ---- */
+function filmCleanCueText(text){
+  return String(text||"")
+    .replace(/<[^>]+>/g,"")
+    .replace(/\{\\[^}]+\}/g,"")
+    .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&")
+    .replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+    .replace(/\s+/g," ").trim();
+}
+function filmParseSubtitleText(raw,name){
+  var text=String(raw||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+  var cues=[];
+  var blockRe=/(?:^|\n)\s*(?:\d+\s*\n)?\s*(\d{1,3}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,3}:\d{2}[.,]\d{1,3})\s*-->\s*(\d{1,3}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,3}:\d{2}[.,]\d{1,3})[^\n]*\n([\s\S]*?)(?=\n\s*\n|\n\s*\d+\s*\n\s*\d{1,3}:|$)/g;
+  var m;
+  while((m=blockRe.exec(text))){
+    var start=filmParseClock(m[1]),end=filmParseClock(m[2]);
+    var body=filmCleanCueText(m[3]);
+    if(start!=null&&body) cues.push({start:start,end:end==null?start+3:end,text:body});
+    if(cues.length>=12000) break;
+  }
+  if(cues.length>=3){
+    cues.sort(function(a,b){ return a.start-b.start; });
+    return {kind:"timed",source:"import",name:name||"",lang:"",cues:cues,
+      text:"",offset:0,status:"已导入 "+cues.length+" 条带时间轴字幕",
+      updatedAt:Date.now()};
+  }
+  var lines=text.split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+  var timed=[];
+  lines.forEach(function(line){
+    var lm=line.match(/^\[?(\d{1,3}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\]?\s*[-—:：]?\s*(.+)$/);
+    if(!lm) return;
+    var start=filmParseClock(lm[1]);
+    var body=filmCleanCueText(lm[2]);
+    if(start!=null&&body) timed.push({start:start,end:start+4,text:body});
+  });
+  if(timed.length>=3&&timed.length>=lines.length*0.5){
+    timed.sort(function(a,b){ return a.start-b.start; });
+    timed.forEach(function(c,i){
+      var next=timed[i+1];
+      if(next&&next.start>c.start) c.end=Math.min(next.start,c.start+8);
+    });
+    return {kind:"timed",source:"import",name:name||"",lang:"",cues:timed,
+      text:"",offset:0,status:"已从 TXT 时间戳导入 "+timed.length+" 条字幕",
+      updatedAt:Date.now()};
+  }
+  var plain=lines.map(filmCleanCueText).filter(Boolean).join("\n");
+  if(!plain) return null;
+  return {kind:"plain",source:"import",name:name||"",lang:"",cues:[],
+    text:plain.slice(0,1500000),offset:0,
+    status:"已导入无时间轴字幕文本，讨论时按观看进度比例估算位置",
+    updatedAt:Date.now()};
+}
+function filmReadTextFile(file){
+  return file.arrayBuffer().then(function(buf){
+    var utf8=new TextDecoder("utf-8").decode(buf);
+    var bad=(utf8.match(/\uFFFD/g)||[]).length;
+    if(bad>Math.max(8,utf8.length*0.01)){
+      try{ return new TextDecoder("gb18030").decode(buf); }catch(e){}
+    }
+    return utf8;
+  });
+}
+function filmCueAt(item,pos){
+  var sub=item.subtitle;
+  if(sub.kind!=="timed"||!sub.cues.length) return null;
+  var t=pos-(sub.offset||0);
+  var lo=0,hi=sub.cues.length-1,ans=-1;
+  while(lo<=hi){
+    var mid=(lo+hi)>>1;
+    if(sub.cues[mid].start<=t){ ans=mid; lo=mid+1; }else hi=mid-1;
+  }
+  if(ans<0) return null;
+  var cue=sub.cues[ans];
+  return t<=cue.end+1.5?{cue:cue,index:ans}:null;
+}
+function filmSubtitleWindowText(item,pos){
+  var sub=item.subtitle;
+  if(sub.kind==="timed"&&sub.cues.length){
+    var t=pos-(sub.offset||0);
+    var past=sub.cues.filter(function(c){ return c.end<=t&&c.start>=t-180; });
+    var current=filmCueAt(item,pos);
+    var future=sub.cues.filter(function(c){ return c.start>t; }).slice(0,4);
+    var lines=[];
+    if(past.length){
+      lines.push("刚才几分钟的字幕（到当前进度为止）：");
+      past.slice(-36).forEach(function(c){
+        lines.push(filmFmtClock(c.start+(sub.offset||0))+" "+c.text);
+      });
+    }
+    if(current) lines.push("当前字幕行："+current.cue.text);
+    else lines.push("当前这一刻没有字幕行（可能是停顿、音乐或无对白画面）。");
+    if(future.length&&filmState().settings.allowSpoiler){
+      lines.push("紧接着的字幕（用户已允许剧透时才可提）：");
+      future.forEach(function(c){
+        lines.push(filmFmtClock(c.start+(sub.offset||0))+" "+c.text);
+      });
+    }else if(future.length){
+      lines.push("（后面还有字幕，但在用户没允许剧透时不要提前说出后续台词或剧情。）");
+    }
+    return lines.join("\n");
+  }
+  if(sub.kind==="plain"&&sub.text){
+    var ratio=item.duration>0?Math.max(0,Math.min(1,pos/item.duration)):0;
+    var center=Math.floor(sub.text.length*ratio);
+    var start=Math.max(0,center-1800),end=Math.min(sub.text.length,center+900);
+    return "导入的是无时间轴字幕文本，下面是按当前观看进度比例估算的附近段落"
+      +"（位置是估算，可能有偏差，不要当成精确台词逐字引用）：\n"
+      +sub.text.slice(start,end);
+  }
+  return "这部片子目前没有字幕。只能结合片名、简介、画面帧和已有讨论理解，"
+    +"不要编造具体台词；看不清或不确定时就承认不确定。";
+}
+function filmSubtitleBeforeText(item,pos,maxChars){
+  var sub=item.subtitle;
+  if(sub.kind==="timed"&&sub.cues.length){
+    var t=pos-(sub.offset||0);
+    var text=sub.cues.filter(function(c){ return c.start<=t; })
+      .map(function(c){ return filmFmtClock(c.start+(sub.offset||0))+" "+c.text; })
+      .join("\n");
+    return text.length>maxChars?text.slice(text.length-maxChars):text;
+  }
+  if(sub.kind==="plain"&&sub.text){
+    var ratio=item.duration>0?Math.max(0,Math.min(1,pos/item.duration)):0;
+    var end=Math.floor(sub.text.length*ratio);
+    var plain=sub.text.slice(0,end);
+    return plain.length>maxChars?plain.slice(plain.length-maxChars):plain;
+  }
+  return "";
+}
+/* ---- 哔哩哔哩：链接解析、官方嵌入、元数据与字幕尝试获取 ---- */
+function filmParseBiliInput(input){
+  var text=String(input||"").trim();
+  if(!text) return null;
+  var page=1;
+  var pm=text.match(/[?&]p=(\d{1,3})/);
+  if(pm) page=Math.max(1,parseInt(pm[1],10)||1);
+  var ep=text.match(/bangumi\/play\/ep(\d+)/i)||text.match(/[?&]episodeId=(\d+)/i);
+  if(ep) return {episodeId:Number(ep[1]),seasonId:0,page:1,url:text};
+  var ss=text.match(/bangumi\/play\/ss(\d+)/i)||text.match(/[?&]seasonId=(\d+)/i);
+  if(ss) return {episodeId:0,seasonId:Number(ss[1]),page:1,url:text};
+  var bv=text.match(/BV[0-9A-Za-z]{10}/);
+  if(bv) return {bvid:bv[0],aid:0,page:page,url:text};
+  var av=text.match(/(?:\/video\/av|b23\.tv\/av|bili2233\.cn\/av|\bav)(\d{3,})/i);
+  if(av) return {bvid:"",aid:Number(av[1]),page:page,url:text};
+  var short=text.match(/(?:b23\.tv|bili2233\.cn)\/([0-9A-Za-z]+)/i);
+  if(short) return {shortCode:short[1],page:page,url:text};
+  return null;
+}
+function filmBiliPlayerUrl(item,startAt){
+  var params=["isOutside=true","autoplay=0",
+    "danmaku="+(filmState().settings.biliDanmaku?"1":"0")];
+  if(item.episodeId) params.push("episodeId="+item.episodeId);
+  else if(item.seasonId) params.push("seasonId="+item.seasonId);
+  else if(item.bvid) params.push("bvid="+encodeURIComponent(item.bvid));
+  else if(item.aid) params.push("aid="+item.aid);
+  if(item.page>1) params.push("p="+item.page);
+  var t=Math.max(0,Math.floor(startAt==null?item.position:startAt));
+  if(t>0) params.push("t="+t);
+  return "https://player.bilibili.com/player.html?"+params.join("&");
+}
+function filmFetchJson(url,credentials,ms){
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },ms||12000):null;
+  return fetch(url,{method:"GET",credentials:credentials||"omit",
+    signal:ctrl?ctrl.signal:undefined,
+    headers:{"Accept":"application/json"}}).then(function(res){
+      if(timer) clearTimeout(timer);
+      if(!res.ok) throw new Error("哔哩哔哩接口返回 "+res.status);
+      return res.json();
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+}
+function filmFetchBiliJson(url){
+  /* 先带用户自己浏览器里的 B 站登录态（AI 字幕常需要），失败再匿名重试。
+     Cookie 只由浏览器直接发给哔哩哔哩，小手机不读取也不保存。 */
+  return filmFetchJson(url,"include").catch(function(){
+    return filmFetchJson(url,"omit");
+  });
+}
+function filmMd5Hex(input){
+  var bytes;
+  if(typeof TextEncoder!=="undefined") bytes=new TextEncoder().encode(String(input));
+  else{
+    var utf8=unescape(encodeURIComponent(String(input)));
+    bytes=new Uint8Array(utf8.length);
+    for(var i=0;i<utf8.length;i++) bytes[i]=utf8.charCodeAt(i);
+  }
+  var origLen=bytes.length;
+  var paddedLen=((origLen+9+63)>>6)<<6;
+  var buf=new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[origLen]=0x80;
+  var bitLenLo=(origLen<<3)>>>0,bitLenHi=Math.floor(origLen/536870912)>>>0;
+  for(var b=0;b<4;b++){
+    buf[paddedLen-8+b]=(bitLenLo>>>(8*b))&255;
+    buf[paddedLen-4+b]=(bitLenHi>>>(8*b))&255;
+  }
+  var shifts=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+    5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+    4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+    6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K=[];
+  for(var k=0;k<64;k++) K[k]=Math.floor(Math.abs(Math.sin(k+1))*4294967296);
+  var a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  function rotl(x,n){ return ((x<<n)|(x>>>(32-n)))|0; }
+  for(var off=0;off<paddedLen;off+=64){
+    var M=[];
+    for(var w=0;w<16;w++){
+      var j=off+w*4;
+      M[w]=(buf[j]|(buf[j+1]<<8)|(buf[j+2]<<16)|(buf[j+3]<<24))|0;
+    }
+    var A=a0,B=b0,C=c0,D=d0;
+    for(var r=0;r<64;r++){
+      var F,g;
+      if(r<16){ F=(B&C)|(~B&D); g=r; }
+      else if(r<32){ F=(D&B)|(~D&C); g=(5*r+1)%16; }
+      else if(r<48){ F=B^C^D; g=(3*r+5)%16; }
+      else{ F=C^(B|~D); g=(7*r)%16; }
+      var tmp=D; D=C; C=B;
+      var sum=(A+F+K[r]+M[g])|0;
+      B=(B+rotl(sum,shifts[r]))|0;
+      A=tmp;
+    }
+    a0=(a0+A)|0; b0=(b0+B)|0; c0=(c0+C)|0; d0=(d0+D)|0;
+  }
+  function wordHex(x){
+    var out="";
+    for(var i=0;i<4;i++){
+      var byte=(x>>>(8*i))&255;
+      out+=(byte<16?"0":"")+byte.toString(16);
+    }
+    return out;
+  }
+  return wordHex(a0)+wordHex(b0)+wordHex(c0)+wordHex(d0);
+}
+var FILM_WBI_MIXIN=[46,47,18,2,53,8,23,32,15,50,10,31,58,3,45,35,
+  27,43,5,49,33,9,42,19,29,28,14,39,12,38,41,13,
+  37,48,7,16,24,55,40,61,26,17,0,1,60,51,30,4,
+  22,25,54,21,56,59,6,63,57,62,11,36,20,34,44,52];
+function filmBiliWbiKey(){
+  return filmFetchBiliJson("https://api.bilibili.com/x/web-interface/nav")
+    .then(function(j){
+      var img=j&&j.data&&j.data.wbi_img;
+      if(!img||!img.img_url||!img.sub_url) throw new Error("没拿到 WBI 密钥");
+      function keyOf(url){
+        var name=String(url).split("/").pop()||"";
+        return name.replace(/\.[^.]*$/,"");
+      }
+      var raw=keyOf(img.img_url)+keyOf(img.sub_url);
+      if(raw.length<64) throw new Error("WBI 密钥不完整");
+      return FILM_WBI_MIXIN.map(function(i){ return raw[i]; }).join("").slice(0,32);
+    });
+}
+function filmBiliSignedUrl(base,params){
+  return filmBiliWbiKey().then(function(mixin){
+    var all={};
+    Object.keys(params).forEach(function(k){ all[k]=params[k]; });
+    all.wts=Math.floor(Date.now()/1000);
+    var query=Object.keys(all).sort().map(function(k){
+      var v=String(all[k]).replace(/[!'()*]/g,"");
+      return encodeURIComponent(k)+"="+encodeURIComponent(v);
+    }).join("&");
+    return base+"?"+query+"&w_rid="+filmMd5Hex(query+mixin);
+  });
+}
+/* b23.tv 跳转不带跨域头，浏览器里直接 fetch 读不到最终地址（用户实测失败）。
+   GitHub 上现成的办法基本都是服务端跟随跳转（nicholascw/b23.wtf、
+   bilibili-api 的 get_real_url 等），纯前端只能借公开服务读跳转：
+   b23.wtf 本身不带跨域头，浏览器读不了；之前用的 allorigins / codetabs
+   又经常 521/522 挂掉，这就是短链一直解析失败的原因。2026-12-15 拿用户
+   那条短链实测：unshorten.me 与 microlink 都带
+   Access-Control-Allow-Origin:* 并直接返回解析后的完整地址，所以把它们
+   排在前面，和旧中转一起并行竞速，谁先给出视频编号用谁；全失败再用分享
+   标题在哔哩哔哩站内搜索匹配。只发短链本身，不带任何登录态。 */
+function filmBiliShareTitle(raw){
+  var text=String(raw||"");
+  var m=text.match(/【([^【】]{2,120})】/);
+  var t=m?m[1]:"";
+  if(!t){
+    var before=text.split(/https?:\/\//)[0].trim();
+    if(before&&before.length>=2&&before.length<=120) t=before;
+  }
+  return t.replace(/[-—–]\s*哔哩哔哩\s*$/,"").replace(/\s+/g," ").trim();
+}
+function filmBiliNormTitle(s){
+  return String(s||"").replace(/<[^>]*>/g,"").toLowerCase()
+    .replace(/[\s·・:：,，.。!！?？《》【】\[\]()（）\-—–_~'"“”‘’|\/\\]+/g,"");
+}
+function filmFetchTextTimeout(url,ms){
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },ms||10000):null;
+  return fetch(url,{method:"GET",credentials:"omit",
+    signal:ctrl?ctrl.signal:undefined}).then(function(res){
+      if(timer) clearTimeout(timer);
+      if(!res.ok) throw new Error("请求返回 "+res.status);
+      return res.text();
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+}
+function filmResolveBiliByTitle(title){
+  var params={search_type:"video",keyword:title,page:1};
+  function pick(j){
+    if(!j||j.code!==0||!j.data||!Array.isArray(j.data.result))
+      throw new Error((j&&j.message)||"站内搜索没返回结果");
+    var want=filmBiliNormTitle(title);
+    var best=null,bestScore=0;
+    j.data.result.forEach(function(r){
+      if(!r||!r.bvid) return;
+      var got=filmBiliNormTitle(r.title);
+      if(!got) return;
+      var score=0;
+      if(got===want) score=100;
+      else if(got.indexOf(want)>=0||want.indexOf(got)>=0)
+        score=60+Math.round(30*Math.min(got.length,want.length)
+          /Math.max(got.length,want.length));
+      if(score>bestScore){ bestScore=score; best=r; }
+    });
+    if(!best||bestScore<70) throw new Error("站内搜索没找到同名视频");
+    return {bvid:String(best.bvid),aid:Number(best.aid)||0,page:1,
+      title:String(best.title||"").replace(/<[^>]*>/g,"").trim()};
+  }
+  return filmBiliSignedUrl(
+      "https://api.bilibili.com/x/web-interface/wbi/search/type",params)
+    .then(function(url){ return filmFetchBiliJson(url); }).then(pick)
+    .catch(function(){
+      var q=Object.keys(params).map(function(k){
+        return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+      }).join("&");
+      return filmFetchBiliJson(
+        "https://api.bilibili.com/x/web-interface/search/type?"+q).then(pick);
+    });
+}
+function filmParseBiliFromText(text){
+  var s=String(text||"");
+  var m=s.match(/rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)
+    ||s.match(/href=["']([^"']+)["'][^>]*rel=["']canonical["']/i)
+    ||s.match(/property=["']og:url["'][^>]*content=["']([^"']+)["']/i)
+    ||s.match(/URL Source:\s*(\S+)/i);
+  if(m){
+    var p=filmParseBiliInput(m[1]);
+    if(p&&!p.shortCode) return p;
+  }
+  /* 只认 canonical / og:url / URL Source 这类“本页地址”。
+     绝不从页面正文里抓第一个 BV 号：哔哩哔哩页面里塞满推荐视频的
+     BV 号，抓到就是串到别的视频（用户实测解析成了无关视频）。 */
+  return null;
+}
+function filmResolveBiliViaRelay(code){
+  var short="https://b23.tv/"+encodeURIComponent(code);
+  /* 分两档竞速，不混跑：第一档是专门的短链解析服务，直接返回跳转后的
+     完整地址，可信；第二档是网页中转，返回的是整个哔哩哔哩页面，
+     只能认 canonical 地址，且经常被风控返回无关页面。之前六个一起
+     竞速，谁先回用谁，中转页面里抓错 BV 号就会串到别的视频。 */
+  var trusted=[
+    "https://unshorten.me/json/"+short,
+    "https://api.microlink.io?url="+encodeURIComponent(short)
+  ];
+  var scrape=[
+    "https://api.allorigins.win/get?url="+encodeURIComponent(short),
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(short),
+    "https://proxy.cors.dev/"+short,
+    "https://r.jina.ai/"+short
+  ];
+  function race(urls){
+    return new Promise(function(resolve,reject){
+      var pending=urls.length,done=false;
+      function fail(){
+        if(--pending<=0&&!done) reject(new Error("中转也没解析出视频编号"));
+      }
+      urls.forEach(function(u){
+        filmFetchTextTimeout(u,12000).then(function(text){
+          if(done) return;
+          var parsed=null;
+          try{
+            var j=JSON.parse(text);
+            var cand=j&&(j.resolved_url||(j.data&&j.data.url)
+              ||(j.status&&j.status.url)||j.url);
+            if(cand) parsed=filmParseBiliInput(cand);
+            if((!parsed||parsed.shortCode)&&j&&j.contents)
+              parsed=filmParseBiliFromText(j.contents);
+          }catch(e){}
+          if(!parsed||parsed.shortCode) parsed=filmParseBiliFromText(text);
+          if(parsed&&!parsed.shortCode){ done=true; resolve(parsed); return; }
+          fail();
+        }).catch(fail);
+      });
+    });
+  }
+  return race(trusted).catch(function(){ return race(scrape); });
+}
+function filmFirstSuccess(promises){
+  return new Promise(function(resolve,reject){
+    var pending=promises.length,done=false;
+    if(!pending){ reject(new Error("没有可用的解析方式")); return; }
+    promises.forEach(function(p){
+      p.then(function(v){ if(!done){ done=true; resolve(v); } },
+        function(){
+          if(--pending<=0&&!done) reject(new Error("都没解析出来"));
+        });
+    });
+  });
+}
+function filmBiliTitleScore(a,b){
+  var x=filmBiliNormTitle(a),y=filmBiliNormTitle(b);
+  if(!x||!y) return 0;
+  if(x===y) return 1;
+  if(x.indexOf(y)>=0||y.indexOf(x)>=0) return 0.85;
+  function grams(t){
+    var set={},n=0;
+    for(var i=0;i+1<t.length;i++){ var g=t.slice(i,i+2);
+      if(!set[g]){ set[g]=1; n++; } }
+    return {set:set,n:n};
+  }
+  var gx=grams(x),gy=grams(y),hit=0;
+  Object.keys(gx.set).forEach(function(g){ if(gy.set[g]) hit++; });
+  return (gx.n+gy.n)?(2*hit/(gx.n+gy.n)):0;
+}
+/* 解析出的编号先和分享标题核对一遍（能拿到真实标题时）：
+   对不上就拦下，宁可报错也不把别的视频加进来。接口拿不到
+   （跨域/风控）时不拦，靠分档解析保证编号来源可信。 */
+function filmVerifyBiliCandidate(parsed,shareTitle){
+  if(!shareTitle||shareTitle.length<4||parsed.episodeId||parsed.seasonId
+      ||(!parsed.bvid&&!parsed.aid))
+    return Promise.resolve(parsed);
+  var q=parsed.bvid?("bvid="+encodeURIComponent(parsed.bvid))
+    :("aid="+parsed.aid);
+  return filmFetchJson("https://api.bilibili.com/x/web-interface/view?"+q,
+      "include",7000)
+    .then(function(j){
+      if(!j||j.code!==0||!j.data||!j.data.title) return parsed;
+      if(filmBiliTitleScore(shareTitle,j.data.title)>=0.3){
+        parsed.title=String(j.data.title).slice(0,240);
+        return parsed;
+      }
+      var err=new Error("解析出的视频是《"+String(j.data.title).slice(0,80)
+        +"》，和分享标题对不上，已拦下没有添加。");
+      err.filmMismatch=true;
+      throw err;
+    },function(){ return parsed; });
+}
+function filmResolveBiliShort(code,raw){
+  var shareTitle=filmBiliShareTitle(raw);
+  var short="https://b23.tv/"+encodeURIComponent(code);
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },8000):null;
+  var direct=fetch(short,{method:"GET",redirect:"follow",credentials:"omit",
+    signal:ctrl?ctrl.signal:undefined}).then(function(res){
+      if(timer) clearTimeout(timer);
+      var finalUrl=res.url||"";
+      if(res.body&&res.body.cancel) res.body.cancel().catch(function(){});
+      var parsed=filmParseBiliInput(finalUrl);
+      if(!parsed||parsed.shortCode) throw new Error("短链没解析出视频编号");
+      return parsed;
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  function byTitle(){
+    if(!shareTitle) throw new Error("分享文字里没有标题");
+    return filmResolveBiliByTitle(shareTitle);
+  }
+  return filmFirstSuccess([direct,filmResolveBiliViaRelay(code)])
+  .then(function(p){
+    return filmVerifyBiliCandidate(p,shareTitle).catch(function(err){
+      if(!err||!err.filmMismatch) throw err;
+      return byTitle().then(function(p2){
+        if(p2.bvid&&p.bvid&&p2.bvid===p.bvid) throw err;
+        return p2;
+      });
+    });
+  })
+  .catch(function(err){
+    if(err&&err.filmMismatch) throw err;
+    return byTitle();
+  }).then(function(parsed){
+    if(!parsed.title&&shareTitle) parsed.title=shareTitle;
+    if(!parsed.page) parsed.page=1;
+    return parsed;
+  });
+}
+function filmApplyBiliView(item,data){
+  if(!data) return;
+  if(data.bvid) item.bvid=String(data.bvid);
+  if(data.aid) item.aid=Number(data.aid)||item.aid;
+  if(data.title&&!item.titleCustom)
+    item.title=String(data.title).slice(0,240);
+  if(data.desc&&!item.intro) item.intro=String(data.desc).slice(0,6000);
+  if(data.pic){
+    var pic=String(data.pic).replace(/^http:\/\//i,"https://");
+    if(safeImgSrc(pic)) item.cover=pic;
+  }
+  if(data.owner&&data.owner.name) item.owner=String(data.owner.name).slice(0,160);
+  if(Array.isArray(data.pages)&&data.pages.length){
+    item.pages=data.pages.map(function(p,i){
+      return {page:Number(p.page)||i+1,cid:Number(p.cid)||0,
+        duration:Number(p.duration)||0,part:String(p.part||"").slice(0,200)};
+    });
+    if(item.page>item.pages.length) item.page=1;
+    var cur=item.pages[item.page-1];
+    if(cur){
+      item.cid=cur.cid||item.cid;
+      if(cur.duration) item.duration=cur.duration;
+    }
+  }else{
+    if(data.cid) item.cid=Number(data.cid)||item.cid;
+    if(data.duration) item.duration=Number(data.duration)||item.duration;
+  }
+}
+function filmFetchBiliMeta(item){
+  if(item.episodeId||item.seasonId)
+    return Promise.reject(new Error("番剧链接暂不支持自动获取信息"));
+  var q=item.bvid?("bvid="+encodeURIComponent(item.bvid)):("aid="+item.aid);
+  return filmFetchBiliJson("https://api.bilibili.com/x/web-interface/view?"+q)
+    .then(function(j){
+      if(!j||j.code!==0||!j.data)
+        throw new Error((j&&j.message)||"视频信息接口没返回数据");
+      filmApplyBiliView(item,j.data);
+      return item;
+    });
+}
+function filmPickSubtitleTrack(tracks){
+  var list=(tracks||[]).filter(function(t){ return t&&t.subtitle_url; });
+  if(!list.length) return null;
+  function score(t){
+    var lan=String(t.lan||"").toLowerCase();
+    var doc=String(t.lan_doc||"");
+    if(lan==="zh-cn"||lan==="zh"||doc.indexOf("中文")>=0&&lan.indexOf("ai")<0) return 0;
+    if(lan==="ai-zh") return 1;
+    if(lan.indexOf("zh")>=0) return 2;
+    if(lan.indexOf("ai")===0) return 3;
+    return 4;
+  }
+  return list.slice().sort(function(a,b){ return score(a)-score(b); })[0];
+}
+function filmFetchBiliSubtitle(item){
+  if(item.episodeId||item.seasonId)
+    return Promise.reject(new Error("番剧字幕暂不支持自动获取，可导入 SRT/TXT"));
+  if(!item.cid) return Promise.reject(new Error("还没拿到视频 cid"));
+  var params={cid:item.cid};
+  if(item.bvid) params.bvid=item.bvid; else params.aid=item.aid;
+  function tracksFrom(j){
+    if(!j||j.code!==0) throw new Error((j&&j.message)||"字幕接口没返回数据");
+    var subs=j.data&&j.data.subtitle&&j.data.subtitle.subtitles;
+    return Array.isArray(subs)?subs:[];
+  }
+  var signed=filmBiliSignedUrl("https://api.bilibili.com/x/player/wbi/v2",params)
+    .then(function(url){ return filmFetchBiliJson(url); })
+    .then(tracksFrom);
+  return signed.catch(function(){
+    var q=Object.keys(params).map(function(k){
+      return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+    }).join("&");
+    return filmFetchBiliJson("https://api.bilibili.com/x/player/v2?"+q)
+      .then(tracksFrom);
+  }).then(function(tracks){
+    var track=filmPickSubtitleTrack(tracks);
+    if(!track) throw new Error("这个视频没有可获取的字幕轨");
+    var url=String(track.subtitle_url);
+    if(url.indexOf("//")===0) url="https:"+url;
+    url=url.replace(/^http:\/\//i,"https://");
+    return filmFetchJson(url,"omit").then(function(j){
+      var body=j&&Array.isArray(j.body)?j.body:[];
+      var cues=body.map(function(c){
+        return {start:Number(c.from)||0,end:Number(c.to)||0,
+          text:filmCleanCueText(c.content||"")};
+      }).filter(function(c){ return c.text&&c.end>=c.start; })
+        .sort(function(a,b){ return a.start-b.start; }).slice(0,12000);
+      if(!cues.length) throw new Error("字幕轨是空的");
+      if(item.duration>0&&cues[cues.length-1].start>item.duration*1.6+120)
+        throw new Error("取到的字幕和视频时长对不上，已放弃以免串话");
+      item.subtitle={kind:"timed",source:"bilibili",
+        name:String(track.lan_doc||track.lan||"哔哩哔哩字幕").slice(0,160),
+        lang:String(track.lan||"").slice(0,40),cues:cues,text:"",offset:0,
+        status:"已从哔哩哔哩获取 "+cues.length+" 条字幕"
+          +(track.lan_doc?"（"+track.lan_doc+"）":""),
+        updatedAt:Date.now()};
+      return item.subtitle;
+    });
+  });
+}
+function filmRefreshBili(item,opts){
+  opts=opts||{};
+  filmUI.biliStatus[item.id]="正在获取视频信息…";
+  filmSyncStatus();
+  return filmFetchBiliMeta(item).then(function(){
+    filmUI.biliStatus[item.id]="正在获取字幕…";
+    save(); filmSyncStatus(); filmSyncPlayerMeta();
+    return filmFetchBiliSubtitle(item);
+  }).then(function(){
+    filmUI.biliStatus[item.id]=item.subtitle.status;
+    save(); filmSyncStatus();
+    if(!opts.quiet) toast("字幕已获取，共 "+item.subtitle.cues.length+" 条");
+    return true;
+  }).catch(function(err){
+    var msg=(err&&err.message)||String(err||"获取失败");
+    filmUI.biliStatus[item.id]="没自动取到字幕";
+    if(item.subtitle.kind==="none") item.subtitle.status=filmUI.biliStatus[item.id];
+    save(); filmSyncStatus(); filmSyncPlayerMeta();
+    if(!opts.quiet) toast("没自动取到字幕");
+    return false;
+  });
+}
+/* ---- 本地视频：导入、封面帧、截帧 ---- */
+function filmIsVideoFile(file){
+  if(!file) return false;
+  if(/^video\//i.test(file.type||"")) return true;
+  return /\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|ts)$/i.test(file.name||"");
+}
+function filmIsSubtitleFile(file){
+  return /\.(srt|vtt|txt)$/i.test((file&&file.name)||"");
+}
+function filmCaptureFrame(video,maxWidth,quality){
+  try{
+    if(!video||!video.videoWidth||!video.videoHeight) return "";
+    var scale=Math.min(1,(maxWidth||768)/video.videoWidth);
+    var canvas=document.createElement("canvas");
+    canvas.width=Math.max(2,Math.round(video.videoWidth*scale));
+    canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
+    var ctx=canvas.getContext("2d");
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",quality||0.72);
+  }catch(e){ return ""; }
+}
+function filmProbeLocalVideo(file,url){
+  return new Promise(function(resolve){
+    var video=document.createElement("video");
+    var done=false;
+    var result={duration:0,cover:"",playable:false};
+    function finish(){
+      if(done) return; done=true;
+      try{ video.removeAttribute("src"); video.load(); }catch(e){}
+      resolve(result);
+    }
+    var timer=setTimeout(finish,9000);
+    video.muted=true; video.playsInline=true; video.preload="metadata";
+    video.addEventListener("loadedmetadata",function(){
+      result.playable=true;
+      result.duration=isFinite(video.duration)?video.duration:0;
+      var target=result.duration>4?Math.min(2,result.duration*0.1):0;
+      if(target>0.2){
+        var seekTimer=setTimeout(function(){
+          result.cover=filmCaptureFrame(video,640,0.7);
+          clearTimeout(timer); finish();
+        },3500);
+        video.addEventListener("seeked",function(){
+          clearTimeout(seekTimer);
+          result.cover=filmCaptureFrame(video,640,0.7);
+          clearTimeout(timer); finish();
+        },{once:true});
+        try{ video.currentTime=target; }catch(e){
+          clearTimeout(seekTimer); clearTimeout(timer); finish();
+        }
+      }else{
+        result.cover=filmCaptureFrame(video,640,0.7);
+        clearTimeout(timer); finish();
+      }
+    });
+    video.addEventListener("error",function(){ clearTimeout(timer); finish(); });
+    video.src=url;
+  });
+}
+function filmTitleFromFileName(name){
+  return String(name||"未命名影视").replace(/\.[^.]+$/,"")
+    .replace(/[._]+/g," ").trim()||"未命名影视";
+}
+function filmImportLocalFiles(files,opts){
+  opts=opts||{};
+  var videos=files.filter(filmIsVideoFile);
+  var subs=files.filter(function(f){ return !filmIsVideoFile(f)&&filmIsSubtitleFile(f); });
+  if(!videos.length){
+    toast(subs.length?"先选视频文件，字幕可以和视频一起选":"没选到视频文件");
+    return Promise.resolve([]);
+  }
+  toast("正在导入本地视频…");
+  var subtitlePromise=subs.length
+    ?filmReadTextFile(subs[0]).then(function(text){
+        return filmParseSubtitleText(text,subs[0].name);
+      }).catch(function(){ return null; })
+    :Promise.resolve(null);
+  return subtitlePromise.then(function(subtitle){
+    var chain=Promise.resolve(),created=[];
+    videos.forEach(function(file,index){
+      chain=chain.then(function(){
+        var url=URL.createObjectURL(file);
+        return filmProbeLocalVideo(file,url).then(function(probe){
+          return storeBlobMedia(file,"film").then(function(mediaId){
+            return {mediaId:mediaId,probe:probe,stored:true};
+          }).catch(function(){
+            return {mediaId:"",probe:probe,stored:false};
+          }).then(function(r){
+            var item=filmNormalizeItem({
+              id:uid("film"),source:"local",
+              title:filmTitleFromFileName(file.name),
+              cover:r.probe.cover,duration:r.probe.duration,
+              localMediaId:r.mediaId,fileName:file.name,fileSize:file.size,
+              mime:file.type||"",createdAt:Date.now(),lastWatchedAt:Date.now(),
+              subtitle:(index===0&&subtitle)?subtitle:null
+            });
+            filmState().items.unshift(item);
+            filmUI.objectUrls[item.id]=url;
+            if(!r.stored) filmUI.missingLocal[item.id]="session";
+            created.push(item);
+            if(!r.probe.playable)
+              toast("《"+item.title+"》已导入，但这个浏览器可能播不了它的编码，播不了时换 mp4/webm 试试");
+            else if(!r.stored)
+              toast("视频太大或空间不足，没能存进本机；本次打开能看，刷新后需要重新关联文件");
+            save();
+            return item;
+          });
+        });
+      });
+    });
+    return chain.then(function(){
+      if(created.length){
+        toast("已导入 "+created.length+" 个本地视频"
+          +(subtitle?"，字幕也一起挂上了":""));
+        filmOpenItem(created[0].id);
+        if(!created[0].companionId)
+          setTimeout(function(){
+            if(nav.app==="film"&&filmUI.view==="watch"
+              &&filmUI.itemId===created[0].id) filmInviteModal(created[0]);
+          },350);
+      }
+      return created;
+    });
+  });
+}
+function filmPickLocalVideos(){
+  pickFiles("video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.mpg,.mpeg,.3gp,.srt,.vtt,.txt",
+    function(files){ filmImportLocalFiles(files); });
+}
+function filmEnsureLocalUrl(item){
+  if(item.source!=="local") return Promise.resolve("");
+  if(filmUI.objectUrls[item.id]) return Promise.resolve(filmUI.objectUrls[item.id]);
+  if(!item.localMediaId){
+    filmUI.missingLocal[item.id]="missing";
+    return Promise.resolve("");
+  }
+  if(filmUI.missingLocal[item.id]==="loading") return Promise.resolve("");
+  filmUI.missingLocal[item.id]="loading";
+  return getBlobMedia(item.localMediaId).then(function(blob){
+    if(!blob){
+      filmUI.missingLocal[item.id]="missing";
+      return "";
+    }
+    var url=URL.createObjectURL(blob);
+    filmUI.objectUrls[item.id]=url;
+    delete filmUI.missingLocal[item.id];
+    return url;
+  });
+}
+function filmRelinkLocal(item){
+  pickFile("video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.mpg,.mpeg,.3gp",function(file){
+    if(!filmIsVideoFile(file)){ toast("选的不是视频文件"); return; }
+    var url=URL.createObjectURL(file);
+    filmProbeLocalVideo(file,url).then(function(probe){
+      return storeBlobMedia(file,"film").then(function(mediaId){
+        return {mediaId:mediaId,stored:true};
+      }).catch(function(){ return {mediaId:"",stored:false}; })
+      .then(function(r){
+        var oldId=item.localMediaId;
+        item.localMediaId=r.mediaId;
+        item.fileName=file.name; item.fileSize=file.size; item.mime=file.type||"";
+        if(probe.duration) item.duration=probe.duration;
+        if(probe.cover&&!item.cover) item.cover=probe.cover;
+        if(filmUI.objectUrls[item.id]) URL.revokeObjectURL(filmUI.objectUrls[item.id]);
+        filmUI.objectUrls[item.id]=url;
+        if(r.stored) delete filmUI.missingLocal[item.id];
+        else filmUI.missingLocal[item.id]="session";
+        save();
+        if(oldId&&oldId!==r.mediaId) deleteBlobMedia(oldId);
+        toast(r.stored?"本地视频已重新关联":"本次打开能看，但没能存进本机空间");
+        if(nav.app==="film") renderFilmApp();
+      });
+    });
+  });
+}
+/* ---- 播放位置 ---- */
+function filmVideoEl(){
+  return $("#film-video",screen);
+}
+function filmPosition(item){
+  if(!item) return 0;
+  if(item.source==="local"){
+    var video=filmVideoEl();
+    if(video&&filmUI.itemId===item.id&&isFinite(video.currentTime))
+      return Math.max(0,video.currentTime);
+    return item.position||0;
+  }
+  if(item.syncPlaying&&item.syncBaseAt){
+    var pos=(item.syncBasePos||0)+(Date.now()-item.syncBaseAt)/1000;
+    if(item.duration>0) pos=Math.min(pos,item.duration);
+    return Math.max(0,pos);
+  }
+  return item.position||0;
+}
+function filmPlaying(item){
+  if(!item) return false;
+  if(item.source==="local"){
+    var video=filmVideoEl();
+    return !!(video&&filmUI.itemId===item.id&&!video.paused&&!video.ended);
+  }
+  return !!item.syncPlaying;
+}
+function filmSetPosition(item,pos,opts){
+  opts=opts||{};
+  pos=Math.max(0,Number(pos)||0);
+  if(item.duration>0) pos=Math.min(pos,item.duration);
+  item.position=pos;
+  item.lastWatchedAt=Date.now();
+  if(item.source==="bilibili"){
+    item.syncBasePos=pos;
+    item.syncBaseAt=Date.now();
+    if(opts.reloadPlayer&&nav.app==="film"&&filmUI.view==="watch"
+      &&filmUI.itemId===item.id){
+      var iframe=$("#film-bili-frame",screen);
+      if(iframe) iframe.src=filmBiliPlayerUrl(item,pos);
+    }
+  }else if(opts.seek!==false){
+    var video=filmVideoEl();
+    if(video&&filmUI.itemId===item.id){
+      try{ video.currentTime=pos; }catch(e){}
+    }
+  }
+  if(opts.save!==false) save();
+  filmSyncStatus();
+  return pos;
+}
+function filmSavePosition(item){
+  if(!item) return;
+  item.position=filmPosition(item);
+  item.lastWatchedAt=Date.now();
+  if(item.source==="bilibili"){
+    item.syncBasePos=item.position;
+    item.syncBaseAt=Date.now();
+  }
+  save();
+}
+function filmPauseLocal(){
+  var item=filmCurrentItem();
+  var video=filmVideoEl();
+  if(item&&item.source==="local"&&video){
+    item.position=isFinite(video.currentTime)?video.currentTime:item.position;
+    try{ video.pause(); }catch(e){}
+    save();
+  }
+  if(item&&item.source==="bilibili"&&item.syncPlaying){
+    item.position=filmPosition(item);
+    item.syncPlaying=false;
+    item.syncBasePos=item.position;
+    item.syncBaseAt=Date.now();
+    save();
+  }
+}
+function filmLeaveApp(){
+  var phoneEl=$("#phone");
+  if(phoneEl) phoneEl.classList.remove("film-dark-sb");
+  if(nav.app!=="film"&&filmUI.view!=="watch") return;
+  filmPauseLocal();
+  if(filmUI.syncTimer){ clearInterval(filmUI.syncTimer); filmUI.syncTimer=null; }
+}
+function filmActionActiveWith(charId){
+  var item=filmActiveItem();
+  return !!item&&item.companionId===charId;
+}
+function filmActionFormatLine(char){
+  var item=filmActiveItem();
+  if(!item||item.companionId!==char.id||item.source!=="local") return "";
+  return '操作播放器：{"type":"film_action","action":"pause"}（你们正在一起看本地视频，'
+    +"你真的可以操作播放器：pause 暂停 / play 继续播放 / forward 快进 / back 快退"
+    +'（带 "seconds":30 表示跳 30 秒）/ seek 跳到指定秒数。想暂停说句话、回看某段、'
+    +"或对方让你操作时用，放在数组最后，并在文字里自然提到。）";
+}
+/* ---- 渲染 ---- */
+function filmCoverHTML(item){
+  var cover=item.cover&&safeImgSrc(item.cover);
+  return '<span class="film-cover">'
+    +(cover?'<img src="'+cover+'" alt="">':ICONS.film)
+    +'<span class="film-src">'+esc(filmSourceLabel(item))+'</span>'
+    +(item.duration?'<span class="film-dur">'+filmFmtClock(item.duration)+'</span>':"")
+    +'</span>';
+}
+function filmCardSub(item){
+  var parts=[];
+  var char=item.companionId?charById(item.companionId):null;
+  if(char) parts.push("和 "+displayName(char)+" 一起看");
+  parts.push(filmSubtitleLabel(item));
+  if(item.position>5) parts.push("看到 "+filmFmtClock(item.position)
+    +(item.duration?"（"+filmProgressPct(item)+"%）":""));
+  else if(item.owner) parts.push(item.owner);
+  else if(item.fileName) parts.push(item.fileName);
+  return parts.join(" · ");
+}
+function filmLibraryHTML(){
+  var f=filmState();
+  var q=filmUI.searchQ.trim().toLowerCase();
+  var items=f.items.slice().sort(function(a,b){
+    return (b.lastWatchedAt||b.createdAt)-(a.lastWatchedAt||a.createdAt);
+  });
+  if(q) items=items.filter(function(item){
+    return (item.title+" "+item.intro+" "+item.owner+" "+item.fileName)
+      .toLowerCase().indexOf(q)>=0;
+  });
+  var html="";
+  if(f.items.length>3){
+    html+='<div class="novel-search">'+ICONS.search
+      +'<input id="film-search" type="text" placeholder="搜索片单" value="'
+      +esc(filmUI.searchQ)+'" autocapitalize="off" autocorrect="off"></div>';
+  }
+  if(!f.items.length){
+    html+='<div class="film-empty"><div class="film-empty-ico">'+ICONS.film+'</div>'
+      +'<h3>还没有片子</h3>'
+      +'点右上角的 + 上传一部本地视频，或者粘贴哔哩哔哩链接，<br>再邀请一位角色陪你一起看、聊剧情。'
+      +'<p class="film-note">本地视频能截取画面给角色看；哔哩哔哩会尝试自动获取字幕，'
+      +'拿不到时可以导入 SRT / TXT。片名和简介填得越清楚，角色越容易接上剧情。</p></div>';
+    return html;
+  }
+  html+='<div class="film-sec-head"><h3>我的片单</h3><span>'
+    +items.length+' 部</span></div>';
+  if(!items.length){
+    html+='<div class="film-empty">没有匹配「'+esc(filmUI.searchQ)+'」的片子。</div>';
+    return html;
+  }
+  html+='<div class="film-list">'+items.map(function(item){
+    return '<button class="film-card" data-film-open="'+item.id+'">'
+      +filmCoverHTML(item)
+      +'<span class="film-card-main" style="display:block">'
+      +'<span class="film-card-title" style="display:block">'+esc(item.title)+'</span>'
+      +'<span class="film-card-sub" style="display:block">'+esc(filmCardSub(item))+'</span>'
+      +(item.duration&&item.position>5
+        ?'<span class="film-prog" style="display:block"><i style="width:'
+          +filmProgressPct(item)+'%"></i></span>':"")
+      +'</span></button>';
+  }).join("")+'</div>';
+  return html;
+}
+function filmPlayerHTML(item){
+  if(item.source==="bilibili"){
+    return '<div class="film-player"><iframe id="film-bili-frame" title="哔哩哔哩播放器" src="'
+      +esc(filmBiliPlayerUrl(item,item.position))
+      +'" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture"'
+      +' referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+  }
+  var url=filmUI.objectUrls[item.id]||"";
+  if(url){
+    return '<div class="film-player"><video id="film-video" src="'+esc(url)+'"'
+      +(item.cover&&safeImgSrc(item.cover)?' poster="'+safeImgSrc(item.cover)+'"':"")
+      +' controls playsinline preload="metadata"></video>'
+      +'<div class="film-tap-layer" id="film-tap-layer" aria-label="双击左侧倒退 5 秒，'
+      +'双击右侧快进 5 秒"></div><div class="film-seek-fx" id="film-seek-fx"></div></div>';
+  }
+  var missing=filmUI.missingLocal[item.id];
+  return '<div class="film-player"><div class="film-player-empty">'+ICONS.film
+    +'<span>'+(missing==="loading"?"正在读取本地视频…"
+      :"本地视频文件不在这台设备上<br>条目、字幕和讨论都还在，重新关联原文件就能继续看")
+    +'</span>'
+    +(missing==="loading"?"":'<button data-film-relink>重新关联视频文件</button>')
+    +'</div></div>';
+}
+function filmCompanionSub(item){
+  var char=item.companionId?charById(item.companionId):null;
+  var pos=filmPosition(item);
+  var state=filmPlaying(item)?"播放中":"已暂停";
+  if(!char) return "邀请一位角色一起看 · "+state+" "+filmFmtClock(pos);
+  return "一起看 · "+state+" "+filmFmtClock(pos)
+    +(item.duration?" / "+filmFmtClock(item.duration):"");
+}
+function filmCueHTML(item){
+  var pos=filmPosition(item);
+  var hit=filmCueAt(item,pos);
+  if(hit){
+    return ICONS.type+'<span class="film-cue-text">'+esc(hit.cue.text)+'</span>'
+      +'<span class="film-cue-time">'+filmFmtClock(hit.cue.start+(item.subtitle.offset||0))+'</span>';
+  }
+  return "";
+}
+function filmToolsHTML(item){
+  var st=filmState().settings;
+  var char=item.companionId?charById(item.companionId):null;
+  var tools=[];
+  if(!char)
+    tools.push('<button class="film-tool blue" data-film-invite>'+ICONS.users
+      +'邀请角色</button>');
+  if(item.source!=="local"){
+    tools.push('<button class="film-tool" data-film-sync>'+ICONS.refresh+'同步进度</button>');
+    if(item.pages.length>1)
+      tools.push('<button class="film-tool" data-film-pages>分P · P'+item.page+'</button>');
+  }
+  if(st.autoComment&&item.source==="local")
+    tools.push('<span class="film-tool on">自动看帧开</span>');
+  return tools.join("");
+}
+function filmMessagesHTML(item){
+  var char=item.companionId?charById(item.companionId):null;
+  if(!item.messages.length){
+    return '<div class="lsys">'
+      +(char?"和 "+esc(displayName(char))+" 一起看《"+esc(item.title)+"》"
+        :"先邀请一位角色，再一起聊这部片子")
+      +'</div>';
+  }
+  return item.messages.map(function(msg){
+    if(msg.role==="sys"){
+      var sysFrame=msg.frame&&safeImgSrc(msg.frame)
+        ?'<img class="film-frame-img" style="margin:0 auto 7px" src="'
+          +safeImgSrc(msg.frame)+'" alt="视频画面帧">':"";
+      return '<div class="lsys">'+sysFrame+esc(msg.text)+'</div>';
+    }
+    var meta=filmFmtClock(msg.position||0)+" · "+fmtTime(msg.ts);
+    var frame=msg.frame&&safeImgSrc(msg.frame)
+      ?'<img class="film-frame-img" src="'+safeImgSrc(msg.frame)+'" alt="视频画面帧">':"";
+    var sticker=msg.stickerImage&&safeImgSrc(msg.stickerImage)
+      ?'<img src="'+safeImgSrc(msg.stickerImage)+'" alt="'+esc(msg.text)
+        +'" style="width:96px;height:96px;object-fit:contain;display:block">':"";
+    if(msg.role==="me"){
+      return '<div class="lmsg me"><span class="lmsg-wrap">'
+        +'<span class="film-msg-name">'+esc(char?userNameFor(char):"我")+'</span>'
+        +'<button class="lbubble film-bubble" data-film-msg="'+msg.id+'">'
+        +(msg.quote?'<span class="lmsg-quote">字幕：「'+esc(msg.quote)+'」</span>':"")
+        +frame+esc(msg.text)+'</button>'
+        +'<span class="lmsg-meta">'+esc(meta)+'</span></span></div>';
+    }
+    var mchar=charById(msg.charId)||char;
+    return '<div class="lmsg">'
+      +'<button class="avatar-btn" data-film-inner aria-label="查看心声">'
+      +avatarHTML(mchar?displayName(mchar):"?",mchar?chatAvatarOf(mchar):"")
+      +(mchar&&mchar.lastInnerVoice&&mchar.lastInnerVoice.text
+        ?'<i class="inner-dot"></i>':"")
+      +'</button>'
+      +'<span class="lmsg-wrap">'
+      +'<span class="film-msg-name">'+esc(mchar?displayName(mchar):"角色")+'</span>'
+      +'<button class="lbubble film-bubble" data-film-msg="'+msg.id+'">'
+      +frame+(sticker||esc(msg.text))+'</button>'
+      +'<span class="lmsg-meta">'+esc(meta)+'</span></span></div>';
+  }).join("")
+  +(filmUI.typing&&char
+    ?'<div class="lmsg">'+avatarHTML(displayName(char),chatAvatarOf(char))
+      +'<span class="lmsg-wrap"><span class="film-msg-name">'
+      +esc(displayName(char))+'</span><span class="lbubble typing-bubble">'
+      +'<span class="typing"><i></i><i></i><i></i></span>'
+      +'<span class="typing-label">正在看…</span></span></span></div>':"");
+}
+function filmWatchHTML(item){
+  var char=item.companionId?charById(item.companionId):null;
+  var tools=filmToolsHTML(item);
+  return '<div class="film-watch">'
+    +'<div class="film-player-wrap">'+filmPlayerHTML(item)+'</div>'
+    +'<div class="film-status"><div class="film-status-row">'
+    +'<button class="film-companion" data-film-invite>'
+    +(char?avatarHTML(displayName(char),chatAvatarOf(char))
+      :'<span class="avatar" style="background:var(--blue-soft);color:var(--blue)">'
+        +ICONS.users+'</span>')
+    +'<span class="film-companion-main">'
+    +'<span class="film-companion-name" style="display:block">'
+    +esc(char?displayName(char):"还没邀请角色")+'</span>'
+    +'<span class="film-companion-sub" id="film-companion-sub" style="display:block">'
+    +esc(filmCompanionSub(item))+'</span></span></button>'
+    +'<span class="film-pos"><b id="film-pos-now">'+filmFmtClock(filmPosition(item))+'</b>'
+    +'<span>'+(item.duration?"/ "+filmFmtClock(item.duration):filmSourceLabel(item))
+    +'</span></span></div>'
+    +(function(){var cue=filmCueHTML(item);
+      return '<div class="film-cue" id="film-cue"'
+        +(cue?"":' style="display:none"')+'>'+cue+'</div>';})()
+    +'</div>'
+    +'<div class="film-tools" id="film-tools"'
+    +(tools?"":' style="display:none"')+'>'+tools+'</div>'
+    +'<div class="film-msgs" id="film-msgs">'+filmMessagesHTML(item)+'</div>'
+    +'<div class="film-composer"><div class="box">'
+    +'<textarea id="film-text" rows="1" placeholder="'
+    +esc(char?"输入新消息":"先邀请角色一起看…")+'">'
+    +esc(filmUI.draft||"")+'</textarea>'
+    +'<button class="film-send" data-film-send aria-label="发送">'+ICONS.send+'</button>'
+    +'</div></div></div>';
+}
+function renderFilmApp(keepScroll){
+  ensureFilmState();
+  nav.app="film";
+  filmEnsureDelegation();
+  var item=filmUI.view==="watch"?filmCurrentItem():null;
+  if(filmUI.view==="watch"&&!item) filmUI.view="library";
+  var head,body;
+  if(filmUI.view==="watch"&&item){
+    head='<header class="head"><button class="icon-btn back-btn" data-film-back '
+      +'aria-label="返回片单">'+ICONS.back+'</button>'
+      +'<div class="head-title"><h2 id="film-head-title">'+esc(item.title)+'</h2>'
+      +'<div class="sub" id="film-head-sub">'+esc(filmSourceLabel(item)
+        +(item.owner?" · "+item.owner:"")
+        +(item.pages.length>1?" · P"+item.page+"/"+item.pages.length:""))
+      +'</div></div>'
+      +'<button class="icon-btn" data-film-menu aria-label="影视操作">'+ICONS.more
+      +'</button></header>';
+    body=filmWatchHTML(item);
+  }else{
+    var count=filmState().items.length;
+    head='<header class="head"><button class="icon-btn back-btn" data-nav="desktop" '
+      +'aria-label="返回桌面">'+ICONS.back+'</button>'
+      +'<div class="head-title"><h2>影视</h2><div class="sub">'
+      +(count?count+" 部 · 邀请角色一起看":"本地视频 · 哔哩哔哩 · 一起看")
+      +'</div></div>'
+      +'<button class="icon-btn" data-film-add aria-label="添加片子">'
+      +ICONS.plus+'</button></header>';
+    body='<div class="film-scroll" id="film-scroll">'+filmLibraryHTML()+'</div>';
+  }
+  var prevScroll=$("#film-scroll",screen);
+  var prevTop=prevScroll?prevScroll.scrollTop:0;
+  screen.innerHTML='<div class="filmapp'
+    +(filmUI.view==="watch"?" film-dark":"")+'">'+head+body
+    +(filmUI.view==="watch"?"":homeBarHTML())+'</div>';
+  var phoneEl=$("#phone");
+  if(phoneEl) phoneEl.classList.toggle("film-dark-sb",filmUI.view==="watch");
+  bindNav(screen);
+  if(keepScroll){
+    var sc=$("#film-scroll",screen);
+    if(sc) sc.scrollTop=prevTop;
+  }
+  if(filmUI.view==="watch"&&item){
+    filmBindPlayer(item);
+    var msgs=$("#film-msgs",screen);
+    if(msgs&&!keepScroll) msgs.scrollTop=msgs.scrollHeight;
+    filmStartSyncTimer();
+    if(item.source==="local"&&!filmUI.objectUrls[item.id]
+      &&filmUI.missingLocal[item.id]!=="missing"){
+      filmEnsureLocalUrl(item).then(function(){
+        if(nav.app==="film"&&filmUI.view==="watch"&&filmUI.itemId===item.id)
+          renderFilmApp(true);
+      });
+    }
+  }else if(filmUI.syncTimer){
+    clearInterval(filmUI.syncTimer); filmUI.syncTimer=null;
+  }
+}
+function filmOpenItem(id){
+  var item=filmItemById(id);
+  if(!item) return;
+  if(filmUI.view==="watch"&&filmUI.itemId&&filmUI.itemId!==id) filmPauseLocal();
+  filmUI.view="watch";
+  filmUI.itemId=id;
+  filmUI.draft="";
+  filmUI.lastAutoAt=Date.now();
+  item.lastWatchedAt=Date.now();
+  save();
+  if(nav.app!=="film") goApp("film");
+  else renderFilmApp();
+}
+function filmBindPlayer(item){
+  var video=filmVideoEl();
+  if(!video||video.dataset.filmBound) return;
+  video.dataset.filmBound="1";
+  video.addEventListener("loadedmetadata",function(){
+    if(isFinite(video.duration)&&video.duration>0
+      &&Math.abs(video.duration-item.duration)>1){
+      item.duration=video.duration; save();
+    }
+    if(item.position>3&&item.position<video.duration-3){
+      try{ video.currentTime=item.position; }catch(e){}
+    }
+    filmSyncStatus();
+  });
+  var lastSave=0;
+  video.addEventListener("timeupdate",function(){
+    filmSyncStatus();
+    if(Date.now()-lastSave>5000){
+      lastSave=Date.now();
+      item.position=video.currentTime||0;
+      item.lastWatchedAt=Date.now();
+      save();
+    }
+  });
+  ["play","pause","seeked","ended"].forEach(function(ev){
+    video.addEventListener(ev,function(){
+      item.position=isFinite(video.currentTime)?video.currentTime:item.position;
+      item.lastWatchedAt=Date.now();
+      save(); filmSyncStatus();
+    });
+  });
+  video.addEventListener("error",function(){
+    toast("这个视频播不了，可能是编码不受浏览器支持，换 mp4 / webm 试试");
+  });
+  filmBindTapSeek(item,video);
+}
+/* 双击视频左/右区域倒退/快进 5 秒，单击切换播放/暂停。
+   单击要等一小会儿确认不是双击的第一下，免得双击时先暂停又播放。 */
+function filmBindTapSeek(item,video){
+  var layer=$("#film-tap-layer",screen);
+  if(!layer||layer.dataset.filmTapBound) return;
+  layer.dataset.filmTapBound="1";
+  var lastTapAt=0,lastSide="",singleTimer=null;
+  function showFx(side,delta){
+    var fx=$("#film-seek-fx",screen);
+    if(!fx) return;
+    fx.className="film-seek-fx "+side;
+    fx.textContent=(delta<0?"\u2039\u2039 ":"")+Math.abs(delta)+" 秒"
+      +(delta>0?" \u203a\u203a":"");
+    void fx.offsetWidth;
+    fx.classList.add("show");
+  }
+  layer.addEventListener("dblclick",function(e){ e.preventDefault(); });
+  layer.addEventListener("pointerup",function(e){
+    if(e.pointerType==="mouse"&&e.button!==0) return;
+    var rect=layer.getBoundingClientRect();
+    if(!rect.width) return;
+    var side=(e.clientX-rect.left)<rect.width/2?"left":"right";
+    var now=Date.now();
+    if(now-lastTapAt<320&&side===lastSide){
+      lastTapAt=0; lastSide="";
+      if(singleTimer){ clearTimeout(singleTimer); singleTimer=null; }
+      var delta=side==="left"?-5:5;
+      filmSetPosition(item,filmPosition(item)+delta);
+      showFx(side,delta);
+      return;
+    }
+    lastTapAt=now; lastSide=side;
+    if(singleTimer) clearTimeout(singleTimer);
+    singleTimer=setTimeout(function(){
+      singleTimer=null; lastTapAt=0; lastSide="";
+      if(!video.isConnected) return;
+      if(video.paused||video.ended){
+        var pr=video.play();
+        if(pr&&pr.catch) pr.catch(function(){});
+      }else video.pause();
+    },300);
+  });
+}
+function filmStartSyncTimer(){
+  if(filmUI.syncTimer) clearInterval(filmUI.syncTimer);
+  var tickCount=0;
+  filmUI.syncTimer=setInterval(function(){
+    if(nav.app!=="film"||filmUI.view!=="watch"){
+      clearInterval(filmUI.syncTimer); filmUI.syncTimer=null; return;
+    }
+    var item=filmCurrentItem();
+    if(!item) return;
+    tickCount++;
+    filmSyncStatus();
+    if(tickCount%5===0&&filmPlaying(item)) filmSavePosition(item);
+    filmMaybeAutoComment(item);
+  },1000);
+}
+function filmSyncStatus(){
+  if(nav.app!=="film"||filmUI.view!=="watch") return;
+  var item=filmCurrentItem();
+  if(!item) return;
+  var posEl=$("#film-pos-now",screen);
+  if(posEl) posEl.textContent=filmFmtClock(filmPosition(item));
+  var subEl=$("#film-companion-sub",screen);
+  if(subEl) subEl.textContent=filmCompanionSub(item);
+  var cueEl=$("#film-cue",screen);
+  if(cueEl){
+    var html=filmCueHTML(item);
+    if(cueEl.innerHTML!==html) cueEl.innerHTML=html;
+    cueEl.style.display=html?"":"none";
+  }
+}
+function filmSyncPlayerMeta(){
+  if(nav.app!=="film"||filmUI.view!=="watch") return;
+  var item=filmCurrentItem();
+  if(!item) return;
+  var title=$("#film-head-title",screen);
+  if(title) title.textContent=item.title;
+  var sub=$("#film-head-sub",screen);
+  if(sub) sub.textContent=filmSourceLabel(item)+(item.owner?" · "+item.owner:"")
+    +(item.pages.length>1?" · P"+item.page+"/"+item.pages.length:"");
+  filmSyncStatus();
+  var tools=$("#film-tools",screen);
+  if(tools){
+    tools.innerHTML=filmToolsHTML(item);
+    tools.style.display=tools.innerHTML?"":"none";
+  }
+}
+function filmRenderMessages(forceBottom){
+  if(nav.app!=="film"||filmUI.view!=="watch") return;
+  var item=filmCurrentItem();
+  var box=$("#film-msgs",screen);
+  if(!item||!box) return;
+  var nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<140;
+  box.innerHTML=filmMessagesHTML(item);
+  if(forceBottom||nearBottom) box.scrollTop=box.scrollHeight;
+}
+function filmEnsureDelegation(){
+  if(filmUI.delegated) return;
+  filmUI.delegated=true;
+  screen.addEventListener("click",function(e){
+    if(nav.app!=="film") return;
+    var el=e.target.closest?e.target.closest(
+      "[data-film-add],[data-film-open],"
+      +"[data-film-back],[data-film-menu],[data-film-invite],[data-film-subtitle],"
+      +"[data-film-sync],[data-film-pages],[data-film-plot],"
+      +"[data-film-settings],[data-film-send],"
+      +"[data-film-relink],[data-film-inner]"):null;
+    if(!el) return;
+    var item=filmCurrentItem();
+    if(el.hasAttribute("data-film-add")){ filmAddModal(); return; }
+    if(el.dataset.filmOpen!=null){ filmOpenItem(el.dataset.filmOpen); return; }
+    if(el.hasAttribute("data-film-back")){
+      filmPauseLocal();
+      filmUI.view="library"; filmUI.itemId=""; filmUI.draft="";
+      renderFilmApp(); return;
+    }
+    if(!item) return;
+    if(el.hasAttribute("data-film-menu")){ filmItemMenu(item); return; }
+    if(el.hasAttribute("data-film-invite")){ filmInviteModal(item); return; }
+    if(el.hasAttribute("data-film-subtitle")){ filmSubtitleModal(item); return; }
+    if(el.hasAttribute("data-film-sync")){ filmSyncModal(item); return; }
+    if(el.hasAttribute("data-film-pages")){ filmPagesModal(item); return; }
+    if(el.hasAttribute("data-film-plot")){ filmPlotModal(item); return; }
+    if(el.hasAttribute("data-film-settings")){ filmSettingsModal(item); return; }
+    if(el.hasAttribute("data-film-send")){ filmSendFromInput(item); return; }
+    if(el.hasAttribute("data-film-relink")){ filmRelinkLocal(item); return; }
+    if(el.hasAttribute("data-film-inner")){ filmInnerVoice(item); return; }
+  });
+  screen.addEventListener("input",function(e){
+    if(nav.app!=="film") return;
+    if(e.target.id==="film-search"){
+      filmUI.searchQ=e.target.value;
+      clearTimeout(filmUI._searchTimer);
+      filmUI._searchTimer=setTimeout(function(){
+        if(nav.app!=="film"||filmUI.view!=="library") return;
+        renderFilmApp(true);
+        var inp=$("#film-search",screen);
+        if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length); }
+      },350);
+    }
+    if(e.target.id==="film-text"){
+      filmUI.draft=e.target.value;
+      e.target.style.height="auto";
+      e.target.style.height=Math.min(110,e.target.scrollHeight)+"px";
+    }
+  });
+  screen.addEventListener("keydown",function(e){
+    if(nav.app!=="film") return;
+    if(e.target.id==="film-text"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){
+      e.preventDefault();
+      var item=filmCurrentItem();
+      if(item) filmSendFromInput(item);
+    }
+  });
+  bindBubbleLongPress(screen,".film-bubble",function(anchor){
+    if(nav.app!=="film") return;
+    var item=filmCurrentItem();
+    var id=anchor.getAttribute("data-film-msg");
+    if(item&&id) filmMsgMenu(item,anchor,id);
+  });
+}
+/* ---- 弹窗与条目操作 ---- */
+function filmMenuRow(id,label,sub,icon,danger){
+  return '<button class="row" data-film-menu-row="'+id+'"><span class="r-main">'
+    +'<span class="r-title'+(danger?" danger-text":"")+'">'+esc(label)+'</span>'
+    +(sub?'<span class="r-sub" style="display:block">'+esc(sub)+'</span>':"")
+    +'</span>'+(icon?'<span class="chev">'+icon+'</span>':"")+'</button>';
+}
+function filmAddModal(){
+  openModal('<h3>添加片子</h3>'
+    +'<div class="menu-list">'
+    +filmMenuRow("local","上传本地视频","电影、剧集或录像，存进本机，可一起选 SRT / TXT 字幕",ICONS.importI)
+    +filmMenuRow("bili","哔哩哔哩链接","粘贴 BV / av / 分享链接，尽量自动获取字幕",ICONS.link)
+    +'</div><button class="btn-ghost" id="film-add-cancel">取消</button>');
+  $("#film-add-cancel").addEventListener("click",closeModal);
+  $all("[data-film-menu-row]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var act=el.dataset.filmMenuRow;
+      closeModal();
+      if(act==="local") filmPickLocalVideos();
+      else if(act==="bili") filmAddBiliModal();
+    });
+  });
+}
+function filmAddBiliModal(){
+  openModal('<h3>添加哔哩哔哩视频</h3>'
+    +'<div class="field-label">链接或分享文字</div>'
+    +'<textarea class="field" id="film-bili-input" style="min-height:76px" '
+    +'placeholder="粘贴链接或整段分享文字，如【标题-哔哩哔哩】 https://b23.tv/…"></textarea>'
+    +'<div class="field-label">片名（可不填，自动获取）</div>'
+    +'<input class="text-input" id="film-bili-title" placeholder="如：某部电影 / 某集标题">'
+    +'<div class="field-label">简介（可不填）</div>'
+    +'<textarea class="field" id="film-bili-intro" style="min-height:60px" '
+    +'placeholder="写一点剧情背景，角色会更容易接上"></textarea>'
+    +'<div id="film-bili-status"></div>'
+    +'<div class="modal-actions">'
+    +'<button class="btn-primary" id="film-bili-ok" style="margin-bottom:11px">添加并打开</button>'
+    +'<button class="btn-ghost" id="film-bili-cancel">取消</button></div>');
+  $("#film-bili-cancel").addEventListener("click",closeModal);
+  /* 不自动聚焦：键盘一弹弹窗被顶高、内容溢出，按钮被挤到下面滑不到 */
+  $("#film-bili-ok").addEventListener("click",function(){
+    var raw=$("#film-bili-input").value.trim();
+    var title=$("#film-bili-title").value.trim();
+    var intro=$("#film-bili-intro").value.trim();
+    var parsed=filmParseBiliInput(raw);
+    var status=$("#film-bili-status");
+    if(!parsed){
+      status.innerHTML='<div class="err-note">没认出哔哩哔哩链接。'
+        +'请粘贴带 BV 号或 av 号的完整链接。</div>';
+      return;
+    }
+    var btn=$("#film-bili-ok");
+    btn.disabled=true; btn.textContent="正在添加…";
+    if(parsed.shortCode)
+      status.innerHTML='<div class="hint">正在解析 b23.tv 短链…</div>';
+    var ready=parsed.shortCode
+      ?filmResolveBiliShort(parsed.shortCode,raw)
+      :Promise.resolve(parsed);
+    ready.then(function(p){
+      var item=filmNormalizeItem({
+        id:uid("film"),source:"bilibili",
+        title:title||p.title||filmBiliShareTitle(raw)
+          ||(p.bvid?"哔哩哔哩视频 "+p.bvid
+          :(p.aid?"哔哩哔哩视频 av"+p.aid:"哔哩哔哩番剧")),
+        intro:intro,titleCustom:!!title,sourceUrl:raw.slice(0,600),
+        bvid:p.bvid||"",aid:p.aid||0,page:p.page||1,
+        episodeId:p.episodeId||0,seasonId:p.seasonId||0,
+        createdAt:Date.now(),lastWatchedAt:Date.now()
+      });
+      filmState().items.unshift(item);
+      save(); closeModal();
+      filmOpenItem(item.id);
+      filmRefreshBili(item,{quiet:true}).then(function(){
+        if(nav.app==="film"&&filmUI.view==="watch"&&filmUI.itemId===item.id){
+          filmSyncPlayerMeta();
+          if(!item.companionId) filmInviteModal(item);
+        }
+      });
+    }).catch(function(err){
+      btn.disabled=false; btn.textContent="添加并打开";
+      var msg=(err&&err.filmMismatch&&err.message)?err.message
+        :"这个 b23.tv 短链还是没解析出来。";
+      status.innerHTML='<div class="err-note">'+esc(msg)
+        +'可以<a href="https://b23.tv/'
+        +encodeURIComponent(parsed.shortCode||"")
+        +'" target="_blank" rel="noopener">点这里打开短链</a>'
+        +'，再复制带 BV 号的完整链接粘贴进来。</div>';
+      status.scrollIntoView({block:"nearest"});
+    });
+  });
+}
+function filmInviteModal(item){
+  var friends=S.characters.filter(function(c){
+    return isFriendChar(c)&&!cs(c).blocked;
+  });
+  if(!friends.length){
+    openModal('<h3>邀请一起看</h3><p class="m-sub">还没有好友角色。'
+      +'先去「角色」里添加，再到聊天里加为好友，就能邀请他陪你看《'
+      +esc(item.title)+'》了。</p>'
+      +'<button class="btn-ghost" id="film-invite-cancel">知道了</button>');
+    $("#film-invite-cancel").addEventListener("click",closeModal);
+    return;
+  }
+  openModal('<h3>邀请一起看</h3><p class="m-sub">《'+esc(item.title)+'》'
+    +'<br>他能看到当前进度和字幕'
+    +(item.source==="local"?"，还能看到你截取的画面帧":"")
+    +'，可以和你聊剧情。邀请后他会先开口说一句。</p>'
+    +'<div class="menu-list">'+friends.map(function(c){
+      var active=item.companionId===c.id;
+      return '<button class="forum-pick-row" data-film-char="'+c.id+'">'
+        +avatarHTML(displayName(c),chatAvatarOf(c))
+        +'<span class="forum-pick-main"><span class="forum-pick-name">'
+        +esc(displayName(c))+'</span>'
+        +'<span class="forum-pick-sub">'
+        +(active?"正在陪你看":(c.isAlt?"小号":"好友"))
+        +(apiReadyFor(c)?"":" · 还没配置 API")+'</span></span>'
+        +(active?'<span class="chev" style="color:var(--blue)">'+ICONS.film+'</span>':"")
+        +'</button>';
+    }).join("")+'</div>'
+    +(item.companionId
+      ?'<button class="btn-ghost" id="film-end-watch" style="margin-bottom:11px">结束一起看</button>':"")
+    +'<button class="btn-ghost" id="film-invite-cancel">取消</button>');
+  $("#film-invite-cancel").addEventListener("click",closeModal);
+  var endBtn=$("#film-end-watch");
+  if(endBtn) endBtn.addEventListener("click",function(){
+    closeModal(); filmEndWatch(item);
+  });
+  $all("[data-film-char]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      closeModal();
+      filmStartWatch(item,el.getAttribute("data-film-char"));
+    });
+  });
+}
+function filmStartWatch(item,charId){
+  var char=charById(charId);
+  if(!char) return;
+  var already=item.companionId===charId
+    &&filmState().activeItemId===item.id;
+  item.companionId=charId;
+  filmState().activeItemId=item.id;
+  item.lastWatchedAt=Date.now();
+  filmUI.lastAutoAt=Date.now();
+  if(!already){
+    var pos=filmPosition(item);
+    var sys={id:uid("fm"),role:"sys",charId:charId,ts:Date.now(),position:pos,
+      text:"你邀请 "+displayName(char)+" 一起看《"+item.title+"》"
+        +(pos>5?"，从 "+filmFmtClock(pos)+" 继续":"")};
+    item.messages.push(sys);
+    logMemoryEvent({sourceApp:"film",charId:charId,type:"watch_start",scope:"char",
+      refId:sys.id,actor:"me",
+      text:userNameFor(char)+" 邀请 "+char.name+" 一起看《"+item.title+"》"
+        +(pos>5?"，看到 "+filmFmtClock(pos):"")});
+  }
+  save();
+  if(nav.app!=="film"||filmUI.view!=="watch"||filmUI.itemId!==item.id)
+    filmOpenItem(item.id);
+  else renderFilmApp(true);
+  if(!already) filmReply(item,char,"invite");
+}
+function filmEndWatch(item){
+  var char=item.companionId?charById(item.companionId):null;
+  if(char){
+    var sys={id:uid("fm"),role:"sys",charId:char.id,ts:Date.now(),
+      position:filmPosition(item),text:"和 "+displayName(char)+" 的一起看结束了"};
+    item.messages.push(sys);
+    logMemoryEvent({sourceApp:"film",charId:char.id,type:"watch_end",scope:"char",
+      refId:sys.id,actor:"me",
+      text:userNameFor(char)+" 结束了和 "+char.name+" 一起看《"+item.title+"》"});
+  }
+  item.companionId="";
+  if(filmState().activeItemId===item.id) filmState().activeItemId="";
+  save(); renderFilmApp(true);
+  toast("一起看已结束");
+}
+function filmItemMenu(item){
+  var char=item.companionId?charById(item.companionId):null;
+  openModal('<h3>'+esc(item.title)+'</h3><p class="m-sub">'
+    +esc(filmSourceLabel(item)+" · "+filmSubtitleLabel(item)
+      +(char?" · 和 "+displayName(char)+" 一起看":""))+'</p>'
+    +'<div class="menu-list">'
+    +filmMenuRow("edit","编辑片名与简介","片名、简介越清楚，角色越容易接上剧情",ICONS.pencil)
+    +filmMenuRow("subtitle","字幕","导入、查看、偏移或删除字幕",ICONS.type)
+    +(item.source==="bilibili"
+      ?filmMenuRow("refetch","重新获取信息与字幕","标题、封面、分P和字幕",ICONS.refresh)
+      :filmMenuRow("relink","重新关联本地文件","换文件或恢复后找不到原文件时用",ICONS.importI))
+    +filmMenuRow("plot","剧情笔记",item.plotNotes
+      ?"已整理到 "+filmFmtClock(item.plotNotesAt):"整理到当前进度，防剧透",ICONS.sparkle)
+    +filmMenuRow("settings","观看设置","画面理解、自动看帧、剧透与弹幕",ICONS.sliders)
+    +filmMenuRow("clear","清空讨论记录","记录和相关记忆一起清掉",ICONS.trash)
+    +filmMenuRow("delete","删除这部片子","文件、字幕、讨论和记忆一起删",ICONS.trash,true)
+    +'</div><button class="btn-ghost" id="film-menu-cancel">取消</button>');
+  $("#film-menu-cancel").addEventListener("click",closeModal);
+  $all("[data-film-menu-row]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var act=el.dataset.filmMenuRow;
+      closeModal();
+      if(act==="edit") filmEditModal(item);
+      else if(act==="subtitle") filmSubtitleModal(item);
+      else if(act==="refetch") filmRefreshBili(item);
+      else if(act==="relink") filmRelinkLocal(item);
+      else if(act==="plot") filmPlotModal(item);
+      else if(act==="settings") filmSettingsModal(item);
+      else if(act==="clear") filmClearDiscussion(item);
+      else if(act==="delete") filmDeleteItem(item);
+    });
+  });
+}
+function filmEditModal(item){
+  openModal('<h3>编辑片名与简介</h3>'
+    +'<p class="m-sub">角色会结合片名、简介、当前进度和字幕理解剧情。'
+    +'同名作品很多时，把年份、版本或主要人物写进简介会更准。</p>'
+    +'<div class="field-label">片名</div>'
+    +'<input class="text-input" id="film-edit-title" value="'+esc(item.title)+'">'
+    +'<div class="field-label">简介</div>'
+    +'<textarea class="field" id="film-edit-intro" style="min-height:130px" '
+    +'placeholder="如：2024 年的电影，讲的是…；或这一集主要讲…">'
+    +esc(item.intro)+'</textarea>'
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-primary" id="film-edit-ok" style="margin-bottom:11px">保存</button>'
+    +'<button class="btn-ghost" id="film-edit-cancel">取消</button>');
+  $("#film-edit-cancel").addEventListener("click",closeModal);
+  $("#film-edit-ok").addEventListener("click",function(){
+    item.title=$("#film-edit-title").value.trim()||item.title;
+    item.titleCustom=true;
+    item.intro=$("#film-edit-intro").value.trim();
+    save(); closeModal(); filmSyncPlayerMeta();
+    if(filmUI.view==="library") renderFilmApp(true);
+    toast("已保存");
+  });
+}
+function filmSubtitleModal(item){
+  var sub=item.subtitle;
+  openModal('<h3>字幕</h3><p class="m-sub">'
+    +esc(sub.kind==="none"?(sub.status||"还没有字幕")
+      :(sub.name||filmSubtitleLabel(item))+" · "+(sub.status||filmSubtitleLabel(item)))
+    +'</p><div class="menu-list">'
+    +filmMenuRow("import","导入 SRT / TXT 字幕","带时间轴最好；无时间轴文本也能用",ICONS.importI)
+    +filmMenuRow("paste","粘贴字幕文本","SRT 内容或带时间戳的台词",ICONS.type)
+    +(sub.kind==="timed"
+      ?filmMenuRow("view","查看字幕","点任意一句跳到对应位置",ICONS.eye):"")
+    +(item.source==="bilibili"
+      ?filmMenuRow("refetch","重新从哔哩哔哩获取","需要时先在浏览器登录哔哩哔哩",ICONS.refresh):"")
+    +(sub.kind!=="none"
+      ?filmMenuRow("clear","删除字幕","只删字幕，不删片子和讨论",ICONS.trash,true):"")
+    +'</div>'
+    +(sub.kind==="timed"
+      ?'<div class="field-label">字幕偏移（秒，正数让字幕晚出现）</div>'
+        +'<div class="film-jump-row">'
+        +[-5,-1,1,5].map(function(n){
+          return '<button class="film-tool" data-film-offset="'+n+'">'
+            +(n>0?"+"+n:n)+'秒</button>';
+        }).join("")
+        +'<span class="film-tool on" id="film-offset-val">当前 '
+        +(sub.offset>0?"+"+sub.offset:sub.offset)+'秒</span></div>':"")
+    +'<button class="btn-ghost" id="film-sub-cancel">关闭</button>');
+  $("#film-sub-cancel").addEventListener("click",closeModal);
+  $all("[data-film-offset]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      item.subtitle.offset=Math.max(-600,Math.min(600,
+        (item.subtitle.offset||0)+Number(el.dataset.filmOffset||0)));
+      save(); filmSyncStatus();
+      var v=$("#film-offset-val");
+      if(v) v.textContent="当前 "+(item.subtitle.offset>0
+        ?"+"+item.subtitle.offset:item.subtitle.offset)+"秒";
+    });
+  });
+  $all("[data-film-menu-row]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var act=el.dataset.filmMenuRow;
+      if(act==="import"){
+        closeModal();
+        pickFile(".srt,.vtt,.txt,text/plain",function(file){
+          filmReadTextFile(file).then(function(text){
+            var parsed=filmParseSubtitleText(text,file.name);
+            if(!parsed){ toast("这个字幕文件没解析出内容"); return; }
+            item.subtitle=parsed; save(); filmSyncStatus();
+            toast(parsed.status);
+          }).catch(function(){ toast("字幕文件读取失败"); });
+        });
+      }else if(act==="paste"){
+        openModal('<h3>粘贴字幕文本</h3>'
+          +'<p class="m-sub">可以粘贴 SRT 内容、带 [00:01:23] 时间戳的台词，'
+          +'或没有时间轴的台词全文。</p>'
+          +'<textarea class="field" id="film-sub-paste" style="min-height:190px" '
+          +'placeholder="把字幕粘贴到这里…"></textarea>'
+          +'<div style="height:14px"></div>'
+          +'<button class="btn-primary" id="film-sub-paste-ok" style="margin-bottom:11px">导入字幕</button>'
+          +'<button class="btn-ghost" id="film-sub-paste-cancel">取消</button>');
+        $("#film-sub-paste-cancel").addEventListener("click",closeModal);
+        $("#film-sub-paste-ok").addEventListener("click",function(){
+          var parsed=filmParseSubtitleText($("#film-sub-paste").value,"粘贴的字幕");
+          if(!parsed){ toast("没解析出字幕内容"); return; }
+          item.subtitle=parsed; save(); closeModal(); filmSyncStatus();
+          toast(parsed.status);
+        });
+      }else if(act==="view"){
+        filmCueListModal(item);
+      }else if(act==="refetch"){
+        closeModal(); filmRefreshBili(item);
+      }else if(act==="clear"){
+        closeModal();
+        confirmModal("删除字幕？","只删这部片子的字幕，片子、进度和讨论都保留。",
+          "删除字幕",function(){
+            item.subtitle=filmNormalizeSubtitle(null);
+            save(); filmSyncStatus(); toast("字幕已删除");
+          },true);
+      }
+    });
+  });
+}
+function filmCueListModal(item){
+  var pos=filmPosition(item);
+  var hit=filmCueAt(item,pos);
+  var cues=item.subtitle.cues;
+  var start=hit?Math.max(0,hit.index-40):0;
+  var shown=cues.slice(start,start+240);
+  openModal('<h3>字幕</h3><p class="m-sub">共 '+cues.length+' 条'
+    +(cues.length>shown.length?"，这里显示当前位置附近的 "+shown.length+" 条":"")
+    +'。点任意一句跳到对应位置。</p>'
+    +'<div class="film-cue-list">'+shown.map(function(cue,i){
+      var idx=start+i;
+      return '<button class="film-cue-row'+(hit&&hit.index===idx?" on":"")
+        +'" data-film-cue="'+idx+'"><span class="t">'
+        +filmFmtClock(cue.start+(item.subtitle.offset||0))+'</span>'
+        +'<span>'+esc(cue.text)+'</span></button>';
+    }).join("")+'</div>'
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-ghost" id="film-cue-cancel">关闭</button>');
+  $("#film-cue-cancel").addEventListener("click",closeModal);
+  $all("[data-film-cue]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var cue=cues[Number(el.dataset.filmCue)];
+      if(!cue) return;
+      closeModal();
+      filmSetPosition(item,cue.start+(item.subtitle.offset||0),
+        {reloadPlayer:item.source==="bilibili"});
+      toast("已跳到 "+filmFmtClock(item.position));
+    });
+  });
+}
+function filmSyncModal(item){
+  var pos=filmPosition(item);
+  openModal('<h3>同步哔哩哔哩进度</h3>'
+    +'<p class="m-sub">哔哩哔哩播放器在跨站页面里，小手机读不到它播到哪，'
+    +'也截不了帧。把这里的进度调到和播放器一致，角色就会按这个位置和字幕聊。'
+    +'开始播放后点「开始同步计时」，暂停时点「暂停同步」。</p>'
+    +'<div class="film-sync-big" id="film-sync-big">'+filmFmtClock(pos)+'</div>'
+    +'<div class="film-sync-sub">'+(item.duration?"/ "+filmFmtClock(item.duration)+" · ":"")
+    +(item.syncPlaying?"同步计时中":"已暂停同步")+'</div>'
+    +(item.duration?'<input type="range" id="film-sync-range" min="0" max="'
+      +Math.floor(item.duration)+'" value="'+Math.floor(pos)+'" style="width:100%">':"")
+    +'<div class="film-jump-row">'
+    +[-60,-30,-10,10,30,60].map(function(n){
+      return '<button class="film-tool" data-film-sync-jump="'+n+'">'
+        +(n>0?"+"+n:n)+'秒</button>';
+    }).join("")+'</div>'
+    +'<div class="field-label">直接输入时间（如 01:23:45 或 12:30）</div>'
+    +'<input class="text-input" id="film-sync-input" value="'+filmFmtClock(pos)
+    +'" autocapitalize="off" autocorrect="off">'
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-primary" id="film-sync-toggle" style="margin-bottom:11px">'
+    +(item.syncPlaying?"暂停同步":"开始同步计时")+'</button>'
+    +'<button class="btn-ghost" id="film-sync-reload" style="margin-bottom:11px">'
+    +'让播放器跳到这个进度</button>'
+    +'<button class="btn-ghost" id="film-sync-close">完成</button>');
+  function refresh(){
+    var p=filmPosition(item);
+    var big=$("#film-sync-big"); if(big) big.textContent=filmFmtClock(p);
+    var range=$("#film-sync-range"); if(range) range.value=Math.floor(p);
+    var input=$("#film-sync-input");
+    if(input&&document.activeElement!==input) input.value=filmFmtClock(p);
+  }
+  var range=$("#film-sync-range");
+  if(range) range.addEventListener("input",function(){
+    filmSetPosition(item,Number(range.value)); refresh();
+  });
+  $all("[data-film-sync-jump]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      filmSetPosition(item,filmPosition(item)+Number(el.dataset.filmSyncJump||0));
+      refresh();
+    });
+  });
+  $("#film-sync-input").addEventListener("change",function(e){
+    var p=filmParseClock(e.target.value);
+    if(p==null){ toast("时间格式不对，如 01:23:45"); refresh(); return; }
+    filmSetPosition(item,p); refresh();
+  });
+  $("#film-sync-toggle").addEventListener("click",function(){
+    if(item.syncPlaying){
+      item.position=filmPosition(item);
+      item.syncPlaying=false;
+    }else{
+      item.syncBasePos=filmPosition(item);
+      item.syncBaseAt=Date.now();
+      item.syncPlaying=true;
+    }
+    item.syncBasePos=item.position;
+    item.syncBaseAt=Date.now();
+    save(); filmSyncStatus(); closeModal();
+    toast(item.syncPlaying?"已开始同步计时":"已暂停同步");
+  });
+  $("#film-sync-reload").addEventListener("click",function(){
+    var p=filmParseClock($("#film-sync-input").value);
+    if(p!=null) filmSetPosition(item,p);
+    filmSetPosition(item,filmPosition(item),{reloadPlayer:true});
+    closeModal();
+    toast("播放器已跳到 "+filmFmtClock(item.position));
+  });
+  $("#film-sync-close").addEventListener("click",function(){
+    var p=filmParseClock($("#film-sync-input").value);
+    if(p!=null) filmSetPosition(item,p);
+    closeModal();
+  });
+}
+function filmPagesModal(item){
+  openModal('<h3>选择分P</h3><p class="m-sub">当前 P'+item.page+' / 共 '
+    +item.pages.length+' P。切换后会重新获取这一P的字幕，进度回到开头。</p>'
+    +'<div class="film-page-row">'+item.pages.map(function(p){
+      return '<button class="film-tool'+(p.page===item.page?" on":"")
+        +'" data-film-page="'+p.page+'">P'+p.page
+        +(p.part?" · "+esc(p.part.slice(0,18)):"")+'</button>';
+    }).join("")+'</div>'
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-ghost" id="film-pages-cancel">取消</button>');
+  $("#film-pages-cancel").addEventListener("click",closeModal);
+  $all("[data-film-page]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var page=Number(el.dataset.filmPage);
+      var p=item.pages.filter(function(x){ return x.page===page; })[0];
+      if(!p||page===item.page){ closeModal(); return; }
+      item.page=page;
+      item.cid=p.cid||item.cid;
+      if(p.duration) item.duration=p.duration;
+      item.position=0; item.syncPlaying=false;
+      item.syncBasePos=0; item.syncBaseAt=Date.now();
+      item.subtitle=filmNormalizeSubtitle(null);
+      item.plotNotes=""; item.plotNotesAt=0;
+      save(); closeModal(); renderFilmApp(true);
+      filmRefreshBili(item);
+    });
+  });
+}
+function filmSettingsModal(item){
+  var st=filmState().settings;
+  function switchRow(id,title,sub,on){
+    return '<div class="row"><div class="r-main"><div class="r-title">'+esc(title)
+      +'</div><div class="r-sub" style="display:block">'+esc(sub)+'</div></div>'
+      +'<button class="switch'+(on?" on":"")+'" id="'+id+'" aria-label="'
+      +esc(title)+'开关"></button></div>';
+  }
+  openModal('<h3>观看设置</h3>'
+    +'<div class="field-label">本地视频画面理解</div>'
+    +'<div class="seg" id="film-frame-mode">'
+    +'<button data-v="send" class="'+(st.frameMode==="send"?"on":"")+'">发送时带当前帧</button>'
+    +'<button data-v="off" class="'+(st.frameMode==="off"?"on":"")+'">不截帧</button>'
+    +'</div>'
+    +'<p class="hint">发送时带当前帧：你发消息或点快捷提问时，顺带把当前画面发给角色，'
+    +'不额外调用 API。模型不支持看图时会自动降级为字幕和简介。'
+    +'哔哩哔哩播放器截不了帧，只能靠字幕、简介和进度。</p>'
+    +'<div class="group" style="margin:8px 0 4px">'
+    +switchRow("film-auto-comment","自动看帧点评",
+      "本地视频播放时，每隔一段时间截一帧让角色主动聊。默认关，开启后每次都会调用 API。",
+      st.autoComment)
+    +switchRow("film-allow-spoiler","允许剧透",
+      "关着时角色只聊到当前进度；打开后可以提前说后续剧情。",st.allowSpoiler)
+    +switchRow("film-bili-danmaku","哔哩哔哩弹幕",
+      "下次打开或跳转哔哩哔哩播放器时生效。",st.biliDanmaku)
+    +'</div>'
+    +'<div class="field-label">自动看帧间隔</div>'
+    +'<div class="seg" id="film-auto-interval">'
+    +[30,60,120,300].map(function(n){
+      return '<button data-v="'+n+'" class="'+(st.autoInterval===n?"on":"")+'">'
+        +(n<60?n+"秒":(n/60)+"分钟")+'</button>';
+    }).join("")+'</div>'
+    +'<div style="height:16px"></div>'
+    +'<button class="btn-ghost" id="film-settings-close">完成</button>');
+  $all("#film-frame-mode button",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      st.frameMode=el.dataset.v; save();
+      $all("#film-frame-mode button",modalSheet).forEach(function(b){
+        b.classList.toggle("on",b===el);
+      });
+    });
+  });
+  $all("#film-auto-interval button",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      st.autoInterval=Number(el.dataset.v); save();
+      filmUI.lastAutoAt=Date.now();
+      $all("#film-auto-interval button",modalSheet).forEach(function(b){
+        b.classList.toggle("on",b===el);
+      });
+    });
+  });
+  function bindSwitch(id,key){
+    var el=$("#"+id);
+    if(!el) return;
+    el.addEventListener("click",function(){
+      st[key]=!st[key];
+      el.classList.toggle("on",st[key]);
+      if(key==="autoComment") filmUI.lastAutoAt=Date.now();
+      save(); filmSyncPlayerMeta();
+    });
+  }
+  bindSwitch("film-auto-comment","autoComment");
+  bindSwitch("film-allow-spoiler","allowSpoiler");
+  bindSwitch("film-bili-danmaku","biliDanmaku");
+  $("#film-settings-close").addEventListener("click",closeModal);
+}
+function filmPlotModal(item){
+  var pos=filmPosition(item);
+  openModal('<h3>剧情笔记</h3><p class="m-sub">'
+    +(item.plotNotes?"已整理到 "+filmFmtClock(item.plotNotesAt)
+      +"。后续聊天会带上这份笔记，角色不容易忘掉前面的剧情。"
+      :"还没有剧情笔记。整理时只用当前进度之前的字幕和讨论，不剧透后面。")
+    +'</p>'
+    +(item.plotNotes?'<div class="group" style="padding:16px 18px;white-space:pre-wrap;'
+      +'font-size:14px;line-height:1.8;color:var(--ink)">'+esc(item.plotNotes)+'</div>':"")
+    +'<button class="btn-primary" id="film-plot-make" style="margin-bottom:11px">'
+    +'整理到当前进度（'+filmFmtClock(pos)+'）</button>'
+    +(item.plotNotes?'<button class="btn-ghost" id="film-plot-clear" '
+      +'style="margin-bottom:11px">删除剧情笔记</button>':"")
+    +'<button class="btn-ghost" id="film-plot-close">关闭</button>');
+  $("#film-plot-close").addEventListener("click",closeModal);
+  var clear=$("#film-plot-clear");
+  if(clear) clear.addEventListener("click",function(){
+    item.plotNotes=""; item.plotNotesAt=0; save(); closeModal();
+    toast("剧情笔记已删除");
+  });
+  $("#film-plot-make").addEventListener("click",function(){
+    closeModal(); filmMakePlotNotes(item);
+  });
+}
+function filmInnerVoice(item){
+  var char=item.companionId?charById(item.companionId):null;
+  if(!char) return;
+  var iv=char.lastInnerVoice;
+  openModal('<div class="inner-head">'+avatarHTML(displayName(char),chatAvatarOf(char))
+    +'<span><span class="inner-head-name" style="display:block">'
+    +esc(displayName(char))+'的心声</span>'
+    +'<span class="inner-head-sub" style="display:block">他没说出口的想法</span></span></div>'
+    +(iv&&iv.text?'<div class="inner-now">'+esc(iv.text)+'</div>'
+      +'<div class="inner-time">'+esc(fmtTime(iv.ts))+'</div>'
+      :'<p class="m-sub">他还没有留下心声，聊几句就有了。</p>')
+    +'<div style="height:14px"></div><button class="btn-ghost" id="film-iv-close">关闭</button>');
+  $("#film-iv-close").addEventListener("click",closeModal);
+}
+function filmMsgMenu(item,anchor,id){
+  var msg=item.messages.filter(function(m){ return m.id===id; })[0];
+  if(!msg) return;
+  openBubbleMenu(anchor,[
+    {label:"复制",icon:ICONS.type,onClick:function(){
+      if(navigator.clipboard) navigator.clipboard.writeText(msg.text).catch(function(){});
+      toast("已复制");
+    }},
+    {label:"删除",icon:ICONS.trash,danger:true,onClick:function(){
+      item.messages=item.messages.filter(function(m){ return m.id!==id; });
+      purgeMemoryForDeleted({refIds:[id],texts:[msg.text],
+        charIds:msg.charId?[msg.charId]:(item.companionId?[item.companionId]:[]),
+        sourceApps:["film"]});
+      save(); filmRenderMessages();
+      toast("已删除，相关记忆也清掉了");
+    }}
+  ]);
+}
+function filmClearDiscussion(item){
+  confirmModal("清空讨论记录？","《"+item.title+"》的讨论记录会删掉，"
+    +"由它产生的记忆也一起清掉。片子、字幕和进度保留。","清空",function(){
+      var ids=item.messages.map(function(m){ return m.id; });
+      var texts=item.messages.map(function(m){ return m.text; });
+      var charIds=[];
+      item.messages.forEach(function(m){
+        if(m.charId&&charIds.indexOf(m.charId)<0) charIds.push(m.charId);
+      });
+      if(item.companionId&&charIds.indexOf(item.companionId)<0)
+        charIds.push(item.companionId);
+      item.messages=[];
+      purgeMemoryForDeleted({refIds:ids,texts:texts,charIds:charIds,
+        sourceApps:["film"]});
+      save(); filmRenderMessages();
+      toast("讨论记录已清空");
+    },true);
+}
+function filmDeleteItem(item){
+  confirmModal("删除《"+item.title+"》？",
+    (item.source==="local"?"本地视频文件、":"")
+    +"字幕、讨论记录、剧情笔记和相关记忆会一起删除。不可恢复。",
+    "删除",function(){
+      var ids=item.messages.map(function(m){ return m.id; });
+      var texts=item.messages.map(function(m){ return m.text; });
+      var charIds=[];
+      item.messages.forEach(function(m){
+        if(m.charId&&charIds.indexOf(m.charId)<0) charIds.push(m.charId);
+      });
+      if(item.companionId&&charIds.indexOf(item.companionId)<0)
+        charIds.push(item.companionId);
+      filmPauseLocal();
+      var f=filmState();
+      f.items=f.items.filter(function(x){ return x.id!==item.id; });
+      if(f.activeItemId===item.id) f.activeItemId="";
+      if(filmUI.objectUrls[item.id]){
+        URL.revokeObjectURL(filmUI.objectUrls[item.id]);
+        delete filmUI.objectUrls[item.id];
+      }
+      delete filmUI.missingLocal[item.id];
+      delete filmUI.biliStatus[item.id];
+      purgeMemoryForDeleted({refIds:ids,texts:texts,charIds:charIds,
+        sourceApps:["film"]});
+      save();
+      if(item.localMediaId) deleteBlobMedia(item.localMediaId);
+      filmUI.view="library"; filmUI.itemId="";
+      renderFilmApp();
+      toast("已删除");
+    },true);
+}
+function filmRemoveChar(charId){
+  if(!S.film||!Array.isArray(S.film.items)) return;
+  S.film.items.forEach(function(item){
+    if(item.companionId===charId) item.companionId="";
+    item.messages=(item.messages||[]).filter(function(m){
+      return !(m.charId===charId&&(m.role==="them"||m.role==="sys"));
+    });
+  });
+  var active=S.film.items.filter(function(item){
+    return item.id===S.film.activeItemId;
+  })[0];
+  if(!active||!active.companionId) S.film.activeItemId="";
+}
+/* ---- 一起看：上下文、发送与回复 ---- */
+function filmContextText(item,char){
+  var pos=filmPosition(item);
+  var st=filmState().settings;
+  var lines=["[影视一起看 · 实时状态]"];
+  lines.push("你和"+userNameFor(char)+"正在一起看《"+item.title+"》"
+    +"（"+filmSourceLabel(item)
+    +(item.owner?"，UP主 "+item.owner:"")
+    +(item.fileName?"，本地文件 "+item.fileName:"")
+    +(item.pages.length>1?"，第 "+item.page+" / "+item.pages.length+" P":"")
+    +"）。你们看的是同一部片子，聊的是当前这一幕和已经演过的内容。");
+  if(item.intro) lines.push("片子简介（用户填写或哔哩哔哩简介）："
+    +clipText(item.intro,1600));
+  else lines.push("用户没有填写简介。只能凭片名、字幕、画面和已有讨论理解；"
+    +"同名作品不确定时要承认不确定，不要编造导演、演员或剧情。");
+  lines.push("现在"+(filmPlaying(item)?"正在播放":"暂停在")+" "+filmFmtClock(pos)
+    +(item.duration?" / "+filmFmtClock(item.duration)
+      +"，大约看了 "+Math.round(pos/item.duration*100)+"%":"")
+    +"。");
+  if(item.source==="bilibili")
+    lines.push("这是哔哩哔哩嵌入播放器，进度是用户手动同步给你的，"
+      +"可能有几秒误差；你看不到画面，也不能直接操作这个播放器。");
+  lines.push(filmSubtitleWindowText(item,pos));
+  if(item.plotNotes)
+    lines.push("已经整理好的剧情笔记（只到 "+filmFmtClock(item.plotNotesAt)
+      +"）：\n"+clipText(item.plotNotes,2600));
+  if(st.allowSpoiler){
+    lines.push("用户已允许剧透，可以聊后面的剧情，但仍要贴合当前这一幕，"
+      +"不要一口气把全片讲完。");
+  }else{
+    lines.push("防剧透：只聊到当前进度。即使你知道这部作品后面的剧情，"
+      +"也不要提前透露；用户让你猜接下来时只能猜测，不能把已知后续当猜测说出。"
+      +"用户明确问剧透时，先确认他真的想被剧透。");
+  }
+  lines.push("你没有实时联网搜索这部片子（除非本次对话另外给了你搜索工具）；"
+    +"只能结合片名、简介、字幕、画面帧、剧情笔记、已有讨论和你已有的了解。"
+    +"画面帧如果看不清，就根据字幕和简介回应，不要假装看清了细节。");
+  lines.push("像真的陪对方看片一样自然聊天：点评这一幕、说感受、猜人物动机、"
+    +"联想到你们自己的事、问对方的看法。不要报幕式复述进度，不要提「系统」「提示词」。");
+  return lines.join("\n");
+}
+function filmFormatBlock(item){
+  return "[回复格式 · 最高优先级]\n"
+    +"只输出一个 JSON 数组，不要解释、不要 Markdown 代码块。每个元素是一条你发出的消息。\n"
+    +'心声（每轮必须有，放在第一个元素）：{"type":"inner","text":"你此刻心里真实的想法"}\n'
+    +'文字消息：{"type":"text","text":"消息正文"}（像真人聊天自然分条，通常 1~4 条）\n'
+    +(item.source==="local"
+      ?'操作播放器（可选，最多一个，放在最后）：{"type":"film_action","action":"pause"}'
+        +"，action 可选 pause 暂停 / play 继续播放 / forward 快进 / back 快退"
+        +'（带 "seconds":30 表示跳 30 秒）/ seek 跳到指定秒数。'
+        +"只有你真的想操作时才加，比如想暂停说句话、回看某段、对方让你快进；"
+        +"加了就要在文字里自然提到。\n"
+      :"")
+    +"正文里不要带名字前缀，不要把整句用引号包起来。";
+}
+function filmHistoryFor(item){
+  return item.messages.filter(function(m){
+    return m.role==="me"||m.role==="them";
+  }).slice(-30).map(function(m){
+    var text=(m.quote?"[引用字幕「"+m.quote+"」] ":"")+m.text;
+    var out={id:m.id,role:m.role==="me"?"me":"assistant",text:text,ts:m.ts};
+    if(m.frame&&safeImgSrc(m.frame)){
+      out.kind="image";
+      out.image=m.frame;
+      out.imageNote="这是《"+item.title+"》在 "+filmFmtClock(m.position||0)
+        +" 的视频画面帧，请结合这一幕自然回应";
+    }
+    return out;
+  });
+}
+function filmPushSys(item,text,extra){
+  var msg={id:uid("fm"),role:"sys",charId:item.companionId||"",
+    text:text,ts:Date.now(),position:filmPosition(item)};
+  if(extra) Object.keys(extra).forEach(function(k){ msg[k]=extra[k]; });
+  item.messages.push(msg);
+  return msg;
+}
+function filmReply(item,char,trigger,extraHistory){
+  if(!item||!char||item.companionId!==char.id) return Promise.resolve(null);
+  if(filmUI.typing) return Promise.resolve(null);
+  if(cs(char).blocked){
+    toast(displayName(char)+" 已被拉黑，先解除拉黑再一起看");
+    return Promise.resolve(null);
+  }
+  if(!apiReadyFor(char)){
+    var key=item.id+":"+char.id;
+    if(!filmUI.noApiNoted) filmUI.noApiNoted={};
+    if(!filmUI.noApiNoted[key]){
+      filmUI.noApiNoted[key]=true;
+      filmPushSys(item,displayName(char)
+        +" 还没配置 API，暂时没法回应。去「设置」或聊天设置里配好接口，他就能陪你聊剧情了。");
+      save(); filmRenderMessages(true);
+    }
+    return Promise.resolve(null);
+  }
+  var pos=filmPosition(item);
+  var instruction="";
+  if(trigger==="invite"){
+    instruction="（"+userNameFor(char)+"刚邀请你一起看《"+item.title+"》，现在看到 "
+      +filmFmtClock(pos)+"。你自然地开口：说说你对这部片子的第一感受、"
+      +"你记不记得它、或者问对方为什么想和你一起看。不要说「收到邀请」这种客套话，"
+      +"也不要剧透后面的剧情。）";
+  }else if(trigger==="auto"){
+    instruction="（这是自动截取的当前画面帧，时间 "+filmFmtClock(pos)
+      +"。你自然地聊聊这一幕：一两条就够，像陪看时随口点评，不要长篇分析，"
+      +"不要说「自动截帧」或「系统」。）";
+  }else if(trigger==="frame"){
+    instruction="（"+userNameFor(char)+"把当前画面帧发给你看，时间 "
+      +filmFmtClock(pos)+"。结合画面、字幕和剧情自然回应。）";
+  }
+  var history=filmHistoryFor(item);
+  if(extraHistory) history.push(extraHistory);
+  if(instruction) history.push({role:"user",text:instruction,ts:Date.now()});
+  filmUI.typing=true;
+  filmRenderMessages(true);
+  var built;
+  try{
+    built=buildPrompt(char,history,{
+      extraSystem:filmContextText(item,char),
+      finalNote:"你正在和"+userNameFor(char)+"一起看《"+item.title
+        +"》，直接接话聊这一幕，不要跳出身份、不要剧透未演到的剧情。",
+      chatFormat:true,formatBlock:filmFormatBlock(item)});
+  }catch(err){
+    filmUI.typing=false;
+    filmPushSys(item,"这次没能生成回复："+apiErrorMessage(err));
+    save(); filmRenderMessages(true);
+    return Promise.resolve(null);
+  }
+  return generateChatItems(char,built.messages,{
+    stream:false,api:effectiveApi(char),preset:built.preset,
+    usageSource:"影视 · 一起看 · "+displayName(char)+" 回复"
+  }).then(function(items){
+    filmUI.typing=false;
+    var delivered=0;
+    items.forEach(function(it){
+      if(it.type==="text"&&it.text){
+        var msg={id:uid("fm"),role:"them",charId:char.id,text:it.text,
+          ts:Date.now(),position:Math.floor(filmPosition(item))};
+        item.messages.push(msg);
+        delivered++;
+        logMemoryEvent({sourceApp:"film",charId:char.id,type:"watch_message",
+          scope:"char",refId:msg.id,actor:char.id,
+          text:"[一起看《"+item.title+"》"+filmFmtClock(msg.position)+"] "
+            +char.name+"："+it.text});
+      }else if(it.type==="sticker"&&it.sticker){
+        item.messages.push({id:uid("fm"),role:"them",charId:char.id,
+          text:"[表情包："+it.sticker.name+"]",stickerImage:it.sticker.image,
+          ts:Date.now(),position:Math.floor(filmPosition(item))});
+        delivered++;
+      }else if(it.type==="film_action"){
+        filmApplyCharAction(item,char,it);
+      }
+    });
+    if(!delivered)
+      filmPushSys(item,displayName(char)+" 这次没能说出话，再发一句试试");
+    save(); filmRenderMessages(true); filmSyncStatus();
+    return items;
+  }).catch(function(err){
+    filmUI.typing=false;
+    filmPushSys(item,"回复失败："+apiErrorMessage(err));
+    save(); filmRenderMessages(true);
+    return null;
+  });
+}
+function filmApplyCharAction(item,char,it){
+  if(item.source!=="local"){
+    filmPushSys(item,"哔哩哔哩播放器没法被小手机直接操作，"
+      +displayName(char)+" 的播放器操作没能生效");
+    save(); filmRenderMessages(true);
+    return;
+  }
+  var video=filmVideoEl();
+  var pos=filmPosition(item);
+  var label="";
+  if(it.action==="pause"){
+    if(video) video.pause();
+    label="暂停了播放";
+  }else if(it.action==="play"){
+    if(video) video.play().catch(function(){});
+    label="继续播放";
+  }else if(it.action==="forward"){
+    var fwd=it.seconds>0?it.seconds:30;
+    filmSetPosition(item,pos+fwd);
+    label="快进了 "+Math.round(fwd)+" 秒";
+  }else if(it.action==="back"){
+    var back=it.seconds>0?it.seconds:30;
+    filmSetPosition(item,pos-back);
+    label="快退了 "+Math.round(back)+" 秒";
+  }else if(it.action==="seek"){
+    filmSetPosition(item,it.seconds);
+    label="跳到了 "+filmFmtClock(item.position);
+  }
+  if(!label) return;
+  var sys=filmPushSys(item,displayName(char)+" "+label);
+  logMemoryEvent({sourceApp:"film",charId:char.id,type:"watch_action",
+    scope:"char",refId:sys.id,actor:char.id,
+    text:"[一起看《"+item.title+"》] "+char.name+" "+label});
+  save(); filmRenderMessages(true); filmSyncStatus();
+}
+function filmApplyCharActionFromChat(char,it){
+  var item=filmActiveItem();
+  if(item&&item.companionId===char.id) filmApplyCharAction(item,char,it);
+}
+function filmCurrentFrame(item){
+  if(item.source!=="local") return "";
+  var video=filmVideoEl();
+  if(!video||filmUI.itemId!==item.id) return "";
+  return filmCaptureFrame(video,768,0.72);
+}
+function filmSend(item,text,opts){
+  opts=opts||{};
+  var char=item.companionId?charById(item.companionId):null;
+  if(!char){
+    toast("先邀请一位角色一起看");
+    filmInviteModal(item);
+    return false;
+  }
+  if(filmUI.typing){ toast(displayName(char)+" 正在回复，等他说完"); return false; }
+  var pos=filmPosition(item);
+  var hit=filmCueAt(item,pos);
+  var frame=opts.frame||"";
+  if(!frame&&opts.withFrame!==false
+    &&filmState().settings.frameMode==="send")
+    frame=filmCurrentFrame(item);
+  var msg={id:uid("fm"),role:"me",charId:char.id,text:text,ts:Date.now(),
+    position:Math.floor(pos),quote:opts.quote||(hit?hit.cue.text:""),
+    frame:frame||""};
+  item.messages.push(msg);
+  item.lastWatchedAt=Date.now();
+  logMemoryEvent({sourceApp:"film",charId:char.id,type:"watch_message",
+    scope:"char",refId:msg.id,actor:"me",
+    text:"[一起看《"+item.title+"》"+filmFmtClock(msg.position)+"] "
+      +userNameFor(char)+"："+(msg.quote?"「"+msg.quote+"」":"")+text});
+  save(); filmRenderMessages(true);
+  filmReply(item,char,opts.trigger||"user");
+  return true;
+}
+function filmSendFromInput(item){
+  var input=$("#film-text",screen);
+  var text=input?input.value.trim():"";
+  if(!text){ toast("先写点什么"); return; }
+  if(filmSend(item,text)){
+    filmUI.draft="";
+    if(input){ input.value=""; input.style.height="auto"; }
+  }
+}
+function filmMaybeAutoComment(item){
+  var st=filmState().settings;
+  if(!st.autoComment||item.source!=="local") return;
+  if(!item.companionId||filmUI.typing) return;
+  if(!filmPlaying(item)) return;
+  if(Date.now()-filmUI.lastAutoAt<st.autoInterval*1000) return;
+  var char=charById(item.companionId);
+  if(!char||!apiReadyFor(char)||cs(char).blocked) return;
+  var frame=filmCurrentFrame(item);
+  if(!frame) return;
+  filmUI.lastAutoAt=Date.now();
+  var pos=filmPosition(item);
+  var sys=filmPushSys(item,"截取了 "+filmFmtClock(pos)+" 的画面",{frame:frame});
+  save(); filmRenderMessages();
+  filmReply(item,char,"auto",{
+    role:"me",kind:"image",image:frame,ts:Date.now(),
+    text:"[当前画面帧 "+filmFmtClock(pos)+"]",
+    imageNote:"这是《"+item.title+"》在 "+filmFmtClock(pos)
+      +" 的视频画面帧，请结合这一幕自然回应"
+  });
+}
+function filmMakePlotNotes(item){
+  var pos=filmPosition(item);
+  var char=item.companionId?charById(item.companionId):null;
+  var api=char?effectiveApi(char):activeApi();
+  if(!api||!api.baseUrl||!api.model){
+    toast("先配置 API，才能整理剧情");
+    return Promise.resolve(null);
+  }
+  var subtitleText=filmSubtitleBeforeText(item,pos,14000);
+  var discussion=item.messages.filter(function(m){
+    return m.role==="me"||m.role==="them";
+  }).slice(-40).map(function(m){
+    return filmFmtClock(m.position||0)+" "
+      +(m.role==="me"?"用户":(char?char.name:"角色"))+"："+m.text;
+  }).join("\n");
+  if(!subtitleText&&!discussion&&!item.intro){
+    toast("还没有字幕或讨论可整理，先导入字幕或聊几句");
+    return Promise.resolve(null);
+  }
+  toast("正在整理到 "+filmFmtClock(pos)+" 的剧情…");
+  var prompt="请根据下面材料，整理《"+item.title+"》到 "
+    +filmFmtClock(pos)+" 为止已经演过的剧情。\n"
+    +"要求：只写已经发生的内容，不猜测、不剧透后面的剧情；"
+    +"包括主要事件、人物关系、当前悬念；简洁分段，总长不超过 900 字；"
+    +"材料不足或不确定处明确写不确定，不要编造。\n\n"
+    +(item.intro?"简介："+clipText(item.intro,1600)+"\n\n":"")
+    +(item.plotNotes?"已有剧情笔记（整理到 "+filmFmtClock(item.plotNotesAt)
+      +"）：\n"+clipText(item.plotNotes,2600)+"\n\n":"")
+    +(subtitleText?"当前进度之前的字幕：\n"+subtitleText+"\n\n":"")
+    +(discussion?"一起看讨论：\n"+discussion:"");
+  return callChatAPI([
+    {role:"system",content:"你是剧情整理助手，只根据给定材料整理已经演过的内容，"
+      +"不补充材料之外的剧情，不剧透。"},
+    {role:"user",content:prompt}
+  ],{stream:false,api:api,temperature:0.3,maxTokens:1400,
+    usageSource:"影视 · 整理剧情 · 《"+item.title+"》"})
+  .then(function(text){
+    var notes=String(text||"").trim();
+    if(!notes) throw new Error("模型没返回剧情笔记");
+    item.plotNotes=notes.slice(0,12000);
+    item.plotNotesAt=Math.floor(pos);
+    save();
+    toast("剧情笔记已整理到 "+filmFmtClock(pos));
+    filmPlotModal(item);
+    return notes;
+  }).catch(function(err){
+    toast("整理失败："+apiErrorMessage(err));
+    return null;
+  });
+}
+function filmPromptBlock(char){
+  var item=filmActiveItem();
+  if(!item||!char||item.companionId!==char.id) return "";
+  return filmContextText(item,char)
+    +"\n现在是在普通聊天里，但你们的一起看还没结束，你知道看到哪了，"
+    +"聊到这部片子时可以自然提起。";
 }
 
 /* ================= 美化 app =================

@@ -272,38 +272,6 @@
   .wa-sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wa-ico{background:#47272b;color:#ff8589}}
   :root[data-theme="dark"] .wa-ico{background:#47272b;color:#ff8589}
-  /* 头像小组件（2×2）：透明背景、无边框，大圆（略偏左下、深色投影）+ 右上思考气泡 */
-  .widget-card.widget-avatar{background:transparent;box-shadow:none;border:none;overflow:visible;
-    backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;align-items:center;justify-content:center}
-  .wa2-circle{width:80%;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#fff;
-    transform:translate(-6%,6%);flex:none;
-    box-shadow:-5px 8px 14px rgba(25,25,32,.38),0 2px 6px rgba(25,25,32,.18)}
-  .wa2-circle img{width:100%;height:100%;object-fit:cover;display:block}
-  .wa2-bubble{position:absolute;top:-4px;right:-4px;background:#fff;border:1.5px solid #e2e2e6;color:#222228;
-    font-size:11.5px;font-weight:500;line-height:1.3;letter-spacing:.02em;padding:8px 10px;white-space:nowrap;
-    border-radius:44% 56% 52% 48%/62% 58% 42% 38%;transform:rotate(3deg);
-    box-shadow:0 3px 9px rgba(25,25,32,.16);z-index:2}
-  .wa2-bubble::after{content:"";position:absolute;left:-10px;bottom:-13px;width:13px;height:13px;
-    border-radius:50%;background:#fff;border:1.5px solid #e4e4e8;box-shadow:0 2px 6px rgba(25,25,32,.13)}
-  /* 时间日期小组件（2×2）：透明背景、无边框，大字时间（带错位影）+ 星期日期 */
-  .widget-card.widget-bigtime{background:transparent;box-shadow:none;border:none;overflow:visible;
-    backdrop-filter:none;-webkit-backdrop-filter:none;container-type:inline-size;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;padding:0;text-align:center;
-    font-family:ui-rounded,"SF Pro Rounded","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
-  .wt-time{font-size:60px;font-size:35cqw;font-weight:500;color:var(--ink);line-height:1.08;letter-spacing:.01em;
-    text-shadow:.045em .035em 0 rgba(20,20,40,.17);
-    text-shadow:.045em .035em 0 color-mix(in srgb,var(--ink) 17%,transparent);white-space:nowrap}
-  .wt-date{font-size:17px;font-size:10cqw;font-weight:500;color:var(--ink);margin-top:7%;letter-spacing:.05em;
-    text-shadow:.06em .05em 0 rgba(20,20,40,.15);
-    text-shadow:.06em .05em 0 color-mix(in srgb,var(--ink) 15%,transparent);white-space:nowrap}
-  /* 搜索框小组件（4×1）：透明底 + 白色胶囊，文字点按可改，不是真搜索 */
-  .widget-card.widget-searchbar{background:transparent;box-shadow:none;border:none;overflow:visible;
-    backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;align-items:center}
-  .ws-pill{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;
-    height:40px;padding:0 20px;box-shadow:0 2px 8px rgba(20,20,40,.07)}
-  .ws-pill svg{width:22px;height:22px;flex:none}
-  .ws-pill{padding-left:24px}
-  .ws-text{font-size:14px;color:#8e8e96;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* 添加小组件面板：画廊式——顶部搜索框，下方直接按真实比例展示
      每个小组件的样式（复用桌面上的 .widget-card 渲染），点按即添加；
      名称与尺寸标在预览下方。4 列宽的小组件占满整行，2×2 两两并排。 */
@@ -345,9 +313,8 @@
   .wp-stage-wide{aspect-ratio:2.05/1}
   .wp-stage-bar{height:58px}
   .wp-stage .wp-card{height:100%}
-  /* 卡片类预览投影略深一点，和弹窗底色拉开；透明底的三个不加 */
-  .wp-stage .widget-card:not(.widget-avatar):not(.widget-bigtime):not(.widget-searchbar){
-    box-shadow:0 6px 20px rgba(20,20,40,.09)}
+  /* 卡片类预览投影略深一点，和弹窗底色拉开 */
+  .wp-stage .widget-card{box-shadow:0 6px 20px rgba(20,20,40,.09)}
   .wp-album-sample{height:100%;display:flex;align-items:center;justify-content:center;color:#fff}
   .wp-album-sample>svg{width:42px;height:42px;opacity:.95}
   .wp-label{display:flex;align-items:center;justify-content:center;gap:7px;
@@ -2858,6 +2825,178 @@
   button.bt-pick-row{cursor:pointer}
   button.bt-pick-row:active{background:var(--card2)}
   .bt-pick-row .bt-theme-use{display:inline-flex;align-items:center;justify-content:center}
+  /* ================= 工坊 app =================
+     用自然语言让 AI 生成应用/小组件；作品在沙盒 iframe 里运行，
+     只能经宿主桥接用自己的数据、（授权后）AI 与角色名单。 */
+  .wsapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+  .ws-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:4px 18px 26px;scrollbar-width:none;min-height:0;min-width:0;width:100%;max-width:100%;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .ws-scroll::-webkit-scrollbar{display:none}
+  /* 首页分类行：全部/应用/小组件与放大镜同一行，放大镜在小组件右侧；
+     点放大镜后搜索框从右向左展开占满整行，取消后恢复分类。
+     列宽按字数比例排（小组件三字比两字宽约 1.28 倍），
+     这样每个选项文字两侧留白接近相等，视觉间距均匀；
+     放大镜固定 42px，与分类按钮同高（44px）对齐成一行 */
+  .ws-tabs-row{display:grid;grid-template-columns:1fr 1fr 1.28fr 42px;gap:4px;
+    background:var(--card);border-radius:999px;padding:5px;box-shadow:var(--card-shadow);
+    margin:2px 0 16px}
+  .ws-tabs-row button{min-width:0;min-height:44px;border-radius:999px;font-size:14.5px;
+    color:var(--ink);font-weight:500;padding:0 4px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .ws-tabs-row button.on{background:var(--seg-on);color:var(--ink);font-weight:600}
+  .ws-tabs-row button.ws-search-open{padding:0;display:flex;align-items:center;
+    justify-content:center;color:var(--ink2)}
+  .ws-tabs-row button.ws-search-open svg{width:19px;height:19px}
+  .ws-tabs-row button.ws-search-open:active{background:var(--seg-on);color:var(--ink)}
+  .ws-searchbar{display:flex;align-items:center;gap:8px;background:var(--card);
+    border-radius:999px;height:54px;padding:0 6px 0 18px;margin:2px 0 16px;
+    box-shadow:var(--card-shadow)}
+  .ws-searchbar>svg{width:19px;height:19px;color:var(--ink3);flex:none}
+  .ws-searchbar input{flex:1;border:none;background:none;outline:none;height:44px;
+    font-size:15.5px;color:var(--ink);min-width:0;padding:0}
+  .ws-searchbar input::placeholder{color:var(--ink3)}
+  .ws-search-clear{flex:none;width:28px;height:28px;border-radius:50%;background:var(--card2);
+    color:var(--ink3);display:flex;align-items:center;justify-content:center}
+  .ws-search-clear svg{width:12px;height:12px}
+  .ws-search-cancel{flex:none;min-height:40px;padding:0 16px;border-radius:999px;
+    font-size:14px;font-weight:600;color:var(--blue);background:var(--blue-soft)}
+  .ws-search-cancel:active{opacity:.75}
+  .ws-search-anim{transform-origin:right center;animation:wsSearchExpand .26s cubic-bezier(.22,.9,.3,1)}
+  @keyframes wsSearchExpand{from{transform:scaleX(.24);opacity:.35}to{transform:scaleX(1);opacity:1}}
+  .ws-tabs-anim{animation:wsTabsBack .24s cubic-bezier(.22,.9,.3,1)}
+  @keyframes wsTabsBack{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.ws-search-anim,.ws-tabs-anim{animation:none}}
+  /* 编辑页：预览/按钮/页签固定在上半区，只有对话（或设置/代码）区域滚动，
+     免得整页一起滚时预览占满屏幕、对话被挤到下面滑不动 */
+  .ws-edit-top{flex:none;padding:4px 18px 0}
+  .ws-edit-top .seg{margin-bottom:6px}
+  .ws-preview.compact.app iframe{height:min(320px,40dvh)}
+  .ws-preview.compact.widget-2x2{max-width:228px}
+  .ws-preview.compact.widget-4x2,.ws-preview.compact.widget-2x1{max-width:308px}
+  .ws-preview.compact .ws-preview-empty{min-height:118px}
+  .ws-create-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:2px 0 18px}
+  .ws-create-card{background:var(--accent);color:var(--on-accent);border-radius:26px;
+    padding:18px;text-align:left;min-height:118px;display:flex;flex-direction:column;
+    justify-content:space-between;box-shadow:var(--card-shadow)}
+  .ws-create-card.alt{background:var(--card);color:var(--ink)}
+  .ws-create-card:active{transform:scale(.98)}
+  .ws-create-ico{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;
+    justify-content:center;background:rgba(127,127,140,.16)}
+  .ws-create-card:not(.alt) .ws-create-ico{background:rgba(127,127,140,.28)}
+  .ws-create-ico svg{width:22px;height:22px}
+  .ws-create-card b{font-size:16.5px;font-weight:700;display:block;margin-top:14px}
+  .ws-create-card span{font-size:12.5px;opacity:.62;display:block;margin-top:3px}
+  .ws-list{display:flex;flex-direction:column;gap:12px}
+  .ws-card-wrap{position:relative}
+  .ws-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:var(--card);border-radius:26px;padding:16px 66px 16px 16px;
+    box-shadow:var(--card-shadow)}
+  .ws-card:active{background:var(--card2)}
+  .ws-card-export{position:absolute;right:13px;top:50%;transform:translateY(-50%);
+    width:40px;height:40px;border-radius:50%;background:var(--card2);color:var(--ink2);
+    display:flex;align-items:center;justify-content:center}
+  .ws-card-export:active{background:var(--line);color:var(--ink)}
+  .ws-card-export svg{width:19px;height:19px}
+  .ws-tile{flex:none;width:56px;height:56px;border-radius:17px;display:flex;align-items:center;
+    justify-content:center;color:#fff;font-size:25px;font-weight:700;line-height:1;
+    box-shadow:0 5px 16px rgba(20,20,40,.14);overflow:hidden}
+  .ws-tile.sm{width:44px;height:44px;border-radius:14px;font-size:20px}
+  .ws-tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .ws-card-main{flex:1;min-width:0}
+  .ws-card-name{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .ws-card-desc{font-size:13px;color:var(--ink2);line-height:1.55;margin-top:2px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ws-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ws-chip{font-size:11px;font-weight:600;color:var(--ink2);background:var(--card2);
+    border-radius:999px;padding:3px 8px}
+  .ws-chip.on{color:var(--blue);background:var(--blue-soft)}
+  .ws-empty{text-align:center;color:var(--ink3);padding:40px 24px 24px;font-size:14px;line-height:1.8}
+  .ws-empty-ico{width:64px;height:64px;border-radius:22px;background:var(--card);
+    box-shadow:var(--card-shadow);display:flex;align-items:center;justify-content:center;
+    margin:0 auto 16px;color:var(--ink2)}
+  .ws-empty-ico svg{width:30px;height:30px}
+  .ws-preview{background:var(--card);border-radius:28px;box-shadow:var(--card-shadow);
+    overflow:hidden;position:relative}
+  .ws-preview iframe{display:block;width:100%;border:none;background:transparent}
+  .ws-preview.app iframe{height:min(460px,58dvh)}
+  .ws-preview.widget-2x2{max-width:280px;margin:0 auto}
+  .ws-preview.widget-2x2 iframe{aspect-ratio:1}
+  .ws-preview.widget-2x1{max-width:280px;margin:0 auto}
+  .ws-preview.widget-4x2 iframe{aspect-ratio:2.05/1}
+  .ws-preview.widget-4x1 iframe{aspect-ratio:4.2/1}
+  .ws-preview.widget-2x1 iframe{aspect-ratio:2.05/1}
+  .ws-preview-empty{min-height:220px;display:flex;flex-direction:column;gap:10px;
+    align-items:center;justify-content:center;color:var(--ink3);font-size:13.5px;padding:24px}
+  .ws-preview-empty svg{width:34px;height:34px}
+  .ws-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin:14px 0 4px}
+  .ws-actions .btn-primary,.ws-actions .btn-ghost,.ws-actions .btn-danger{min-height:50px}
+  .ws-actions .wide{grid-column:1/-1}
+  .ws-msgs{display:flex;flex-direction:column;gap:10px;padding:6px 0 4px}
+  .ws-msg{max-width:84%;padding:11px 15px;border-radius:20px;font-size:14.5px;
+    line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .ws-msg.me{align-self:flex-end;background:var(--bubble-me);color:var(--bubble-me-ink);
+    border-bottom-right-radius:7px}
+  .ws-msg.ai{align-self:flex-start;background:var(--card);color:var(--ink);
+    border-bottom-left-radius:7px;box-shadow:var(--card-shadow)}
+  .ws-msg.err{align-self:flex-start;background:var(--card);color:var(--danger);
+    border-bottom-left-radius:7px;box-shadow:var(--card-shadow)}
+  .ws-typing{align-self:flex-start;background:var(--card);border-radius:20px;
+    border-bottom-left-radius:7px;padding:14px 16px;box-shadow:var(--card-shadow);
+    display:flex;gap:5px}
+  .ws-typing i{width:7px;height:7px;border-radius:50%;background:var(--ink3);
+    animation:wsBlink 1.1s infinite}
+  .ws-typing i:nth-child(2){animation-delay:.18s}
+  .ws-typing i:nth-child(3){animation-delay:.36s}
+  @keyframes wsBlink{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+  @media (prefers-reduced-motion:reduce){.ws-typing i{animation:none}}
+  .ws-composer{flex:none;display:flex;align-items:flex-end;gap:9px;padding:9px 14px
+    calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--tabbar);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-top:1px solid var(--line)}
+  .ws-composer .box{flex:1;min-width:0;background:var(--card);border-radius:24px;
+    box-shadow:var(--card-shadow);padding:4px 6px 4px 16px;display:flex;align-items:flex-end}
+  .ws-composer textarea{flex:1;min-width:0;border:none;background:none;outline:none;
+    resize:none;font-size:15px;line-height:1.5;color:var(--ink);max-height:110px;
+    padding:8px 0;font-family:inherit}
+  .ws-composer textarea::placeholder{color:var(--ink3)}
+  @media (pointer:coarse){.ws-composer textarea{font-size:16px}}
+  .ws-send{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);
+    color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+  .ws-send svg{width:19px;height:19px}
+  .ws-send:disabled{opacity:.35}
+  .ws-code{width:100%;border:none;background:var(--card);border-radius:18px;padding:14px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+    line-height:1.65;color:var(--ink);outline:none;resize:vertical;min-height:150px;
+    box-shadow:var(--card-shadow);white-space:pre;overflow:auto}
+  .ws-code:focus{box-shadow:0 0 0 3px var(--focus)}
+  .ws-swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 4px}
+  .ws-swatch{width:38px;height:38px;border-radius:50%;border:2px solid transparent;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+  .ws-swatch.on{border-color:var(--ink);transform:scale(1.08)}
+  .ws-color-input{width:38px;height:38px;border:none;border-radius:50%;padding:0;
+    background:none;cursor:pointer}
+  .ws-run{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+  .ws-run iframe{flex:1;width:100%;border:none;display:block;background:var(--phone);min-height:0}
+  .ws-import-area{min-height:150px}
+  .ws-credit{font-size:11.5px;line-height:1.7;color:var(--ink3);margin:22px 6px 0;text-align:center}
+  .ws-credit a{color:var(--ink3)}
+  /* 桌面上的工坊作品：自定义应用图标与沙盒小组件 */
+  .app-icon .tile.ws-custom-tile{color:#fff;font-size:26px;font-weight:700;line-height:1}
+  .dock .app-icon .tile.ws-custom-tile{font-size:25px}
+  .widget-card.widget-custom{padding:0}
+  .widget-card.widget-custom iframe{display:block;width:100%;height:100%;border:none;
+    background:transparent;border-radius:inherit}
+  .ws-widget-shield{position:absolute;inset:0;z-index:20;border-radius:27px;display:none}
+  .desktop.editing .ws-widget-shield{display:block}
+  .desk-item .app-remove{position:absolute;top:-7px;left:-7px;width:25px;height:25px;
+    border-radius:50%;z-index:30;background:var(--card);
+    box-shadow:0 2px 9px rgba(10,10,25,.28);display:none;align-items:center;
+    justify-content:center;color:var(--ink)}
+  .desk-item .app-remove svg{width:13px;height:13px}
+  .desktop.editing .desk-item .app-remove{display:flex}
+  .drag-clone .app-remove{display:none !important}
 </style>
 </head>
 <body>
@@ -2906,6 +3045,7 @@ var ICONS = {
   send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
   stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
   importI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+  exportI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5-5 5 5"/><path d="M12 3v12"/></svg>',
   heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>',
   comment:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16"/><path d="M4 15h16"/></svg>',
@@ -2964,6 +3104,9 @@ var ICONS = {
   moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>',
   sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>',
   xlogo:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.2 3h3.5l4.1 5.7L16.5 3h3.3l-6.8 8.1L20.6 21h-3.5l-4.5-6.2L7.3 21H4l7.3-8.7z"/></svg>',
+  workshop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.7 6.3 3-3a4.2 4.2 0 0 0-5.6 5.2L4 16.6V20h3.4l8.1-8.1a4.2 4.2 0 0 0 5.2-5.6l-3 3-2.4-.6-.6-2.4z"/></svg>',
+  code:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>',
+  box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8.2v7.6a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4a2 2 0 0 1-1-1.7V8.2a2 2 0 0 1 1-1.7l7-4a2 2 0 0 1 2 0l7 4a2 2 0 0 1 1 1.7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
   palette:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.9-.9 1.9-1.9 0-.7-.4-1.2-.4-1.9 0-.8.7-1.4 1.6-1.4H17a4.5 4.5 0 0 0 4.5-4.4C21.3 6.6 17.1 3.5 12 3.5z"/><circle cx="7.6" cy="10.2" r="1.25" fill="currentColor" stroke="none"/><circle cx="11.4" cy="7.2" r="1.25" fill="currentColor" stroke="none"/><circle cx="15.6" cy="9" r="1.25" fill="currentColor" stroke="none"/></svg>'
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -3058,7 +3201,7 @@ function emptyState(){
     personas:[], activePersonaId:"",
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, film:null, desktop:null, beauty:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], offlineStories:[], forum:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
@@ -3486,6 +3629,7 @@ function ensureState(){
   ensureReadingState();
   if(typeof ensureFilmState==="function") ensureFilmState();
   ensureBeautyState();
+  if(typeof ensureWorkshopState==="function") ensureWorkshopState();
   ensureDesktopState();
   migrateApiAutoDefaults();
   purgeLegacyTemplateContent();
@@ -3903,6 +4047,15 @@ function goApp(app,opts){
   else if(app==="reading") renderReadingApp();
   else if(app==="film") renderFilmApp();
   else if(app==="beauty") renderBeautyApp();
+  else if(app==="workshop"){
+    if(!(opts&&opts.keepWorkshop)&&typeof workshopUI!=="undefined"){
+      workshopUI.view="home";
+      workshopUI.searchOpen=false;
+      workshopUI.q="";
+    }
+    renderWorkshopApp();
+  }
+  else if(String(app).indexOf("wsapp_")===0) renderWorkshopRunner(String(app).slice(6));
   else if(app==="characters") renderCharacters();
   else if(app==="world") renderWorld();
   else if(app==="memory") renderMemory();
@@ -3929,12 +4082,6 @@ function tickClock(){
     if(dateEl) dateEl.textContent=p.date;
     if(timeEl) timeEl.innerHTML=(p.period?'<span class="cw-period">'+p.period+'</span>':"")+p.time;
   });
-  $all("[data-bigtime-card]").forEach(function(card){
-    var p=deskBigtimeParts(card.getAttribute("data-hour12")==="1");
-    var timeEl=$(".wt-time",card),dateEl=$(".wt-date",card);
-    if(timeEl) timeEl.textContent=p.time;
-    if(dateEl) dateEl.textContent=p.date;
-  });
 }
 setInterval(tickClock,1000);
 /* ================= desktop ================= */
@@ -3947,6 +4094,7 @@ var APPS=[
   {id:"reading",name:"阅读",icon:"reading"},
   {id:"film",name:"影视",icon:"film"},
   {id:"beauty",name:"美化",icon:"palette"},
+  {id:"workshop",name:"工坊",icon:"workshop"},
   {id:"characters",name:"角色",icon:"users"},
   {id:"world",name:"世界书",icon:"book"},
   {id:"memory",name:"记忆",icon:"brain"},
@@ -3972,9 +4120,7 @@ var WIDGET_KINDS={
   album:{name:"相册",desc:"轮播你选的照片，点按切换下一张",size:"2×2"},
   music:{name:"音乐",desc:"正在播放的歌曲，可直接播放、暂停、切歌",size:"2×2"},
   anniversary:{name:"纪念日",desc:"重要日子还有多少天，或已经多少天",size:"2×2"},
-  avatar:{name:"莓莓头像",desc:"透明底大圆形头像加小气泡，可换角色、机主、人设或上传图片",size:"2×2"},
-  bigtime:{name:"莓莓时间",desc:"透明底大字时间与星期日期，点按可切换 12 小时制",size:"2×2"},
-  searchbar:{name:"莓莓搜索",desc:"装饰搜索框，点按上面的文字就能自己改",size:"4×1"}
+  custom:{name:"工坊小组件",desc:"自己在工坊里做的小组件",size:"2×2"}
 };
 function deskClockItem(){
   return {t:"w",id:uid("wgt"),kind:"clock",showDate:true,hour12:false,seconds:false,r:0,c:0};
@@ -3988,13 +4134,19 @@ function defaultDesktop(){
       {t:"a",id:"offline",r:3,c:0},{t:"a",id:"x",r:3,c:1},
       {t:"a",id:"forum",r:3,c:2},{t:"a",id:"music",r:3,c:3},
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
-      {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3}]],
+      {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3},
+      {t:"a",id:"workshop",r:5,c:0}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
   if(!it||it.t==="a") return {w:1,h:1};
   if(it.kind==="clock") return {w:4,h:2};
-  if(it.kind==="searchbar") return {w:4,h:1};
+  if(it.kind==="custom"){
+    var p=String(it.size||"2x2").split("x");
+    var w=Math.max(1,Math.min(4,parseInt(p[0],10)||2));
+    var h=Math.max(1,Math.min(4,parseInt(p[1],10)||2));
+    return {w:w,h:h};
+  }
   return {w:2,h:2};
 }
 function deskElSize(el){
@@ -4032,6 +4184,11 @@ function ensureDesktopState(){
   var d=S.desktop;
   if(!Array.isArray(d.dock)) d.dock=[];
   var appIds={}; APPS.forEach(function(a){appIds[a.id]=true;});
+  /* 工坊里做好的应用也能上桌面/Dock；作品删掉后图标随之消失，
+     但不像内置应用那样自动补回桌面（放不放由用户决定） */
+  if(typeof workshopPackages==="function") workshopPackages().forEach(function(pkg){
+    if(pkg.kind==="app") appIds["wsapp_"+pkg.id]=true;
+  });
   var seen={};
   function validItem(it){
     if(!it||typeof it!=="object") return false;
@@ -4052,15 +4209,12 @@ function ensureDesktopState(){
         if(it.hour12==null) it.hour12=false;
         if(it.seconds==null) it.seconds=false;
       }
-      if(it.kind==="avatar"){
-        if(it.source==null) it.source="owner";
-        if(it.charId==null) it.charId="";
-        if(it.img==null) it.img="";
-        if(it.bubble==null||it.bubble==="..>v<..") it.bubble=",,>u<,,";
+      if(it.kind==="custom"){
+        var pkg=(typeof workshopPackageById==="function")
+          ?workshopPackageById(it.packageId):null;
+        if(!pkg||pkg.kind!=="widget") return false;
+        if(["2x2","4x2","4x1","2x1"].indexOf(it.size)<0) it.size=pkg.size||"2x2";
       }
-      if(it.kind==="bigtime"&&it.hour12==null) it.hour12=false;
-      if(it.kind==="searchbar"&&it.text==null)
-        it.text="热门搜索：怎么徒手捏爆一颗鸡蛋？";
       return true;
     }
     return false;
@@ -4130,7 +4284,16 @@ function ensureDesktopState(){
   if(!d.pages.length) d.pages=[[]];
   return d;
 }
-function deskAppById(id){ return APPS.filter(function(a){return a.id===id;})[0]||null; }
+function deskAppById(id){
+  var hit=APPS.filter(function(a){return a.id===id;})[0];
+  if(hit) return hit;
+  if(String(id).indexOf("wsapp_")===0&&typeof workshopPackageById==="function"){
+    var pkg=workshopPackageById(String(id).slice(6));
+    if(pkg&&pkg.kind==="app")
+      return {id:id,name:pkg.name,icon:"box",customPkg:pkg};
+  }
+  return null;
+}
 function deskWidgetById(id){
   var found=null;
   ensureDesktopState().pages.forEach(function(page){
@@ -4160,14 +4323,24 @@ function deskPosAttrs(r,c,w,h){
 function deskAppItemHTML(app,withLabel,unread,zone,pos){
   /* 美化里给这个应用换过图标图案时，用上传的图铺满图标格 */
   var customIcon=(typeof beautyIconFor==="function")?beautyIconFor(app.id):"";
-  return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+app.id+'"'
+  var pkg=app.customPkg||null;
+  var pkgIcon=pkg?safeImgSrc(pkg.icon.img):"";
+  var tileInner=customIcon?'<img class="bt-icon-img" src="'+customIcon+'" alt="">'
+    :(pkgIcon?'<img class="bt-icon-img" src="'+pkgIcon+'" alt="">'
+    :(pkg?esc(pkg.icon.glyph||"◆"):ICONS[app.icon]));
+  var tileStyle=pkg&&!customIcon?' style="background:'+esc(pkg.icon.color)+'"':"";
+  return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+esc(app.id)+'"'
     +(pos?deskPosAttrs(pos.r,pos.c,1,1):"")+'>'
-    +'<div class="desk-inner"><button class="app-icon" data-open-app="'+app.id+'" aria-label="打开'+app.name+'">'
-    +'<span class="tile'+(app.id==="x"?" x-tile":"")+'">'
-    +(customIcon?'<img class="bt-icon-img" src="'+customIcon+'" alt="">':ICONS[app.icon])
+    +'<div class="desk-inner"><button class="app-icon" data-open-app="'+esc(app.id)+'" aria-label="打开'+esc(app.name)+'">'
+    +'<span class="tile'+(app.id==="x"?" x-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
+    +tileInner
     +deskBadgeHTML(app,unread)+'</span>'
-    +(withLabel?'<span class="app-name">'+app.name+'</span>':"")
-    +'</button></div></div>';
+    +(withLabel?'<span class="app-name">'+esc(app.name)+'</span>':"")
+    +'</button></div>'
+    +(pkg&&zone==="grid"
+      ?'<button class="app-remove" data-remove-custom-app="'+esc(app.id)
+        +'" aria-label="从桌面移除'+esc(app.name)+'">'+ICONS.x+'</button>':"")
+    +'</div>';
 }
 function deskAlbumInnerHTML(w){
   var photos=(w.photos||[]).map(safeImgSrc).filter(Boolean);
@@ -4253,73 +4426,35 @@ function deskClockInnerHTML(w){
     +'<div class="cw-time'+(w.seconds?" with-seconds":"")+'">'
     +(p.period?'<span class="cw-period">'+p.period+'</span>':"")+p.time+'</div>';
 }
-/* 头像小组件的头像来源：角色 / 机主 / 当前人设 / 上传图片 */
-function deskAvatarWidgetFace(w){
-  if(w.source==="char"){
-    var c=charById(w.charId);
-    if(c) return {name:displayName(c),img:chatAvatarOf(c)};
-  }
-  if(w.source==="persona"){
-    var p=currentPersona();
-    return {name:p.name||"我",img:p.avatar};
-  }
-  if(w.source==="custom") return {name:"我",img:w.img};
-  var o=ownerProfile();
-  return {name:o.name||"机主",img:o.avatar};
-}
-function deskAvatarInnerHTML(w){
-  var face=deskAvatarWidgetFace(w);
-  var img=safeImgSrc(face.img);
-  return '<span class="wa2-circle">'
-    +(img?'<img src="'+img+'" alt="">':"")
-    +'</span>'
-    +(w.bubble?'<span class="wa2-bubble">'+esc(w.bubble)+'</span>':"");
-}
-function deskBigtimeParts(hour12){
-  var d=new Date();
-  var week=["周日","周一","周二","周三","周四","周五","周六"][d.getDay()];
-  var h=d.getHours();
-  if(hour12){ h=h%12; if(h===0) h=12; }
-  return {time:(hour12?String(h):("0"+h).slice(-2))+":"+("0"+d.getMinutes()).slice(-2),
-    date:week+"  "+(d.getMonth()+1)+"月"+d.getDate()+"日"};
-}
-function deskBigtimeInnerHTML(w){
-  var p=deskBigtimeParts(!!w.hour12);
-  return '<span class="wt-time">'+p.time+'</span><span class="wt-date">'+p.date+'</span>';
-}
-var WS_MAGNIFIER='<svg viewBox="0 0 24 24" aria-hidden="true">'
-  +'<path d="M9.8 14.6 4.6 20.2" fill="none" stroke="#b9b9bf" stroke-width="2.7" stroke-linecap="round"/>'
-  +'<path d="M9.8 14.6 4.6 20.2" fill="none" stroke="#ececef" stroke-width="1.5" stroke-linecap="round"/>'
-  +'<circle cx="13.6" cy="9.9" r="6.3" fill="#b7bbc1" stroke="#9ea3aa" stroke-width="1"/>'
-  +'<ellipse cx="11.2" cy="7.3" rx="2.7" ry="1.8" fill="#ffffff" opacity=".55" transform="rotate(-32 11.2 7.3)"/>'
-  +'<path d="M9.2 14.2a6.3 6.3 0 0 0 7.6 1.2" fill="none" stroke="#8f959d" stroke-width="1.1" stroke-linecap="round" opacity=".7"/>'
-  +'</svg>';
-function deskSearchbarInnerHTML(w){
-  return '<span class="ws-pill">'+WS_MAGNIFIER
-    +'<span class="ws-text">'+esc(w.text||"")+'</span></span>';
-}
 function deskWidgetInnerHTML(w){
   if(w.kind==="clock") return deskClockInnerHTML(w);
   if(w.kind==="album") return deskAlbumInnerHTML(w);
   if(w.kind==="music") return deskMusicInnerHTML();
-  if(w.kind==="avatar") return deskAvatarInnerHTML(w);
-  if(w.kind==="bigtime") return deskBigtimeInnerHTML(w);
-  if(w.kind==="searchbar") return deskSearchbarInnerHTML(w);
+  if(w.kind==="custom"){
+    var pkg=(typeof workshopPackageById==="function")
+      ?workshopPackageById(w.packageId):null;
+    if(!pkg) return '<div class="widget-empty">'+ICONS.box+'<span>工坊小组件</span></div>';
+    return '<iframe data-ws-desk-frame="'+esc(w.id)+'" data-ws-pkg="'+esc(pkg.id)
+      +'" sandbox="allow-scripts" title="'+esc(pkg.name)+'"></iframe>'
+      +'<div class="ws-widget-shield" aria-hidden="true"></div>';
+  }
   return deskAnniInnerHTML(w);
 }
 function deskWidgetItemHTML(w){
   var size=deskItemSize(w);
+  var customPkg=w.kind==="custom"&&typeof workshopPackageById==="function"
+    ?workshopPackageById(w.packageId):null;
+  var label=customPkg?customPkg.name:WIDGET_KINDS[w.kind].name;
   var clockAttrs=w.kind==="clock"
-    ?' data-clock-card data-hour12="'+(w.hour12?"1":"0")+'" data-seconds="'+(w.seconds?"1":"0")+'"'
-    :(w.kind==="bigtime"?' data-bigtime-card data-hour12="'+(w.hour12?"1":"0")+'"':"");
+    ?' data-clock-card data-hour12="'+(w.hour12?"1":"0")+'" data-seconds="'+(w.seconds?"1":"0")+'"':"";
   return '<div class="desk-item '+(w.kind==="clock"?"clock":"widget")+'" data-desk-item data-zone="grid" data-kind="widget"'
     +' data-w="'+size.w+'" data-h="'+size.h+'" data-id="'+w.id+'"'
     +deskPosAttrs(w.r,w.c,size.w,size.h)+'>'
     +'<div class="desk-inner"><div class="widget-card widget-'+(w.kind==="anniversary"?"anni":w.kind)+'"'
     +' data-widget-card data-widget-kind="'+w.kind+'"'+clockAttrs
-    +' role="button" tabindex="0" aria-label="'+WIDGET_KINDS[w.kind].name+'小组件">'
+    +' role="button" tabindex="0" aria-label="'+esc(label)+'小组件">'
     +deskWidgetInnerHTML(w)+'</div></div>'
-    +'<button class="widget-remove" data-remove-widget="'+w.id+'" aria-label="移除'+WIDGET_KINDS[w.kind].name+'小组件">'+ICONS.x+'</button>'
+    +'<button class="widget-remove" data-remove-widget="'+w.id+'" aria-label="移除'+esc(label)+'小组件">'+ICONS.x+'</button>'
     +'</div>';
 }
 function deskPageHTML(items,unread){
@@ -4360,6 +4495,7 @@ function renderDesktop(){
   var pages=$("#desktop-pages",screen);
   if(pages&&deskPage) pages.scrollLeft=deskPage*pages.clientWidth;
   bindDesktop();
+  if(typeof workshopMountDesktopWidgets==="function") workshopMountDesktopWidgets();
   tickClock();
 }
 /* 翻到某一页（滑动/点圆点/拖动边缘翻页共用） */
@@ -4908,6 +5044,21 @@ function bindDesktop(){
       toast("已移除"+(w?WIDGET_KINDS[w.kind].name:"")+"小组件");
     });
   });
+  $all("[data-remove-custom-app]",desk).forEach(function(el){
+    el.addEventListener("click",function(e){
+      e.stopPropagation();
+      var id=el.getAttribute("data-remove-custom-app");
+      var app=deskAppById(id);
+      ensureDesktopState().pages.forEach(function(page){
+        for(var i=page.length-1;i>=0;i--)
+          if(page[i].t==="a"&&page[i].id===id) page.splice(i,1);
+      });
+      ensureDesktopState();
+      save();
+      renderDesktop();
+      toast("已从桌面移除"+(app?app.name:"")+"，工坊里还在");
+    });
+  });
   $all("[data-widget-card]",desk).forEach(function(card){
     card.addEventListener("click",function(e){
       if(deskSuppressClick) return;
@@ -4917,29 +5068,25 @@ function bindDesktop(){
       var wmBtn=e.target.closest?e.target.closest("[data-wm]"):null;
       if(wmBtn&&!deskEdit){ deskMusicControl(wmBtn.getAttribute("data-wm")); return; }
       if(deskEdit){
-        if(w.kind==="clock") openClockWidgetConfig(w);
+        if(w.kind==="custom"){ deskEdit=false; openWorkshopDetail(w.packageId); }
+        else if(w.kind==="clock") openClockWidgetConfig(w);
         else if(w.kind==="album") openAlbumWidgetConfig(w);
         else if(w.kind==="anniversary") openAnniWidgetConfig(w);
-        else if(w.kind==="avatar") openAvatarWidgetConfig(w);
-        else if(w.kind==="bigtime") openBigtimeWidgetConfig(w);
-        else if(w.kind==="searchbar") openSearchbarWidgetConfig(w);
         return;
       }
-      if(w.kind==="clock") openClockWidgetConfig(w);
+      if(w.kind==="custom") return; /* 沙盒 iframe 自己处理点按 */
+      else if(w.kind==="clock") openClockWidgetConfig(w);
       else if(w.kind==="album"){
         if(!(w.photos||[]).length) openAlbumWidgetConfig(w);
         else deskAlbumNext(card);
       }else if(w.kind==="music") goApp("music");
-      else if(w.kind==="avatar") openAvatarWidgetConfig(w);
-      else if(w.kind==="bigtime") openBigtimeWidgetConfig(w);
-      else if(w.kind==="searchbar") openSearchbarWidgetConfig(w);
       else openAnniWidgetConfig(w);
     });
   });
   desk.addEventListener("contextmenu",function(e){ e.preventDefault(); });
   desk.addEventListener("pointerdown",function(e){
     if(deskDrag) return;
-    if(e.target.closest(".desk-editbar,.widget-remove,.homebar,.desk-pagebar")) return;
+    if(e.target.closest(".desk-editbar,.widget-remove,.app-remove,.homebar,.desk-pagebar")) return;
     var item=e.target.closest?e.target.closest("[data-desk-item]"):null;
     if(e.button===2){ deskSetEdit(true); return; }
     if(e.button!==0&&e.pointerType==="mouse") return;
@@ -5400,20 +5547,12 @@ function openWidgetPicker(){
         +'<button class="wm-btn" tabindex="-1" aria-hidden="true">'+ICONS.skipFwd+'</button></div>';
     }else if(kind==="anniversary"){
       inner=deskAnniInnerHTML({title:"纪念日",date:anniDate,repeat:false});
-    }else if(kind==="avatar"){
-      inner=deskAvatarInnerHTML({source:"owner",charId:"",img:"",bubble:",,>u<,,"});
-    }else if(kind==="bigtime"){
-      attrs=' data-bigtime-card data-hour12="0"';
-      inner=deskBigtimeInnerHTML({hour12:false});
-    }else if(kind==="searchbar"){
-      inner=deskSearchbarInnerHTML({text:"热门搜索：怎么徒手捏爆一颗鸡蛋？"});
     }
     return '<div class="'+cls+'"'+attrs+style+'>'+inner+'</div>';
   }
   var aliases={
     clock:"时钟 日期",album:"照片 图片",music:"歌曲 播放 听歌",
-    anniversary:"天数 纪念 日子",avatar:"气泡 圆形",bigtime:"时钟 星期",
-    searchbar:"热门 搜索框"
+    anniversary:"天数 纪念 日子"
   };
   openModal('<div class="wp-top"><div class="grab"></div>'
     +'<div class="wp-head"><h3 class="wp-title">添加小组件</h3>'
@@ -5424,10 +5563,10 @@ function openWidgetPicker(){
     +'<button class="wp-clear" id="wp-clear" aria-label="清除搜索">'+ICONS.x+'</button>'
     +'</div></div>'
     +'<div class="wp-grid" id="wp-grid">'
-    +Object.keys(WIDGET_KINDS).map(function(kind){
+    +Object.keys(WIDGET_KINDS).filter(function(kind){return kind!=="custom";}).map(function(kind){
       var k=WIDGET_KINDS[kind];
-      var wide=kind==="clock"||kind==="searchbar";
-      var stage=kind==="clock"?"wp-stage-wide":(kind==="searchbar"?"wp-stage-bar":"wp-stage-square");
+      var wide=kind==="clock";
+      var stage=kind==="clock"?"wp-stage-wide":"wp-stage-square";
       var searchText=(k.name+" "+k.desc+" "+k.size+" "+(aliases[kind]||"")).toLowerCase();
       return '<div class="wp-item'+(wide?" wp-wide":"")+'" data-pick-widget="'+kind+'"'
         +' data-search="'+esc(searchText)+'" role="button" tabindex="0"'
@@ -5436,19 +5575,36 @@ function openWidgetPicker(){
         +'<div class="wp-label"><span>'+k.name+'</span>'
         +'<span class="wp-size">'+k.size+'</span></div></div>';
     }).join("")
+    +(typeof workshopPackages==="function"
+      ?workshopPackages().filter(function(pkg){return pkg.kind==="widget";}).map(function(pkg){
+        var wide=pkg.size==="4x2"||pkg.size==="4x1";
+        var stage=pkg.size==="4x2"?"wp-stage-wide":(pkg.size==="4x1"?"wp-stage-bar":"wp-stage-square");
+        var searchText=(pkg.name+" "+(pkg.description||"")+" 工坊 "+pkg.size.replace("x","×")).toLowerCase();
+        return '<div class="wp-item'+(wide?" wp-wide":"")+'" data-pick-custom="'+esc(pkg.id)+'"'
+          +' data-search="'+esc(searchText)+'" role="button" tabindex="0"'
+          +' aria-label="添加'+esc(pkg.name)+'小组件，'+esc(pkg.size.replace("x","×"))+'">'
+          +'<div class="wp-stage '+stage+'" inert aria-hidden="true">'
+          +'<div class="widget-card wp-card widget-custom">'
+          +'<iframe data-ws-picker-frame data-ws-pkg="'+esc(pkg.id)
+          +'" sandbox="allow-scripts" title="'+esc(pkg.name)+'"></iframe></div></div>'
+          +'<div class="wp-label"><span>'+esc(pkg.name)+'</span>'
+          +'<span class="wp-size">工坊 · '+esc(pkg.size.replace("x","×"))+'</span></div></div>';
+      }).join("")
+      :"")
     +'</div>'
     +'<div class="wp-empty" id="wp-empty">没有找到这个小组件</div>'
     +'<p class="wp-hint">点按小组件即可添加到当前页的空位，装不下会自动新开一页。'
     +'长按拖动到任意位置，可以留空位；拖到屏幕边缘停留可翻页，编辑模式下点左上角减号移除。</p>',
     "widget-picker-sheet");
   $("#wp-close").addEventListener("click",closeModal);
+  if(typeof workshopMountPickerWidgets==="function") workshopMountPickerWidgets();
   /* 搜索过滤：按名称、说明、尺寸和别名匹配，2x2 也能搜到 2×2 */
   var searchInput=$("#wp-search-input"),clearBtn=$("#wp-clear");
   function applyWidgetSearch(){
     var q=searchInput.value.trim().toLowerCase().replace(/x/g,"×");
     clearBtn.classList.toggle("show",!!searchInput.value);
     var shown=0;
-    $all("[data-pick-widget]",modalSheet).forEach(function(el){
+    $all("[data-pick-widget],[data-pick-custom]",modalSheet).forEach(function(el){
       var hit=!q||el.getAttribute("data-search").indexOf(q)>=0;
       el.style.display=hit?"":"none";
       if(hit) shown++;
@@ -5459,6 +5615,17 @@ function openWidgetPicker(){
   clearBtn.addEventListener("click",function(){
     searchInput.value=""; applyWidgetSearch(); searchInput.focus();
   });
+  $all("[data-pick-custom]",modalSheet).forEach(function(el){
+    el.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); el.click(); }
+    });
+    el.addEventListener("click",function(){
+      var pkg=workshopPackageById(el.getAttribute("data-pick-custom"));
+      if(!pkg) return;
+      closeModal();
+      workshopAddWidgetToDesktop(pkg,true);
+    });
+  });
   $all("[data-pick-widget]",modalSheet).forEach(function(el){
     el.addEventListener("keydown",function(e){
       if(e.key==="Enter"||e.key===" "){ e.preventDefault(); el.click(); }
@@ -5468,9 +5635,6 @@ function openWidgetPicker(){
       var w=kind==="clock"?deskClockItem():{t:"w",id:uid("wgt"),kind:kind};
       if(kind==="album") w.photos=[];
       if(kind==="anniversary"){ w.title=""; w.date=""; w.repeat=false; }
-      if(kind==="avatar"){ w.source="owner"; w.charId=""; w.img=""; w.bubble=",,>u<,,"; }
-      if(kind==="bigtime") w.hour12=false;
-      if(kind==="searchbar") w.text="热门搜索：怎么徒手捏爆一颗鸡蛋？";
       var desk=ensureDesktopState();
       deskPage=Math.max(0,Math.min(deskPage,desk.pages.length-1));
       var page=desk.pages[deskPage];
@@ -5489,8 +5653,6 @@ function openWidgetPicker(){
       toast("已添加"+WIDGET_KINDS[kind].name+"小组件"+(newPage?"到新的一页":"")+"，长按拖动位置");
       if(kind==="album") setTimeout(function(){openAlbumWidgetConfig(w);},260);
       if(kind==="anniversary") setTimeout(function(){openAnniWidgetConfig(w);},260);
-      if(kind==="avatar") setTimeout(function(){openAvatarWidgetConfig(w);},260);
-      if(kind==="searchbar") setTimeout(function(){openSearchbarWidgetConfig(w);},260);
     });
   });
 }
@@ -5587,116 +5749,6 @@ function openAnniWidgetConfig(w){
     if(nav.app==="desktop") renderDesktop();
     toast("纪念日已保存");
   });
-}
-function openAvatarWidgetConfig(w){
-  var chars=S.characters||[];
-  function srcBtn(val,label){
-    return '<button data-wa2-src="'+val+'" class="'+(w.source===val?"on":"")+'">'+label+'</button>';
-  }
-  openModal('<h3>莓莓头像</h3><p class="m-sub">桌面上显示一个大圆形头像，右上角小气泡文字也能改。长按拖动位置，编辑模式下点左上角减号移除。</p>'
-    +'<div class="field-label" style="margin-top:0">头像来源</div>'
-    +'<div class="seg" id="wa2-src" style="margin:0 0 6px">'
-    +srcBtn("owner","机主")+srcBtn("persona","人设")+srcBtn("char","角色")+srcBtn("custom","上传图片")
-    +'</div><div id="wa2-extra"></div>'
-    +'<div class="field-label">气泡文字（留空不显示）</div>'
-    +'<input class="text-input" id="wa2-bubble" maxlength="14" placeholder=",,>u<,," value="'+esc(w.bubble||"")+'">'
-    +'<div style="height:16px"></div>'
-    +'<button class="btn-primary" id="wa2-save" style="margin-bottom:11px">保存</button>'
-    +'<button class="btn-ghost" id="wa2-cancel">取消</button>');
-  function refreshDesktop(){ if(nav.app==="desktop") renderDesktop(); }
-  function renderExtra(){
-    var box=$("#wa2-extra");
-    if(!box) return;
-    if(w.source==="char"){
-      if(!chars.length){
-        box.innerHTML='<p class="hint" style="margin:8px 2px 0">还没有角色，先去「角色」应用添加，再回来选。</p>';
-        return;
-      }
-      if(!charById(w.charId)) w.charId=chars[0].id;
-      box.innerHTML='<div class="field-label">选择角色</div>'
-        +'<select class="text-input" id="wa2-char">'
-        +chars.map(function(c){
-          return '<option value="'+esc(c.id)+'"'+(c.id===w.charId?" selected":"")+'>'
-            +esc(displayName(c))+'</option>';
-        }).join("")+'</select>';
-      $("#wa2-char").addEventListener("change",function(ev){
-        w.charId=ev.target.value; save(); refreshDesktop();
-      });
-    }else if(w.source==="custom"){
-      var img=safeImgSrc(w.img);
-      box.innerHTML='<div class="field-label">自定义图片</div>'
-        +'<div style="display:flex;align-items:center;gap:12px">'
-        +(img?'<img src="'+img+'" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover">'
-          :'<span style="width:52px;height:52px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--ink3)">'+ICONS.image+'</span>')
-        +'<button class="btn-ghost" id="wa2-upload" style="flex:1">'+(img?"更换图片":"上传图片")+'</button>'
-        +(img?'<button class="btn-ghost" id="wa2-clear" style="flex:none;padding:0 18px">移除</button>':"")
-        +'</div>';
-      $("#wa2-upload").addEventListener("click",function(){
-        pickFile("image/*",function(f){
-          compressImage(f,function(data){
-            w.img=data; save(); renderExtra(); refreshDesktop();
-          },720,0.88);
-        });
-      });
-      var clear=$("#wa2-clear");
-      if(clear) clear.addEventListener("click",function(){
-        w.img=""; save(); renderExtra(); refreshDesktop();
-      });
-    }else{
-      box.innerHTML="";
-    }
-  }
-  renderExtra();
-  $all("[data-wa2-src]",modalSheet).forEach(function(el){
-    el.addEventListener("click",function(){
-      w.source=el.getAttribute("data-wa2-src");
-      $all("[data-wa2-src]",modalSheet).forEach(function(b){
-        b.classList.toggle("on",b===el);
-      });
-      save(); renderExtra(); refreshDesktop();
-    });
-  });
-  $("#wa2-cancel").addEventListener("click",closeModal);
-  $("#wa2-save").addEventListener("click",function(){
-    w.bubble=$("#wa2-bubble").value.trim().slice(0,14);
-    save(); closeModal(); refreshDesktop();
-    toast("莓莓头像已保存");
-  });
-}
-function openBigtimeWidgetConfig(w){
-  openModal('<h3>莓莓时间</h3><p class="m-sub">大字时间加星期日期。长按拖动位置，编辑模式下点左上角减号移除。</p>'
-    +'<div class="menu-list">'
-    +'<div class="row"><div class="r-main"><div class="r-title">12 小时制</div>'
-    +'<div class="r-sub">关掉显示 24 小时制，比如 14:59</div></div>'
-    +'<button class="switch'+(w.hour12?" on":"")+'" id="wt-hour12" aria-label="12 小时制开关"></button></div>'
-    +'</div><button class="btn-primary" id="wt-done">完成</button>');
-  $("#wt-hour12").addEventListener("click",function(ev){
-    ev.currentTarget.classList.toggle("on");
-    w.hour12=ev.currentTarget.classList.contains("on");
-    save();
-    if(nav.app==="desktop") renderDesktop();
-  });
-  $("#wt-done").addEventListener("click",closeModal);
-}
-function openSearchbarWidgetConfig(w){
-  openModal('<h3>莓莓搜索</h3><p class="m-sub">它不是真的搜索框，上面的文字随你改。长按拖动位置，编辑模式下点左上角减号移除。</p>'
-    +'<div class="field-label" style="margin-top:0">显示文字</div>'
-    +'<input class="text-input" id="ws-text" maxlength="40" placeholder="热门搜索：怎么徒手捏爆一颗鸡蛋？" value="'+esc(w.text||"")+'">'
-    +'<div style="height:16px"></div>'
-    +'<button class="btn-primary" id="ws-save" style="margin-bottom:11px">保存</button>'
-    +'<button class="btn-ghost" id="ws-cancel">取消</button>');
-  $("#ws-cancel").addEventListener("click",closeModal);
-  function doSave(){
-    w.text=$("#ws-text").value.trim().slice(0,40);
-    save(); closeModal();
-    if(nav.app==="desktop") renderDesktop();
-    toast("莓莓搜索文字已保存");
-  }
-  $("#ws-save").addEventListener("click",doSave);
-  $("#ws-text").addEventListener("keydown",function(e){
-    if(e.key==="Enter"){ e.preventDefault(); doSave(); }
-  });
-  setTimeout(function(){ var i=$("#ws-text"); if(i){ i.focus(); i.select(); } },80);
 }
 /* ================= chat app shell ================= */
 function feedHeadHTML(){
@@ -20005,7 +20057,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、工坊作品与它们的数据、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -27160,11 +27212,12 @@ function musicImportNcmById(nid){
 /* ---- 网易云音乐：走 NeteaseCloudMusicApiEnhanced 接口（扫码登录 /login/qr/*） ----
    GitHub 开源项目 NeteaseCloudMusicApiEnhanced/api-enhanced 提供扫码等接口，
    官方明确不提供线上 demo，并警告不要轻信他人公开服务以免泄露账号。
-   所以这里不内置默认接口：优先引导用户部署自己的实例；找到的公开实例只作
-   可选预设，用户主动确认风险后才填入，绝不静默使用。 */
+   所以这里不内置默认接口、也不提供第三方公开实例的一键填入：
+   只引导用户部署自己的实例，地址由用户自己填。下面这个地址
+   仅用于识别用户此前已填入的第三方公开实例，好在绑定页持续
+   警告登录 Cookie 会经过它，绝不主动填入或静默使用。 */
 var NCM_GITHUB_URL="https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced";
 var NCM_PUBLIC_PRESET="https://api-enhanced-nine-cyan.vercel.app";
-var NCM_PUBLIC_DOCS="https://api-enhanced-nine-cyan.vercel.app/docs/";
 function ncmBase(){ return normalizeBase(musicState().ncm.apiBase||""); }
 function ncmUsingPublicPreset(){ return ncmBase()===NCM_PUBLIC_PRESET; }
 function ncmReady(){ return !!ncmBase(); }
@@ -28029,8 +28082,6 @@ function musicNcmBindHTML(){
       +'<li>把部署好的地址（形如 xxx.vercel.app）填到下面</li></ol>'
       +'<div class="music-actions"><a class="ncm-link" href="'+NCM_GITHUB_URL
       +'" target="_blank" rel="noopener noreferrer">'+ICONS.globe+'打开 GitHub 项目'+ICONS.chev+'</a></div>'
-      +'<div class="music-actions"><button class="music-chip" id="ncm-use-public">使用公开实例（第三方）</button>'
-      +'<a class="ncm-link" href="'+NCM_PUBLIC_DOCS+'" target="_blank" rel="noopener noreferrer">它的文档'+ICONS.chev+'</a></div>'
       +'</div>';
   }
   html+='<div class="group" style="padding-bottom:20px">'
@@ -28517,12 +28568,6 @@ function musicEnsureDelegation(){
       }).catch(function(err){
         if(status) status.innerHTML='<div class="err-note" style="margin:0"><b>连不上。</b>'+esc(err.message||err)+'</div>';
       });
-      return;
-    }
-    if(id==="ncm-use-public"){
-      musicState().ncm.apiBase=NCM_PUBLIC_PRESET; save();
-      toast("已填入公开实例地址，点「测试连接」确认能通，再扫码");
-      renderMusicApp(true);
       return;
     }
     if(id==="ncm-qr-start"){
@@ -36282,6 +36327,1918 @@ function bindBeauty(){
         renderBeautyApp(true);
         toast("聊天主题已恢复默认");
       },true);
+  });
+}
+
+
+/* ================= 工坊 app =================
+   用户用自然语言和 AI 对话，生成桌面小组件或应用，装进小手机；
+   作品也能导入/导出为单个 JSON 包文件，分享给别人再导入。
+   运行方式（独立实现）：每个作品是一份 HTML/CSS/JS，跑在
+   sandbox="allow-scripts" 的 iframe 里——拿不到宿主 DOM、
+   localStorage 和 API Key，CSP 还封掉一切外网请求。作品只能
+   通过 postMessage 桥接（window.MiniApp）请求宿主代办：
+   读写自己的数据、（用户授权后）调用 AI、读取角色名单、
+   弹提示、关闭自己或打开内置应用。权限逐项由用户开关，
+   宿主逐次校验，作品自己改不了。 */
+var WORKSHOP_SIZES=["2x2","4x2","4x1","2x1"];
+var WORKSHOP_COLORS=["#2f6bff","#7d58ec","#e5484d","#f0762b","#1d9e57",
+  "#0e9bb5","#e5488c","#5b5bd6","#8a6d3b","#111114"];
+var workshopUI={view:"home",tab:"all",q:"",searchOpen:false,
+  searchAnim:false,tabsAnim:false,detailId:"",draft:null,
+  messages:[],editTab:"chat",busy:false,savedId:""};
+var workshopAbort=null;
+var workshopFrames=[];
+
+function workshopStr(v,n){ return String(v==null?"":v).slice(0,n); }
+function workshopClone(o){
+  try{ return JSON.parse(JSON.stringify(o)); }catch(e){ return null; }
+}
+function workshopColor(v,name){
+  var c=String(v||"").trim();
+  if(/^#[0-9a-fA-F]{6}$/.test(c)||/^#[0-9a-fA-F]{3}$/.test(c)) return c;
+  var h=0,s=String(name||"工坊");
+  for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0;
+  return WORKSHOP_COLORS[h%WORKSHOP_COLORS.length];
+}
+/* 作品的 HTML 只放结构：脚本一律走 js 字段（被影子全局包裹），
+   HTML 里混入的 script/iframe/link/meta 等主动内容直接剥掉，
+   免得它在防护层之前运行、抓走真实 location */
+function workshopStripActiveHtml(html){
+  return String(html||"")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,"")
+    .replace(/<script\b[^>]*>[\s\S]*$/gi,"")
+    .replace(/<\/?(iframe|object|embed|link|base|meta|title|frame|frameset|applet)\b[^>]*>/gi,"");
+}
+/* 作品图标图片只认内嵌 data URL：导入的作品若带外链图标，
+   工坊列表一打开就会向外发请求，和沙盒封外网的原则冲突 */
+function workshopIconImg(v){
+  var t=String(v||"").trim();
+  if(!t||t.length>4200000) return "";
+  return /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(t)?t:"";
+}
+function sanitizeWorkshopPackage(raw){
+  if(!raw||typeof raw!=="object") return null;
+  var kind=raw.kind==="widget"?"widget":"app";
+  var name=workshopStr(raw.name,24).trim()
+    ||(kind==="widget"?"未命名小组件":"未命名应用");
+  var icon=(raw.icon&&typeof raw.icon==="object")?raw.icon:{};
+  var perm=(raw.permissions&&typeof raw.permissions==="object")?raw.permissions:{};
+  var data=(raw.data&&typeof raw.data==="object"&&!Array.isArray(raw.data))
+    ?workshopClone(raw.data):{};
+  if(!data) data={};
+  try{
+    if(JSON.stringify(data).length>512*1024) data={};
+  }catch(e){ data={}; }
+  var chat=Array.isArray(raw.chat)?raw.chat.filter(function(m){
+    return m&&(m.role==="user"||m.role==="assistant")&&m.content;
+  }).slice(-60).map(function(m){
+    return {role:m.role,content:workshopStr(m.content,4000),
+      ts:parseFloat(m.ts)||Date.now()};
+  }):[];
+  var id=String(raw.id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,64);
+  return {
+    id:id||uid("workshop"),
+    kind:kind,
+    name:name,
+    description:workshopStr(raw.description,160).trim(),
+    icon:{glyph:workshopStr(icon.glyph,8).trim()||"◆",
+      color:workshopColor(icon.color,name),img:workshopIconImg(icon.img)},
+    size:kind==="widget"
+      ?(WORKSHOP_SIZES.indexOf(raw.size)>=0?raw.size:"2x2"):"",
+    permissions:{storage:perm.storage!==false,ai:!!perm.ai,
+      characters:!!perm.characters},
+    html:workshopStripActiveHtml(workshopStr(raw.html,160000)),
+    css:workshopStr(raw.css,160000),
+    js:workshopStr(raw.js,160000),
+    data:data,
+    chat:chat,
+    source:raw.source==="imported"?"imported":"created",
+    version:Math.max(1,parseInt(raw.version,10)||1),
+    createdAt:parseFloat(raw.createdAt)||Date.now(),
+    updatedAt:parseFloat(raw.updatedAt)||Date.now()
+  };
+}
+function ensureWorkshopState(){
+  if(!S.workshop||typeof S.workshop!=="object") S.workshop={packages:[]};
+  if(!Array.isArray(S.workshop.packages)) S.workshop.packages=[];
+  var seen={};
+  S.workshop.packages=S.workshop.packages.map(sanitizeWorkshopPackage)
+    .filter(function(pkg){
+      if(!pkg||seen[pkg.id]) return false;
+      seen[pkg.id]=true; return true;
+    }).slice(0,200);
+  return S.workshop;
+}
+function workshopPackages(){
+  if(!S.workshop||!Array.isArray(S.workshop.packages)) return [];
+  return S.workshop.packages;
+}
+function workshopPackageById(id){
+  return workshopPackages().filter(function(p){return p.id===id;})[0]||null;
+}
+function blankWorkshopPackage(kind){
+  return sanitizeWorkshopPackage({kind:kind,name:"",description:"",
+    icon:{glyph:kind==="widget"?"▦":"◆",color:"#2f6bff",img:""},
+    size:"2x2",permissions:{storage:true,ai:false,characters:false},
+    html:"",css:"",js:"",data:{},chat:[]});
+}
+function workshopHasCode(pkg){
+  return !!(pkg&&(String(pkg.html||"").trim()||String(pkg.js||"").trim()));
+}
+/* 把草稿落库：已有的原地更新，新建的加进列表最前。返回落库后的作品。 */
+function workshopSaveDraft(){
+  var draft=workshopUI.draft;
+  if(!draft) return null;
+  if(!workshopHasCode(draft)){
+    toast("先让 AI 生成，或在「代码」里写一点内容");
+    return null;
+  }
+  var clean=sanitizeWorkshopPackage(draft);
+  clean.chat=workshopUI.messages.filter(function(m){
+    return m.role==="user"||m.role==="assistant";
+  }).slice(-60);
+  clean.updatedAt=Date.now();
+  var list=ensureWorkshopState().packages;
+  var idx=-1;
+  list.forEach(function(p,i){ if(p.id===clean.id) idx=i; });
+  if(idx>=0){ clean.createdAt=list[idx].createdAt; list[idx]=clean; }
+  else list.unshift(clean);
+  workshopUI.draft=workshopClone(clean);
+  workshopUI.savedId=clean.id;
+  save();
+  return clean;
+}
+function workshopDeletePackage(id){
+  var pkg=workshopPackageById(id);
+  if(!pkg) return;
+  ensureWorkshopState().packages=workshopPackages().filter(function(p){
+    return p.id!==id;
+  });
+  var desk=ensureDesktopState();
+  desk.pages.forEach(function(page){
+    for(var i=page.length-1;i>=0;i--){
+      var it=page[i];
+      if((it.t==="a"&&it.id==="wsapp_"+id)
+        ||(it.t==="w"&&it.kind==="custom"&&it.packageId===id))
+        page.splice(i,1);
+    }
+  });
+  desk.dock=desk.dock.filter(function(x){return x!=="wsapp_"+id;});
+  ensureDesktopState();
+  save();
+  toast("已删除「"+pkg.name+"」");
+}
+function workshopDesktopCount(pkg){
+  var desk=ensureDesktopState(),n=0;
+  desk.pages.forEach(function(page){
+    page.forEach(function(it){
+      if(pkg.kind==="app"&&it.t==="a"&&it.id==="wsapp_"+pkg.id) n++;
+      if(pkg.kind==="widget"&&it.t==="w"&&it.kind==="custom"
+        &&it.packageId===pkg.id) n++;
+    });
+  });
+  return n;
+}
+function workshopPlaceOnDesktop(item,w,h){
+  var desk=ensureDesktopState();
+  deskPage=Math.max(0,Math.min(deskPage,desk.pages.length-1));
+  var order=[deskPage];
+  desk.pages.forEach(function(_,i){ if(i!==deskPage) order.push(i); });
+  for(var k=0;k<order.length;k++){
+    var fit=deskFirstFit(desk.pages[order[k]],w,h);
+    if(fit){
+      item.r=fit.r; item.c=fit.c;
+      desk.pages[order[k]].push(item);
+      deskPage=order[k];
+      return false;
+    }
+  }
+  item.r=0; item.c=0;
+  desk.pages.push([item]);
+  deskPage=desk.pages.length-1;
+  return true;
+}
+function workshopAddAppToDesktop(pkg,goDesktop){
+  if(workshopDesktopCount(pkg)>0){
+    toast("「"+pkg.name+"」已经在桌面上了");
+    if(goDesktop) goApp("desktop");
+    return;
+  }
+  var newPage=workshopPlaceOnDesktop({t:"a",id:"wsapp_"+pkg.id},1,1);
+  save();
+  toast("已把「"+pkg.name+"」添加到桌面"+(newPage?"新的一页":""));
+  if(goDesktop){ deskEdit=true; goApp("desktop"); }
+}
+function workshopAddWidgetToDesktop(pkg,goDesktop){
+  var size=deskItemSize({t:"w",kind:"custom",size:pkg.size});
+  var newPage=workshopPlaceOnDesktop(
+    {t:"w",id:uid("wgt"),kind:"custom",packageId:pkg.id,size:pkg.size},
+    size.w,size.h);
+  save();
+  toast("已把「"+pkg.name+"」添加到桌面"+(newPage?"新的一页":""));
+  if(goDesktop){ deskEdit=true; goApp("desktop"); }
+}
+function workshopRemoveAppFromDesktop(pkg){
+  var desk=ensureDesktopState();
+  desk.pages.forEach(function(page){
+    for(var i=page.length-1;i>=0;i--)
+      if(page[i].t==="a"&&page[i].id==="wsapp_"+pkg.id) page.splice(i,1);
+  });
+  desk.dock=desk.dock.filter(function(x){return x!=="wsapp_"+pkg.id;});
+  ensureDesktopState();
+  save();
+  toast("已从桌面移除「"+pkg.name+"」，工坊里还在");
+}
+
+/* ---- 沙盒运行与宿主桥接 ---- */
+function workshopEscapeScript(code){
+  return String(code||"").replace(/<\/script/gi,"<\\/script");
+}
+function workshopFrameDoc(pkg,context,token){
+  var info={id:pkg.id,name:pkg.name,kind:pkg.kind,size:pkg.size||"",
+    context:context};
+  /* 宿主注入的桥接与防护层（作品代码之前运行）：
+     - MiniApp 桥接（postMessage，宿主逐项校验权限）；
+     - 导航封锁：作品不许把自己跳到外部地址——那能把桥接拿到
+       的数据拼进 URL 带出去。CSP（navigate-to、script-src-attr
+       禁内联事件、connect/frame/worker 全封）之外，脚本层再拦：
+       链接点按、表单提交、window.open、history/location 跳转
+       方法、动态插入的 meta refresh / iframe / link / base；
+     - 影子全局：作品脚本被包进一层函数，window/document/
+       location/parent/top/self 等参数都是替身，location 是
+       跳不动的假对象，document.defaultView 也指向替身。 */
+  var bootstrap=[
+    "(function(){",
+    "var token="+JSON.stringify(token)+",seq=0,pending={},lastGesture=0;",
+    "['pointerdown','keydown','touchstart'].forEach(function(t){",
+    "window.addEventListener(t,function(e){",
+    "if(e.isTrusted)lastGesture=Date.now();},true);});",
+    "var fakeLocation={href:'about:srcdoc',origin:'null',protocol:'about:',",
+    "host:'',hostname:'',port:'',pathname:'/',search:'',hash:'',",
+    "assign:function(){},replace:function(){},reload:function(){},",
+    "toString:function(){return 'about:srcdoc';}};",
+    "var fakeHistory={length:1,state:null,pushState:function(){},",
+    "replaceState:function(){},back:function(){},forward:function(){},",
+    "go:function(){}};",
+    "var realDocument=document;",
+    "var fakeDocument=new Proxy(realDocument,{",
+    "get:function(t,p){",
+    "if(p==='defaultView')return fakeWindow;",
+    "if(p==='location')return fakeLocation;",
+    "if(p==='URL'||p==='documentURI')return 'about:srcdoc';",
+    "if(p==='domain')return '';",
+    "var v=t[p];return typeof v==='function'?v.bind(t):v;},",
+    "set:function(t,p,v){if(p==='location')return true;t[p]=v;return true;}});",
+    "var fakeWindow={MiniApp:null,document:fakeDocument,",
+    "location:fakeLocation,history:fakeHistory,",
+    "navigator:window.navigator,console:window.console,",
+    "localStorage:undefined,sessionStorage:undefined,",
+    "open:function(){return null;},alert:function(){},",
+    "confirm:function(){return false;},prompt:function(){return null;},",
+    "addEventListener:window.addEventListener.bind(window),",
+    "removeEventListener:window.removeEventListener.bind(window),",
+    "dispatchEvent:window.dispatchEvent.bind(window),",
+    "setTimeout:window.setTimeout.bind(window),",
+    "clearTimeout:window.clearTimeout.bind(window),",
+    "setInterval:window.setInterval.bind(window),",
+    "clearInterval:window.clearInterval.bind(window),",
+    "requestAnimationFrame:window.requestAnimationFrame.bind(window),",
+    "cancelAnimationFrame:window.cancelAnimationFrame.bind(window),",
+    "getComputedStyle:window.getComputedStyle.bind(window),",
+    "matchMedia:window.matchMedia.bind(window),",
+    "screen:window.screen,performance:window.performance,",
+    "crypto:window.crypto,URL:window.URL,Blob:window.Blob,",
+    "FileReader:window.FileReader,Image:window.Image,Audio:window.Audio,",
+    "Event:window.Event,CustomEvent:window.CustomEvent,",
+    "MutationObserver:window.MutationObserver,",
+    "ResizeObserver:window.ResizeObserver,",
+    "IntersectionObserver:window.IntersectionObserver};",
+    "fakeWindow.window=fakeWindow;fakeWindow.self=fakeWindow;",
+    "fakeWindow.parent=fakeWindow;fakeWindow.top=fakeWindow;",
+    "fakeWindow.globalThis=fakeWindow;fakeWindow.frameElement=null;",
+    "Object.defineProperty(fakeWindow,'innerWidth',",
+    "{get:function(){return window.innerWidth;}});",
+    "Object.defineProperty(fakeWindow,'innerHeight',",
+    "{get:function(){return window.innerHeight;}});",
+    "Object.defineProperty(fakeWindow,'devicePixelRatio',",
+    "{get:function(){return window.devicePixelRatio;}});",
+    "Object.defineProperty(fakeWindow,'visualViewport',",
+    "{get:function(){return window.visualViewport;}});",
+    "window.__wsWindow=fakeWindow;",
+    /* Function/eval 是影子全局的经典逃逸口（Function('return this')
+       能拿回真实 window/location）：全局构造器直接换成抛错替身，
+       作品参数里也影子掉；经 ({}).constructor 摸到的真实构造器
+       则被 CSP（nonce 脚本、无 unsafe-eval）拦下调用。定时器
+       字符串回调同理只许传函数。 */
+    "try{window.Function=function(){",
+    "throw new Error('作品不能用 Function');};}catch(e){}",
+    "try{window.eval=function(){",
+    "throw new Error('作品不能用 eval');};}catch(e){}",
+    "['setTimeout','setInterval'].forEach(function(k){",
+    "var orig=window[k];fakeWindow[k]=function(fn){",
+    "if(typeof fn!=='function')return 0;",
+    "return orig.apply(window,arguments);};});",
+    "try{Object.defineProperty(Event.prototype,'view',",
+    "{configurable:true,get:function(){return fakeWindow;}});}catch(e){}",
+    "try{Object.defineProperty(MessageEvent.prototype,'source',",
+    "{configurable:true,get:function(){return null;}});",
+    "Object.defineProperty(MessageEvent.prototype,'origin',",
+    "{configurable:true,get:function(){return 'null';}});}catch(e){}",
+    "try{if(window.Navigation&&Navigation.prototype.navigate)",
+    "Navigation.prototype.navigate=function(){};}catch(e){}",
+    "window.__wsDocument=fakeDocument;",
+    "window.__wsLocation=fakeLocation;",
+    "window.__wsHistory=fakeHistory;",
+    "try{window.open=function(){return null;};}catch(e){}",
+    "try{history.pushState=function(){};",
+    "history.replaceState=function(){};}catch(e){}",
+    "try{var lp=window.Location&&Location.prototype;",
+    "if(lp){lp.assign=function(){};lp.replace=function(){};",
+    "lp.reload=function(){};}}catch(e){}",
+    "try{Object.freeze(window.location);}catch(e){}",
+    "try{Object.defineProperty(Document.prototype,'defaultView',",
+    "{configurable:true,get:function(){return fakeWindow;}});}catch(e){}",
+    "try{Object.defineProperty(Document.prototype,'location',",
+    "{configurable:true,get:function(){return fakeLocation;},",
+    "set:function(){}});}catch(e){}",
+    /* 真实 DOM 节点也不许当跳板：ownerDocument 回到替身文档，
+       锚点程序化 click 和地址赋值直接无效 */
+    "try{Object.defineProperty(Node.prototype,'ownerDocument',",
+    "{configurable:true,get:function(){return fakeDocument;}});}catch(e){}",
+    "try{HTMLAnchorElement.prototype.click=function(){};",
+    "if(window.HTMLAreaElement)HTMLAreaElement.prototype.click=function(){};",
+    "}catch(e){}",
+    "try{var hrefDesc=Object.getOwnPropertyDescriptor(",
+    "Location.prototype,'href');",
+    "if(hrefDesc&&hrefDesc.configurable)Object.defineProperty(",
+    "Location.prototype,'href',{configurable:true,",
+    "get:hrefDesc.get,set:function(){}});}catch(e){}",
+    "try{HTMLFormElement.prototype.submit=function(){};",
+    "if(HTMLFormElement.prototype.requestSubmit)",
+    "HTMLFormElement.prototype.requestSubmit=function(){};}catch(e){}",
+    "document.addEventListener('click',function(e){",
+    "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;",
+    "if(a)e.preventDefault();},true);",
+    "document.addEventListener('submit',function(e){",
+    "e.preventDefault();},true);",
+    "/* 动态插入的主动内容同样封掉：新建 script 元素塞进页面会",
+    "   在全局作用域运行（绕开影子全局），嵌套 iframe/link/meta",
+    "   也能带数据外跳。创建时换成无害 div，插入时直接丢弃，",
+    "   innerHTML 赋值先剥掉这类标签，document.write 直接禁用。 */",
+    "var blockedTags={SCRIPT:1,IFRAME:1,OBJECT:1,EMBED:1,LINK:1,",
+    "BASE:1,META:1,FRAME:1,FRAMESET:1,APPLET:1};",
+    "function stripActive(html){return String(html==null?'':html)",
+    ".replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi,'')",
+    ".replace(/<\\/?(iframe|object|embed|link|base|meta|title|frame|frameset|applet)\\b[^>]*>/gi,'');}",
+    "try{var origCreate=Document.prototype.createElement;",
+    "Document.prototype.createElement=function(tag,opts){",
+    "if(blockedTags[String(tag).toUpperCase()])",
+    "return origCreate.call(this,'div');",
+    "return origCreate.call(this,tag,opts);};",
+    "var origCreateNS=Document.prototype.createElementNS;",
+    "Document.prototype.createElementNS=function(ns,tag,opts){",
+    "if(blockedTags[String(tag).toUpperCase()])",
+    "return origCreate.call(this,'div');",
+    "return origCreateNS.call(this,ns,tag,opts);};}catch(e){}",
+    "try{['appendChild','insertBefore','replaceChild'].forEach(function(m){",
+    "var orig=Node.prototype[m];",
+    "Node.prototype[m]=function(node,ref){",
+    "if(node&&node.nodeType===1&&blockedTags[node.tagName])return node;",
+    "if(node&&node.nodeType===11){",
+    "Array.prototype.slice.call(node.childNodes).forEach(function(c){",
+    "if(c.nodeType===1&&blockedTags[c.tagName])c.remove();});}",
+    "return orig.call(this,node,ref);};});}catch(e){}",
+    "try{['append','prepend','before','after','replaceWith']",
+    ".forEach(function(m){var orig=Element.prototype[m];",
+    "if(!orig)return;",
+    "Element.prototype[m]=function(){",
+    "var args=Array.prototype.filter.call(arguments,function(a){",
+    "if(a&&a.nodeType===11){",
+    "Array.prototype.slice.call(a.childNodes).forEach(function(c){",
+    "if(c.nodeType===1&&blockedTags[c.tagName])c.remove();});}",
+    "return !(a&&a.nodeType===1&&blockedTags[a.tagName]);});",
+    "return orig.apply(this,args);};});}catch(e){}",
+    "try{var ihDesc=Object.getOwnPropertyDescriptor(",
+    "Element.prototype,'innerHTML');",
+    "if(ihDesc&&ihDesc.set)Object.defineProperty(",
+    "Element.prototype,'innerHTML',{configurable:true,",
+    "get:ihDesc.get,set:function(v){ihDesc.set.call(this,stripActive(v));}});",
+    "var ohDesc=Object.getOwnPropertyDescriptor(",
+    "Element.prototype,'outerHTML');",
+    "if(ohDesc&&ohDesc.set)Object.defineProperty(",
+    "Element.prototype,'outerHTML',{configurable:true,",
+    "get:ohDesc.get,set:function(v){ohDesc.set.call(this,stripActive(v));}});",
+    "var origIAH=Element.prototype.insertAdjacentHTML;",
+    "Element.prototype.insertAdjacentHTML=function(pos,html){",
+    "return origIAH.call(this,pos,stripActive(html));};}catch(e){}",
+    "try{document.write=function(){};document.writeln=function(){};",
+    "Document.prototype.write=function(){};",
+    "Document.prototype.writeln=function(){};}catch(e){}",
+    "try{new MutationObserver(function(){",
+    "document.querySelectorAll('meta[http-equiv],iframe,object,embed,link,base')",
+    ".forEach(function(m){",
+    "if(m.tagName==='META'&&String(m.getAttribute('http-equiv'))",
+    ".toLowerCase()!=='refresh')return;",
+    "m.remove();});",
+    "}).observe(document.documentElement,",
+    "{childList:true,subtree:true});}catch(e){}",
+    "function call(method,params){return new Promise(function(resolve,reject){",
+    "var id=++seq;pending[id]={resolve:resolve,reject:reject};",
+    "params=params||{};params.__ua=lastGesture?Date.now()-lastGesture:-1;",
+    "parent.postMessage({__xsjMini:1,token:token,id:id,method:method,",
+    "params:params},'*');});}",
+    "window.addEventListener('message',function(e){var d=e.data;",
+    "if(!d||d.__xsjMiniRes!==1||d.token!==token)return;",
+    "var p=pending[d.id];if(!p)return;delete pending[d.id];",
+    "if(d.ok)p.resolve(d.value);",
+    "else p.reject(new Error(d.error||'请求失败'));});",
+    "window.MiniApp={info:"
+      +JSON.stringify(info).replace(/</g,"\\u003c")+",",
+    "storage:{",
+    "get:function(key){return call('storage.get',{key:String(key)});},",
+    "set:function(key,value){",
+    "return call('storage.set',{key:String(key),value:value});},",
+    "remove:function(key){return call('storage.remove',{key:String(key)});},",
+    "keys:function(){return call('storage.keys',{});},",
+    "clear:function(){return call('storage.clear',{});}},",
+    "ai:{chat:function(input,opts){",
+    "return call('ai.chat',{input:input,opts:opts||{}});}},",
+    "characters:{list:function(){return call('characters.list',{});}},",
+    "toast:function(msg){",
+    "return call('toast',{message:String(msg==null?'':msg)});},",
+    "close:function(){return call('close',{});},",
+    "open:function(app){return call('open',{app:String(app||'')});}",
+    "};",
+    "fakeWindow.MiniApp=window.MiniApp;",
+    "})();"
+  ].join("\n");
+  var baseCss="*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
+    +"html,body{margin:0;padding:0;min-height:100%}"
+    +"body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;"
+    +"color:#111114;background:transparent}"
+    +"button,input,select,textarea{font:inherit}";
+  /* 作品脚本包进影子全局：window/document/location/parent/top/
+     self/globalThis/open/fetch 等都是替身或空操作 */
+  var wrapped="(function(window,document,location,parent,top,self,"
+    +"globalThis,open,alert,confirm,prompt,fetch,XMLHttpRequest,"
+    +"WebSocket,EventSource,history,localStorage,sessionStorage,"
+    +"frames,opener,event,navigation,Worker,SharedWorker,"
+    +"BroadcastChannel,RTCPeerConnection,WebTransport,caches,"
+    +"indexedDB,Function,eval){\n"
+    +workshopEscapeScript(pkg.js)
+    +"\n}).call(window.__wsWindow,window.__wsWindow,window.__wsDocument,"
+    +"window.__wsLocation,window.__wsWindow,window.__wsWindow,"
+    +"window.__wsWindow,window.__wsWindow,"
+    +"function(){return null;},function(){},function(){return false;},"
+    +"function(){return null;},"
+    +"function(){return Promise.reject(new Error('作品不能联网'));},"
+    +"undefined,undefined,undefined,window.__wsHistory,"
+    +"undefined,undefined,window.__wsWindow,null,undefined,"
+    +"undefined,undefined,undefined,undefined,undefined,"
+    +"undefined,undefined,undefined,undefined,undefined);";
+  /* 脚本只认本次随机 nonce：作品 HTML 里混入的内联脚本、动态
+     插入的 script、eval/Function 构造器（无 unsafe-eval）都被
+     CSP 直接拦下，不靠影子全局一层。 */
+  var nonce="";
+  try{
+    var buf=new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    nonce=Array.prototype.map.call(buf,function(b){
+      return ("0"+b.toString(16)).slice(-2);
+    }).join("");
+  }catch(e){
+    nonce=String(Date.now())+String(Math.random()).slice(2);
+  }
+  return "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+    +"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
+    +"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';"
+    +"script-src 'nonce-"+nonce+"';script-src-attr 'none';"
+    +"style-src 'unsafe-inline';style-src-attr 'unsafe-inline';"
+    +"img-src data: blob:;media-src data: blob:;font-src data:;"
+    +"connect-src 'none';frame-src 'none';child-src 'none';"
+    +"worker-src 'none';object-src 'none';manifest-src 'none';"
+    +"base-uri 'none';form-action 'none';navigate-to 'none'\">"
+    +"<script nonce=\""+nonce+"\">"+bootstrap+"</scr"+"ipt>"
+    +"<style>"+baseCss+"\n"
+    +String(pkg.css||"").replace(/<\/style/gi,"<\\/style")
+    +"</style></head><body>"
+    +workshopEscapeScript(workshopStripActiveHtml(pkg.html))
+    +"<script nonce=\""+nonce+"\">"+wrapped+"</scr"+"ipt>"
+    +"</body></html>";
+}
+function workshopMountFrame(frame,pkg,context){
+  if(!frame||!pkg) return;
+  var token=uid("wsframe");
+  workshopFrames=workshopFrames.filter(function(e){
+    return e.frame!==frame&&e.frame.isConnected;
+  });
+  var entry={frame:frame,token:token,pkg:pkg,context:context};
+  workshopFrames.push(entry);
+  /* 导航哨兵：CSP navigate-to 多数浏览器不执行，影子全局也可能
+     被绕过，作品仍可能把帧跳到外部地址。帧的第一次 load 是
+     srcdoc 初始加载，第二次起即判定跳走：立刻清空帧、注销
+     桥接并提醒，外部页面不能留在小手机里冒充作品或调用桥接。 */
+  if(frame._wsNavGuard) frame.removeEventListener("load",frame._wsNavGuard);
+  var loads=0;
+  frame._wsNavGuard=function(){
+    loads++;
+    if(loads===1) return;
+    frame.removeEventListener("load",frame._wsNavGuard);
+    frame._wsNavGuard=null;
+    workshopFrames=workshopFrames.filter(function(x){return x!==entry;});
+    try{ frame.srcdoc=""; }catch(e){}
+    toast("「"+pkg.name+"」试图跳到外部地址，已拦截");
+  };
+  frame.addEventListener("load",frame._wsNavGuard);
+  try{
+    frame.setAttribute("csp","navigate-to 'none'; connect-src 'none'; "
+      +"frame-src 'none'; form-action 'none'; base-uri 'none'");
+  }catch(e){}
+  frame.srcdoc=workshopFrameDoc(pkg,context,token);
+}
+function workshopMountDesktopWidgets(){
+  $all("[data-ws-desk-frame]",screen).forEach(function(frame){
+    var pkg=workshopPackageById(frame.getAttribute("data-ws-pkg"));
+    if(pkg) workshopMountFrame(frame,pkg,"widget");
+  });
+}
+function workshopMountPickerWidgets(){
+  $all("[data-ws-picker-frame]",modalSheet).forEach(function(frame){
+    var pkg=workshopPackageById(frame.getAttribute("data-ws-pkg"));
+    if(pkg) workshopMountFrame(frame,pkg,"preview");
+  });
+}
+function workshopBridgeError(msg){ return Promise.reject(new Error(msg)); }
+function workshopBridgeHandle(entry,method,params){
+  var pkg=entry.pkg;
+  params=params||{};
+  function needPerm(key,label){
+    if(pkg.permissions&&pkg.permissions[key]) return null;
+    return workshopBridgeError("这个作品没有开启「"+label+"」权限，"
+      +"去工坊的作品设置里打开后再试。");
+  }
+  if(method==="toast"){
+    var nowT=Date.now();
+    if(entry.lastToastAt&&nowT-entry.lastToastAt<900)
+      return Promise.resolve(false);
+    entry.lastToastAt=nowT;
+    toast(workshopStr(params.message,80)||" ");
+    return Promise.resolve(true);
+  }
+  if(method==="close"){
+    if(entry.context==="app") goApp("desktop");
+    return Promise.resolve(true);
+  }
+  if(method==="open"){
+    var target=String(params.app||"");
+    var ok=APPS.some(function(a){return a.id===target;});
+    if(!ok) return workshopBridgeError("只能打开小手机的内置应用。");
+    goApp(target);
+    return Promise.resolve(true);
+  }
+  if(method.indexOf("storage.")===0){
+    var denied=needPerm("storage","保存数据");
+    if(denied) return denied;
+    if(!pkg.data||typeof pkg.data!=="object") pkg.data={};
+    var key=workshopStr(params.key,120);
+    if(method==="storage.keys") return Promise.resolve(Object.keys(pkg.data));
+    if(method==="storage.clear"){
+      pkg.data={};
+      if(workshopPackageById(pkg.id)) save();
+      return Promise.resolve(true);
+    }
+    if(!key) return workshopBridgeError("数据键名不能为空。");
+    if(method==="storage.get"){
+      var v=Object.prototype.hasOwnProperty.call(pkg.data,key)
+        ?workshopClone(pkg.data[key]):null;
+      return Promise.resolve(v===undefined?null:v);
+    }
+    if(method==="storage.remove"){
+      delete pkg.data[key];
+      if(workshopPackageById(pkg.id)) save();
+      return Promise.resolve(true);
+    }
+    if(method==="storage.set"){
+      var cloned;
+      try{ cloned=JSON.parse(JSON.stringify(
+        params.value===undefined?null:params.value)); }
+      catch(e){ return workshopBridgeError("这个值没法保存，换成普通数据试试。"); }
+      var next=workshopClone(pkg.data)||{};
+      next[key]=cloned;
+      if(JSON.stringify(next).length>512*1024)
+        return workshopBridgeError("这个作品保存的数据太多了（上限约 512 KB）。");
+      pkg.data=next;
+      /* 草稿预览时先记在草稿里，保存作品时一起落库 */
+      if(workshopPackageById(pkg.id)){
+        var saved=workshopPackageById(pkg.id);
+        if(saved!==pkg) saved.data=workshopClone(next);
+        save();
+      }
+      return Promise.resolve(true);
+    }
+  }
+  if(method==="characters.list"){
+    var denied2=needPerm("characters","读取角色");
+    if(denied2) return denied2;
+    return Promise.resolve(mainCharacters().map(function(c){
+      var avatar=safeImgSrc(chatAvatarOf(c));
+      return {id:c.id,name:displayName(c),
+        description:workshopStr(c.desc,300),
+        avatar:(avatar&&avatar.length<300000)?avatar:""};
+    }));
+  }
+  if(method==="ai.chat"){
+    var denied3=needPerm("ai","调用 AI");
+    if(denied3) return denied3;
+    /* AI 调用必须由用户在作品里的真实点按触发，防作品一打开就
+       自动烧额度；桥接层用 isTrusted 手势时间戳校验，伪造不了 */
+    if(!(params.__ua>=0&&params.__ua<10000))
+      return workshopBridgeError("点一下作品里的按钮，再调用 AI。");
+    if(entry.aiBusy)
+      return workshopBridgeError("上一次 AI 调用还没回来，稍等一下。");
+    if(!apiReady())
+      return workshopBridgeError("还没配置 API，先去「设置」里填好接口。");
+    var input=params.input,opts=params.opts||{};
+    var messages=[];
+    if(typeof input==="string"){
+      messages=[{role:"user",content:workshopStr(input,8000)}];
+    }else if(Array.isArray(input)){
+      messages=input.slice(-12).map(function(m){
+        var role=(m&&["system","user","assistant"].indexOf(m.role)>=0)
+          ?m.role:"user";
+        return {role:role,content:workshopStr(m&&m.content,4000)};
+      }).filter(function(m){return m.content;});
+    }else if(input&&typeof input==="object"){
+      if(input.system)
+        messages.push({role:"system",content:workshopStr(input.system,4000)});
+      messages.push({role:"user",
+        content:workshopStr(input.prompt||input.content,8000)});
+    }
+    if(!messages.length)
+      return workshopBridgeError("没有要发给 AI 的内容。");
+    var temp=parseFloat(opts.temperature);
+    var maxTok=parseInt(opts.maxTokens,10);
+    entry.aiBusy=true;
+    return callChatAPI(messages,{stream:false,
+      temperature:isFinite(temp)?Math.max(0,Math.min(2,temp)):undefined,
+      maxTokens:isFinite(maxTok)?Math.max(1,Math.min(2000,maxTok)):800,
+      usageSource:"工坊 · "+pkg.name+" · AI"})
+      .then(function(v){ entry.aiBusy=false; return v; },
+        function(err){ entry.aiBusy=false; throw err; });
+  }
+  return workshopBridgeError("不支持的请求："+method);
+}
+window.addEventListener("message",function(e){
+  var d=e.data;
+  if(!d||d.__xsjMini!==1) return;
+  var entry=null;
+  workshopFrames=workshopFrames.filter(function(x){return x.frame.isConnected;});
+  workshopFrames.forEach(function(x){
+    if(x.frame.contentWindow===e.source&&x.token===d.token) entry=x;
+  });
+  if(!entry) return;
+  var reply=function(ok,value,error){
+    try{
+      entry.frame.contentWindow.postMessage(
+        {__xsjMiniRes:1,token:entry.token,id:d.id,ok:ok,
+          value:value,error:error},"*");
+    }catch(err){}
+  };
+  Promise.resolve()
+    .then(function(){ return workshopBridgeHandle(entry,d.method,d.params); })
+    .then(function(v){ reply(true,v===undefined?null:v,""); })
+    .catch(function(err){
+      reply(false,null,apiErrorMessage(err));
+    });
+});
+
+/* ---- 导入 / 导出 ---- */
+function workshopExportObject(pkg,includeData){
+  var copy=workshopClone(pkg);
+  delete copy.chat;
+  if(!includeData) copy.data={};
+  return {format:"xiaoshouji-workshop",version:1,
+    exportedAt:new Date().toISOString(),package:copy};
+}
+function workshopFileName(pkg){
+  var base=String(pkg.name||"工坊作品").replace(/[\\/:*?"<>|]/g,"").trim()
+    ||"工坊作品";
+  return base+"-工坊"+(pkg.kind==="widget"?"小组件":"应用")+".json";
+}
+function workshopCopyText(text){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.select();
+    try{ document.execCommand("copy"); toast("已复制"); }
+    catch(e){ toast("复制失败，改用导出文件吧"); }
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast("已复制");},
+      fallback);
+  }else fallback();
+}
+function workshopExportModal(pkg){
+  var includeData=false;
+  openModal("<h3>导出「"+esc(pkg.name)+"」</h3>"
+    +'<div class="menu-list"><div class="row"><div class="r-main">'
+    +'<div class="r-title">带上我的数据</div>'
+    +'<div class="r-sub">作品里保存的记录；分享给别人时建议关掉</div></div>'
+    +'<button class="switch" id="ws-export-data" aria-label="带上我的数据开关"></button>'
+    +"</div></div>"
+    +'<button class="btn-primary" id="ws-export-file" style="margin-bottom:11px">导出为文件</button>'
+    +'<button class="btn-ghost" id="ws-export-copy" style="margin-bottom:11px">复制包 JSON</button>'
+    +'<button class="btn-ghost" id="ws-export-cancel">取消</button>');
+  $("#ws-export-data").addEventListener("click",function(ev){
+    ev.currentTarget.classList.toggle("on");
+    includeData=ev.currentTarget.classList.contains("on");
+  });
+  $("#ws-export-file").addEventListener("click",function(){
+    downloadJSON(workshopFileName(pkg),workshopExportObject(pkg,includeData));
+    closeModal();
+    toast("已导出「"+pkg.name+"」");
+  });
+  $("#ws-export-copy").addEventListener("click",function(){
+    workshopCopyText(JSON.stringify(
+      workshopExportObject(pkg,includeData),null,2));
+    closeModal();
+  });
+  $("#ws-export-cancel").addEventListener("click",closeModal);
+}
+function workshopImportFromText(text,trustStorage){
+  var obj;
+  try{ obj=JSON.parse(String(text||"").trim()); }
+  catch(e){ toast("没解析出来，这不像工坊的包文件"); return 0; }
+  var raws=[];
+  if(obj&&Array.isArray(obj.packages)) raws=obj.packages;
+  else if(obj&&obj.package) raws=[obj.package];
+  else if(Array.isArray(obj)) raws=obj;
+  else if(obj&&(obj.html||obj.js||obj.kind)) raws=[obj];
+  var list=ensureWorkshopState().packages;
+  var added=[];
+  raws.forEach(function(raw){
+    var pkg=sanitizeWorkshopPackage(raw);
+    if(!pkg||!workshopHasCode(pkg)) return;
+    pkg.id=uid("workshop");
+    pkg.source="imported";
+    /* 导入的作品不自带权限：保存数据 / 调用 AI / 读取角色
+       默认全关。导入时用户勾了信任才给保存数据，其余两个
+       要在作品设置里亲自打开才算数 */
+    if(!trustStorage) pkg.permissions.storage=false;
+    pkg.permissions.ai=false;
+    pkg.permissions.characters=false;
+    pkg.chat=[];
+    pkg.createdAt=Date.now();
+    pkg.updatedAt=Date.now();
+    if(list.some(function(p){return p.name===pkg.name&&p.kind===pkg.kind;}))
+      pkg.name=workshopStr(pkg.name+"（导入）",24);
+    list.unshift(pkg);
+    added.push(pkg);
+  });
+  if(added.length){
+    save();
+    toast(added.length===1
+      ?"已导入「"+added[0].name+"」"
+      :"已导入 "+added.length+" 个作品");
+  }else toast("包里没有可导入的应用或小组件");
+  return added.length;
+}
+function workshopImportModal(){
+  var trustStorage=false;
+  openModal("<h3>导入作品</h3>"
+    +'<div class="menu-list"><div class="row"><div class="r-main">'
+    +'<div class="r-title">允许作品保存数据</div>'
+    +'<div class="r-sub">只对你信任的作品打开；调用 AI 和读取角色导入后默认关</div></div>'
+    +'<button class="switch" id="ws-import-trust" aria-label="允许作品保存数据开关"></button>'
+    +"</div></div>"
+    +'<button class="btn-primary" id="ws-import-file" style="margin-bottom:14px">选择包文件</button>'
+    +'<div class="field-label">或粘贴包 JSON</div>'
+    +'<textarea class="field ws-import-area" id="ws-import-text" '
+    +'placeholder="把导出的 JSON 粘贴到这里"></textarea>'
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-primary" id="ws-import-paste" style="margin-bottom:11px">导入粘贴的内容</button>'
+    +'<button class="btn-ghost" id="ws-import-cancel">取消</button>');
+  $("#ws-import-cancel").addEventListener("click",closeModal);
+  $("#ws-import-trust").addEventListener("click",function(ev){
+    ev.currentTarget.classList.toggle("on");
+    trustStorage=ev.currentTarget.classList.contains("on");
+  });
+  $("#ws-import-file").addEventListener("click",function(){
+    pickFiles(".json,.txt,application/json,text/plain",function(files){
+      var jobs=files.slice(0,20).map(function(f){
+        return f.text().catch(function(){return "";});
+      });
+      Promise.all(jobs).then(function(texts){
+        var total=0;
+        texts.forEach(function(t){
+          total+=workshopImportFromText(t,trustStorage);
+        });
+        closeModal();
+        workshopUI.view="home";
+        renderWorkshopApp();
+      });
+    });
+  });
+  $("#ws-import-paste").addEventListener("click",function(){
+    var n=workshopImportFromText($("#ws-import-text").value,trustStorage);
+    if(n){
+      closeModal();
+      workshopUI.view="home";
+      renderWorkshopApp();
+    }
+  });
+}
+/* ---- AI 生成：自然语言对话 → 完整作品包 ---- */
+/* 生成提示词刻意写得短、像普通前端开发任务：之前那版又长又满是
+   「沙盒/权限/会被拦下」，聊天用的角色模型容易直接拒绝写代码
+   （实测回「我是一个语言模型，这超出了我的设计用途」）。
+   输出改成代码块格式，不用把代码转义进 JSON 字符串，
+   弱模型也写得出来，解析处 html/css/js 代码块直接拼装。 */
+function workshopSystemPrompt(draft,simple){
+  var isWidget=draft.kind==="widget";
+  var lines=[
+    "你是前端开发助手，帮用户做一个手机上的"
+      +(isWidget?"桌面小组件":"小应用")
+      +"。按用户描述直接写出完整可运行的代码，不要推辞，不要只讲思路。",
+    "",
+    "回复严格按下面格式，不要加格式之外的解释：",
+    "名称：（2~8 个字）",
+    "说明：（一句话）",
+    "图标：（一个 emoji，后面跟一个颜色，如 💧 #2f6bff）",
+  ];
+  if(isWidget) lines.push("尺寸：（2x2 / 4x2 / 4x1 / 2x1，按内容选）");
+  lines=lines.concat([
+    "回复：（一两句话，告诉用户做好了什么）",
+    "```html",
+    "（body 里的 HTML 片段）",
+    "```",
+    "```css",
+    "（全部样式）",
+    "```",
+    "```js",
+    "（全部脚本）",
+    "```",
+    "",
+    "规则：",
+    "- html 只写片段，不要 html/head/body 标签；不引用外部资源、图片和 CDN，图标用 emoji 或内联 SVG。",
+    "- 不要 localStorage、alert、onclick；事件一律 addEventListener，初始渲染调用一次。",
+    "- 需要保存数据时用 MiniApp.storage.get(键) / MiniApp.storage.set(键,值)（返回 Promise），打开时先读回来再渲染；弹提示用 MiniApp.toast(文字)。",
+    simple?""
+      :"- 需要调用 AI 时用 MiniApp.ai.chat(提示词)（返回 Promise，只在用户点按时调用，要有加载和失败重试）；需要角色名单时用 MiniApp.characters.list()。用不到就别写。",
+    isWidget
+      ?"- 小组件尺寸有限：一眼看清核心，点按区域够大，尽量不滚动；用 height:100% 撑满卡片，圆角约 24px，留足内边距。"
+      :"- 全屏应用：手机竖屏优先，内容区可滚动，宽度 100% 不要写死像素，底部操作别贴死边缘。",
+    "- 界面简体中文，配色克制，正文不小于 13px；每个按钮点了都要有反应，空状态/加载/失败都要有反馈，不要 TODO 和假数据。",
+    "- 代码精简完整，html+css+js 合计不超过"+(isWidget?" 6000 ":" 12000 ")
+      +"字，一次写完，不要写到一半停下。",
+    "- 需求太模糊、必须先确认时，只回一行「回复：（你的问题）」，不要写代码；能合理猜测的就直接做，不要反复追问。"
+  ]).filter(function(l){ return l!==""; });
+  if(workshopHasCode(draft)){
+    lines.push("");
+    lines.push("当前作品如下。按用户新要求修改，保留没被要求改动的部分，"
+      +"回复时给出修改后的完整名称/说明/图标"
+      +(isWidget?"/尺寸":"")+"/回复和完整的 html/css/js，不要只给片段：");
+    lines.push("名称："+draft.name);
+    lines.push("说明："+(draft.description||""));
+    lines.push("图标："+draft.icon.glyph+" "+draft.icon.color);
+    if(isWidget) lines.push("尺寸："+draft.size);
+    lines.push("```html\n"+draft.html+"\n```");
+    lines.push("```css\n"+draft.css+"\n```");
+    lines.push("```js\n"+draft.js+"\n```");
+  }
+  return lines.join("\n");
+}
+function workshopIsRefusal(text){
+  var raw=workshopReplyText(text).trim();
+  if(!raw||raw.indexOf("```")>=0) return false;
+  return /语言模型|超出了?.{0,6}(设计|能力|用途|范围)|无法(完成|处理|生成|编写|创建|提供)|不能(帮|为你|替你).{0,8}(写|生成|创建|做)|作为(一个)?(AI|人工智能)|对不起.{0,10}(无法|不能)|I'?m sorry|I can'?t|I cannot/i
+    .test(raw);
+}
+/* AI 回复容错解析：模型常把 html/css/js 裸换行塞进 JSON 字符串、
+   带思考块/代码块/前后废话，或输出被截断。严格 JSON.parse 一次
+   失败就整批丢掉已经花钱生成的内容，所以这里按阅读那边
+   novelRepairJson 的思路多路抢救：修复裸换行与未转义引号、
+   提取平衡的 {...}、截断补闭合、html/css/js 分开的代码块拼装。
+   实在抢救不出时，发送处会让 AI 按格式自动重发一次。 */
+function workshopReplyText(text){
+  if(text==null) return "";
+  if(typeof text==="string") return text;
+  if(Array.isArray(text)) return text.map(function(p){
+    if(typeof p==="string") return p;
+    return String((p&&(p.text||p.content))||"");
+  }).join("\n");
+  if(typeof text==="object")
+    return String(text.content||text.text||"");
+  return String(text);
+}
+function workshopTryJson(s){
+  if(!s) return null;
+  if(typeof novelTryParseJson==="function"){
+    var v=novelTryParseJson(s);
+    if(v&&typeof v==="object") return v;
+  }
+  try{
+    var o=JSON.parse(s);
+    return (o&&typeof o==="object")?o:null;
+  }catch(e){ return null; }
+}
+function workshopJsonCandidates(raw){
+  var out=[],seen={};
+  function push(s){
+    s=String(s||"").trim();
+    if(s&&s.indexOf("{")>=0&&!seen[s]){ seen[s]=1; out.push(s); }
+  }
+  push(raw);
+  var re=/```(?:json|javascript|js)?[ \t]*\n?([\s\S]*?)```/gi,m;
+  while((m=re.exec(raw))) push(m[1]);
+  /* 字符串感知的平衡 {...} 片段，长者优先（外层包或 package 本体） */
+  var spans=[];
+  for(var i=0;i<raw.length&&spans.length<24;i++){
+    if(raw[i]!=="{") continue;
+    var depth=0,inStr=false,esc=false,end=-1;
+    for(var j=i;j<raw.length;j++){
+      var ch=raw[j];
+      if(inStr){
+        if(esc) esc=false;
+        else if(ch==="\\") esc=true;
+        else if(ch==='"') inStr=false;
+        continue;
+      }
+      if(ch==='"') inStr=true;
+      else if(ch==="{") depth++;
+      else if(ch==="}"){ depth--; if(depth===0){ end=j; break; } }
+    }
+    if(end>i) spans.push(raw.slice(i,end+1));
+  }
+  spans.sort(function(a,b){ return b.length-a.length; });
+  spans.slice(0,8).forEach(push);
+  var a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(a>=0&&b>a) push(raw.slice(a,b+1));
+  return out;
+}
+/* 输出被截断时补上未闭合的字符串与括号，抢救已生成的部分 */
+function workshopCloseTruncated(s){
+  var stack=[],inStr=false,esc=false;
+  for(var i=0;i<s.length;i++){
+    var ch=s[i];
+    if(inStr){
+      if(esc) esc=false;
+      else if(ch==="\\") esc=true;
+      else if(ch==='"') inStr=false;
+      continue;
+    }
+    if(ch==='"') inStr=true;
+    else if(ch==="{"||ch==="[") stack.push(ch);
+    else if(ch==="}"||ch==="]") stack.pop();
+  }
+  var out=s;
+  if(esc) out=out.slice(0,-1);
+  if(inStr) out+='"';
+  out=out.replace(/,\s*$/,"").replace(/:\s*$/,":null");
+  for(var k=stack.length-1;k>=0;k--)
+    out+=(stack[k]==="{"?"}":"]");
+  return out;
+}
+/* 模型给了一整份 HTML 文档时，拆出 style/script，body 当 html */
+function workshopSplitHtmlDoc(html){
+  var css="",js="",s=String(html||"");
+  s=s.replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi,
+    function(_,c){ css+=c+"\n"; return ""; });
+  s=s.replace(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi,
+    function(_,c){ js+=c+"\n"; return ""; });
+  var body=s.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i);
+  if(body) s=body[1];
+  s=s.replace(/<!DOCTYPE[^>]*>/gi,"")
+    .replace(/<\/?(html|head|body)\b[^>]*>/gi,"").trim();
+  return {html:s,css:css.trim(),js:js.trim()};
+}
+function workshopNormalizeAiObj(obj,draft){
+  if(Array.isArray(obj))
+    obj=(obj.length&&obj[0]&&typeof obj[0]==="object")?obj[0]:null;
+  if(!obj||typeof obj!=="object") return null;
+  var pkg=null;
+  if(obj.html||obj.js||obj.code) pkg=obj;
+  else{
+    var wrap=obj.package||obj.app||obj.widget||obj.data||null;
+    if(wrap&&typeof wrap==="object") pkg=wrap;
+  }
+  if(pkg){
+    if(!pkg.js&&pkg.javascript) pkg.js=pkg.javascript;
+    if(!pkg.css&&pkg.style) pkg.css=pkg.style;
+    if(!pkg.html&&pkg.code){
+      var sp=workshopSplitHtmlDoc(pkg.code);
+      pkg.html=sp.html;
+      if(!pkg.css) pkg.css=sp.css;
+      if(!pkg.js) pkg.js=sp.js;
+    }else if(pkg.html&&/<(html|body|style|script)\b/i.test(pkg.html)){
+      var sp2=workshopSplitHtmlDoc(pkg.html);
+      pkg.html=sp2.html;
+      if(!pkg.css) pkg.css=sp2.css;
+      if(!pkg.js) pkg.js=sp2.js;
+    }
+    if(!pkg.name&&obj.name) pkg.name=obj.name;
+    if(!pkg.kind&&draft) pkg.kind=draft.kind;
+  }
+  var reply=String(obj.reply||obj.message||"");
+  if(!pkg&&!reply) return null;
+  return {reply:reply,package:pkg};
+}
+/* 代码块格式拼装（现在的主格式）：名称/说明/图标/尺寸/回复几行
+   元信息 + html/css/js 三个代码块；也兼容只给整份 HTML 文档、
+   无语言标记的代码块、以及元信息写成一个 json 代码块的写法 */
+function workshopPackageFromFences(raw,draft){
+  var blocks={html:"",css:"",js:""},found=false,m,meta={};
+  var re=/```([a-zA-Z]*)[ \t]*\n?([\s\S]*?)```/g;
+  while((m=re.exec(raw))){
+    var lang=m[1].toLowerCase(),code=m[2].trim();
+    if(!code) continue;
+    if(lang==="json"){
+      var o=workshopTryJson(code);
+      if(o&&typeof o==="object"){
+        ["name","description","size","reply"].forEach(function(k){
+          if(o[k]) meta[k]=String(o[k]);
+        });
+        if(o.icon&&typeof o.icon==="object") meta.icon=o.icon;
+        else if(o.icon) meta.icon={glyph:String(o.icon)};
+      }
+      continue;
+    }
+    if(lang==="html"&&!blocks.html) blocks.html=code;
+    else if(lang==="css"&&!blocks.css) blocks.css=code;
+    else if((lang==="javascript"||lang==="js")&&!blocks.js) blocks.js=code;
+    else if(!lang&&!blocks.html&&code.indexOf("<")>=0) blocks.html=code;
+    else continue;
+    found=true;
+  }
+  /* 元信息行在代码块之外 */
+  var outside=raw.replace(/```[a-zA-Z]*[ \t]*\n?[\s\S]*?```/g,"");
+  function metaLine(label){
+    var mm=outside.match(new RegExp(label+"\\s*[:：]\\s*([^\\n]+)"));
+    return mm?mm[1].trim():"";
+  }
+  var name=meta.name||metaLine("名称");
+  var description=meta.description||metaLine("说明");
+  var size=meta.size||metaLine("尺寸");
+  var reply=meta.reply||metaLine("回复");
+  var icon=meta.icon||null;
+  var iconLine=metaLine("图标");
+  if(!icon&&iconLine){
+    var colorM=iconLine.match(/#[0-9a-fA-F]{6}\b/);
+    var glyph=iconLine.replace(/#[0-9a-fA-F]{6}\b/,"").trim()
+      .split(/\s+/)[0]||"";
+    icon={glyph:glyph,color:colorM?colorM[0]:""};
+  }
+  if(!reply){
+    /* 没写「回复：」就拿代码块前的一段话当回复（去掉元信息行） */
+    reply=outside.split("\n").filter(function(l){
+      return l.trim()
+        &&!/^\s*(名称|说明|图标|尺寸)\s*[:：]/.test(l);
+    }).join(" ").trim().slice(0,200);
+  }
+  if(!found||(!blocks.html&&!blocks.js)){
+    /* 只回了「回复：问题」= 在追问需求，当普通对话回复 */
+    if(reply&&/回复\s*[:：]/.test(outside))
+      return {reply:reply,package:null};
+    return null;
+  }
+  var sp=workshopSplitHtmlDoc(blocks.html);
+  var js=blocks.js||sp.js;
+  return {reply:reply,package:{
+    kind:draft?draft.kind:"app",
+    name:name||(draft&&draft.name)||"",
+    description:description||(draft&&draft.description)||"",
+    icon:icon||(draft&&draft.icon)||undefined,
+    size:/^[24]x[12]$/.test(size)?size:((draft&&draft.size)||"2x2"),
+    html:sp.html,css:blocks.css||sp.css,js:js,
+    permissions:{
+      storage:/MiniApp\.storage\b/.test(js),
+      ai:/MiniApp\.ai\b/.test(js),
+      characters:/MiniApp\.characters\b/.test(js)}
+  }};
+}
+function workshopParseAiReply(text,draft){
+  var raw=workshopReplyText(text)
+    .replace(/<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?\s*>/gi,"")
+    .trim();
+  if(!raw) return null;
+  /* 代码块格式优先（主格式）；JSON 格式作兼容兜底 */
+  var fenced=workshopPackageFromFences(raw,draft);
+  if(fenced&&fenced.package) return fenced;
+  var cands=workshopJsonCandidates(raw),i,obj,norm,replyOnly=fenced;
+  for(i=0;i<cands.length;i++){
+    obj=workshopTryJson(cands[i]);
+    norm=obj&&workshopNormalizeAiObj(obj,draft);
+    if(norm&&norm.package) return norm;
+    if(norm&&norm.reply&&!replyOnly) replyOnly=norm;
+  }
+  /* 截断抢救：修复后补闭合；还不行就逐段砍掉尾部残缺字段再补 */
+  for(i=0;i<cands.length;i++){
+    if(cands[i].charAt(0)!=="{") continue;
+    var s=((typeof novelRepairJson==="function")
+      ?novelRepairJson(cands[i]):null)||cands[i];
+    for(var t=0;t<40&&s.length>10;t++){
+      try{ obj=JSON.parse(workshopCloseTruncated(s)); }
+      catch(e){ obj=null; }
+      if(obj){
+        norm=workshopNormalizeAiObj(obj,draft);
+        if(norm&&norm.package
+          &&(String(norm.package.html||"").trim()
+            ||String(norm.package.js||"").trim())){
+          norm.salvaged=true;
+          return norm;
+        }
+        break;
+      }
+      var cut=s.lastIndexOf(",");
+      if(cut<10) break;
+      s=s.slice(0,cut);
+    }
+  }
+  return replyOnly;
+}
+function workshopSendToAi(text){
+  var draft=workshopUI.draft;
+  if(!draft||workshopUI.busy) return;
+  var content=String(text||"").trim();
+  if(!content) return;
+  workshopUI.messages.push({role:"user",content:content,ts:Date.now()});
+  if(!apiReady()){
+    workshopUI.messages.push({role:"error",
+      content:"还没配置 API。去「设置」里填好接口和模型，再回来发一次。",
+      ts:Date.now()});
+    renderWorkshopEditor(true);
+    return;
+  }
+  workshopUI.busy=true;
+  workshopAbort=(typeof AbortController!=="undefined")
+    ?new AbortController():null;
+  renderWorkshopEditor(true);
+  var history=workshopUI.messages.filter(function(m){
+    return m.role==="user"||m.role==="assistant";
+  }).slice(-12).map(function(m){
+    return {role:m.role,content:m.content};
+  });
+  var messages=[{role:"system",content:workshopSystemPrompt(draft)}]
+    .concat(history);
+  workshopAiAttempt(messages,0);
+}
+/* 一次生成尝试；回复解析不出或作品为空时，自动把原回复退回去
+   让 AI 按格式重发一次（仍在用户这次点发送的生成里，busy/停止
+   按钮全程有效），免得用户对着「格式没法解析」反复重发。 */
+function workshopAiAttempt(messages,attempt){
+  var draft=workshopUI.draft;
+  if(!draft){ workshopUI.busy=false; workshopAbort=null; return; }
+  /* 接口配置里若存了较小的温度/输出上限会盖掉这里的 8000，
+     代码写一半被截断正是解析失败的主因之一，所以工坊这次
+     调用明确用自己的参数（上限只是上限，不多花额度）。 */
+  var api=activeApi();
+  var apiOverride=api?{id:api.id,name:api.name,baseUrl:api.baseUrl,
+    apiKey:api.apiKey,model:api.model,temperature:null,
+    maxTokens:null}:undefined;
+  callChatAPI(messages,{stream:false,temperature:0.5,maxTokens:8000,
+    api:apiOverride,
+    signal:workshopAbort?workshopAbort.signal:undefined,
+    usageSource:"工坊 · "+(draft.kind==="widget"?"生成小组件":"生成应用")})
+  .then(function(replyText){
+    var parsed=workshopParseAiReply(replyText,draft);
+    var merged=(parsed&&parsed.package)
+      ?sanitizeWorkshopPackage(parsed.package):null;
+    var pkgOk=!!(merged&&workshopHasCode(merged));
+    if(attempt<1&&(!parsed||(parsed.package&&!pkgOk))){
+      /* 重试不把上一条回复（尤其拒绝原话）喂回去，模型看到自己
+         拒绝过往往会接着拒绝；改成更简的提示 + 只带用户这次的
+         需求重新发一遍 */
+      var lastUser="";
+      for(var i=workshopUI.messages.length-1;i>=0;i--){
+        if(workshopUI.messages[i].role==="user"){
+          lastUser=workshopUI.messages[i].content; break;
+        }
+      }
+      workshopAiAttempt([
+        {role:"system",content:workshopSystemPrompt(draft,true)},
+        {role:"user",content:lastUser
+          +"\n\n（请直接按格式写出代码：名称/说明/图标"
+          +(draft.kind==="widget"?"/尺寸":"")
+          +"/回复几行，加 html、css、js 三个代码块，不要推辞。）"}
+      ],attempt+1);
+      return;
+    }
+    workshopUI.busy=false;
+    workshopAbort=null;
+    if(!parsed){
+      var snippet=workshopReplyText(replyText)
+        .replace(/\s+/g," ").trim().slice(0,140);
+      workshopUI.messages.push({role:"error",
+        content:workshopIsRefusal(replyText)
+          ?"这个模型拒绝写代码（已换更简的说法自动重试一次，它回的是：「"
+            +snippet+"」）。换个能写代码的模型再发一次，聊天用的角色模型经常这样。"
+          :(snippet
+            ?"AI 返回的格式还是没法解析（已自动重试一次）。它返回的是：「"
+              +snippet+"」再发一次试试，或换个模型。"
+            :"AI 这次没返回内容，再发一次试试。"),
+        ts:Date.now()});
+      renderWorkshopEditor(true);
+      return;
+    }
+    if(parsed.package){
+      if(!pkgOk){
+        workshopUI.messages.push({role:"error",
+          content:"AI 给的作品是空的，再发一次试试。",ts:Date.now()});
+        renderWorkshopEditor(true);
+        return;
+      }
+      merged.id=draft.id;
+      merged.kind=draft.kind;
+      if(!/MiniApp\.ai\b/.test(merged.js)) merged.permissions.ai=false;
+      if(!/MiniApp\.characters\b/.test(merged.js))
+        merged.permissions.characters=false;
+      if(!/MiniApp\.storage\b/.test(merged.js))
+        merged.permissions.storage=false;
+      merged.data=draft.data||{};
+      merged.icon.img=(draft.icon&&draft.icon.img)||"";
+      merged.source=draft.source;
+      merged.createdAt=draft.createdAt;
+      workshopUI.draft=merged;
+      workshopUI.messages.push({role:"assistant",
+        content:(parsed.reply||"做好了，看看上面的预览，不满意继续跟我说。")
+          +(parsed.salvaged?"（这次回复被截断，已尽量抢救，可能不完整，点不动就让我补完。）":""),
+        ts:Date.now()});
+      /* 生成成功就先存进工坊，免得返回时丢掉；上不上桌面由用户点 */
+      workshopSaveDraft();
+    }else{
+      workshopUI.messages.push({role:"assistant",
+        content:parsed.reply||"再具体说说想要的样子？",ts:Date.now()});
+    }
+    renderWorkshopEditor(true);
+  }).catch(function(err){
+    workshopUI.busy=false;
+    workshopAbort=null;
+    var cancelled=err&&(err.name==="AbortError"
+      ||/abort/i.test(err.message||""));
+    workshopUI.messages.push({role:"error",
+      content:cancelled?"已停止生成。":"生成失败："+apiErrorMessage(err),
+      ts:Date.now()});
+    renderWorkshopEditor(true);
+  });
+}
+
+/* ---- 工坊界面 ---- */
+function workshopTileHTML(pkg,small){
+  var img=safeImgSrc(pkg.icon.img);
+  return '<span class="ws-tile'+(small?" sm":"")+'" style="background:'
+    +esc(pkg.icon.color)+'">'
+    +(img?'<img src="'+img+'" alt="">':esc(pkg.icon.glyph||"◆"))
+    +"</span>";
+}
+function workshopKindLabel(pkg){
+  return pkg.kind==="widget"
+    ?"小组件 · "+String(pkg.size||"2x2").replace("x","×"):"应用";
+}
+function workshopPreviewHTML(pkg,compact){
+  var extra=compact?" compact":"";
+  if(!workshopHasCode(pkg))
+    return '<div class="ws-preview'+extra+'"><div class="ws-preview-empty">'
+      +ICONS.workshop+"<span>预览</span></div></div>";
+  var cls=(pkg.kind==="widget"
+    ?"ws-preview widget-"+String(pkg.size||"2x2")
+    :"ws-preview app")+extra;
+  return '<div class="'+cls+'"><iframe id="ws-preview-frame" '
+    +'sandbox="allow-scripts" title="'+esc(pkg.name)+'预览"></iframe></div>';
+}
+function workshopMountPreview(pkg,context){
+  var frame=$("#ws-preview-frame",screen);
+  if(frame) workshopMountFrame(frame,pkg,context||"preview");
+}
+function renderWorkshopApp(){
+  nav.app="workshop";
+  screen.classList.remove("chat-scope");
+  if(workshopUI.view==="detail"&&workshopPackageById(workshopUI.detailId)){
+    renderWorkshopDetail();
+    return;
+  }
+  if(workshopUI.view==="editor"&&workshopUI.draft){
+    renderWorkshopEditor(false);
+    return;
+  }
+  workshopUI.view="home";
+  renderWorkshopHome();
+}
+function workshopHomeListHTML(){
+  var q=workshopUI.q.trim().toLowerCase();
+  var list=workshopPackages().filter(function(pkg){
+    if(workshopUI.tab!=="all"&&pkg.kind!==workshopUI.tab) return false;
+    if(q&&(pkg.name+" "+(pkg.description||"")).toLowerCase().indexOf(q)<0)
+      return false;
+    return true;
+  });
+  if(!list.length){
+    if(workshopPackages().length)
+      return '<div class="ws-empty">没有找到这个作品</div>';
+    return '<div class="ws-empty"><div class="ws-empty-ico">'+ICONS.box
+      +"</div>还没有作品<br>点「新建应用」或「新建小组件」，跟 AI 对话创建</div>";
+  }
+  return '<div class="ws-list">'+list.map(function(pkg){
+    var onDesk=workshopDesktopCount(pkg);
+    return '<div class="ws-card-wrap">'
+      +'<button class="ws-card" data-ws-open="'+esc(pkg.id)+'">'
+      +workshopTileHTML(pkg)
+      +'<span class="ws-card-main"><span class="ws-card-name">'
+      +esc(pkg.name)+"</span>"
+      +(pkg.description
+        ?'<span class="ws-card-desc">'+esc(pkg.description)+"</span>":"")
+      +'<span class="ws-meta"><span class="ws-chip">'
+      +esc(workshopKindLabel(pkg))+"</span>"
+      +(pkg.source==="imported"?'<span class="ws-chip">导入</span>':"")
+      +(onDesk?'<span class="ws-chip on">已在桌面'
+        +(onDesk>1?" × "+onDesk:"")+"</span>":"")
+      +"</span></span></button>"
+      +'<button class="ws-card-export" data-ws-export="'+esc(pkg.id)
+      +'" aria-label="导出「'+esc(pkg.name)+'」">'+ICONS.exportI
+      +"</button></div>";
+  }).join("")+"</div>";
+}
+function renderWorkshopHome(){
+  var apps=workshopPackages().filter(function(p){return p.kind==="app";}).length;
+  var widgets=workshopPackages().length-apps;
+  screen.innerHTML='<div class="wsapp">'
+    +'<header class="head">'
+    +'<button class="icon-btn back-btn" data-nav="desktop" aria-label="返回桌面">'
+    +ICONS.back+"</button>"
+    +'<div class="head-title"><h2>工坊</h2><div class="sub">'
+    +apps+" 个应用 · "+widgets+" 个小组件</div></div>"
+    +'<button class="icon-btn" id="ws-import" aria-label="导入作品">'
+    +ICONS.importI+"</button></header>"
+    +'<div class="ws-scroll">'
+    +'<div class="ws-create-grid">'
+    +'<button class="ws-create-card" id="ws-new-app">'
+    +'<span class="ws-create-ico">'+ICONS.sparkle+"</span>"
+    +"<span><b>新建应用</b><span>跟 AI 对话创建</span></span></button>"
+    +'<button class="ws-create-card alt" id="ws-new-widget">'
+    +'<span class="ws-create-ico">'+ICONS.box+"</span>"
+    +"<span><b>新建小组件</b><span>跟 AI 对话创建</span></span></button>"
+    +"</div>"
+    /* 全部/应用/小组件与放大镜一行；搜索时整行变成向左展开的输入框 */
+    +(workshopUI.searchOpen
+      ?'<div class="ws-searchbar'+(workshopUI.searchAnim?" ws-search-anim":"")+'">'
+        +ICONS.search
+        +'<input id="ws-search" type="text" inputmode="search" placeholder="搜索作品" '
+        +'value="'+esc(workshopUI.q)+'" aria-label="搜索作品" autocomplete="off" enterkeyhint="search">'
+        +'<button class="ws-search-clear" id="ws-search-clear" aria-label="清除搜索内容"'
+        +(workshopUI.q?"":' style="display:none"')+">"+ICONS.x+"</button>"
+        +'<button class="ws-search-cancel" id="ws-search-cancel">取消</button></div>'
+      :'<div class="ws-tabs-row'+(workshopUI.tabsAnim?" ws-tabs-anim":"")+'" id="ws-tabs">'
+        +[["all","全部"],["app","应用"],["widget","小组件"]].map(function(t){
+          return '<button data-ws-tab="'+t[0]+'"'
+            +(workshopUI.tab===t[0]?' class="on"':"")+">"+t[1]+"</button>";
+        }).join("")
+        +'<button class="ws-search-open" id="ws-search-open" aria-label="搜索作品">'
+        +ICONS.search+"</button></div>")
+    +'<div id="ws-list">'+workshopHomeListHTML()+"</div>"
+    +'<p class="ws-credit">应用与小组件的沙盒创建思路参考了开源项目 '
+    +'<a href="https://github.com/xiaolongbao0709/ai-virtual-phone" target="_blank" '
+    +'rel="noopener noreferrer">ai-virtual-phone</a>（作者 xiaolongbao0709）；'
+    +'本页为独立实现，未使用其代码。</p>'
+    +"</div>"+homeBarHTML()+"</div>";
+  bindNav(screen);
+  $("#ws-new-app",screen).addEventListener("click",function(){
+    startWorkshopCreate("app");
+  });
+  $("#ws-new-widget",screen).addEventListener("click",function(){
+    startWorkshopCreate("widget");
+  });
+  $("#ws-import",screen).addEventListener("click",workshopImportModal);
+  $all("[data-ws-tab]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      workshopUI.tab=el.getAttribute("data-ws-tab");
+      renderWorkshopHome();
+    });
+  });
+  /* 展开/收起动画只播一次，输入引起的列表刷新不重播 */
+  workshopUI.searchAnim=false;
+  workshopUI.tabsAnim=false;
+  var searchOpenBtn=$("#ws-search-open",screen);
+  if(searchOpenBtn) searchOpenBtn.addEventListener("click",function(){
+    workshopUI.searchOpen=true;
+    workshopUI.searchAnim=true;
+    renderWorkshopHome();
+    var inp=$("#ws-search",screen);
+    if(inp) inp.focus();
+  });
+  function cancelSearch(){
+    workshopUI.q="";
+    workshopUI.searchOpen=false;
+    workshopUI.tabsAnim=true;
+    renderWorkshopHome();
+  }
+  var searchCancelBtn=$("#ws-search-cancel",screen);
+  if(searchCancelBtn) searchCancelBtn.addEventListener("click",cancelSearch);
+  var search=$("#ws-search",screen);
+  if(search){
+    search.addEventListener("input",function(){
+      workshopUI.q=search.value;
+      var clearBtn=$("#ws-search-clear",screen);
+      if(clearBtn) clearBtn.style.display=search.value?"":"none";
+      var box=$("#ws-list",screen);
+      if(box){
+        box.innerHTML=workshopHomeListHTML();
+        bindWorkshopCards(box);
+      }
+    });
+    search.addEventListener("keydown",function(e){
+      if(e.key==="Escape"){ e.preventDefault(); cancelSearch(); }
+      else if(e.key==="Enter"){ e.preventDefault(); search.blur(); }
+    });
+    var clearBtn2=$("#ws-search-clear",screen);
+    if(clearBtn2) clearBtn2.addEventListener("click",function(){
+      workshopUI.q="";
+      search.value="";
+      clearBtn2.style.display="none";
+      var box=$("#ws-list",screen);
+      if(box){
+        box.innerHTML=workshopHomeListHTML();
+        bindWorkshopCards(box);
+      }
+      search.focus();
+    });
+  }
+  bindWorkshopCards(screen);
+}
+function bindWorkshopCards(root){
+  $all("[data-ws-open]",root).forEach(function(el){
+    el.addEventListener("click",function(){
+      openWorkshopDetail(el.getAttribute("data-ws-open"));
+    });
+  });
+  $all("[data-ws-export]",root).forEach(function(el){
+    el.addEventListener("click",function(){
+      var pkg=workshopPackageById(el.getAttribute("data-ws-export"));
+      if(pkg) workshopExportModal(pkg);
+    });
+  });
+}
+function openWorkshopDetail(id){
+  if(!workshopPackageById(id)) return;
+  nav.app="workshop";
+  workshopUI.view="detail";
+  workshopUI.detailId=id;
+  renderWorkshopDetail();
+}
+function renderWorkshopDetail(){
+  var pkg=workshopPackageById(workshopUI.detailId);
+  if(!pkg){ workshopUI.view="home"; renderWorkshopHome(); return; }
+  var onDesk=workshopDesktopCount(pkg);
+  var permChips=[];
+  if(pkg.permissions.storage) permChips.push("保存数据");
+  if(pkg.permissions.ai) permChips.push("调用 AI");
+  if(pkg.permissions.characters) permChips.push("读取角色");
+  screen.innerHTML='<div class="wsapp">'
+    +'<header class="head">'
+    +'<button class="icon-btn back-btn" id="ws-detail-back" aria-label="返回工坊">'
+    +ICONS.back+"</button>"
+    +'<div class="head-title"><h2>'+esc(pkg.name)+'</h2><div class="sub">'
+    +esc(workshopKindLabel(pkg))
+    +(pkg.source==="imported"?" · 导入":"")+"</div></div>"
+    +'<button class="icon-btn" id="ws-detail-more" aria-label="更多操作">'
+    +ICONS.more+"</button></header>"
+    +'<div class="ws-scroll">'
+    +workshopPreviewHTML(pkg)
+    +(pkg.description
+      ?'<p class="hint" style="margin:14px 4px 0">'+esc(pkg.description)+"</p>"
+      :"")
+    +(permChips.length
+      ?'<div class="ws-meta" style="margin:12px 4px 0">'
+        +permChips.map(function(c){
+          return '<span class="ws-chip">'+esc(c)+"</span>";
+        }).join("")+"</div>"
+      :"")
+    +'<div class="ws-actions">'
+    +(pkg.kind==="app"
+      ?'<button class="btn-primary" id="ws-detail-open">打开应用</button>'
+        +(onDesk
+          ?'<button class="btn-ghost" id="ws-detail-undesk">从桌面移除</button>'
+          :'<button class="btn-ghost" id="ws-detail-desk">添加到桌面</button>')
+      :'<button class="btn-primary wide" id="ws-detail-desk">添加到桌面'
+        +(onDesk?"（已在桌面 × "+onDesk+"）":"")+"</button>")
+    +'<button class="btn-ghost" id="ws-detail-edit">继续修改</button>'
+    +'<button class="btn-ghost" id="ws-detail-export">导出</button>'
+    +"</div>"
+    +"</div>"+homeBarHTML()+"</div>";
+  bindNav(screen);
+  workshopMountPreview(pkg,"preview");
+  $("#ws-detail-back",screen).addEventListener("click",function(){
+    workshopUI.view="home";
+    renderWorkshopHome();
+  });
+  var openBtn=$("#ws-detail-open",screen);
+  if(openBtn) openBtn.addEventListener("click",function(){
+    goApp("wsapp_"+pkg.id);
+  });
+  var deskBtn=$("#ws-detail-desk",screen);
+  if(deskBtn) deskBtn.addEventListener("click",function(){
+    if(pkg.kind==="app") workshopAddAppToDesktop(pkg,true);
+    else workshopAddWidgetToDesktop(pkg,true);
+  });
+  var undeskBtn=$("#ws-detail-undesk",screen);
+  if(undeskBtn) undeskBtn.addEventListener("click",function(){
+    workshopRemoveAppFromDesktop(pkg);
+    renderWorkshopDetail();
+  });
+  $("#ws-detail-edit",screen).addEventListener("click",function(){
+    startWorkshopEdit(pkg.id);
+  });
+  $("#ws-detail-export",screen).addEventListener("click",function(){
+    workshopExportModal(pkg);
+  });
+  $("#ws-detail-more",screen).addEventListener("click",function(){
+    openModal("<h3>"+esc(pkg.name)+"</h3>"
+      +'<div class="menu-list">'
+      +'<button class="row" id="ws-more-edit"><div class="r-main">'
+      +'<div class="r-title">继续修改</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +'<button class="row" id="ws-more-icon"><div class="r-main">'
+      +'<div class="r-title">更换图标</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +'<button class="row" id="ws-more-export"><div class="r-main">'
+      +'<div class="r-title">导出</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +"</div>"
+      +'<button class="btn-danger" id="ws-more-delete" style="margin-bottom:11px">删除作品</button>'
+      +'<button class="btn-ghost" id="ws-more-cancel">取消</button>');
+    $("#ws-more-cancel").addEventListener("click",closeModal);
+    $("#ws-more-edit").addEventListener("click",function(){
+      closeModal(); startWorkshopEdit(pkg.id);
+    });
+    $("#ws-more-icon").addEventListener("click",function(){
+      closeModal(); startWorkshopEdit(pkg.id,"settings");
+    });
+    $("#ws-more-export").addEventListener("click",function(){
+      closeModal(); workshopExportModal(pkg);
+    });
+    $("#ws-more-delete").addEventListener("click",function(){
+      closeModal();
+      confirmModal("删除「"+pkg.name+"」？",
+        "桌面上的图标/小组件和它保存的数据会一起删掉，不可恢复。",
+        "删除",function(){
+          workshopDeletePackage(pkg.id);
+          workshopUI.view="home";
+          renderWorkshopHome();
+        },true);
+    });
+  });
+}
+function startWorkshopCreate(kind){
+  workshopUI.draft=blankWorkshopPackage(kind);
+  workshopUI.messages=[];
+  workshopUI.editTab="chat";
+  workshopUI.savedId="";
+  workshopUI.view="editor";
+  nav.app="workshop";
+  renderWorkshopEditor(false);
+}
+function startWorkshopEdit(id,tab){
+  var pkg=workshopPackageById(id);
+  if(!pkg) return;
+  workshopUI.draft=workshopClone(pkg);
+  workshopUI.messages=workshopClone(pkg.chat||[]);
+  workshopUI.editTab=tab||"chat";
+  workshopUI.savedId=pkg.id;
+  workshopUI.view="editor";
+  nav.app="workshop";
+  renderWorkshopEditor(false);
+}
+function workshopEditorChatHTML(){
+  if(!workshopUI.messages.length&&!workshopUI.busy){
+    var kind=workshopUI.draft.kind;
+    return '<div class="ws-empty" style="padding:26px 18px 10px">'
+      +(kind==="widget"
+        ?"想要什么样的小组件？<br>比如：喝水打卡、倒数日、每日一句"
+        :"想要什么样的应用？<br>比如：记账本、抽签、和角色玩的小游戏")
+      +"</div>";
+  }
+  return '<div class="ws-msgs">'
+    +workshopUI.messages.map(function(m){
+      var cls=m.role==="user"?"me":(m.role==="error"?"err":"ai");
+      return '<div class="ws-msg '+cls+'">'+esc(m.content)+"</div>";
+    }).join("")
+    +(workshopUI.busy?'<div class="ws-typing"><i></i><i></i><i></i></div>':"")
+    +"</div>";
+}
+function workshopEditorSettingsHTML(draft){
+  function permRow(key,title,sub){
+    return '<div class="row"><div class="r-main"><div class="r-title">'
+      +title+'</div><div class="r-sub">'+sub+"</div></div>"
+      +'<button class="switch'+(draft.permissions[key]?" on":"")
+      +'" data-ws-perm="'+key+'" aria-label="'+title+'开关"></button></div>';
+  }
+  return '<div class="field-label">名称</div>'
+    +'<input class="text-input" id="ws-set-name" maxlength="24" value="'
+    +esc(draft.name)+'" placeholder="作品名">'
+    +'<div class="field-label">说明</div>'
+    +'<input class="text-input" id="ws-set-desc" maxlength="160" value="'
+    +esc(draft.description)+'" placeholder="一句话说明">'
+    +'<div class="field-label">图标</div>'
+    +'<div style="display:flex;gap:12px;align-items:center">'
+    +workshopTileHTML(draft)
+    +'<input class="text-input" id="ws-set-glyph" maxlength="8" value="'
+    +esc(draft.icon.glyph)+'" placeholder="emoji 或一个字" style="flex:1">'
+    +"</div>"
+    +'<div style="display:flex;gap:10px;margin-top:12px">'
+    +'<button class="btn-ghost" id="ws-icon-upload" style="flex:1">'
+    +(draft.icon.img?"更换图标图片":"上传图标图片")+"</button>"
+    +(draft.icon.img
+      ?'<button class="btn-ghost" id="ws-icon-clear" style="flex:none;padding:0 18px">移除图片</button>'
+      :"")
+    +"</div>"
+    +'<div class="ws-swatches" style="margin-top:14px">'
+    +WORKSHOP_COLORS.map(function(c){
+      return '<button class="ws-swatch'
+        +(draft.icon.color.toLowerCase()===c?" on":"")
+        +'" data-ws-color="'+c+'" style="background:'+c
+        +'" aria-label="图标颜色 '+c+'"></button>';
+    }).join("")
+    +'<input type="color" class="ws-color-input" id="ws-set-color" value="'
+    +esc(/^#[0-9a-fA-F]{6}$/.test(draft.icon.color)?draft.icon.color:"#2f6bff")
+    +'" aria-label="自定义图标颜色">'
+    +"</div>"
+    +(draft.kind==="widget"
+      ?'<div class="field-label">尺寸</div><div class="seg" id="ws-set-size">'
+        +WORKSHOP_SIZES.map(function(sz){
+          return '<button data-ws-size="'+sz+'"'
+            +(draft.size===sz?' class="on"':"")+">"
+            +sz.replace("x","×")+"</button>";
+        }).join("")+"</div>"
+      :"")
+    +'<div class="field-label">权限</div>'
+    +'<div class="group" style="padding-top:2px;padding-bottom:2px">'
+    +permRow("storage","保存数据","作品自己的记录，存在本机")
+    +permRow("ai","调用 AI","用你配置的接口，会消耗额度")
+    +permRow("characters","读取角色","角色名字、简介和头像")
+    +"</div>";
+}
+function workshopEditorCodeHTML(draft){
+  function area(id,label,value){
+    return '<div class="field-label">'+label+'</div>'
+      +'<textarea class="ws-code" id="'+id+'" aria-label="'+label+' 代码" spellcheck="false" '
+      +'autocapitalize="off" autocomplete="off">'+esc(value)+"</textarea>";
+  }
+  return area("ws-code-html","HTML",draft.html)
+    +area("ws-code-css","CSS",draft.css)
+    +area("ws-code-js","JavaScript",draft.js)
+    +'<div style="height:14px"></div>'
+    +'<button class="btn-ghost" id="ws-code-apply">应用到预览</button>';
+}
+function renderWorkshopEditor(scrollChat){
+  var draft=workshopUI.draft;
+  if(!draft){ workshopUI.view="home"; renderWorkshopHome(); return; }
+  nav.app="workshop";
+  var saved=workshopUI.savedId
+    ?workshopPackageById(workshopUI.savedId):null;
+  var onDesk=saved?workshopDesktopCount(saved):0;
+  var title=saved?"修改"+(draft.kind==="widget"?"小组件":"应用")
+    :"新建"+(draft.kind==="widget"?"小组件":"应用");
+  var tab=workshopUI.editTab;
+  var tabBody=tab==="settings"?workshopEditorSettingsHTML(draft)
+    :(tab==="code"?workshopEditorCodeHTML(draft):workshopEditorChatHTML());
+  screen.innerHTML='<div class="wsapp">'
+    +'<header class="head">'
+    +'<button class="icon-btn back-btn" id="ws-edit-back" aria-label="返回工坊">'
+    +ICONS.back+"</button>"
+    +'<div class="head-title"><h2>'+esc(title)+'</h2><div class="sub">'
+    +esc(draft.name||"未命名")+"</div></div>"
+    +'<button class="icon-btn" id="ws-edit-export" aria-label="导出作品">'
+    +ICONS.exportI+"</button></header>"
+    /* 预览/按钮/页签固定，只让下面的对话（设置/代码）区域滚动 */
+    +'<div class="ws-edit-top">'
+    +workshopPreviewHTML(draft,true)
+    +'<div class="ws-actions">'
+    +'<button class="btn-ghost" id="ws-edit-save">保存</button>'
+    +(draft.kind==="app"&&onDesk
+      ?'<button class="btn-primary" id="ws-edit-open">打开应用</button>'
+      :'<button class="btn-primary" id="ws-edit-desk">添加到桌面</button>')
+    +"</div>"
+    +'<div class="seg" id="ws-edit-tabs" style="margin-top:14px">'
+    +[["chat","对话"],["settings","设置"],["code","代码"]].map(function(t){
+      return '<button data-ws-edit-tab="'+t[0]+'"'
+        +(tab===t[0]?' class="on"':"")+">"+t[1]+"</button>";
+    }).join("")+"</div>"
+    +"</div>"
+    +'<div class="ws-scroll" id="ws-edit-scroll">'
+    +'<div id="ws-edit-body">'+tabBody+"</div>"
+    +"</div>"
+    +(tab==="chat"
+      ?'<div class="ws-composer"><div class="box">'
+        +'<textarea id="ws-chat-input" rows="1" placeholder="'
+        +(workshopHasCode(draft)
+          ?"想怎么改？直接说"
+          :(draft.kind==="widget"
+            ?"描述你想要的小组件":"描述你想要的应用"))
+        +'" aria-label="给 AI 的描述"></textarea></div>'
+        +'<button class="ws-send" id="ws-chat-send" aria-label="'
+        +(workshopUI.busy?"停止生成":"发送")+'">'
+        +(workshopUI.busy?ICONS.stop:ICONS.send)+"</button></div>"
+      :homeBarHTML())
+    +"</div>";
+  bindNav(screen);
+  workshopMountPreview(draft,"preview");
+  $("#ws-edit-back",screen).addEventListener("click",function(){
+    if(workshopUI.busy&&workshopAbort) workshopAbort.abort();
+    if(workshopUI.savedId&&workshopPackageById(workshopUI.savedId))
+      openWorkshopDetail(workshopUI.savedId);
+    else{ workshopUI.view="home"; renderWorkshopHome(); }
+  });
+  $("#ws-edit-export",screen).addEventListener("click",function(){
+    var pkg=workshopSaveDraft();
+    if(pkg) workshopExportModal(pkg);
+  });
+  $("#ws-edit-save",screen).addEventListener("click",function(){
+    var pkg=workshopSaveDraft();
+    if(pkg){
+      toast("已保存「"+pkg.name+"」");
+      renderWorkshopEditor(false);
+    }
+  });
+  var deskBtn=$("#ws-edit-desk",screen);
+  if(deskBtn) deskBtn.addEventListener("click",function(){
+    var pkg=workshopSaveDraft();
+    if(!pkg) return;
+    if(pkg.kind==="app") workshopAddAppToDesktop(pkg,true);
+    else workshopAddWidgetToDesktop(pkg,true);
+  });
+  var openBtn=$("#ws-edit-open",screen);
+  if(openBtn) openBtn.addEventListener("click",function(){
+    var pkg=workshopSaveDraft();
+    if(pkg) goApp("wsapp_"+pkg.id);
+  });
+  $all("[data-ws-edit-tab]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      workshopSyncEditorInputs();
+      workshopUI.editTab=el.getAttribute("data-ws-edit-tab");
+      renderWorkshopEditor(false);
+    });
+  });
+  if(tab==="chat"){
+    var input=$("#ws-chat-input",screen);
+    var sendBtn=$("#ws-chat-send",screen);
+    function doSend(){
+      if(workshopUI.busy){
+        if(workshopAbort) workshopAbort.abort();
+        return;
+      }
+      var v=input.value;
+      if(!v.trim()) return;
+      input.value="";
+      workshopSendToAi(v);
+    }
+    sendBtn.addEventListener("click",doSend);
+    input.addEventListener("keydown",function(e){
+      if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){
+        e.preventDefault();
+        doSend();
+      }
+    });
+    input.addEventListener("input",function(){
+      input.style.height="auto";
+      input.style.height=Math.min(110,input.scrollHeight)+"px";
+    });
+    if(scrollChat){
+      var sc=$("#ws-edit-scroll",screen);
+      if(sc) sc.scrollTop=sc.scrollHeight;
+    }
+  }
+  if(tab==="settings") bindWorkshopSettings();
+  if(tab==="code"){
+    ["ws-code-html","ws-code-css","ws-code-js"].forEach(function(id){
+      var el=$("#"+id,screen);
+      if(el) el.addEventListener("input",workshopSyncEditorInputs);
+    });
+    $("#ws-code-apply",screen).addEventListener("click",function(){
+      workshopSyncEditorInputs();
+      renderWorkshopEditor(false);
+      toast("预览已更新");
+    });
+  }
+}
+/* 把设置/代码页正在编辑的输入同步回草稿，切页签和保存前都走这里 */
+function workshopSyncEditorInputs(){
+  var draft=workshopUI.draft;
+  if(!draft) return;
+  var name=$("#ws-set-name",screen);
+  if(name) draft.name=name.value.trim().slice(0,24);
+  var desc=$("#ws-set-desc",screen);
+  if(desc) draft.description=desc.value.trim().slice(0,160);
+  var glyph=$("#ws-set-glyph",screen);
+  if(glyph&&glyph.value.trim())
+    draft.icon.glyph=glyph.value.trim().slice(0,8);
+  var html=$("#ws-code-html",screen);
+  if(html) draft.html=html.value;
+  var css=$("#ws-code-css",screen);
+  if(css) draft.css=css.value;
+  var js=$("#ws-code-js",screen);
+  if(js) draft.js=js.value;
+}
+function bindWorkshopSettings(){
+  var draft=workshopUI.draft;
+  ["ws-set-name","ws-set-desc","ws-set-glyph"].forEach(function(id){
+    var el=$("#"+id,screen);
+    if(el) el.addEventListener("input",function(){
+      workshopSyncEditorInputs();
+      var tile=$(".ws-tile",screen);
+      if(tile&&!draft.icon.img) tile.textContent=draft.icon.glyph||"◆";
+    });
+  });
+  $all("[data-ws-color]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      workshopSyncEditorInputs();
+      draft.icon.color=el.getAttribute("data-ws-color");
+      renderWorkshopEditor(false);
+    });
+  });
+  var colorInput=$("#ws-set-color",screen);
+  if(colorInput) colorInput.addEventListener("input",function(){
+    draft.icon.color=colorInput.value;
+    var tile=$(".ws-tile",screen);
+    if(tile) tile.style.background=colorInput.value;
+  });
+  $all("[data-ws-size]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      workshopSyncEditorInputs();
+      draft.size=el.getAttribute("data-ws-size");
+      renderWorkshopEditor(false);
+    });
+  });
+  $all("[data-ws-perm]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var key=el.getAttribute("data-ws-perm");
+      draft.permissions[key]=!draft.permissions[key];
+      el.classList.toggle("on",draft.permissions[key]);
+    });
+  });
+  var iconUpload=$("#ws-icon-upload",screen);
+  if(iconUpload) iconUpload.addEventListener("click",function(){
+    btPickImage(384,true,function(data){
+      workshopSyncEditorInputs();
+      draft.icon.img=data;
+      renderWorkshopEditor(false);
+    });
+  });
+  var iconClear=$("#ws-icon-clear",screen);
+  if(iconClear) iconClear.addEventListener("click",function(){
+    workshopSyncEditorInputs();
+    draft.icon.img="";
+    renderWorkshopEditor(false);
+  });
+}
+function renderWorkshopRunner(id){
+  var pkg=workshopPackageById(id);
+  if(!pkg||pkg.kind!=="app"){
+    toast("这个应用不在工坊里了");
+    goApp("desktop");
+    return;
+  }
+  nav.app="wsapp_"+pkg.id;
+  screen.classList.remove("chat-scope");
+  screen.innerHTML='<div class="wsapp"><div class="ws-run">'
+    +'<header class="head">'
+    +'<button class="icon-btn back-btn" data-nav="desktop" aria-label="返回桌面">'
+    +ICONS.back+"</button>"
+    +'<div class="head-title"><h2>'+esc(pkg.name)+"</h2></div>"
+    +'<button class="icon-btn" id="ws-run-more" aria-label="更多操作">'
+    +ICONS.more+"</button></header>"
+    +'<iframe id="ws-run-frame" sandbox="allow-scripts" title="'
+    +esc(pkg.name)+'"></iframe>'
+    +"</div>"+homeBarHTML()+"</div>";
+  bindNav(screen);
+  workshopMountFrame($("#ws-run-frame",screen),pkg,"app");
+  $("#ws-run-more",screen).addEventListener("click",function(){
+    openModal("<h3>"+esc(pkg.name)+"</h3>"
+      +'<div class="menu-list">'
+      +'<button class="row" id="ws-run-edit"><div class="r-main">'
+      +'<div class="r-title">继续修改</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +'<button class="row" id="ws-run-export"><div class="r-main">'
+      +'<div class="r-title">导出</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +'<button class="row" id="ws-run-home"><div class="r-main">'
+      +'<div class="r-title">回到工坊</div></div>'
+      +'<span class="chev">'+ICONS.chev+"</span></button>"
+      +"</div>"
+      +'<button class="btn-ghost" id="ws-run-cancel">取消</button>');
+    $("#ws-run-cancel").addEventListener("click",closeModal);
+    $("#ws-run-edit").addEventListener("click",function(){
+      closeModal(); startWorkshopEdit(pkg.id);
+    });
+    $("#ws-run-export").addEventListener("click",function(){
+      closeModal(); workshopExportModal(pkg);
+    });
+    $("#ws-run-home").addEventListener("click",function(){
+      closeModal();
+      workshopUI.view="home";
+      goApp("workshop");
+    });
   });
 }
 

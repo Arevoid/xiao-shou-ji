@@ -385,8 +385,11 @@
   .conv-time{font-size:12px;color:var(--ink3);flex:none}
   .conv-last{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:3px}
   .conv-preview{font-size:13.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .unread{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--badge);color:var(--badge-ink);
-    font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .unread{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e84035;color:#fff;
+    font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .conv.has-unread .conv-name{font-weight:700}
+  .conv.has-unread .conv-preview{color:var(--ink);font-weight:600}
+  .conv.has-unread .conv-time{color:#e84035;font-weight:600}
   .empty{color:var(--ink3);text-align:center;padding:44px 24px;font-size:14px;line-height:1.8}
   .empty .link-text{font-size:14px}
   .label{font-size:16.5px;font-weight:700;color:var(--ink);margin:26px 4px 12px;display:flex;justify-content:space-between;align-items:baseline}
@@ -519,11 +522,11 @@
   /* 气泡长按菜单：贴着气泡弹出的独立浮层（图标+文字网格），风格跟随应用卡片，不参考外部样式 */
   .msg [data-msg],.msg .voice-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .msg img{-webkit-user-drag:none}
-  .msg-menu-backdrop{position:absolute;inset:0;z-index:55;background:rgba(10,10,16,.18);
+  .msg-menu-backdrop{position:absolute;inset:0;z-index:86;background:rgba(10,10,16,.18);
     opacity:0;pointer-events:none;transition:opacity .18s}
   .msg-menu-backdrop.show{opacity:1;pointer-events:auto}
   .msg-actions{display:none}
-  .msg-actions.show{position:fixed;z-index:60;display:grid;gap:1px;padding:7px 6px;
+  .msg-actions.show{position:fixed;z-index:87;display:grid;gap:1px;padding:7px 6px;
     background:var(--card);border:1px solid var(--btn-border);border-radius:18px;
     box-shadow:0 18px 44px rgba(10,10,20,.22),0 3px 12px rgba(10,10,20,.10);
     animation:msg-menu-in .18s cubic-bezier(.3,.9,.3,1)}
@@ -805,40 +808,45 @@
   .vc-scene-wrap{flex:1;min-height:96px;display:flex;align-items:center;justify-content:center;
     padding:8px 22px;pointer-events:none}
   .vc-scene{max-width:560px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto;
-    text-align:center;font-size:15.5px;line-height:1.78;font-weight:500;
+    text-align:center;font-size:14.5px;line-height:1.72;font-weight:500;
     text-shadow:0 1px 14px rgba(0,0,0,.62),0 1px 3px rgba(0,0,0,.55);white-space:pre-wrap;word-break:break-word}
   .vc-scene::-webkit-scrollbar{display:none}
   .vc-scene.waiting{color:rgba(255,255,255,.88)}
-  .vc-speech{align-self:flex-start;width:min(84%,440px);max-height:min(30dvh,232px);overflow-y:auto;overflow-x:hidden;
-    overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:7px;padding:2px 4px 2px 0;flex:none}
+  .vc-speech{align-self:stretch;width:100%;max-height:min(30dvh,232px);overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:6px;padding:2px 4px 2px 0;flex:none}
   .vc-speech::-webkit-scrollbar{display:none}
   .vc-bubble{align-self:flex-start;max-width:100%;background:rgba(18,18,22,.58);color:#fff;
-    border:1px solid rgba(255,255,255,.13);border-radius:18px 18px 18px 6px;padding:10px 13px;
-    font-size:15px;line-height:1.58;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
+    border:1px solid rgba(255,255,255,.13);border-radius:15px 15px 15px 5px;padding:7px 11px;
+    font-size:13.5px;line-height:1.52;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;
     box-shadow:0 10px 28px rgba(0,0,0,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .vc-bubble.me{align-self:flex-end;background:rgba(34,140,74,.62);border-radius:15px 15px 5px 15px}
+  .vc-bubble .vc-who{display:block;font-size:10.5px;font-weight:700;opacity:.72;margin-bottom:1px}
   .vc-bubble.fresh{animation:vcBubbleIn .3s cubic-bezier(.3,.9,.3,1) both}
   .vc-bubble.sys{font-size:13px;line-height:1.6;color:rgba(255,255,255,.82)}
-  .vc-bubble.typing-bubble{display:flex;align-items:center;padding:13px 15px}
+  /* 正在说话的省略号气泡：聊天主题 CSS 会串进通话层（.typing-bubble 被刷成
+     白底、白点在白底上看不见，就成了一个莫名其妙的白框），这里强制深底白点 */
+  .call-wrap.video .vc-bubble.typing-bubble{display:flex;align-items:center;padding:10px 13px;
+    background:rgba(18,18,22,.58) !important;color:#fff !important;border-radius:15px 15px 15px 5px}
   .vc-bubble .typing{padding:0}
-  .vc-bubble .typing i{background:rgba(255,255,255,.88)}
+  .call-wrap.video .vc-bubble .typing i{background:rgba(255,255,255,.92) !important}
   @keyframes vcBubbleIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.vc-bubble.fresh{animation:none}}
   .vc-composer{flex:none;background:rgba(24,24,28,.58);border:1px solid rgba(255,255,255,.14);
-    border-radius:22px;padding:10px 12px 12px;box-shadow:0 16px 38px rgba(0,0,0,.24);
+    border-radius:18px;padding:8px 10px 10px;box-shadow:0 16px 38px rgba(0,0,0,.24);
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-  .vc-mode-label{display:flex;align-items:center;gap:6px;margin:0 2px 8px;
-    font-size:12.5px;font-weight:600;color:rgba(255,255,255,.80)}
-  .vc-mode-label svg{width:15px;height:15px}
-  .vc-input-row{display:flex;gap:9px;align-items:center}
-  .vc-input-row input{flex:1;min-width:0;height:48px;border:none;border-radius:999px;background:#fff;
-    color:#111114;padding:0 16px;font-size:15px;outline:none}
-  .vc-switch,.vc-send{flex:none;width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;
+  .vc-mode-label{display:flex;align-items:center;gap:5px;margin:0 2px 6px;
+    font-size:11.5px;font-weight:600;color:rgba(255,255,255,.80)}
+  .vc-mode-label svg{width:13px;height:13px}
+  .vc-input-row{display:flex;gap:7px;align-items:center}
+  .vc-input-row input{flex:1;min-width:0;height:40px;border:none;border-radius:999px;background:#fff;
+    color:#111114;padding:0 14px;font-size:14px;outline:none}
+  .vc-switch,.vc-send{flex:none;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;
     transition:transform .15s,background .15s,color .15s}
   .vc-switch{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.30);color:#fff}
   .vc-send{background:rgba(255,255,255,.34);color:rgba(17,17,20,.72)}
   .vc-send.ready{background:#fff;color:#111114}
   .vc-switch:active,.vc-send:active{transform:scale(.94)}
-  .vc-switch svg,.vc-send svg{width:22px;height:22px}
+  .vc-switch svg,.vc-send svg{width:19px;height:19px}
   .vc-controls{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:2px 18px 0}
   .vc-control{position:relative;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     background:rgba(20,20,24,.50);border:1px solid rgba(255,255,255,.14);color:#fff;
@@ -1153,13 +1161,80 @@
   .call-btn.decline i{background:#e03a2f;transform:rotate(135deg)}
   .call-transcript{flex:1;width:100%;max-width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;margin:22px 0 14px;scrollbar-width:none;min-height:0}
   .call-transcript::-webkit-scrollbar{display:none}
-  .call-line{background:var(--card);border-radius:20px;padding:12px 15px;margin-bottom:10px;font-size:14.5px;line-height:1.65;box-shadow:var(--card-shadow);white-space:pre-wrap;word-break:break-word}
+  .call-line{background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:8px;font-size:13.5px;line-height:1.58;box-shadow:var(--card-shadow);white-space:pre-wrap;word-break:break-word;width:fit-content;max-width:calc(100% - 44px)}
+  .call-line.me{margin-left:auto}
+  .call-line.them{margin-right:auto}
+  .call-line.sys{width:auto;max-width:none}
   .call-line.me{background:var(--bubble-me);color:var(--bubble-me-ink);margin-left:44px}
   .call-line.them{margin-right:44px}
   .call-line.sys{background:transparent;box-shadow:none;color:var(--ink2);text-align:center;font-size:13px;margin-left:24px;margin-right:24px}
   .call-input-row{width:100%;display:flex;gap:9px;align-items:center}
-  .call-input-row input{flex:1;border:none;background:var(--card);border-radius:999px;padding:14px 18px;font-size:15px;outline:none;min-width:0;box-shadow:var(--card-shadow);color:var(--ink)}
+  .call-input-row input{flex:1;border:none;background:var(--card);border-radius:999px;padding:10px 15px;font-size:14px;outline:none;min-width:0;box-shadow:var(--card-shadow);color:var(--ink)}
   .call-scene-label{display:block;font-size:11px;font-weight:700;opacity:.62;margin-bottom:3px}
+  /* 通话气泡长按菜单（复制/翻译/重新生成）：译文贴在原文下方 */
+  .call-line[data-call-line],.vc-bubble[data-call-line]{cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .call-trans{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed rgba(127,127,140,.45);font-size:12.5px;line-height:1.55;opacity:.85}
+  .call-trans-label{display:block;font-size:10.5px;font-weight:700;opacity:.65;margin-bottom:1px}
+  /* 聊天气泡多选删除：行首勾选圈 + 底部操作栏（代替输入框） */
+  .msgs.multi-on .msg[data-msg-wrap]{align-items:center}
+  .msgs.multi-on [data-msg-wrap]{cursor:pointer}
+  .multi-check{flex:none;width:23px;height:23px;border-radius:50%;border:1.5px solid var(--dashed);
+    display:flex;align-items:center;justify-content:center;color:#fff;background:var(--card);align-self:center}
+  .multi-check svg{width:13px;height:13px}
+  [data-msg-wrap].multi-sel .multi-check{background:var(--blue);border-color:var(--blue)}
+  .sys-note.multi-row{display:flex;align-items:center;gap:9px;justify-content:center}
+  .multi-bar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;
+    padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .multi-bar button{padding:9px 14px;border-radius:999px;background:var(--card);box-shadow:var(--card-shadow);
+    font-size:13.5px;font-weight:600;color:var(--ink)}
+  .multi-bar button:active{transform:scale(.97)}
+  .multi-bar .multi-count{flex:1;text-align:center;font-size:13px;color:var(--ink2)}
+  .multi-bar .multi-del{background:#e03a2f;color:#fff}
+  .multi-bar .multi-del:disabled{opacity:.38}
+  /* 通话记录合并气泡：整通电话在聊天里只占一个气泡，点开看历史；
+     谁发起的通话，气泡就靠谁那边（.msg.me / 普通 .msg 决定左右） */
+  .call-record{display:flex;align-items:center;gap:10px;text-align:left;max-width:100%;
+    padding:10px 13px;border-radius:18px;background:var(--bubble-them);color:var(--ink);
+    box-shadow:var(--card-shadow);border-bottom-left-radius:7px}
+  .msg.me .call-record{background:var(--bubble-me);color:var(--bubble-me-ink);
+    box-shadow:none;border-bottom-left-radius:18px;border-bottom-right-radius:7px}
+  .call-record .cr-ico{flex:none;width:34px;height:34px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;background:rgba(120,120,140,.16)}
+  .call-record .cr-ico svg{width:17px;height:17px}
+  .call-record .cr-main{min-width:0}
+  .call-record .cr-title{display:block;font-size:14.5px;font-weight:600;line-height:1.4;white-space:nowrap}
+  .call-record .cr-sub{display:block;font-size:12px;opacity:.62;line-height:1.45;margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+  .call-record .cr-chev{flex:none;opacity:.45;display:flex}
+  .call-record .cr-chev svg{width:15px;height:15px}
+  .call-hist-list{max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin-bottom:14px}
+  .call-hist-list::-webkit-scrollbar{display:none}
+  .call-hist-item{padding:9px 2px;border-bottom:1px solid var(--line)}
+  .call-hist-item:last-child{border-bottom:none}
+  .call-hist-meta{font-size:12px;color:var(--ink3);margin-bottom:3px}
+  .call-hist-meta b{color:var(--ink2);font-weight:600}
+  .call-hist-text{font-size:14.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .call-hist-sys{text-align:center;color:var(--ink3);font-size:12.5px;padding:8px 10px}
+  /* 顶部新消息横幅：不在这个聊天里时从顶部滑下，停留几秒，
+     左右滑走关闭，点按跳进对应聊天 */
+  .msg-banner{position:absolute;z-index:88;left:12px;right:12px;
+    top:calc(env(safe-area-inset-top,0px) + 46px);
+    display:flex;gap:11px;align-items:center;width:auto;text-align:left;
+    background:rgba(28,28,33,.92);color:#fff;border-radius:20px;padding:11px 14px;
+    box-shadow:0 18px 44px rgba(0,0,0,.32);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    transform:translateY(-140%);opacity:0;pointer-events:none;
+    transition:transform .32s cubic-bezier(.3,.9,.3,1),opacity .25s;touch-action:pan-y;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .msg-banner[hidden]{display:none}
+  .msg-banner.show{transform:none;opacity:1;pointer-events:auto}
+  .msg-banner.dragging{transition:none}
+  .msg-banner .avatar{width:42px;height:42px;border-radius:14px;font-size:16px;flex:none}
+  .msg-banner .mb-main{flex:1;min-width:0}
+  .msg-banner .mb-top{display:flex;align-items:baseline;gap:8px}
+  .msg-banner .mb-name{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .msg-banner .mb-preview{font-size:13px;color:rgba(255,255,255,.78);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (prefers-reduced-motion:reduce){.msg-banner{transition:opacity .2s}}
   .row select.freq-select{width:158px;max-width:48%;flex:none;padding:9px 12px;min-height:42px;font-size:13.5px}
 
   /* memory app */
@@ -4966,6 +5041,7 @@
       <div class="modal-sheet" id="modal-sheet"></div>
     </div>
     <div class="call-wrap" id="call-wrap"></div>
+    <div class="msg-banner" id="msg-banner" hidden role="button" tabindex="0" aria-label="新消息，点按打开聊天，左右滑动关闭"></div>
     <div class="music-mini" id="music-mini"></div>
     <div class="toast" id="toast"></div>
     <div class="float-ball-backdrop" id="float-ball-backdrop"></div>
@@ -6413,6 +6489,133 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){toastEl.classList.remove("show");},2300);
 }
+/* ---- 顶部新消息横幅 ----
+   当前不在这个聊天里（在桌面、别的 app、别的聊天、消息列表）时，
+   新消息从顶部滑下一条横幅，停留约 4.5 秒；左右滑走关闭（不标已读），
+   点按直接跳进对应聊天。连发多条只更新同一条横幅的预览，不带数字角标。
+   免打扰的会话只计未读、不弹横幅；全屏通话中不弹，免得盖住通话界面。 */
+var msgBannerState=null,msgBannerTimer=null;
+function msgPreviewText(char,m){
+  if(!m) return "";
+  var text;
+  if(m.call||m.kind==="call_scene"||m.kind==="call_my_scene")
+    text="["+((m.callMode==="video"||m.kind==="call_scene"||m.kind==="call_my_scene")?"视频通话":"语音通话")+"] "+(m.text||"");
+  else if(m.kind==="sticker") text="[表情包："+(m.stickerName||"")+"]";
+  else if(m.kind==="image") text="[图片]"+(m.caption?" "+m.caption:"");
+  else if(m.kind==="voice") text="[语音] "+(m.transcript||"");
+  else if(m.kind==="location") text="[位置] "+(m.place||"");
+  else{
+    text=m.text||"";
+    if(char&&m.role==="assistant"&&cs(char).filterBrackets) text=filterActionText(text);
+  }
+  return String(text).replace(/\s+/g," ").trim();
+}
+function hideMsgBanner(){
+  var el=$("#msg-banner");
+  msgBannerState=null;
+  if(msgBannerTimer){clearTimeout(msgBannerTimer);msgBannerTimer=null;}
+  if(el){
+    el.classList.remove("show","dragging"); el.style.transform=""; el.style.opacity="";
+    setTimeout(function(){ if(!msgBannerState) el.hidden=true; },360);
+  }
+}
+function showMsgBanner(opts){
+  var el=$("#msg-banner");
+  if(!el) return;
+  msgBannerState=opts;
+  el.hidden=false;
+  el.innerHTML=opts.avatar
+    +'<span class="mb-main"><span class="mb-top"><span class="mb-name">'+esc(opts.title)+'</span>'
+    +'</span><span class="mb-preview" style="display:block">'+esc(opts.preview)+'</span></span>';
+  el.classList.remove("dragging");
+  el.style.transform=""; el.style.opacity="";
+  /* 先摘掉 show 再下一帧加回来，连发更新时也重新滑入一次 */
+  el.classList.remove("show");
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    if(msgBannerState===opts) el.classList.add("show");
+  });});
+  if(msgBannerTimer) clearTimeout(msgBannerTimer);
+  msgBannerTimer=setTimeout(hideMsgBanner,4500);
+  if(!el._mbBound){
+    el._mbBound=true;
+    var startX=0,startY=0,dx=0,dragging=false,pid=null;
+    el.addEventListener("pointerdown",function(e){
+      if(e.button!=null&&e.button!==0) return;
+      startX=e.clientX; startY=e.clientY; dx=0; dragging=false; pid=e.pointerId;
+      try{el.setPointerCapture(pid);}catch(err){}
+    });
+    el.addEventListener("pointermove",function(e){
+      if(pid===null||e.pointerId!==pid) return;
+      var mx=e.clientX-startX,my=e.clientY-startY;
+      if(!dragging&&Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)) dragging=true;
+      if(dragging){
+        dx=mx;
+        el.classList.add("dragging");
+        el.style.transform="translateX("+dx+"px)";
+        el.style.opacity=String(Math.max(0,1-Math.abs(dx)/220));
+        e.preventDefault();
+      }
+    });
+    function endDrag(commit){
+      if(pid===null) return;
+      var wasDragging=dragging,dist=dx;
+      pid=null; dragging=false; dx=0;
+      el.classList.remove("dragging");
+      if(wasDragging&&Math.abs(dist)>64){
+        /* 滑走关闭：只关横幅，未读保留 */
+        el.style.transform="translateX("+(dist>0?120:-120)+"%)";
+        el.style.opacity="0";
+        setTimeout(hideMsgBanner,180);
+        return;
+      }
+      el.style.transform=""; el.style.opacity="";
+      if(commit&&!wasDragging) openMsgBannerTarget();
+    }
+    el.addEventListener("pointerup",function(e){ if(e.pointerId===pid) endDrag(true); });
+    el.addEventListener("pointercancel",function(){ endDrag(false); });
+    el.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openMsgBannerTarget(); }
+      else if(e.key==="Escape") hideMsgBanner();
+    });
+  }
+}
+function openMsgBannerTarget(){
+  var st=msgBannerState;
+  hideMsgBanner();
+  if(!st) return;
+  closeModal();
+  nav.app="chat"; nav.chatTab="messages"; nav.contactProfileId="";
+  if(st.kind==="group") openGroupRoom(st.id);
+  else openChatRoom(st.id);
+}
+/* 消息列表正开着时，新消息一到就刷新：未读角标出现、会话跳到最上面。
+   正在搜索时不打断输入（角标等退出搜索后自然出现）。 */
+function refreshMsgListIfVisible(){
+  if(nav.app!=="chat"||nav.contactProfileId) return;
+  if(nav.chatTab!=="messages"&&nav.chatTab!=="contacts") return;
+  var search=$("#message-search");
+  if(search&&search.value.trim()) return;
+  renderChatApp();
+}
+function notifyIncomingChat(char,msg){
+  refreshMsgListIfVisible();
+  if(!char||cs(char).mute||cs(char).blocked) return;
+  if(isViewingRoom(char.id)) return;
+  if(typeof callState!=="undefined"&&callState&&!callState.minimized) return;
+  showMsgBanner({kind:"char",id:char.id,title:displayName(char),
+    preview:msgPreviewText(char,msg),unread:S.unread[char.id]||1,
+    avatar:avatarHTML(displayName(char),chatAvatarOf(char))});
+}
+function notifyIncomingGroup(group,msg,member){
+  refreshMsgListIfVisible();
+  if(!group||cs(group).mute) return;
+  if(isViewingGroup(group.id)) return;
+  if(typeof callState!=="undefined"&&callState&&!callState.minimized) return;
+  var who=member?displayName(member):groupSpeakerName(group,msg);
+  showMsgBanner({kind:"group",id:group.id,title:groupDisplayName(group),
+    preview:who+"："+msgPreviewText(member,msg),unread:S.groupUnread[group.id]||1,
+    avatar:groupAvatarHTML(group)});
+}
 var modalWrap=$("#modal-wrap"),modalSheet=$("#modal-sheet");
 function openModal(html,sheetClass){
   modalSheet.className="modal-sheet"+(sheetClass?" "+sheetClass:"");
@@ -6872,6 +7075,11 @@ function scrollKeepApply(root,items){
 }
 function scrollKeepFocus(root,cap){
   if(!cap||!cap.focus) return;
+  /* 对话类输入框只在键盘本来就开着时恢复焦点：键盘已收起说明用户
+     不想打字，这时对方来消息触发的重渲染不能把键盘又弹出来 */
+  if(["composer-input","call-input","x-dm-text"].indexOf(cap.focus.id)>=0
+      &&window.matchMedia&&window.matchMedia("(pointer:coarse)").matches
+      &&!document.documentElement.classList.contains("kb-open")) return;
   var f=root.querySelector("#"+CSS.escape(cap.focus.id));
   if(f&&f.tagName===cap.focus.tag){
     try{
@@ -9210,12 +9418,19 @@ function messagesHTML(){
   }
   var entries=friends.map(function(c){
     var last=lastMsgOf(c.id);
-    return {type:"char",char:c,pinned:cs(c).pinned?1:0,ts:(last&&last.ts)||0};
+    return {type:"char",char:c,pinned:cs(c).pinned?1:0,ts:(last&&last.ts)||0,
+      unread:S.unread[c.id]||0};
   }).concat(S.groups.map(function(g){
     var last=groupLastMsg(g);
-    return {type:"group",group:g,pinned:cs(g).pinned?1:0,ts:(last&&last.ts)||g.createdAt||0};
+    return {type:"group",group:g,pinned:cs(g).pinned?1:0,ts:(last&&last.ts)||g.createdAt||0,
+      unread:S.groupUnread[g.id]||0};
   }));
+  /* 有未读新消息的会话跳到最上面（按最新消息时间排），
+     其次置顶，再按最近消息时间——新消息一到就顶到列表头 */
   entries.sort(function(a,b){
+    var au=a.unread>0?1:0,bu=b.unread>0?1:0;
+    if(au!==bu) return bu-au;
+    if(au&&bu) return b.ts-a.ts;
     if(a.pinned!==b.pinned) return b.pinned-a.pinned;
     return b.ts-a.ts;
   });
@@ -9229,7 +9444,7 @@ function messagesHTML(){
         +(gst.pinned?'<span class="conv-tag">置顶</span>':"")
         +(gst.mute?'<span class="conv-tag">免打扰</span>':"");
       var gsearch=groupDisplayName(g)+" "+groupMembers(g).map(displayName).join(" ");
-      return '<button class="conv" data-group-conversation="'+g.id+'" data-name="'+esc(gsearch)+'">'
+      return '<button class="conv'+(gunread?" has-unread":"")+'" data-group-conversation="'+g.id+'" data-name="'+esc(gsearch)+'">'
         +groupAvatarHTML(g)
         +'<span class="conv-main"><span class="conv-top"><span class="conv-name">'+esc(groupDisplayName(g))
         +'<span class="conv-tags">'+gtags+'</span></span>'
@@ -9239,13 +9454,13 @@ function messagesHTML(){
     }
     var c=entry.char;
     var last=lastMsgOf(c.id);
-    var preview=last?(last.role==="assistant"&&cs(c).filterBrackets?filterActionText(last.text):last.text):(S.chatStarted[c.id]?"暂无消息":(c.greeting||c.desc||"点开开始聊天"));
+    var preview=last?msgPreviewText(c,last):(S.chatStarted[c.id]?"暂无消息":(c.greeting||c.desc||"点开开始聊天"));
     var unread=S.unread[c.id]||0;
     var st=cs(c);
     var tags=(st.pinned?'<span class="conv-tag">置顶</span>':"")
       +(st.mute?'<span class="conv-tag">免打扰</span>':"")
       +(st.blocked?'<span class="conv-tag blocked">已拉黑</span>':"");
-    return '<button class="conv" data-conversation="'+c.id+'" data-name="'+esc(displayName(c)+' '+c.name)+'">'
+    return '<button class="conv'+(unread?" has-unread":"")+'" data-conversation="'+c.id+'" data-name="'+esc(displayName(c)+' '+c.name)+'">'
       +avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-top"><span class="conv-name">'+esc(displayName(c))+(tags?'<span class="conv-tags">'+tags+'</span>':"")+'</span>'
       +'<span class="conv-time">'+(last?fmtTime(last.ts):"")+'</span></span>'
@@ -9366,7 +9581,7 @@ function contactsHTML(){
   }).join(""):contactEmpty("暂无新的好友申请");
 
   var friendInner=friends.length?'<div class="list-card">'+friends.map(function(c){
-    var st=cs(c),last=lastMsgOf(c.id),unread=S.unread[c.id]||0;
+    var st=cs(c),last=lastMsgOf(c.id);
     var tags=(st.pinned?'<span class="conv-tag">置顶</span>':"")
       +(st.mute?'<span class="conv-tag">免打扰</span>':"");
     var sub=((st.remark||"").trim()?c.name+" · ":"")+charSignature(c);
@@ -9374,8 +9589,7 @@ function contactsHTML(){
       +avatarHTML(displayName(c),chatAvatarOf(c))
       +'<span class="conv-main"><span class="conv-name">'+esc(displayName(c))+(tags?'<span class="conv-tags">'+tags+'</span>':"")+'</span>'
       +'<span class="conv-preview" style="display:block;margin-top:3px">'+esc(sub)+'</span></span>'
-      +'<span class="contact-side">'+(last?'<span class="conv-time">'+esc(fmtTime(last.ts))+'</span>':"")
-      +(unread?'<span class="unread">'+unread+'</span>':"")+'</span>'
+      +'<span class="contact-side">'+(last?'<span class="conv-time">'+esc(fmtTime(last.ts))+'</span>':"")+'</span>'
       +'<span class="chev">'+ICONS.chev+'</span></button>';
   }).join("")+'</div>'
     :contactEmpty("还没有好友<br>点右上角添加好友，从角色库里选一位，或新建角色");
@@ -14597,6 +14811,7 @@ function collapseComposerPanel(){
 }
 function renderChatRoom(){
   var char=charById(room.charId); if(!char){goApp("chat");return;}
+  if(typeof exitMsgMulti==="function") exitMsgMulti();
   screen.classList.add("chat-scope");
   /* 这个聊天单独选了美化样式就用那一套，没选则跟随全局聊天主题 */
   btRoomCharId=char.id;
@@ -14895,6 +15110,7 @@ function msgHTML(char,m,idx,opts){
     return '<p class="sys-note" data-msg-wrap="'+idx+'" data-sys-msg="'+idx+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(m.text)+'，长按可复制或删除">'+thumb+esc(m.text)+'</p>'
       +'<div class="msg-actions" data-actions="'+idx+'">'
       +'<button data-sys-copy="'+idx+'">复制</button>'
+      +'<button data-msg-multi="'+idx+'">多选</button>'
       +'<button class="danger" data-sys-del="'+idx+'">删除</button></div>';
   }
   var st=cs(char);
@@ -14915,6 +15131,7 @@ function msgHTML(char,m,idx,opts){
     +(isAssistant&&m.kind!=="call_scene"?'<button data-msg-translate="'+idx+'">'+(m.translation?"重新翻译":"翻译")+'</button>':"")
     +(isAssistant&&m.translation?'<button data-msg-trans-toggle="'+idx+'">'+(m.hideTranslation?"显示译文":"隐藏译文")+'</button>':"")
     +(isAssistant&&m.kind!=="call_scene"?'<button data-msg-regen="'+idx+'">重新生成</button>':"")
+    +'<button data-msg-multi="'+idx+'">多选</button>'
     +'<button class="danger" data-msg-del="'+idx+'">删除</button></div>';
   var trans="";
   if(isAssistant&&m.translation&&!m.hideTranslation){
@@ -15047,6 +15264,7 @@ var MSG_MENU_ICONS=[
   ["data-msg-translate",ICONS.globe],
   ["data-msg-trans-toggle",ICONS.eye],
   ["data-msg-regen",msgMenuSvg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>')],
+  ["data-msg-multi",msgMenuSvg('<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')],
   ["data-msg-del",TRASH_ICON]
 ];
 function decorateMsgMenu(act){
@@ -15200,8 +15418,44 @@ function bindBubbleLongPress(box,selector,handler){
   });
 }
 function openMsgMenu(anchor){
+  if(typeof msgMulti!=="undefined"&&msgMulti.active) return;
   if(!anchor||!anchor.closest) return;
   var box=anchor.closest("#msgs"); if(!box) return;
+  /* 整通电话的合并气泡长按：看历史 / 多选（整通一起选）/ 删除这通 */
+  var rec=anchor.getAttribute?anchor.getAttribute("data-call-record"):null;
+  if(rec){
+    var callChar=charById(room.charId); if(!callChar) return;
+    var parts=rec.split(":"),start=+parts[0],end=+parts[1];
+    var callMsgs=S.chats[callChar.id]||[],callIds=[];
+    for(var ci=start;ci<=end&&ci<callMsgs.length;ci++)
+      if(callMsgs[ci]) callIds.push(callMsgs[ci].id);
+    openBubbleMenu(anchor,[
+      {label:"查看历史",icon:ICONS.clock,onClick:function(){
+        openCallHistory(callChar,start,end);
+      }},
+      {label:"多选",icon:msgMenuSvg('<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
+        onClick:function(){
+          enterMsgMulti("chat",callChar.id,callIds);
+          if(typeof collapseComposerPanel==="function") collapseComposerPanel();
+          refreshMsgMultiKeepScroll();
+        }},
+      {label:"删除",icon:TRASH_ICON,danger:true,onClick:function(){
+        confirmModal("删除这通记录？",
+          "整通电话的记录和它留在记忆里的内容都会一并删除，不可恢复。",
+          "删除",function(){
+            var removed=(S.chats[callChar.id]||[]).splice(start,end-start+1);
+            purgeMemoryForDeleted({
+              refIds:removed.map(function(m){return m.id;}),
+              texts:removed.reduce(function(acc,m){
+                return acc.concat(msgMemoryTexts(m));},[]),
+              charIds:[callChar.id]});
+            save(); renderMsgs();
+            toast("已删除，相关记忆也已清除");
+          },true);
+      }}
+    ]);
+    return;
+  }
   var idx=anchor.getAttribute("data-msg");
   if(idx==null) idx=anchor.getAttribute("data-voice-play");
   if(idx==null) idx=anchor.getAttribute("data-sys-msg");
@@ -15221,7 +15475,7 @@ function bindMsgLongPress(box){
   function anchorOf(e){
     if(!e.target.closest) return null;
     if(e.target.closest("a[href],[data-invite-accept],[data-invite-decline],[data-invite-open],[data-inner-avatar],[data-group-inner],.msg-actions")) return null;
-    return e.target.closest("[data-msg],[data-voice-play],[data-sys-msg]");
+    return e.target.closest("[data-msg],[data-voice-play],[data-sys-msg],[data-call-record]");
   }
   function cancel(){
     if(press&&press.timer) clearTimeout(press.timer);
@@ -15261,7 +15515,7 @@ function bindMsgLongPress(box){
   },true);
   box.addEventListener("keydown",function(e){
     if(e.key!=="ContextMenu"&&!(e.shiftKey&&e.key==="F10")) return;
-    var anchor=e.target.closest?e.target.closest("[data-msg],[data-voice-play],[data-sys-msg]"):null;
+    var anchor=e.target.closest?e.target.closest("[data-msg],[data-voice-play],[data-sys-msg],[data-call-record]"):null;
     if(anchor){ e.preventDefault(); openMsgMenu(anchor); }
   });
 }
@@ -15285,6 +15539,7 @@ function bindMsgSwipe(box){
     }
   }
   box.addEventListener("pointerdown",function(e){
+    if(typeof msgMulti!=="undefined"&&msgMulti.active) return;
     if(e.pointerType==="mouse"&&e.button!==0) return;
     if(e.target.closest&&e.target.closest("a[href]")) return;
     var row=e.target.closest?e.target.closest(".msg[data-msg-wrap]"):null;
@@ -15343,6 +15598,331 @@ function bindMsgSwipe(box){
     }
   },true);
 }
+/* ---- 通话记录合并气泡 ----
+   一通电话（语音/视频）的开始、画面、对话、结束在聊天里只占一个气泡，
+   点开弹窗看完整历史。谁发起的通话，气泡就靠谁那边：我打的靠右（我这边），
+   对方打来的靠左（对方那边）。旧记录没有会话 id 时按连续段合并，
+   发起方从系统记录的说法推断。 */
+function isCallContentMsg(m){
+  return !!(m&&(m.call||m.kind==="call_scene"||m.kind==="call_my_scene"));
+}
+function isCallNoteMsg(m){
+  if(!m||m.role!=="system") return false;
+  if(m.callNote) return true;
+  return /^(视频通话|语音通话|通话)(开始|结束)/.test(m.text||"")
+    ||/^(已拒绝|未接|已取消|对方已拒绝|对方未接听)/.test(m.text||"")
+    ||/想给你打(视频电话|电话)/.test(m.text||"");
+}
+function isCallStartNote(m){
+  return isCallNoteMsg(m)&&/(通话|电话)开始$/.test((m.text||"").trim());
+}
+function isCallEndNote(m){
+  if(!isCallNoteMsg(m)) return false;
+  return /结束/.test(m.text||"")
+    ||/^(已拒绝|未接|已取消|对方已拒绝|对方未接听)/.test(m.text||"")
+    ||/想给你打(视频电话|电话)/.test(m.text||"");
+}
+/* 从 start 起找这一通电话的结束下标（含），找不到更多就停在 start */
+function callRunEnd(msgs,start){
+  var end=start,first=msgs[start];
+  if(isCallEndNote(first)&&!isCallStartNote(first)) return end;
+  for(var j=start+1;j<msgs.length;j++){
+    var m=msgs[j];
+    if(!isCallContentMsg(m)&&!isCallNoteMsg(m)) break;
+    if(first.callId&&m.callId&&m.callId!==first.callId) break;
+    if(isCallStartNote(m)) break;
+    end=j;
+    if(isCallEndNote(m)) break;
+  }
+  return end;
+}
+function callRunInfo(char,msgs,start,end){
+  var mode="",direction="",duration="",status="",count=0,lastText="";
+  for(var i=start;i<=end;i++){
+    var m=msgs[i];
+    if(m.callMode) mode=m.callMode;
+    if(m.kind==="call_scene"||m.kind==="call_my_scene") mode="video";
+    if(m.callDirection) direction=m.callDirection;
+    var t=m.text||"";
+    if(/视频/.test(t)&&isCallNoteMsg(m)) mode="video";
+    var dm=t.match(/结束 · (.+)$/);
+    if(dm) duration=dm[1];
+    if(/^未接/.test(t)) status="未接听";
+    else if(/^已拒绝/.test(t)) status="已拒绝";
+    else if(/^对方已拒绝/.test(t)) status="对方已拒绝";
+    else if(/^对方未接听/.test(t)) status="对方未接听";
+    else if(/^已取消/.test(t)) status="已取消";
+    else if(/想给你打/.test(t)) status="未接通";
+    if(isCallContentMsg(m)){ count++; if(t) lastText=t; }
+  }
+  if(!direction){
+    var notes=msgs.slice(start,end+1).map(function(m){return m.text||"";}).join(" ");
+    if(/已拒绝|未接|想给你打/.test(notes)) direction="in";
+    else if(/已取消|对方已拒绝|对方未接听/.test(notes)) direction="out";
+    else direction="in";
+  }
+  if(!mode) mode="voice";
+  var inCall=typeof callState!=="undefined"&&callState
+    &&callState.charId===char.id&&callState.phase==="incall"
+    &&(!msgs[start].callId||msgs[start].callId===callState.callId);
+  var title=(mode==="video"?"视频通话":"语音通话")
+    +(duration?" · "+duration:(status?" · "+status:(inCall?" · 通话中":"")));
+  var sub=count
+    ? count+" 条记录 · 点开查看历史"
+    : (status?"点开查看记录":"点开查看历史");
+  return {mode:mode,direction:direction,title:title,sub:sub,count:count,lastText:lastText};
+}
+function callRecordHTML(char,msgs,start,end){
+  var info=callRunInfo(char,msgs,start,end);
+  var struct=typeof btEffectiveStructure==="function"?btEffectiveStructure():"default";
+  var bubble='<button class="call-record" data-call-record="'+start+':'+end+'" aria-label="'
+    +esc(info.title)+'，点开查看通话历史">'
+    +'<span class="cr-ico">'+(info.mode==="video"?ICONS.video:ICONS.phone)+'</span>'
+    +'<span class="cr-main"><span class="cr-title">'+esc(info.title)+'</span>'
+    +'<span class="cr-sub">'+esc(info.sub)+'</span></span>'
+    +'<span class="cr-chev">'+ICONS.chev+'</span></button>';
+  if(info.direction==="out"){
+    var meAvatar="";
+    if(typeof btEffectiveChatTheme==="function"
+        &&(btEffectiveChatTheme().showMyAvatar||struct!=="default")){
+      var persona=personaForChar(char);
+      meAvatar='<span class="avatar-btn me-avatar-btn" aria-hidden="true">'
+        +avatarHTML(persona.name||"我",persona.avatar)+beautyAvatarFrameHTML()+'</span>';
+    }
+    return '<div class="msg me" data-msg-wrap="'+start+'">'+meAvatar
+      +'<div class="msg-wrap">'+bubble+'</div></div>';
+  }
+  return '<div class="msg" data-msg-wrap="'+start+'">'
+    +'<button class="avatar-btn" data-inner-avatar="'+start+'" aria-label="查看'
+    +esc(displayName(char))+'的心声">'
+    +avatarHTML(displayName(char),chatAvatarOf(char))
+    +(typeof beautyAvatarFrameHTML==="function"?beautyAvatarFrameHTML():"")
+    +'</button><div class="msg-wrap">'+bubble+'</div></div>';
+}
+function openCallHistory(char,start,end){
+  var msgs=S.chats[char.id]||[];
+  if(start<0||start>=msgs.length) return;
+  end=Math.min(end,msgs.length-1);
+  var info=callRunInfo(char,msgs,start,end);
+  var rows="";
+  for(var i=start;i<=end;i++){
+    var m=msgs[i];
+    if(m.role==="system"){
+      rows+='<div class="call-hist-sys">'+esc(m.text||"")
+        +(m.ts?" · "+esc(fmtTime(m.ts)):"")+'</div>';
+    }else{
+      var who=m.role==="me"?userNameFor(char):displayName(char);
+      var label=m.kind==="call_scene"?"的画面"
+        :(m.kind==="call_my_scene"?"的画面":"");
+      rows+='<div class="call-hist-item"><div class="call-hist-meta"><b>'
+        +esc(who)+esc(label)+'</b>'
+        +(m.ts?" · "+esc(fmtTime(m.ts)):"")+'</div>'
+        +'<div class="call-hist-text">'+esc(m.text||"")+'</div></div>';
+    }
+  }
+  if(!rows) rows='<div class="call-hist-sys">这通电话没有留下对话记录</div>';
+  openModal('<h3>'+esc(info.title)+'</h3>'
+    +'<p class="m-sub">与'+esc(displayName(char))+'的'
+    +(info.mode==="video"?"视频通话":"语音通话")
+    +(info.direction==="out"?" · 我发起的":" · 对方发起的")+'</p>'
+    +'<div class="call-hist-list" id="call-hist-list">'+rows+'</div>'
+    +'<button class="btn-ghost" id="call-hist-del">删除这通记录</button>');
+  var list=$("#call-hist-list");
+  if(list) list.scrollTop=list.scrollHeight;
+  $("#call-hist-del").addEventListener("click",function(){
+    confirmModal("删除这通记录？",
+      "整通电话的记录和它留在记忆里的内容都会一并删除，不可恢复。",
+      "删除",function(){
+        var removed=msgs.splice(start,end-start+1);
+        purgeMemoryForDeleted({
+          refIds:removed.map(function(m){return m.id;}),
+          texts:removed.reduce(function(acc,m){
+            return acc.concat(msgMemoryTexts(m));},[]),
+          charIds:[char.id]});
+        save(); renderMsgs();
+        toast("已删除，相关记忆也已清除");
+      },true);
+  });
+}
+/* ---- 聊天气泡多选删除 ----
+   长按气泡菜单里点「多选」进入：点气泡勾选/取消（整通电话的合并气泡
+   一勾就是整通），底部栏代替输入框，全选/删除/取消都在那里。
+   删除和单条删除一样连带清记忆（删除即忘）。离开房间自动退出。 */
+var msgMulti={active:false,scope:"",id:"",sel:{},onDelete:null};
+function msgMultiMatches(scope,id){
+  return msgMulti.active&&msgMulti.scope===scope&&msgMulti.id===id;
+}
+function enterMsgMulti(scope,id,msgId){
+  msgMulti={active:true,scope:scope,id:id,sel:{},onDelete:null};
+  if(Array.isArray(msgId)) msgId.forEach(function(x){ msgMulti.sel[x]=true; });
+  else if(msgId) msgMulti.sel[msgId]=true;
+  closeMsgMenu();
+}
+function exitMsgMulti(){
+  msgMulti.active=false; msgMulti.sel={}; msgMulti.onDelete=null;
+}
+function msgMultiCount(){ return Object.keys(msgMulti.sel).length; }
+function msgMultiRowIds(row,msgs){
+  var rec=row.querySelector?row.querySelector("[data-call-record]"):null;
+  if(rec){
+    var parts=rec.getAttribute("data-call-record").split(":"),ids=[];
+    for(var i=+parts[0];i<=+parts[1]&&i<msgs.length;i++)
+      if(msgs[i]) ids.push(msgs[i].id);
+    return ids;
+  }
+  var m=msgs[+row.getAttribute("data-msg-wrap")];
+  return m?[m.id]:[];
+}
+function msgMultiRowSelected(row,msgs){
+  var ids=msgMultiRowIds(row,msgs);
+  return ids.length&&ids.every(function(id){return msgMulti.sel[id];});
+}
+function applyMsgMulti(box,scope,id,msgs){
+  if(msgMulti.active&&!msgMultiMatches(scope,id)) exitMsgMulti();
+  var on=msgMultiMatches(scope,id);
+  box.classList.toggle("multi-on",on);
+  if(!on) return;
+  $all("[data-msg-wrap]",box).forEach(function(row){
+    var sel=msgMultiRowSelected(row,msgs);
+    var check=document.createElement("span");
+    check.className="multi-check";
+    check.setAttribute("aria-hidden","true");
+    check.innerHTML=sel?ICONS.check:"";
+    row.classList.toggle("multi-sel",!!sel);
+    if(row.classList.contains("sys-note")) row.classList.add("multi-row");
+    /* 自己的气泡行是 row-reverse，勾选圈放末尾才落在最左边，和对方统一 */
+    if(row.classList.contains("me")) row.appendChild(check);
+    else row.insertBefore(check,row.firstChild);
+  });
+}
+function syncMsgMultiBar(box,scope,id,msgs,onDelete){
+  var parent=box.parentNode; if(!parent) return;
+  var bar=parent.querySelector(".multi-bar");
+  var composer=parent.querySelector(".composer");
+  if(!msgMultiMatches(scope,id)){
+    if(bar) bar.remove();
+    if(composer) composer.style.display="";
+    return;
+  }
+  if(onDelete) msgMulti.onDelete=onDelete;
+  if(composer) composer.style.display="none";
+  if(!bar){
+    bar=document.createElement("div");
+    bar.className="multi-bar";
+    parent.insertBefore(bar,composer||null);
+  }
+  var n=msgMultiCount();
+  var allSel=msgs.length&&msgs.every(function(m){return msgMulti.sel[m.id];});
+  bar.innerHTML='<button type="button" data-multi-cancel>取消</button>'
+    +'<span class="multi-count">已选 '+n+' 条</span>'
+    +'<button type="button" data-multi-all>'+(allSel?"取消全选":"全选")+'</button>'
+    +'<button type="button" class="multi-del" data-multi-del'+(n?"":" disabled")
+    +'>删除'+(n?"（"+n+"）":"")+'</button>';
+  bar.querySelector("[data-multi-cancel]").addEventListener("click",function(){
+    exitMsgMulti(); refreshMsgMultiKeepScroll();
+  });
+  bar.querySelector("[data-multi-all]").addEventListener("click",function(){
+    if(allSel) msgMulti.sel={};
+    else msgs.forEach(function(m){ msgMulti.sel[m.id]=true; });
+    refreshMsgMultiKeepScroll();
+  });
+  bar.querySelector("[data-multi-del]").addEventListener("click",function(){
+    if(msgMultiCount()&&msgMulti.onDelete) msgMulti.onDelete();
+  });
+}
+function refreshMsgMulti(){
+  if(msgMulti.scope==="group") renderGroupMsgs(); else renderMsgs();
+}
+function refreshMsgMultiKeepScroll(){
+  var box=$("#msgs"),st=box?box.scrollTop:0;
+  refreshMsgMulti();
+  var nb=$("#msgs"); if(nb) nb.scrollTop=st;
+}
+function bindMsgMultiClick(box){
+  if(box.dataset.multiBound) return;
+  box.dataset.multiBound="1";
+  box.addEventListener("click",function(e){
+    if(!msgMulti.active) return;
+    var inRoom=msgMulti.scope==="group"
+      ? msgMultiMatches("group",room.groupId)
+      : msgMultiMatches("chat",room.charId);
+    if(!inRoom) return;
+    var row=e.target.closest?e.target.closest("[data-msg-wrap]"):null;
+    if(!row) return;
+    e.preventDefault(); e.stopPropagation();
+    var msgs=msgMulti.scope==="group"
+      ? (S.groupChats[msgMulti.id]||[]) : (S.chats[msgMulti.id]||[]);
+    var ids=msgMultiRowIds(row,msgs);
+    var sel=ids.length&&ids.every(function(id){return msgMulti.sel[id];});
+    ids.forEach(function(id){
+      if(sel) delete msgMulti.sel[id]; else msgMulti.sel[id]=true;
+    });
+    row.classList.toggle("multi-sel",!sel);
+    var check=row.querySelector(".multi-check");
+    if(check) check.innerHTML=!sel?ICONS.check:"";
+    syncMsgMultiBar(box,msgMulti.scope,msgMulti.id,msgs,null);
+  },true);
+}
+function deleteMultiChatMsgs(char){
+  var removed=(S.chats[char.id]||[]).filter(function(m){
+    return msgMulti.sel[m.id];
+  });
+  if(!removed.length) return;
+  confirmModal("删除选中的 "+removed.length+" 条消息？",
+    "这些消息和它们留在记忆里的内容都会一并删除，不可恢复。",
+    "删除",function(){
+      S.chats[char.id]=(S.chats[char.id]||[]).filter(function(m){
+        return !msgMulti.sel[m.id];
+      });
+      purgeMemoryForDeleted({
+        refIds:removed.map(function(m){return m.id;}),
+        texts:removed.reduce(function(acc,m){
+          return acc.concat(msgMemoryTexts(m));},[]),
+        charIds:[char.id]});
+      if(removed.some(function(m){return m.role==="me";})
+          &&typeof recheckIdentityAfterDelete==="function")
+        recheckIdentityAfterDelete(char);
+      removed.forEach(function(m){
+        if(m.kind==="avatar_change"&&m.image&&char.chatAvatar===m.image){
+          char.chatAvatar=""; char.chatAvatarDesc="";
+        }
+        if((m.kind==="redpacket"||m.kind==="transfer")&&m.note
+            &&S.wallet&&S.wallet.transactions){
+          S.wallet.transactions.forEach(function(t){
+            if(t.charId===char.id&&t.note===m.note) t.note="[已删除]";
+          });
+        }
+      });
+      exitMsgMulti(); save(); refreshMsgMultiKeepScroll();
+      toast("已删除 "+removed.length+" 条，相关记忆也已清除");
+    },true);
+}
+function deleteMultiGroupMsgs(group){
+  var removed=(S.groupChats[group.id]||[]).filter(function(m){
+    return msgMulti.sel[m.id];
+  });
+  if(!removed.length) return;
+  confirmModal("删除选中的 "+removed.length+" 条消息？",
+    "这些消息和它们留在成员记忆里的内容（包括已同步到个人记忆的）都会一并删除，不可恢复。",
+    "删除",function(){
+      S.groupChats[group.id]=(S.groupChats[group.id]||[]).filter(function(m){
+        return !msgMulti.sel[m.id];
+      });
+      purgeMemoryForDeleted({
+        refIds:removed.map(function(m){return m.id;}),
+        texts:removed.reduce(function(acc,m){
+          return acc.concat(msgMemoryTexts(m));},[]),
+        charIds:group.memberIds||[]});
+      if(removed.some(function(m){return m.role==="me";})
+          &&typeof recheckIdentityAfterDelete==="function"){
+        groupMembers(group).forEach(function(mc){
+          recheckIdentityAfterDelete(mc);
+        });
+      }
+      exitMsgMulti(); save(); refreshMsgMultiKeepScroll();
+      toast("已删除 "+removed.length+" 条，相关记忆也已清除");
+    },true);
+}
 function renderMsgs(streamingText){
   var char=charById(room.charId); if(!char) return;
   var box=$("#msgs"); if(!box) return;
@@ -15358,19 +15938,30 @@ function renderMsgs(streamingText){
   var mergeAvatars=typeof btEffectiveChatTheme==="function"
     &&btEffectiveChatTheme().mergeAvatars
     &&btEffectiveStructure()!=="wechat";
-  html+=msgs.map(function(m,i){
+  for(var mi=0;mi<msgs.length;mi++){
+    var m=msgs[mi];
     var sep="";
     var hasSep=needTimeSep(prevTs,m.ts);
     if(hasSep){
       sep='<div class="time-sep"><span>'+esc(fmtTime(m.ts))+'</span></div>';
     }
+    /* 整通电话合并成一个气泡：开始/画面/对话/结束都收进去，
+       点开弹窗看历史，不再一条条铺满聊天 */
+    if(isCallContentMsg(m)||isCallNoteMsg(m)){
+      var runEnd=callRunEnd(msgs,mi);
+      html+=sep+callRecordHTML(char,msgs,mi,runEnd);
+      if(msgs[runEnd]&&msgs[runEnd].ts) prevTs=msgs[runEnd].ts;
+      mi=runEnd;
+      continue;
+    }
     if(m.ts) prevTs=m.ts;
     /* 合并连续发言：与上一条同为对方/同为自己、中间没有时间分隔时，
        这条不再重复显示头像（占位保留，气泡左缘对齐） */
-    var prev=msgs[i-1];
-    var merged=!!(mergeAvatars&&prev&&!hasSep&&prev.role===m.role&&m.role!=="system");
-    return sep+msgHTML(char,m,i,{merged:merged});
-  }).join("");
+    var prev=msgs[mi-1];
+    var merged=!!(mergeAvatars&&prev&&!hasSep&&prev.role===m.role&&m.role!=="system"
+      &&!isCallContentMsg(prev)&&!isCallNoteMsg(prev));
+    html+=sep+msgHTML(char,m,mi,{merged:merged});
+  }
   var typingLabel=null;
   if(streamingText!=null) typingLabel=streamingText||room.typingLabel||"正在输入";
   else if(room.generating&&room.generatingCharId===char.id) typingLabel=room.typingLabel||"正在输入";
@@ -15404,6 +15995,12 @@ function renderMsgs(streamingText){
       setTimeout(function(){target.classList.remove("flash");room.highlightIdx=null;},2600);
     }else room.highlightIdx=null;
   }
+  $all("[data-call-record]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var parts=el.getAttribute("data-call-record").split(":");
+      openCallHistory(char,+parts[0],+parts[1]);
+    });
+  });
   $all("[data-msg]",box).forEach(function(el){
     el.setAttribute("aria-haspopup","menu");
     el.addEventListener("click",function(e){
@@ -15619,6 +16216,20 @@ function renderMsgs(streamingText){
       save();
       generateReply();
     });
+  });
+  $all("[data-msg-multi]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-multi")];
+      if(!m) return;
+      enterMsgMulti("chat",char.id,m.id);
+      if(typeof collapseComposerPanel==="function") collapseComposerPanel();
+      refreshMsgMultiKeepScroll();
+    });
+  });
+  applyMsgMulti(box,"chat",char.id,msgs);
+  bindMsgMultiClick(box);
+  syncMsgMultiBar(box,"chat",char.id,msgs,function(){
+    deleteMultiChatMsgs(char);
   });
   if(room.autosize) room.autosize();
 }
@@ -16025,6 +16636,7 @@ function openAddGroupMembers(group){
 function openGroupRoom(groupId){
   ensureGroups();
   var group=groupById(groupId); if(!group) return;
+  reconcileGroupRedPacketClaims(group);
   if(room.groupId!==groupId){ room.draft=""; room.panel=""; room.quote=null; }
   room.groupId=groupId; room.charId=null;
   S.groupUnread[groupId]=0; save();
@@ -16071,6 +16683,7 @@ function setGroupQuote(group,m){
 function renderGroupRoom(){
   var group=groupById(room.groupId);
   if(!group){ nav.chatTab="messages"; goApp("chat"); return; }
+  if(typeof exitMsgMulti==="function") exitMsgMulti();
   screen.classList.add("chat-scope");
   btRoomCharId="";
   if(typeof applyBeauty==="function") applyBeauty();
@@ -16172,6 +16785,7 @@ function groupMsgHTML(group,m,idx,opts){
     return '<p class="sys-note" data-msg-wrap="'+idx+'" data-sys-msg="'+idx+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(m.text)+'，长按可复制或删除">'+esc(m.text)+'</p>'
       +'<div class="msg-actions" data-actions="'+idx+'">'
       +'<button data-sys-copy="'+idx+'">复制</button>'
+      +'<button data-msg-multi="'+idx+'">多选</button>'
       +'<button class="danger" data-sys-del="'+idx+'">删除</button></div>';
   }
   var struct=typeof btEffectiveStructure==="function"
@@ -16188,6 +16802,7 @@ function groupMsgHTML(group,m,idx,opts){
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&speaker?'<button data-msg-translate="'+idx+'">'+(m.translation?"重新翻译":"翻译")+'</button>':"")
     +(isAssistant&&m.translation?'<button data-msg-trans-toggle="'+idx+'">'+(m.hideTranslation?"显示译文":"隐藏译文")+'</button>':"")
+    +'<button data-msg-multi="'+idx+'">多选</button>'
     +'<button class="danger" data-msg-del="'+idx+'">删除</button></div>';
   var trans="";
   if(isAssistant&&m.translation&&!m.hideTranslation){
@@ -16506,6 +17121,20 @@ function renderGroupMsgs(streamingText){
       m.hideTranslation=!m.hideTranslation; save(); renderGroupMsgs();
     });
   });
+  $all("[data-msg-multi]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-multi")];
+      if(!m) return;
+      enterMsgMulti("group",group.id,m.id);
+      if(typeof collapseComposerPanel==="function") collapseComposerPanel();
+      refreshMsgMultiKeepScroll();
+    });
+  });
+  applyMsgMulti(box,"group",group.id,msgs);
+  bindMsgMultiClick(box);
+  syncMsgMultiBar(box,"group",group.id,msgs,function(){
+    deleteMultiGroupMsgs(group);
+  });
   if(room.autosize) room.autosize();
 }
 function toggleGroupVoicePlayback(group,m){
@@ -16732,7 +17361,7 @@ function groupMoneyPromptNotes(member,group){
         +(m.note?"「"+m.note+"」":"")+"，共"+m.count+"份，还剩"
         +(m.count-(m.claims||[]).length)+"份，你还没抢。想抢就在 JSON 数组里加一个 "
         +"{\"type\":\"grab_redpacket\"}，并在文字里自然地提一句（比如道谢、起哄）；"
-        +"抢到多少由系统决定，文字里不要编造金额。不想抢就不要加，也别假装抢过。");
+        +"抢到多少由系统决定，文字里不要编造金额。不想抢就不要加，也别假装抢过。只要你在文字里说了抢到了、领了、谢谢红包之类的话，就必须同时加上 grab_redpacket 元素，否则系统不会结算、红包不会真的被你领走，话和动作会对不上。");
     }
     if(m.kind==="group_collect"&&groupCollectState(m)==="open"
       &&(m.targets||[]).indexOf(member.id)>=0
@@ -17059,7 +17688,10 @@ function appendGroupAssistantMessage(group,member,text,flags){
   group.updatedAt=Date.now();
   logGroupMemory(group,msg);
   if(isViewingGroup(group.id)){ S.groupUnread[group.id]=0; save(); renderGroupMsgs(); }
-  else { S.groupUnread[group.id]=(S.groupUnread[group.id]||0)+1; save(); }
+  else {
+    S.groupUnread[group.id]=(S.groupUnread[group.id]||0)+1; save();
+    notifyIncomingGroup(group,msg,member);
+  }
   if(!msg.kind&&!msg.deferTranslate) maybeAutoTranslate(member,msg);
   delete msg.deferOrganize;
   delete msg.deferTranslate;
@@ -17147,8 +17779,59 @@ function materializeGroupItem(group,member,it,flags){
   }
   return Promise.resolve(null);
 }
+/* 成员嘴上说抢到了/谢谢红包、却没带 grab_redpacket 元素时，
+   系统替他把领取动作补上（插在文字前面，先领取、再道谢），
+   不让红包一直挂着 0 份、话和动作对不上 */
+function groupTextImpliesRedPacketClaim(text){
+  var t=String(text||"");
+  if(t.indexOf("红包")<0) return false;
+  if(/没抢|没领|不抢|不领|抢不到|没抢到|手慢|错过|不要|别发|不敢|推辞|退回/.test(t))
+    return false;
+  return /抢|领|收下|谢谢|感谢|到手|发财|大气|手速/.test(t);
+}
+function ensureGroupRedPacketClaimItem(group,member,items){
+  if(items.some(function(it){return it.type==="grab_redpacket";})) return items;
+  var msgs=S.groupChats[group.id]||[];
+  var pending=msgs.some(function(m){
+    return m.kind==="group_redpacket"&&groupRedPacketState(m)==="open"
+      &&!(m.role==="assistant"&&m.charId===member.id)
+      &&!(m.claims||[]).some(function(c){return c.charId===member.id;});
+  });
+  if(!pending) return items;
+  var implies=items.some(function(it){
+    return it.type==="text"&&groupTextImpliesRedPacketClaim(it.text);
+  });
+  if(!implies) return items;
+  var innerVoice=items.innerVoice||"";
+  var out=[{type:"grab_redpacket"}].concat(items);
+  if(innerVoice) out.innerVoice=innerVoice;
+  return out;
+}
+/* 历史里已经说过谢谢/抢到了却没真正领取的，打开群聊时补结算：
+   按发言顺序逐个领，领完为止；明确说没抢/不抢的不动 */
+function reconcileGroupRedPacketClaims(group){
+  var msgs=S.groupChats[group.id]||[],changed=false;
+  msgs.forEach(function(m,idx){
+    if(m.role!=="assistant"||!m.charId||m.kind) return;
+    if(!groupTextImpliesRedPacketClaim(m.text)) return;
+    var member=charById(m.charId);
+    if(!member) return;
+    var target=null;
+    for(var i=0;i<idx;i++){
+      var rp=msgs[i];
+      if(rp.kind!=="group_redpacket"||groupRedPacketState(rp)!=="open") continue;
+      if(rp.role==="assistant"&&rp.charId===member.id) continue;
+      if((rp.claims||[]).some(function(c){return c.charId===member.id;})) continue;
+      target=rp; break;
+    }
+    if(target&&claimGroupRedPacket(group,target,member.id)) changed=true;
+  });
+  if(changed) save();
+  return changed;
+}
 function deliverGroupItems(group,member,items,opts){
   opts=opts||{};
+  items=ensureGroupRedPacketClaimItem(group,member,items);
   var innerVoice=items.innerVoice||"";
   var delivered=[],chain=Promise.resolve();
   items.forEach(function(it,idx){
@@ -18488,7 +19171,14 @@ function appendAssistantMessage(char,text,flags){
     type:msg.proactive?"proactive_message":(msg.kind||"message"),refId:msg.id,actor:char.id,
     text:msg.kind==="call_scene"?char.name+" 的视频画面："+text:char.name+"："+text});
   if(isViewingRoom(char.id)){ S.unread[char.id]=0; save(); renderMsgs(); }
-  else { S.unread[char.id]=(S.unread[char.id]||0)+1; save(); }
+  else if(msg.call){
+    /* 通话里的话不计未读、不弹横幅：通话界面/小窗本身就是提醒 */
+    save();
+  }
+  else {
+    S.unread[char.id]=(S.unread[char.id]||0)+1; save();
+    notifyIncomingChat(char,msg);
+  }
   if(!msg.kind&&!msg.deferTranslate) maybeAutoTranslate(char,msg);
   if(!msg.deferOrganize) maybeAutoOrganize(char);
   delete msg.deferOrganize;
@@ -18520,9 +19210,6 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
         {proactive:true},{}).then(function(delivered){
           delete proactiveBusy[char.id];
           if(isViewingRoom(char.id)) renderMsgs();
-          if(delivered.length&&!isViewingRoom(char.id)&&!st.mute){
-            toast(displayName(char)+" 主动发来消息");
-          }
           if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
           return delivered.map(function(m){return m.text;}).join("\n");
         });
@@ -18654,8 +19341,11 @@ function newCallState(fields){
     ringOsc:null,transcript:[],busy:false,pendingReply:false,timeout:null,timer:null,
     audio:null,stream:null,muted:false,camOff:false,camError:"",
     inputMode:"speech",drafts:{speech:"",scene:""},scene:"",myScene:"",lastSpeech:"",
-    minimized:false,miniPos:null,localPos:null,showSceneHistory:false,miniUnread:false};
+    minimized:false,miniPos:null,localPos:null,showSceneHistory:false,miniUnread:false,
+    callId:"",revealQueue:[],revealing:false};
   Object.keys(fields||{}).forEach(function(k){state[k]=fields[k];});
+  if(!state.callId) state.callId=uid("call");
+  if(!Array.isArray(state.revealQueue)) state.revealQueue=[];
   return ensureCallVideoState(state);
 }
 function captureCallDraft(){
@@ -18898,12 +19588,30 @@ function startRingback(){
     setTimeout(beep,650);
   }catch(e){}
 }
-function pushCallSystemNote(char,text){
+/* 通话里每条记录都带上会话 id / 方式 / 发起方，聊天里才能把整通电话
+   合并成一个气泡，并按发起方决定气泡靠哪边 */
+function callMsgFields(state){
+  state=state||callState;
+  if(!state) return {call:true};
+  return {call:true,callId:state.callId||"",callMode:state.mode||"voice",
+    callDirection:state.direction||"in"};
+}
+function pushCallSystemNote(char,text,extra){
   if(!S.chats[char.id]) S.chats[char.id]=[];
-  S.chats[char.id].push({id:uid("msg"),role:"system",text:text,ts:Date.now()});
+  var note={id:uid("msg"),role:"system",text:text,ts:Date.now(),callNote:true};
+  var fields=callMsgFields(extra&&extra.state?extra.state:null);
+  note.callId=(extra&&extra.callId)||fields.callId||"";
+  note.callMode=(extra&&extra.callMode)||fields.callMode||"";
+  note.callDirection=(extra&&extra.callDirection)||fields.callDirection||"";
+  S.chats[char.id].push(note);
   S.chatStarted[char.id]=true;
   if(isViewingRoom(char.id)){save();renderMsgs();}
-  else{S.unread[char.id]=(S.unread[char.id]||0)+1;save();}
+  else if(extra&&extra.unread){
+    S.unread[char.id]=(S.unread[char.id]||0)+1;save();
+    refreshMsgListIfVisible();
+  }
+  else save();
+  return note;
 }
 function startIncomingCall(char,mode){
   if(callState||cs(char).blocked) return false;
@@ -18932,6 +19640,17 @@ function startIncomingCall(char,mode){
 function endCall(reason,decision){
   if(!callState) return;
   var state=callState;
+  /* 台词还在逐句弹出时挂断：剩下没弹出来的补进通话记录，不丢话 */
+  if(state.revealQueue&&state.revealQueue.length){
+    var flushChar=charById(state.charId);
+    state.revealQueue.forEach(function(bubble){
+      var flushed=flushChar
+        ? appendAssistantMessage(flushChar,bubble,callMsgFields(state)) : null;
+      state.transcript.push({role:"them",kind:"speech",text:bubble,
+        ts:Date.now(),msgId:flushed?flushed.id:""});
+    });
+    state.revealQueue=[];
+  }
   var char=charById(state.charId);
   var wasInCall=state.phase==="incall";
   var duration=wasInCall&&state.startedAt?Math.max(1,Math.round((Date.now()-state.startedAt)/1000)):0;
@@ -18983,7 +19702,9 @@ function endCall(reason,decision){
     memoryText=userNameFor(char)+" 给 "+char.name+" 打"+modeLabel+"，响铃约 "+ringSeconds+" 秒无人接听"
       +(dec&&dec.reason?"（当时："+dec.reason+"）":"")+"。";
   }
-  if(note) pushCallSystemNote(char,note);
+  if(note) pushCallSystemNote(char,note,{callId:state.callId,callMode:callMode,
+    callDirection:state.direction,
+    unread:["missed","declined","rejected","no_answer"].indexOf(reason)>=0});
   logMemoryEvent({sourceApp:"call",charId:char.id,type:callMode==="video"?"video_call_end":"call_end",actor:char.id,
     refId:"call_"+Date.now(),text:memoryText});
   if(reason==="hangup") maybeAutoOrganize(char);
@@ -19003,7 +19724,6 @@ function scheduleCallFollowUp(char,decision){
     var c=charById(char.id);
     if(!c||cs(c).blocked) return;
     appendAssistantMessage(c,text);
-    if(!isViewingRoom(c.id)&&!cs(c).mute) toast(displayName(c)+" 发来消息");
     if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(c.id)) renderChatApp();
   },delay);
 }
@@ -19035,13 +19755,132 @@ function renderCallEndedScreen(char,reason){
     if(callState&&callState.phase==="ended") closeCallOverlay();
   },4000);
 }
+/* ---- 通话气泡长按：复制 / 翻译 / 重新生成（和聊天气泡一致）----
+   transcript 每条都带 msgId 指回聊天记录，译文存回那条消息，
+   聊天里合并气泡的历史弹窗也能看到同一份记录。 */
+function callLineMsg(char,line){
+  if(!line||!line.msgId) return null;
+  return (S.chats[char.id]||[]).filter(function(m){
+    return m.id===line.msgId;
+  })[0]||null;
+}
+function callLineTransHTML(char,line){
+  if(line.role!=="them") return "";
+  var m=callLineMsg(char,line);
+  if(!m) return "";
+  if(m.translation&&!m.hideTranslation)
+    return '<span class="call-trans"><span class="call-trans-label">译文 · 简体中文</span>'
+      +esc(m.translation)+'</span>';
+  if(m.translationError)
+    return '<span class="call-trans"><span class="call-trans-label">翻译失败</span>'
+      +'长按气泡可重试翻译。</span>';
+  return "";
+}
+function openCallBubbleMenu(char,idx,anchor){
+  if(!callState) return;
+  var line=callState.transcript[idx];
+  if(!line||line.role==="sys"||line.kind==="scene") return;
+  var items=[{label:"复制",icon:COPY_ICON,onClick:function(){
+    copyTextToClipboard(line.text);
+  }}];
+  if(line.role==="them"){
+    var m=callLineMsg(char,line);
+    items.push({label:m&&m.translation?"重新翻译":"翻译",icon:ICONS.globe,
+      onClick:function(){
+        var msg=callLineMsg(char,line);
+        if(!msg){ toast("找不到这条记录，没法翻译"); return; }
+        toast("翻译中…");
+        translateMessage(char,msg,true,
+          callState&&callState.mode==="video"?"视频通话":"语音通话")
+          .then(function(){
+            toast("翻译完成");
+            if(callState&&callState.phase==="incall") renderCallScreen(char);
+          })
+          .catch(function(err){
+            toast("翻译失败："+apiErrorMessage(err));
+            if(callState&&callState.phase==="incall") renderCallScreen(char);
+          });
+      }});
+    items.push({label:"重新生成",
+      icon:msgMenuSvg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'),
+      onClick:function(){ regenCallFrom(char,idx); }});
+  }
+  openBubbleMenu(anchor,items);
+}
+/* 从这条气泡重新生成：和聊天一样，这条及之后通话里说的话
+   （含画面、含我说的）一并截掉、连带清记忆，再让对方接着说 */
+function regenCallFrom(char,idx){
+  if(!callState||callState.phase!=="incall") return;
+  var state=callState;
+  if(state.busy||state.revealing){
+    toast("对方正在说话，等这句说完再重新生成"); return;
+  }
+  var removed=state.transcript.slice(idx);
+  if(!removed.length) return;
+  state.transcript=state.transcript.slice(0,idx);
+  var removedIds={};
+  removed.forEach(function(l){ if(l.msgId) removedIds[l.msgId]=true; });
+  var removedMsgs=(S.chats[char.id]||[]).filter(function(m){
+    return removedIds[m.id];
+  });
+  if(removedMsgs.length){
+    S.chats[char.id]=(S.chats[char.id]||[]).filter(function(m){
+      return !removedIds[m.id];
+    });
+    purgeMemoryForDeleted({
+      refIds:removedMsgs.map(function(m){return m.id;}),
+      texts:removedMsgs.reduce(function(acc,m){
+        return acc.concat(msgMemoryTexts(m));},[]),
+      charIds:[char.id]});
+  }
+  state.scene=""; state.lastSpeech="";
+  state.transcript.forEach(function(l){
+    if(l.kind==="scene"&&l.role==="them") state.scene=l.text;
+    if(l.kind==="speech"&&l.role==="them") state.lastSpeech=l.text;
+  });
+  state.pendingReply=false;
+  save();
+  if(isViewingRoom(char.id)) renderMsgs();
+  renderCallScreen(char);
+  var hasHistory=(S.chats[char.id]||[]).some(function(m){
+    return m.role!=="system"&&m.call&&m.callId===state.callId;
+  });
+  var opening=null;
+  if(!hasHistory){
+    opening=state.direction==="out"
+      ? "（通话刚接通，是"+userNameFor(char)+"打给你的。先自然地接起来打招呼，问问有什么事，结合你自己的经历、场景和最近的聊天"
+        +(state.mode==="video"?"。）":"，1~3 句口语，只输出你说的话。）")
+      : "（通话刚接通，是你主动打给"+userNameFor(char)+"的。先自然地打招呼，说说你为什么打来，结合你自己的经历、场景和最近的聊天"
+        +(state.mode==="video"?"。）":"，1~3 句口语，只输出你说的话。）");
+  }
+  generateCallReply(char,opening);
+}
+function bindCallBubbleLongPress(char,box){
+  if(!box) return;
+  bindBubbleLongPress(box,"[data-call-line]",function(anchor){
+    openCallBubbleMenu(char,+anchor.getAttribute("data-call-line"),anchor);
+  });
+}
 function renderCallScreen(char){
   if(callState&&callState.mode==="video"){ renderVideoCallScreen(char); return; }
+  var prevInput=$("#call-input");
+  var prevDraft=prevInput?prevInput.value:"";
+  var hadFocus=!!(prevInput&&document.activeElement===prevInput)
+    &&(document.documentElement.classList.contains("kb-open")
+      ||!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches));
   var w=setCallWrapClass("on");
   w.removeAttribute("style");
-  var lines=callState.transcript.map(function(l){
-    return '<div class="call-line '+(l.role==="me"?"me":(l.role==="sys"?"sys":"them"))+'">'+esc(l.text)+'</div>';
+  var lines=callState.transcript.map(function(l,li){
+    if(!String(l.text||"").trim()) return "";
+    var pressable=l.role!=="sys"&&l.kind!=="scene";
+    return '<div class="call-line '+(l.role==="me"?"me":(l.role==="sys"?"sys":"them"))+'"'
+      +(pressable?' data-call-line="'+li+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'
+        +esc(l.text)+'，长按可'+(l.role==="them"?"复制、翻译或重新生成":"复制")+'"':"")
+      +'>'+esc(l.text)+callLineTransHTML(char,l)+'</div>';
   }).join("");
+  if(callState.busy){
+    lines+='<div class="call-line them" aria-label="对方正在说话"><span class="typing" style="padding:2px 0"><i></i><i></i><i></i></span></div>';
+  }
   w.innerHTML=avatarHTML(displayName(char),chatAvatarOf(char))
     +'<div class="call-name" style="font-size:23px;margin-top:16px">'+esc(displayName(char))+'</div>'
     +'<div class="call-status" id="call-timer" data-call-timer="label">通话中 '+callTimerText()+'</div>'
@@ -19050,16 +19889,18 @@ function renderCallScreen(char){
     +'<button class="send-btn" id="call-send" aria-label="发送" '+(apiReadyFor(char)?"":"disabled")+'>'+ICONS.send+'</button></div>'
     +'<div class="call-actions" style="margin-top:22px">'
     +'<button class="call-btn decline" id="call-hangup"><i>'+ICONS.phone+'</i>挂断</button></div>';
-  var tr=$("#call-transcript"); if(tr) tr.scrollTop=tr.scrollHeight;
+  var tr=$("#call-transcript");
+  if(tr){ tr.scrollTop=tr.scrollHeight; bindCallBubbleLongPress(char,tr); }
   $("#call-hangup").addEventListener("click",function(){endCall("hangup");});
   var input=$("#call-input");
   function send(){
     var v=input.value.trim(); if(!v) return;
     input.value="";
-    callState.transcript.push({role:"me",kind:"speech",text:v,ts:Date.now()});
     if(!S.chats[char.id]) S.chats[char.id]=[];
-    var callMsg={id:uid("msg"),role:"me",text:v,ts:Date.now(),call:true};
+    var callMsg=Object.assign({id:uid("msg"),role:"me",text:v,ts:Date.now()},callMsgFields());
     S.chats[char.id].push(callMsg);
+    callState.transcript.push({role:"me",kind:"speech",text:v,ts:Date.now(),
+      msgId:callMsg.id});
     logMemoryEvent({sourceApp:"call",charId:char.id,type:"message",refId:callMsg.id,actor:"me",
       text:userNameFor(char)+"（通话中）："+v});
     save();
@@ -19068,6 +19909,11 @@ function renderCallScreen(char){
     if(callState.busy) callState.pendingReply=true;
     else generateCallReply(char,null);
     var ni=$("#call-input"); if(ni) ni.focus();
+  }
+  if(prevDraft) input.value=prevDraft;
+  if(hadFocus){
+    input.focus();
+    try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}
   }
   $("#call-send").addEventListener("click",send);
   input.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send();}});
@@ -19289,27 +20135,64 @@ function parseVideoCallReply(raw){
   }
   return {scene:scene,bubbles:bubbles.slice(0,6)};
 }
+/* 通话台词逐句弹出：像真人说话一样一句一句往外冒，长句停顿更久
+   （间隔按长度算，跟聊天模拟打字同一套设置，可关、可调速度），
+   两句之间停在「正在说话」的省略号气泡上，不再整段一下全弹出来。
+   弹出途中挂断时，剩下没弹的由 endCall 一次性补进记录，不丢话。 */
+function revealCallSpeech(char,state,bubbles){
+  bubbles=(bubbles||[]).filter(function(b){return String(b||"").trim();});
+  if(!bubbles.length) return Promise.resolve();
+  state.busy=true;
+  state.revealing=true;
+  state.revealQueue=bubbles.slice();
+  function step(idx){
+    if(callState!==state||idx>=bubbles.length){
+      state.revealing=false;
+      if(callState===state){
+        state.busy=false;
+        renderCallScreen(char);
+        if(state.pendingReply&&state.phase==="incall"){
+          state.pendingReply=false;
+          generateCallReply(char,null);
+        }
+      }
+      return Promise.resolve();
+    }
+    renderCallScreen(char);
+    var bubble=bubbles[idx];
+    return typingDelay(typingWaitMs(char,{type:"text",text:bubble},idx)).then(function(){
+      if(callState!==state) return step(bubbles.length);
+      state.revealQueue=bubbles.slice(idx+1);
+      var spoken=appendAssistantMessage(char,bubble,
+        Object.assign(callMsgFields(state),{deferOrganize:idx<bubbles.length-1}));
+      state.transcript.push({role:"them",kind:"speech",text:bubble,
+        ts:Date.now(),msgId:spoken?spoken.id:""});
+      state.lastSpeech=bubble;
+      if(state.minimized) state.miniUnread=true;
+      renderCallScreen(char);
+      return step(idx+1);
+    });
+  }
+  return step(0).then(function(){
+    if(callState===state) speakCallLine(bubbles.join(""),char);
+  });
+}
 function applyVideoCallReply(char,parsed){
-  if(!callState) return;
+  if(!callState) return Promise.resolve();
+  var state=callState;
   ensureCallVideoState();
   var scene=String((parsed&&parsed.scene)||"").trim();
   var bubbles=((parsed&&parsed.bubbles)||[]).filter(Boolean);
-  var total=(scene?1:0)+bubbles.length,idx=0;
   if(scene){
-    callState.scene=scene;
-    callState.transcript.push({role:"them",kind:"scene",text:scene,ts:Date.now()});
-    appendAssistantMessage(char,scene,{call:true,kind:"call_scene",deferOrganize:idx<total-1});
-    idx++;
+    state.scene=scene;
+    var sceneMsg=appendAssistantMessage(char,scene,
+      Object.assign(callMsgFields(state),{kind:"call_scene",deferOrganize:!!bubbles.length}));
+    state.transcript.push({role:"them",kind:"scene",text:scene,
+      ts:Date.now(),msgId:sceneMsg?sceneMsg.id:""});
+    if(state.minimized) state.miniUnread=true;
   }
-  bubbles.forEach(function(bubble){
-    callState.transcript.push({role:"them",kind:"speech",text:bubble,ts:Date.now()});
-    appendAssistantMessage(char,bubble,{call:true,deferOrganize:idx<total-1});
-    idx++;
-  });
-  if(bubbles.length) callState.lastSpeech=bubbles.join(" ");
-  if(callState.minimized&&(scene||bubbles.length)) callState.miniUnread=true;
-  renderCallScreen(char);
-  if(bubbles.length) speakCallLine(bubbles.join(""),char);
+  if(!bubbles.length){ renderCallScreen(char); return Promise.resolve(); }
+  return revealCallSpeech(char,state,bubbles);
 }
 function generateCallReply(char,openingInstruction){
   if(!callState||callState.busy) return;
@@ -19375,22 +20258,21 @@ function generateCallReply(char,openingInstruction){
       if(!charById(char.id)){ closeCallOverlay(); return; }
       state.busy=false;
       var finalText=String(text||"").trim();
+      var applied=null;
       if(isVideo){
         var parsed=parseVideoCallReply(finalText);
-        if(parsed.scene||parsed.bubbles.length) applyVideoCallReply(char,parsed);
+        if(parsed.scene||parsed.bubbles.length) applied=applyVideoCallReply(char,parsed);
         else{
           state.transcript.push({role:"sys",
             text:finalText?"（这次回复没能解析）":"（这次没有收到回复）",ts:Date.now()});
           renderCallScreen(char);
         }
       }else if(finalText){
-        state.transcript.push({role:"them",kind:"speech",text:finalText,ts:Date.now()});
-        state.lastSpeech=finalText;
-        appendAssistantMessage(char,finalText,{call:true});
-        renderCallScreen(char);
-        speakCallLine(finalText,char);
+        var voiceBubbles=splitCallSpeech(finalText);
+        applied=revealCallSpeech(char,state,
+          voiceBubbles.length?voiceBubbles:[finalText]);
       }else renderCallScreen(char);
-      finishPending();
+      Promise.resolve(applied).then(finishPending);
     })
     .catch(function(err){
       if(callState!==state) return;
@@ -19592,11 +20474,9 @@ function connectOutgoingCall(char,decision){
         generateCallReply(char,"（视频通话刚接通，先自然地打招呼，看看对方，结合你自己的经历、场景和最近的聊天。）");
       }
     }else{
-      callState.transcript.push({role:"them",kind:"speech",text:opening,ts:Date.now()});
-      callState.lastSpeech=opening;
-      appendAssistantMessage(char,opening,{call:true});
-      renderCallScreen(char);
-      speakCallLine(opening,char);
+      var openingBubbles=splitCallSpeech(opening);
+      revealCallSpeech(char,callState,
+        openingBubbles.length?openingBubbles:[opening]);
     }
   }else{
     var waitNote="电话响了约 "+callState.ringSeconds+" 秒你才接"
@@ -19793,17 +20673,29 @@ function renderVideoCallScreen(char){
   if(!callState) return;
   ensureCallVideoState();
   if(callState.minimized){ renderCallMini(char); return; }
+  var hadFocus=document.activeElement&&document.activeElement.id==="call-input"
+    &&(document.documentElement.classList.contains("kb-open")
+      ||!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches));
   captureCallDraft();
   var w=setCallWrapClass("on video");
   w.removeAttribute("style");
   var sceneText=callState.scene||(callState.busy?"视频刚刚接通，对方正在调整镜头…":"");
-  var freshIdx=0;
-  var bubbles=callState.transcript.filter(function(l){
-    return (l.role==="them"&&l.kind!=="scene")||l.role==="sys";
-  }).map(function(l){
-    var fresh=l.role==="them"&&l.ts&&Date.now()-l.ts<1800;
-    var delay=fresh?' style="animation-delay:'+(freshIdx++*90)+'ms"':"";
-    return '<div class="vc-bubble'+(l.role==="sys"?" sys":"")+(fresh?" fresh":"")+'"'+delay+'>'+esc(l.text)+'</div>';
+  var bubbles=callState.transcript.map(function(l,li){
+    /* 对方和我说的对话都显示在左下气泡区（我的靠右、深绿底）；
+       画面描述不进气泡区（对方画面在中央、我的在小窗），空行不渲染，
+       免得出现一个不知道是什么的空白气泡框 */
+    if(!String(l.text||"").trim()) return "";
+    if(l.kind==="scene") return "";
+    if(l.role!=="them"&&l.role!=="me"&&l.role!=="sys") return "";
+    var fresh=l.ts&&Date.now()-l.ts<1800;
+    var pressable=l.role!=="sys";
+    return '<div class="vc-bubble'+(l.role==="sys"?" sys":"")+(l.role==="me"?" me":"")
+      +(fresh?" fresh":"")+'"'
+      +(pressable?' data-call-line="'+li+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'
+        +esc(l.text)+'，长按可'+(l.role==="them"?"复制、翻译或重新生成":"复制")+'"':"")
+      +'>'
+      +(l.role==="me"?'<span class="vc-who">我</span>':"")
+      +esc(l.text)+callLineTransHTML(char,l)+'</div>';
   }).join("");
   if(callState.busy){
     bubbles+='<div class="vc-bubble typing-bubble" aria-label="对方正在说话"><span class="typing"><i></i><i></i><i></i></span></div>';
@@ -19834,7 +20726,7 @@ function renderVideoCallScreen(char){
   bindCallDrag($("#vc-local"),"localPos",null);
   bindCallSceneHistory(char,renderVideoCallScreen);
   var speech=$("#vc-speech");
-  if(speech) speech.scrollTop=speech.scrollHeight;
+  if(speech){ speech.scrollTop=speech.scrollHeight; bindCallBubbleLongPress(char,speech); }
   $("#call-hangup").addEventListener("click",function(){endCall("hangup");});
   $("#vc-history").addEventListener("click",function(){
     captureCallDraft();
@@ -19865,12 +20757,13 @@ function renderVideoCallScreen(char){
     var mode=callState.inputMode;
     input.value="";
     callState.drafts[mode]="";
-    callState.transcript.push({role:"me",kind:mode==="scene"?"scene":"speech",text:v,ts:Date.now()});
     if(mode==="scene") callState.myScene=v;
     if(!S.chats[char.id]) S.chats[char.id]=[];
-    var callMsg={id:uid("msg"),role:"me",text:v,ts:Date.now(),call:true};
+    var callMsg=Object.assign({id:uid("msg"),role:"me",text:v,ts:Date.now()},callMsgFields());
     if(mode==="scene") callMsg.kind="call_my_scene";
     S.chats[char.id].push(callMsg);
+    callState.transcript.push({role:"me",kind:mode==="scene"?"scene":"speech",
+      text:v,ts:Date.now(),msgId:callMsg.id});
     logMemoryEvent({sourceApp:"call",charId:char.id,
       type:mode==="scene"?"call_my_scene":"message",refId:callMsg.id,actor:"me",
       text:mode==="scene"
@@ -19888,6 +20781,10 @@ function renderVideoCallScreen(char){
   input.addEventListener("keydown",function(e){
     if(e.key==="Enter"&&!e.isComposing){e.preventDefault();send();}
   });
+  if(hadFocus){
+    input.focus();
+    try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}
+  }
   requestAnimationFrame(clampCallFloaters);
 }
 function checkProactiveAndCalls(){
@@ -46967,6 +47864,7 @@ function renderWorkshopRunner(id){
   var vv=window.visualViewport;
   if(!vv) return;
   var baseByWidth={};
+  var kbOpenSince=0;
   var coarse=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
   function applyKb(){
     var inset=Math.round(window.innerHeight-vv.height-vv.offsetTop);
@@ -46981,28 +47879,72 @@ function renderWorkshopRunner(id){
       (open?Math.max(0,Math.round(vv.offsetTop)):0)+"px");
     if(open){
       document.documentElement.style.setProperty("--kb",(inset>60?inset:0)+"px");
-      if(!document.documentElement.classList.contains("kb-open")){
-        /* 键盘刚弹起、讨论区变矮后，把一起看的最新消息滚回可见处 */
-        setTimeout(function(){
-          var fm=document.querySelector(".film-msgs");
-          if(fm&&document.documentElement.classList.contains("kb-open"))
-            fm.scrollTop=fm.scrollHeight;
-        },320);
-      }
+      if(!document.documentElement.classList.contains("kb-open"))
+        kbOpenSince=Date.now();
       document.documentElement.classList.add("kb-open");
+      /* 键盘弹起把对话区顶矮后，自动滚到最新一条：
+         聊天/群聊、X 私信、论坛私信、一起看、通话气泡都一样，
+         不让最新消息被输入栏和键盘遮住 */
+      scrollLatestForKeyboard();
+      setTimeout(scrollLatestForKeyboard,120);
+      setTimeout(scrollLatestForKeyboard,340);
     }else{
       document.documentElement.style.setProperty("--kb","0px");
       if(document.documentElement.classList.contains("kb-open")){
         document.documentElement.classList.remove("kb-open");
+        /* 键盘是用户自己收起的（开着超过一会儿才算，避开弹出动画
+           中途的误判）：把对话输入框失焦，之后对方来消息不会再
+           自动把键盘弹出来，要打字时点输入框即可 */
+        if(coarse&&Date.now()-kbOpenSince>900){
+          var ae=document.activeElement;
+          if(ae&&(["composer-input","call-input","x-dm-text"].indexOf(ae.id)>=0
+              ||(ae.classList&&ae.classList.contains("forum-dm-input"))))
+            ae.blur();
+        }
+        kbOpenSince=0;
         /* 键盘期间桌面可上下滑，收起后回到顶部，免得停在半截 */
         var pages=document.querySelector(".desktop-pages");
         if(pages) pages.scrollTop=0;
       }
     }
   }
+  function scrollLatestForKeyboard(){
+    if(!document.documentElement.classList.contains("kb-open")) return;
+    var msgs=document.querySelector("#msgs");
+    if(msgs) msgs.scrollTop=msgs.scrollHeight;
+    var xScroll=document.querySelector("#x-scroll");
+    if(xScroll&&xScroll.querySelector(".x-dm-scroll"))
+      xScroll.scrollTop=xScroll.scrollHeight;
+    var forumDm=document.querySelector("#forum-dm-scroll");
+    if(forumDm) forumDm.scrollTop=forumDm.scrollHeight;
+    var fm=document.querySelector(".film-msgs");
+    if(fm) fm.scrollTop=fm.scrollHeight;
+    var vc=document.querySelector("#vc-speech");
+    if(vc) vc.scrollTop=vc.scrollHeight;
+    var ct=document.querySelector("#call-transcript");
+    if(ct) ct.scrollTop=ct.scrollHeight;
+  }
   vv.addEventListener("resize",applyKb);
   vv.addEventListener("scroll",applyKb);
   document.addEventListener("focusout",function(){ setTimeout(applyKb,60); });
+  /* 点进对话输入框时也兜底滚一次：有些安卓浏览器是布局自己缩
+     （interactive-widget=resizes-content），键盘高度算出来是 0，
+     光靠 visualViewport 变化不一定能及时滚到底 */
+  document.addEventListener("focusin",function(e){
+    var t=e.target;
+    if(!t||!t.id) return;
+    if(["composer-input","x-dm-text","call-input"].indexOf(t.id)<0
+      &&!(t.classList&&t.classList.contains("forum-dm-input"))) return;
+    setTimeout(function(){
+      if(coarse&&!document.documentElement.classList.contains("kb-open")){
+        kbOpenSince=Date.now();
+        document.documentElement.classList.add("kb-open");
+      }
+      scrollLatestForKeyboard();
+    },60);
+    setTimeout(scrollLatestForKeyboard,320);
+    setTimeout(applyKb,420);
+  });
   applyKb();
 })();
 /* 固定页面缩放兜底：viewport 已声明 user-scalable=no，但 iOS Safari 会忽略该

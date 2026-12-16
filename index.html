@@ -3342,18 +3342,30 @@
     font-size:14px;font-weight:600;margin:0 0 16px}
   .repo-update-banner svg{width:19px;height:19px;flex:none}
   .repo-update-banner:active{opacity:.75}
-  .repo-list{display:flex;flex-direction:column;gap:14px}
+  /* 仓库列表：两列瀑布流。预览图按上传的原比例显示，长图/方图/宽图
+     高矮不一、两列错落排；超长图封顶裁切，进详情点图看原图。
+     左右两列按顺序轮流放，排序阅读顺序不乱 */
+  .repo-list{display:flex;align-items:flex-start;gap:12px}
+  .repo-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+  /* 「有更新」页是操作列表（带一键更新按钮），保持单列整宽 */
+  .repo-list.single{flex-direction:column;gap:14px}
   .repo-card{display:block;width:100%;text-align:left;background:var(--card);
-    border-radius:26px;overflow:hidden;box-shadow:var(--card-shadow);padding:0}
+    border-radius:20px;overflow:hidden;box-shadow:var(--card-shadow);padding:0}
+  .repo-list.single .repo-card{border-radius:26px}
   .repo-card:active{background:var(--card2)}
-  .repo-card-preview{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;
-    background:var(--card2)}
-  .repo-card-body{padding:15px 17px 16px}
-  .repo-card-title{font-size:16.5px;font-weight:700;color:var(--ink);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .repo-card-desc{font-size:13.5px;color:var(--ink2);line-height:1.6;margin-top:4px;
+  .repo-card-preview{display:block;width:100%;height:auto;max-height:300px;
+    object-fit:cover;object-position:center top;background:var(--card2)}
+  .repo-card-body{padding:11px 12px 12px}
+  .repo-list.single .repo-card-body{padding:15px 17px 16px}
+  .repo-card-title{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    overflow:hidden;word-break:break-word}
+  .repo-list.single .repo-card-title{font-size:16.5px}
+  .repo-card-desc{font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:3px;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .repo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:11px}
+  .repo-list.single .repo-card-desc{font-size:13.5px;line-height:1.6;margin-top:4px}
+  .repo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:9px}
+  .repo-list.single .repo-meta{gap:6px;margin-top:11px}
   .repo-chip{font-size:11px;font-weight:600;color:var(--ink2);background:var(--card2);
     border-radius:999px;padding:3px 9px}
   .repo-chip.cat{color:var(--blue);background:var(--blue-soft)}
@@ -3365,8 +3377,13 @@
   .repo-author .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .repo-author b{color:var(--ink);font-weight:600;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
+  /* 两列卡片里作者一行、计数一行，半宽也放得下不挤 */
+  .repo-col .repo-author{margin-top:10px;font-size:12.5px;gap:6px}
+  .repo-col .repo-author .avatar{width:20px;height:20px;font-size:10px}
   .repo-counts{margin-left:auto;display:flex;gap:12px;flex:none;color:var(--ink3);
     font-size:12.5px}
+  .repo-counts-row{margin:7px 0 0;gap:11px;font-size:12px}
+  .repo-counts-row svg{width:14px;height:14px}
   .repo-counts span{display:inline-flex;align-items:center;gap:4px}
   .repo-counts svg{width:15px;height:15px}
   .repo-counts .liked{color:var(--danger)}
@@ -3377,8 +3394,27 @@
     margin:0 auto 16px;color:var(--ink2)}
   .repo-empty-ico svg{width:30px;height:30px}
   .repo-empty .btn-primary,.repo-empty .btn-ghost{margin-top:16px}
-  .repo-detail-preview{display:block;width:100%;border-radius:26px;aspect-ratio:16/9;
-    object-fit:cover;background:var(--card2);box-shadow:var(--card-shadow)}
+  /* 详情预览图按原比例整张显示（超长图封顶、完整收进框里不裁切），
+     点开全屏看原图 */
+  .repo-detail-preview{display:block;width:100%;border-radius:26px;height:auto;
+    max-height:min(66dvh,600px);object-fit:contain;background:var(--card2);
+    box-shadow:var(--card-shadow);cursor:zoom-in}
+  /* 预览图大图查看：全屏黑底原图，点图放大/还原（放大后可滑动看细节），
+     点空白或右上角关闭 */
+  .repo-img-viewer{position:absolute;inset:0;z-index:80;background:rgba(5,5,8,.96);
+    display:flex;align-items:center;justify-content:center;overflow:auto;
+    overscroll-behavior:contain;animation:repoImgIn .2s ease}
+  @keyframes repoImgIn{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.repo-img-viewer{animation:none}}
+  .repo-img-viewer img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+  .repo-img-viewer.zoomed{align-items:flex-start;justify-content:flex-start}
+  .repo-img-viewer.zoomed img{max-width:none;max-height:none;width:200%;cursor:zoom-out}
+  .repo-img-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));
+    right:14px;width:42px;height:42px;border-radius:50%;z-index:2;
+    background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;
+    justify-content:center}
+  .repo-img-close svg{width:20px;height:20px}
+  .repo-img-close:active{background:rgba(255,255,255,.3)}
   .repo-detail-title{font-size:21px;font-weight:700;margin:18px 2px 6px;line-height:1.35}
   .repo-detail-desc{font-size:14.5px;color:var(--ink2);line-height:1.75;margin:0 2px;
     white-space:pre-wrap;word-break:break-word}
@@ -3441,6 +3477,7 @@
   /* 表情包详情/发布预览：复用表情包管理的网格与格子，只读展示 */
   .repo-sticker-grid{margin-top:4px}
   .repo-sticker-grid .sticker-cell{cursor:default}
+  .repo-sticker-grid .sticker-cell img{cursor:zoom-in}
   .repo-src-tabs{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;
     box-shadow:var(--card-shadow);margin:4px 0 14px}
   .repo-src-tabs button{flex:1;min-height:40px;border-radius:999px;font-size:13.5px;
@@ -50849,7 +50886,8 @@ function repoAuthSubmit(){
 }
 /* ---- 分享内容包：与各模块现有导入/导出格式一致 ----
    人设/世界书是 TXT 文本（和文件导入同一套解析），主题是美化主题
-   对象，应用/小组件是工坊包对象。表情包是 stickers 数组
+   对象（上传纯 CSS 的 TXT/docx 时包装成默认主题 + 该 CSS），
+   应用/小组件是工坊包对象。表情包是 stickers 数组
    （名称+图片，图片可以是 https 链接，也可以是本地上传的 data 图），
    同时带一份 text（名称+链接逐行，和聊天表情包管理批量导入同格式，
    只含链接图），旧客户端/手动复制也能用。 */
@@ -51313,23 +51351,30 @@ function repoBindBack(view){
     renderRepoApp();
   });
 }
-function repoAuthorHTML(item){
+function repoAuthorHTML(item,compact){
   var a=item.author||{};
   var rec=repoImportedRec(item.id);
   var upd=repoHasUpdate(item);
+  var counts='<span class="'+(item.liked?"liked":"")+'">'+ICONS.heart+(item.likeCount||0)+'</span>'
+    +'<span>'+ICONS.comment+(item.commentCount||0)+'</span>'
+    +'<span>'+ICONS.download+(item.importCount||0)+'</span>';
+  if(compact)
+    /* 两列卡片：作者一行、计数一行；已导入/有更新标记挪到卡片标签行 */
+    return '<div class="repo-author">'
+      +avatarHTML(a.name||a.login,repoAvatarUrl(a.avatar))
+      +'<b>'+esc(a.name||a.login||"未知作者")+'</b></div>'
+      +'<div class="repo-counts repo-counts-row">'+counts+'</div>';
   return '<div class="repo-author">'
     +avatarHTML(a.name||a.login,repoAvatarUrl(a.avatar))
     +'<b>'+esc(a.name||a.login||"未知作者")+'</b>'
     +(rec?'<span class="repo-chip '+(upd?"upd":"done")+'">'
       +(upd?"有更新":"已导入")+'</span>':"")
-    +'<span class="repo-counts">'
-    +'<span class="'+(item.liked?"liked":"")+'">'+ICONS.heart+(item.likeCount||0)+'</span>'
-    +'<span>'+ICONS.comment+(item.commentCount||0)+'</span>'
-    +'<span>'+ICONS.download+(item.importCount||0)+'</span>'
-    +'</span></div>';
+    +'<span class="repo-counts">'+counts+'</span></div>';
 }
 function repoCardHTML(item){
   var preview=repoPreviewUrl(item);
+  var rec=repoImportedRec(item.id);
+  var upd=repoHasUpdate(item);
   return '<button class="repo-card" data-repo-item="'+esc(item.id)+'">'
     +(preview?'<img class="repo-card-preview" src="'+esc(preview)+'" alt="" loading="lazy">':"")
     +'<div class="repo-card-body">'
@@ -51338,9 +51383,47 @@ function repoCardHTML(item){
     +'<div class="repo-meta"><span class="repo-chip cat">'
     +esc(repoCatName(item.category))+'</span>'
     +'<span class="repo-chip">v'+item.version+'</span>'
-    +'<span class="repo-chip">'+esc(fmtTime(item.updatedAt))+'</span></div>'
-    +repoAuthorHTML(item)
+    +'<span class="repo-chip">'+esc(fmtTime(item.updatedAt))+'</span>'
+    +(rec?'<span class="repo-chip '+(upd?"upd":"done")+'">'
+      +(upd?"有更新":"已导入")+'</span>':"")
+    +'</div>'
+    +repoAuthorHTML(item,true)
     +'</div></button>';
+}
+/* 两列瀑布流：按顺序轮流放进左右两列，预览图原比例高矮错落 */
+function repoListHTML(items){
+  var cols=[[],[]];
+  items.forEach(function(item,i){ cols[i%2].push(repoCardHTML(item)); });
+  return '<div class="repo-list"><div class="repo-col">'+cols[0].join("")
+    +'</div><div class="repo-col">'+cols[1].join("")+'</div></div>';
+}
+/* 详情预览图点开看大图/原图：全屏黑底，点图放大滑动看细节，
+   点空白或右上角关闭 */
+function repoCloseImageViewer(){
+  var el=$("#repo-img-viewer");
+  if(el) el.remove();
+}
+function repoOpenImageViewer(src,alt){
+  if(!src) return;
+  repoCloseImageViewer();
+  var wrap=document.createElement("div");
+  wrap.className="repo-img-viewer";
+  wrap.id="repo-img-viewer";
+  wrap.innerHTML='<button class="repo-img-close" aria-label="关闭大图">'
+    +ICONS.x+'</button><img src="'+esc(src)+'" alt="'+esc(alt||"预览图")+'">';
+  $("#phone").appendChild(wrap);
+  var img=wrap.querySelector("img");
+  wrap.querySelector(".repo-img-close").addEventListener("click",function(e){
+    e.stopPropagation(); repoCloseImageViewer();
+  });
+  img.addEventListener("click",function(e){
+    e.stopPropagation();
+    wrap.classList.toggle("zoomed");
+    if(!wrap.classList.contains("zoomed")){
+      wrap.scrollTop=0; wrap.scrollLeft=0;
+    }
+  });
+  wrap.addEventListener("click",repoCloseImageViewer);
 }
 function repoNoBackendHTML(){
   /* 正常情况下后端有预置默认值，走不到这里；留作兜底 */
@@ -51423,7 +51506,7 @@ function renderRepoApp(){
         +(repoUI.q?"没有搜到相关内容，换个关键词试试。"
           :"这里还空着，点右上角按钮分享第一个吧。")+'</div>';
     }else{
-      body+='<div class="repo-list">'+repoUI.items.map(repoCardHTML).join("")+'</div>';
+      body+=repoListHTML(repoUI.items);
       if(repoUI.nextCursor!=null)
         body+='<button class="repo-load-more" id="repo-more">'
           +(repoUI.loading?"加载中…":"加载更多")+'</button>';
@@ -51636,7 +51719,8 @@ function renderRepoDetail(){
       "v"+item.version+" · "+fmtTime(item.updatedAt)+"更新",
       '<span class="head-spacer"></span>',"home")
     +'<div class="scroll">'
-    +(preview?'<img class="repo-detail-preview" src="'+esc(preview)+'" alt="">':"")
+    +(preview?'<img class="repo-detail-preview" id="repo-detail-preview" src="'
+      +esc(preview)+'" alt="'+esc(item.title)+'">':"")
     +'<div class="repo-detail-title">'+esc(item.title)+'</div>'
     +(item.desc?'<p class="repo-detail-desc">'+esc(item.desc)+'</p>':"")
     +repoAuthorHTML(item)
@@ -51666,6 +51750,15 @@ function renderRepoDetail(){
     +ICONS.send+'</button></div>';
   bindNav(screen);
   repoBindBack("home");
+  var detailPreview=$("#repo-detail-preview",screen);
+  if(detailPreview) detailPreview.addEventListener("click",function(){
+    repoOpenImageViewer(preview,item.title);
+  });
+  $all(".repo-sticker-grid .sticker-cell img",screen).forEach(function(img){
+    img.addEventListener("click",function(){
+      repoOpenImageViewer(img.getAttribute("src"),img.getAttribute("alt"));
+    });
+  });
   $("#repo-like").addEventListener("click",function(){
     if(!repoLoggedIn()){
       repoRequireLogin("点赞和评论");
@@ -51748,7 +51841,7 @@ function renderRepoUpdates(){
   screen.innerHTML=repoHeadHTML("有更新","导入过的内容出了新版本",
       '<span class="head-spacer"></span>',"home")
     +'<div class="scroll">'
-    +(rows?'<div class="repo-list">'+rows+'</div>'
+    +(rows?'<div class="repo-list single">'+rows+'</div>'
       :'<div class="repo-empty"><div class="repo-empty-ico">'+ICONS.check+'</div>'
         +'都已经是最新版了。</div>')
     +'</div>'+homeBarHTML();
@@ -51767,7 +51860,8 @@ function renderRepoUpdates(){
 }
 function repoPublishAccept(cat){
   if(cat==="character"||cat==="world"||cat==="preset") return TEXT_ACCEPT;
-  if(cat==="sticker") return TEXT_ACCEPT+",.json,application/json";
+  if(cat==="sticker"||repoThemeKind(cat))
+    return TEXT_ACCEPT+",.json,application/json";
   return ".json,application/json";
 }
 function repoPublishFileHint(cat){
@@ -51775,9 +51869,9 @@ function repoPublishFileHint(cat){
   if(cat==="world") return "选择世界书文件（TXT / docx）";
   if(cat==="preset") return "选择预设文件（TXT / docx）";
   if(cat==="sticker") return "选择表情包文档（TXT / docx）";
-  if(cat==="desktop-theme") return "选择桌面主题文件（JSON）";
-  if(cat==="chat-theme") return "选择聊天主题文件（JSON）";
-  if(cat==="offline-theme") return "选择线下主题文件（JSON）";
+  if(cat==="desktop-theme") return "选择桌面主题文件（JSON / CSS TXT / docx）";
+  if(cat==="chat-theme") return "选择聊天主题文件（JSON / CSS TXT / docx）";
+  if(cat==="offline-theme") return "选择线下主题文件（JSON / CSS TXT / docx）";
   if(cat==="app") return "选择应用包文件（JSON）";
   return "选择小组件包文件（JSON）";
 }
@@ -51823,6 +51917,26 @@ function repoReadPublishFile(cat,file){
       var heading=firstLine&&!/https?:\/\//.test(firstLine)
         &&firstLine.length<=40?firstLine:"";
       return repoStickerBuilt(heading||fileBaseName(file.name),"",items);
+    });
+  }
+  if(repoThemeKind(cat)&&/\.(txt|docx)$/i.test(file.name)){
+    /* 纯 CSS 文档：整份文本就是主题的自由 CSS，其余调节项用默认值，
+       包装成和 JSON 主题文件一样的主题包发布；别人导入后进美化对应
+       主题库，选用时 CSS 照常生效（外部引用导入时仍会去掉）。
+       主题名取文件名，去掉扩展名和 .css 后缀（如「仿KKT.css.txt」
+       →「仿KKT」）。 */
+    return readImportText(file).then(function(text){
+      var css=String(text||"").trim();
+      if(!css) throw new Error("这个文件里没有 CSS 内容");
+      if(css.indexOf("{")<0||css.indexOf("}")<0)
+        throw new Error("没识别到 CSS，检查一下文件内容");
+      var kind=repoThemeKind(cat);
+      var theme=btDefaultTheme(kind);
+      theme.css=css;
+      var name=fileBaseName(file.name).replace(/\.css$/i,"").trim()
+        .slice(0,40)||(btKindName(kind)+"主题");
+      return {payload:{format:"xiaoshouji-repo",category:cat,name:name,
+        theme:btCloneTheme(kind,theme)},title:name,preview:""};
     });
   }
   return file.text().then(function(text){
@@ -52095,7 +52209,7 @@ function renderRepoMine(){
       body+='<p class="hint">正在加载…</p>';
     else if(!repoUI.mine.length)
       body+='<p class="hint">还没有分享过，回仓库点右上角按钮分享第一个。</p>';
-    else body+='<div class="repo-list">'+repoUI.mine.map(repoCardHTML).join("")+'</div>';
+    else body+=repoListHTML(repoUI.mine);
   }
   var importedIds=Object.keys(r.imported);
   if(importedIds.length){

@@ -5047,33 +5047,144 @@ var mediaKnown={};   /* id -> true，已确认在 IndexedDB 里 */
 var dataUrlIds={};   /* dataUrl -> id，避免每次保存重复哈希大字符串 */
 var dataUrlIdCount=0;
 var idbPromise=null;
-function idbOpen(){
-  if(idbPromise) return idbPromise;
-  idbPromise=new Promise(function(resolve,reject){
-    if(!window.indexedDB){ reject(new Error("此浏览器不支持 IndexedDB")); return; }
-    var req;
-    try{ req=indexedDB.open(IDB_NAME,1); }
+var idbDb=null;
+/* 连接会被浏览器回收、被其他标签页的版本升级关掉（onversionchange），
+   关掉后还拿旧连接开事务就会抛 "Failed to execute 'transaction' on
+   'IDBDatabase': The database connection is closing"。
+   所以连接关闭/版本变化时立刻丢弃缓存，下次用时重新打开；
+   操作失败时也按错误类型自动重开连接重试，不把英文原错弹给用户。 */
+function idbForget(db){
+  if(db&&idbDb&&db!==idbDb){ try{ db.close(); }catch(e){} return; }
+  var cur=idbDb;
+  idbDb=null; idbPromise=null;
+  if(cur){ try{ cur.close(); }catch(e){} }
+  if(db&&db!==cur){ try{ db.close(); }catch(e){} }
+}
+function idbOpenRaw(version){
+  return new Promise(function(resolve,reject){
+    if(!window.indexedDB){
+      var noIdb=new Error("IndexedDB unavailable"); noIdb.name="NotSupportedError";
+      reject(noIdb); return;
+    }
+    var req,settled=false,blockedTimer=null;
+    try{ req=version?indexedDB.open(IDB_NAME,version):indexedDB.open(IDB_NAME); }
     catch(e){ reject(e); return; }
     req.onupgradeneeded=function(){
       var db=req.result;
       if(!db.objectStoreNames.contains("kv")) db.createObjectStore("kv",{keyPath:"key"});
       if(!db.objectStoreNames.contains("media")) db.createObjectStore("media",{keyPath:"id"});
     };
-    req.onsuccess=function(){ resolve(req.result); };
-    req.onerror=function(){ reject(req.error||new Error("IndexedDB 打开失败")); };
-    req.onblocked=function(){ reject(new Error("IndexedDB 被其他页面占用")); };
+    req.onsuccess=function(){
+      var db=req.result;
+      if(settled){ try{ db.close(); }catch(e){} return; }
+      settled=true;
+      if(blockedTimer) clearTimeout(blockedTimer);
+      idbDb=db;
+      db.onclose=function(){ if(idbDb===db){ idbDb=null; idbPromise=null; } };
+      db.onversionchange=function(){
+        /* 其他页面要升级数据库：主动关掉让它继续，下次保存自动重开 */
+        if(idbDb===db){ idbDb=null; idbPromise=null; }
+        try{ db.close(); }catch(e){}
+      };
+      resolve(db);
+    };
+    req.onerror=function(){
+      if(settled) return;
+      settled=true;
+      if(blockedTimer) clearTimeout(blockedTimer);
+      reject(req.error||new Error("IndexedDB open failed"));
+    };
+    req.onblocked=function(){
+      /* 被其他标签页占用时先等它关连接，超时才算失败，避免一占用就报错 */
+      if(blockedTimer) return;
+      blockedTimer=setTimeout(function(){
+        if(settled) return;
+        settled=true;
+        var e=new Error("IndexedDB blocked by another page"); e.name="BlockedError";
+        reject(e);
+      },4000);
+    };
   });
-  idbPromise.catch(function(){ idbPromise=null; });
-  return idbPromise;
+}
+function idbOpen(){
+  if(idbPromise) return idbPromise;
+  /* 不指定版本号打开：已有库是什么版本就用什么版本，
+     其他标签页升过版本也不会 VersionError 打不开 */
+  var p=idbOpenRaw(0);
+  idbPromise=p;
+  p.catch(function(){ if(idbPromise===p) idbPromise=null; });
+  return p;
+}
+function idbErrName(err){ return (err&&err.name)||""; }
+function isIdbConnError(err){
+  var n=idbErrName(err),m=String((err&&err.message)||err||"");
+  return n==="InvalidStateError"||n==="VersionError"||n==="AbortError"
+    ||n==="UnknownError"||n==="BlockedError"
+    ||/connection is closing|database connection|versionchange/i.test(m);
+}
+function isIdbQuotaError(err){
+  var n=idbErrName(err),m=String((err&&err.message)||err||"");
+  return n==="QuotaExceededError"||n==="NS_ERROR_DOM_QUOTA_REACHED"||/quota/i.test(m);
+}
+/* 在一条连接上执行 work(db)；连接关闭/版本变化/被占用时丢弃旧连接、
+   重新打开再重试；库结构缺失（NotFoundError）时升一版补建 store；
+   配额不足时先跑 opts.onQuota（如清理无用图片）再重试。 */
+function idbRun(work,opts){
+  opts=opts||{};
+  var maxRetry=opts.retries==null?2:opts.retries;
+  var quotaHookDone=false;
+  function delay(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  function attempt(n){
+    return idbOpen().then(function(db){
+      return Promise.resolve().then(function(){ return work(db); }).catch(function(err){
+        if(n>=maxRetry) throw err;
+        if(idbErrName(err)==="NotFoundError"){
+          var v=(db&&db.version)||1;
+          idbForget(db);
+          var p=idbOpenRaw(v+1);
+          idbPromise=p;
+          p.catch(function(){ if(idbPromise===p) idbPromise=null; });
+          return p.then(function(){ return attempt(n+1); },
+            function(e2){ if(n<maxRetry) return attempt(n+1); throw e2; });
+        }
+        if(isIdbQuotaError(err)){
+          idbForget(db);
+          var hook=(opts.onQuota&&!quotaHookDone)?opts.onQuota:null;
+          quotaHookDone=true;
+          var pre=hook?Promise.resolve().then(hook).catch(function(){}):delay(150*(n+1));
+          return pre.then(function(){ return attempt(n+1); });
+        }
+        if(isIdbConnError(err)){
+          idbForget(db);
+          return delay(150*(n+1)).then(function(){ return attempt(n+1); });
+        }
+        throw err;
+      });
+    },function(err){
+      if(n<maxRetry&&isIdbConnError(err)){
+        idbDb=null; idbPromise=null;
+        return delay(250*(n+1)).then(function(){ return attempt(n+1); });
+      }
+      throw err;
+    });
+  }
+  return attempt(0);
 }
 function idbRequest(storeName,mode,makeReq){
-  return idbOpen().then(function(db){
+  return idbRun(function(db){
     return new Promise(function(resolve,reject){
-      var tx=db.transaction(storeName,mode);
-      var req=makeReq(tx.objectStore(storeName));
+      var tx,req;
+      try{
+        tx=db.transaction(storeName,mode);
+        req=makeReq(tx.objectStore(storeName));
+      }catch(e){ reject(e); return; }
       tx.oncomplete=function(){ resolve(req?req.result:undefined); };
-      tx.onerror=function(){ reject(tx.error||new Error("IndexedDB 操作失败")); };
-      tx.onabort=function(){ reject(tx.error||new Error("IndexedDB 事务中断（可能空间不足）")); };
+      tx.onerror=function(){ reject(tx.error||new Error("IndexedDB request failed")); };
+      tx.onabort=function(){
+        var e=tx.error;
+        if(!e){ e=new Error("IndexedDB transaction aborted"); e.name="AbortError"; }
+        reject(e);
+      };
     });
   });
 }
@@ -5092,14 +5203,29 @@ function mediaIdFor(dataUrl){
   mediaCache[id]=dataUrl;
   return id;
 }
-var MEDIA_DATA_RE=/^data:(image|audio)\/[a-z0-9.+-]+;base64,/i;
+/* 大 data URL 一律抽到 media store 按 Blob 存，文字存档只留 media:编号。
+   类型不只图片/语音：上传字体（data:font/…，最大 8 MB 文件）、视频同理，
+   否则整串 base64 塞在文字存档里，每次保存克隆一遍、镜像也跟着涨。
+   CSS/工坊代码里内嵌的 data URL（url("data:…")）也抽，读档时原位还原。 */
+var MEDIA_DATA_RE=/^data:(image|audio|video|font|application)\/[a-z0-9.+-]+;base64,/i;
+var DATA_URL_EXACT_RE=/^data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]+$/i;
+var EMBEDDED_DATA_RE=/data:(?:image|audio|video|font|application)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi;
+var MEDIA_REF_RE=/media:(m[0-9a-z]+_[0-9a-z]+_[0-9a-z]+)/g;
 /* 把克隆存档里的大 data URL 换成 media:编号，found 收集 id -> dataUrl */
 function extractMediaValue(v,found){
   if(typeof v==="string"){
-    if(v.length>4096&&MEDIA_DATA_RE.test(v)){
+    if(v.length>4096&&MEDIA_DATA_RE.test(v)&&DATA_URL_EXACT_RE.test(v)){
       var id=mediaIdFor(v);
       found[id]=v;
       return "media:"+id;
+    }
+    if(v.length>8192&&v.indexOf(";base64,")>=0){
+      return v.replace(EMBEDDED_DATA_RE,function(u){
+        if(u.length<=4096) return u;
+        var mid=mediaIdFor(u);
+        found[mid]=u;
+        return "media:"+mid;
+      });
     }
     return v;
   }
@@ -5114,7 +5240,10 @@ function extractMediaValue(v,found){
 }
 function collectMediaRefs(node,set){
   if(typeof node==="string"){
-    if(node.indexOf("media:")===0) set[node.slice(6)]=true;
+    if(node.indexOf("media:")>=0){
+      var ms=node.match(MEDIA_REF_RE);
+      if(ms) ms.forEach(function(r){ set[r.slice(6)]=true; });
+    }
     return;
   }
   if(Array.isArray(node)){ node.forEach(function(v){ collectMediaRefs(v,set); }); return; }
@@ -5131,11 +5260,19 @@ function applyMediaCache(node){
     Object.keys(node).forEach(function(k){ node[k]=applyMediaCache(node[k]); });
     return node;
   }
-  if(typeof node==="string"&&node.indexOf("media:")===0){
-    var url=mediaCache[node.slice(6)];
-    if(url) return url;
-    storageInfo.missingMedia++;
-    return "";
+  if(typeof node==="string"&&node.indexOf("media:")>=0){
+    if(/^media:m[0-9a-z]+_[0-9a-z]+_[0-9a-z]+$/.test(node)){
+      var url=mediaCache[node.slice(6)];
+      if(url) return url;
+      storageInfo.missingMedia++;
+      return "";
+    }
+    return node.replace(MEDIA_REF_RE,function(r,id){
+      var u=mediaCache[id];
+      if(u) return u;
+      storageInfo.missingMedia++;
+      return "";
+    });
   }
   return node;
 }
@@ -5145,9 +5282,11 @@ function resolveMedia(state){
   collectMediaRefs(state,refs);
   var ids=Object.keys(refs).filter(function(id){ return !mediaCache[id]; });
   if(!ids.length){ applyMediaCache(state); return Promise.resolve(); }
-  var read=idbOpen().then(function(db){
-    return new Promise(function(resolve){
-      var tx=db.transaction("media","readonly");
+  var read=idbRun(function(db){
+    return new Promise(function(resolve,reject){
+      var tx;
+      try{ tx=db.transaction("media","readonly"); }
+      catch(e){ reject(e); return; }
       var store=tx.objectStore("media");
       var pending=ids.length;
       function done(){ if(--pending<=0) resolve(); }
@@ -5162,7 +5301,12 @@ function resolveMedia(state){
         };
         req.onerror=function(){ done(); };
       });
-      tx.onerror=function(){ resolve(); };
+      tx.onerror=function(){ reject(tx.error||new Error("IndexedDB read failed")); };
+      tx.onabort=function(){
+        var e=tx.error;
+        if(!e){ e=new Error("IndexedDB transaction aborted"); e.name="AbortError"; }
+        reject(e);
+      };
     });
   }).catch(function(){});
   var timeout=new Promise(function(resolve){ setTimeout(resolve,4000); });
@@ -5247,13 +5391,37 @@ function loadState(){
   });
 }
 var persistTimer=null,persistQueuedAt=0,lastPersistErrorToast=0;
-function reportPersistError(err,force){
-  storageInfo.lastError=(err&&err.message)||String(err||"保存失败");
+/* 保存失败的原因翻成中文，不把浏览器英文原错弹给用户（原错只进控制台） */
+function persistReason(err){
+  var n=(err&&err.name)||"",m=String((err&&err.message)||err||"");
+  if(n==="QuotaExceededError"||n==="NS_ERROR_DOM_QUOTA_REACHED"||/quota/i.test(m))
+    return "本机存储空间不足";
+  if(n==="InvalidStateError"||/connection is closing|database connection/i.test(m))
+    return "数据库连接中断（可能有其他标签页更新了版本，或浏览器回收了连接）";
+  if(n==="VersionError") return "数据库版本冲突（可能有其他标签页打开了新版）";
+  if(n==="BlockedError") return "数据库被其他标签页占用";
+  if(n==="NotFoundError") return "数据库结构异常";
+  if(n==="NotSupportedError") return "此浏览器不支持本地数据库存储";
+  if(n==="SecurityError"||n==="NotAllowedError")
+    return "浏览器不允许本地存储（无痕模式或站点数据被禁用）";
+  if(n==="AbortError") return "保存被浏览器中断";
+  return "本地保存出了问题";
+}
+/* savedState 说明这次数据到底存没存上：
+   "mirror"=文字镜像已保存在本机；"none"=没能保存到本机 */
+function reportPersistError(err,savedState,force){
+  if(window.console&&console.warn) console.warn("[小手机] 保存失败",err);
+  var reason=persistReason(err);
+  var msg=savedState==="mirror"
+    ?"主存档没存上（"+reason+"），但文字内容已用备用方式保存在本机，这次修改不会丢；新加的图片/语音可能没存上。建议尽快到「设置 · 数据管理」导出整合备份。"
+    :"这次修改没能保存到本机（"+reason+"）。先别刷新或关掉页面，请到「设置 · 数据管理」导出备份，导出后再清理空间或刷新重试。";
+  storageInfo.lastError=msg;
   var now=Date.now();
   if(force||now-lastPersistErrorToast>30000){
     lastPersistErrorToast=now;
-    toast("保存失败："+storageInfo.lastError+"。请尽快到「设置 · 数据管理」导出备份。");
+    toast(msg);
   }
+  return msg;
 }
 /* 粗估 JSON 长度：只累加字符串长度，不拼大字符串。
    存档里有整本书/大量聊天时，全量 stringify 本身就能卡住主线程；
@@ -5278,6 +5446,7 @@ function approxJsonBytes(root,skipMedia){
   }
   return total;
 }
+var persistInFlight=false,persistPendingJob=null;
 function persistNow(){
   var snapshot;
   try{
@@ -5285,17 +5454,19 @@ function persistNow(){
       ?structuredClone(S):JSON.parse(JSON.stringify(S));
   }catch(e){
     try{ snapshot=JSON.parse(JSON.stringify(S)); }
-    catch(e2){ reportPersistError(e2); return; }
+    catch(e2){ reportPersistError(e2,"none",true); return; }
   }
   var found={};
   extractMediaValue(snapshot,found);
   var savedAt=Date.now();
   /* localStorage 轻量镜像同步写：IndexedDB 不可用或事务没跑完时靠它兜底文字存档。
-     镜像超过 localStorage 容量量级时直接写 tooBig 标记，不做注定失败的大写入。 */
+     镜像超过 localStorage 容量量级时直接写 tooBig 标记，不做注定失败的大写入。
+     mirrorSaved 记录文字镜像到底存没存上，失败提示据此说明数据是否安全。 */
+  var mirrorSaved=false;
   try{
     if(approxJsonBytes(snapshot,false)<=4400000){
       var mirror=JSON.stringify({__xsjMirror:1,savedAt:savedAt,data:snapshot});
-      if(mirror.length<=4500000) localStorage.setItem(LS_KEY,mirror);
+      if(mirror.length<=4500000){ localStorage.setItem(LS_KEY,mirror); mirrorSaved=true; }
       else localStorage.setItem(LS_KEY,
         JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true}));
     }else{
@@ -5305,35 +5476,73 @@ function persistNow(){
   }catch(e){
     try{ localStorage.setItem(LS_KEY,JSON.stringify({__xsjMirror:1,savedAt:savedAt,tooBig:true})); }catch(e2){}
   }
+  var job={snapshot:snapshot,found:found,savedAt:savedAt,mirrorSaved:mirrorSaved};
+  /* 保存串行排队：上一次还没写完时只留最新一份，避免旧存档后完成覆盖新存档 */
+  if(persistInFlight){ persistPendingJob=job; return; }
+  persistWrite(job);
+}
+function persistWrite(job){
+  persistInFlight=true;
   var entries=[];
-  Object.keys(found).forEach(function(id){
+  Object.keys(job.found).forEach(function(id){
     if(!mediaKnown[id]){
-      try{ entries.push({id:id,blob:dataUrlToBlob(found[id]),ts:savedAt}); }catch(e){}
+      try{ entries.push({id:id,blob:dataUrlToBlob(job.found[id]),ts:job.savedAt}); }catch(e){}
     }
   });
-  idbOpen().then(function(db){
+  function finish(){
+    persistInFlight=false;
+    if(persistPendingJob){
+      var next=persistPendingJob;
+      persistPendingJob=null;
+      persistWrite(next);
+    }
+  }
+  /* 连接关闭/版本变化/被占用自动重开重试；配额不足先清理无用图片再重试 */
+  idbRun(function(db){
     return new Promise(function(resolve,reject){
-      var tx=db.transaction(["kv","media"],"readwrite");
-      tx.objectStore("kv").put({key:"state",value:snapshot,savedAt:savedAt});
+      var tx;
+      try{ tx=db.transaction(["kv","media"],"readwrite"); }
+      catch(e){ reject(e); return; }
+      tx.objectStore("kv").put({key:"state",value:job.snapshot,savedAt:job.savedAt});
       var ms=tx.objectStore("media");
       entries.forEach(function(en){ ms.put(en); });
       tx.oncomplete=function(){ resolve(); };
-      tx.onerror=function(){ reject(tx.error||new Error("IndexedDB 写入失败")); };
-      tx.onabort=function(){ reject(tx.error||new Error("IndexedDB 事务中断（可能空间不足）")); };
+      tx.onerror=function(){ reject(tx.error||new Error("IndexedDB write failed")); };
+      tx.onabort=function(){
+        var e=tx.error;
+        if(!e){ e=new Error("IndexedDB transaction aborted"); e.name="AbortError"; }
+        reject(e);
+      };
     });
-  }).then(function(){
+  },{retries:2,onQuota:function(){ return cleanupOrphanMedia(); }}).then(function(){
     entries.forEach(function(en){ mediaKnown[en.id]=true; });
     storageInfo.mode="idb";
-    storageInfo.lastSavedAt=savedAt;
+    storageInfo.lastSavedAt=job.savedAt;
+    if(storageInfo.lastError&&!persistPendingJob) toast("保存已恢复，数据已存好。");
     storageInfo.lastError="";
+    finish();
   }).catch(function(err){
     storageInfo.mode="ls-only";
-    reportPersistError(err);
-    /* IndexedDB 不可用时退回旧方式全量写 localStorage（图片多时可能超限） */
-    try{
-      localStorage.setItem(LS_KEY,JSON.stringify(S));
-      storageInfo.lastSavedAt=savedAt;
-    }catch(e){ reportPersistError(e,true); }
+    if(job.mirrorSaved){
+      /* 文字镜像已在本机，不再拿全量数据覆盖它（旧写法会让读档选回旧存档） */
+      storageInfo.lastSavedAt=job.savedAt;
+      reportPersistError(err,"mirror");
+    }else{
+      /* 镜像没存上（多半太大）：再试一次把文字存档写进 localStorage */
+      var fallbackSaved=false;
+      try{
+        localStorage.setItem(LS_KEY,
+          JSON.stringify({__xsjMirror:1,savedAt:job.savedAt,data:job.snapshot}));
+        fallbackSaved=true;
+      }catch(e){}
+      if(fallbackSaved){
+        storageInfo.lastSavedAt=job.savedAt;
+        reportPersistError(err,"mirror");
+      }else{
+        reportPersistError(err,"none",true);
+      }
+    }
+    finish();
   });
 }
 function schedulePersist(){
@@ -5361,31 +5570,120 @@ function fmtBytes(n){
   if(n<1024*1024*1024) return (n/1024/1024).toFixed(1)+" MB";
   return (n/1024/1024/1024).toFixed(2)+" GB";
 }
-function mediaStats(){
+/* 文字存档实际字节估算（数据管理显示用）：按 UTF-8 算，
+   中文一字 3 字节；大 data URL 按抽走后的 media:编号算，
+   内嵌在 CSS 里的 base64 也扣除。approxJsonBytes 数的是字符数，
+   只适合判断 localStorage 镜像放不放得下，不能当占用显示。 */
+function utf8Len(s){
+  var n=0;
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c<0x80) n+=1;
+    else if(c<0x800) n+=2;
+    else if(c>=0xd800&&c<=0xdbff){ n+=4; i++; }
+    else n+=3;
+  }
+  return n;
+}
+function approxStateTextBytes(root){
+  var total=0,stack=[root];
+  while(stack.length){
+    var v=stack.pop();
+    if(typeof v==="string"){
+      if(v.length>4096&&MEDIA_DATA_RE.test(v)&&DATA_URL_EXACT_RE.test(v)) total+=24;
+      else if(v.length>8192&&v.indexOf(";base64,")>=0){
+        total+=utf8Len(v.replace(EMBEDDED_DATA_RE,function(u){
+          return u.length>4096?"media:x":u;
+        }))+2;
+      }
+      else total+=utf8Len(v)+2;
+    }else if(Array.isArray(v)){
+      total+=2;
+      for(var i=0;i<v.length;i++) stack.push(v[i]);
+    }else if(v&&typeof v==="object"){
+      var ks=Object.keys(v);
+      total+=2;
+      for(var j=0;j<ks.length;j++){ total+=utf8Len(ks[j])+4; stack.push(v[ks[j]]); }
+    }else if(typeof v==="number") total+=8;
+    else if(typeof v==="boolean") total+=5;
+  }
+  return total;
+}
+/* 当前内存存档引用的全部媒体编号：大 data URL（整串与 CSS 内嵌）、
+   media:编号、本地影视 localMediaId。不克隆存档，直接遍历。 */
+function collectStateMediaIds(){
+  var set={};
+  (function walk(node){
+    if(typeof node==="string"){
+      if(node.length>4096&&MEDIA_DATA_RE.test(node)&&DATA_URL_EXACT_RE.test(node)){
+        set[mediaIdFor(node)]=true;
+      }else if(node.length>8192&&node.indexOf(";base64,")>=0){
+        var ms=node.match(EMBEDDED_DATA_RE);
+        if(ms) ms.forEach(function(u){ if(u.length>4096) set[mediaIdFor(u)]=true; });
+      }
+      if(node.indexOf("media:")>=0){
+        var refs=node.match(MEDIA_REF_RE);
+        if(refs) refs.forEach(function(r){ set[r.slice(6)]=true; });
+      }
+      return;
+    }
+    if(Array.isArray(node)){ node.forEach(walk); return; }
+    if(node&&typeof node==="object"){
+      Object.keys(node).forEach(function(k){
+        if(k==="localMediaId"&&typeof node[k]==="string"&&node[k]) set[node[k]]=true;
+        else walk(node[k]);
+      });
+    }
+  })(S);
+  return set;
+}
+function mediaStats(refs){
   return idbRequest("media","readonly",function(store){ return store.getAll(); })
     .then(function(recs){
-      var bytes=0;
-      (recs||[]).forEach(function(r){ if(r.blob) bytes+=r.blob.size||0; });
-      return {count:(recs||[]).length,bytes:bytes};
-    }).catch(function(){ return {count:0,bytes:0}; });
+      var st={count:0,bytes:0,filmCount:0,filmBytes:0,otherCount:0,otherBytes:0,
+        orphanCount:0,orphanBytes:0};
+      (recs||[]).forEach(function(r){
+        var size=r.blob?(r.blob.size||0):0;
+        st.count++; st.bytes+=size;
+        /* 本地影视单独算：它常是占用大头，混进图片/语音里看不出问题 */
+        if(/^film_/.test(r.id)||(r.blob&&/^video\//.test(r.blob.type||""))){
+          st.filmCount++; st.filmBytes+=size;
+        }else{ st.otherCount++; st.otherBytes+=size; }
+        if(refs&&!refs[r.id]){ st.orphanCount++; st.orphanBytes+=size; }
+      });
+      return st;
+    }).catch(function(){
+      return {count:0,bytes:0,filmCount:0,filmBytes:0,otherCount:0,otherBytes:0,
+        orphanCount:0,orphanBytes:0};
+    });
 }
-/* 删除存档里已不再引用的图片/语音 Blob，返回释放量 */
+/* 删除存档里已不再引用的媒体 Blob，返回释放量。
+   引用集合 = 当前内存存档 ∪ IndexedDB 里已保存的存档，
+   避免另一个标签页刚保存的新图片被这边当孤儿删掉。 */
 function cleanupOrphanMedia(){
-  var snapshot;
-  try{ snapshot=JSON.parse(JSON.stringify(S)); }
+  var found;
+  try{ found=collectStateMediaIds(); }
   catch(e){ return Promise.resolve({removed:0,bytes:0}); }
-  var found={};
-  extractMediaValue(snapshot,found);
-  collectLocalMediaIds(snapshot,found);
-  return idbRequest("media","readonly",function(store){ return store.getAll(); })
+  var savedRefs=idbRequest("kv","readonly",function(store){ return store.get("state"); })
+    .then(function(rec){
+      if(rec&&rec.value){
+        collectMediaRefs(rec.value,found);
+        collectLocalMediaIds(rec.value,found);
+      }
+    }).catch(function(){});
+  return savedRefs.then(function(){
+    return idbRequest("media","readonly",function(store){ return store.getAll(); });
+  })
     .then(function(recs){
       var orphans=(recs||[]).filter(function(r){ return !found[r.id]; });
       var bytes=0;
       orphans.forEach(function(r){ bytes+=r.blob?(r.blob.size||0):0; });
       if(!orphans.length) return {removed:0,bytes:0};
-      return idbOpen().then(function(db){
+      return idbRun(function(db){
         return new Promise(function(resolve,reject){
-          var tx=db.transaction("media","readwrite");
+          var tx;
+          try{ tx=db.transaction("media","readwrite"); }
+          catch(e){ reject(e); return; }
           var store=tx.objectStore("media");
           orphans.forEach(function(r){
             store.delete(r.id);
@@ -5393,7 +5691,12 @@ function cleanupOrphanMedia(){
             delete mediaCache[r.id];
           });
           tx.oncomplete=function(){ resolve({removed:orphans.length,bytes:bytes}); };
-          tx.onerror=function(){ reject(tx.error||new Error("清理失败")); };
+          tx.onerror=function(){ reject(tx.error||new Error("IndexedDB delete failed")); };
+          tx.onabort=function(){
+            var e=tx.error;
+            if(!e){ e=new Error("IndexedDB transaction aborted"); e.name="AbortError"; }
+            reject(e);
+          };
         });
       });
     }).catch(function(){ return {removed:0,bytes:0}; });
@@ -6164,30 +6467,47 @@ function compressImage(file,cb,maxSize,quality){
 }
 /* ================= navigation ================= */
 var screen=$("#screen");
-/* ================= 重渲染保留滚动位置（全页面通用） =================
-   各应用整页重渲染都是 screen.innerHTML=…，旧的滚动容器被销毁、
-   新容器默认停在顶部，于是调整设置/选择选项/上传图片/后台刷新
-   每触发一次重渲染，页面就跳回顶部（仓库分享页选下载条件、传
-   预览图就是这样；设置、美化、角色、世界书、聊天设置、仓库等
-   所有整页重渲染的页面同理）。以前只给聊天/群聊设置、X、论坛
-   等少数页面单独做了 keepScroll，其余页面全漏。
-   这里在 screen 和弹窗 sheet 这两个整页替换入口统一兜底：替换
-   前记下每个已滚动容器的位置和内容指纹，替换后若新容器还是
-   「同一页」（页标题相同，且容器开头文字相同或全文高度重合），
-   就把滚动位置恢复回去；换页/换条目/切标签时指纹对不上，照常
-   从顶部开始。明确要回顶部的跳转（切应用、X/论坛换视图、仓库
-   打开详情、发完动态等）先调 scrollTopOnNextRender() 强制回顶。
-   已有 keepScroll 的页面不受影响：它们在重渲染后显式设的滚动
-   位置照常生效，这里恢复的也是同一个位置。
-   顺带保留输入焦点：输入触发整页重渲染（如仓库搜索）时，输入框
-   被销毁会丢焦点收键盘；新页面有同 id 输入框就把焦点和光标
-   恢复回去。消息流容器（聊天/私信/一起看等）自己管滚到底，
-   不参与恢复。 */
-var scrollKeepForceTop=false;
-function scrollTopOnNextRender(){ scrollKeepForceTop=true; }
+/* ================= 滚动位置保留（同页调整 + 返回上一页） =================
+   各应用整页重渲染都是 screen.innerHTML=…，旧滚动容器被销毁、
+   新容器默认停在顶部。两种情况都要保留位置：
+   1. 同页调整设置/选择选项/上传图片/后台刷新触发重渲染；
+   2. 跳转二级页面再返回一级页面（仓库列表进详情再返回、设置
+      进子页再返回等），恢复离开一级页面时的位置。
+   上一版只做了 1，且同页判断靠按空格切词的内容指纹：中文页面
+   几乎没有空格，切出来是整段大块，改一个选项（下载条件、开关
+   文案）指纹就对不上，真机上等于没生效；2 则根本没存过位置。
+   这一版改成页面栈：每次 screen 替换前把当前页各滚动容器的
+   位置存进栈顶，替换后按页面标识（标题+副标题+底部标签+
+   主容器+返回键，小标题作辅助）判断新页面是同页重渲染、是
+   栈里已有的上一页（返回），还是新页面（前进，从顶部开始）。
+   标识里的数字统一抹掉，计数变化（未读数、条目数）不算换页；
+   改名保存标题变了但副标题和小标题没变，也算同页。
+   明确要回顶部的跳转先调 scrollTopOnNextRender()：它表示
+   「这是跳转不是同页刷新」，前进到新页从顶部开始，返回栈里
+   已有的页仍恢复位置；传 true 才是无条件回顶（发完动态回
+   动态页顶部看新动态）。弹窗 sheet 同理：同标题弹窗重绘
+   （弹窗里调整设置）保留 sheet-body 位置，换弹窗从顶部开始，
+   关掉后清掉记忆。
+   恢复时机：替换后立刻恢复；仓库列表这类预览图没预留高度的
+   页面，图片没加载完时内容高度不够、恢复会被钳制，等图片
+   加载/下一帧再补，直到够到目标位置；期间用户自己滑动就
+   停手，不跟人抢。消息流容器（聊天/私信/一起看/线下正文等）
+   自己管滚到底，不参与恢复。顺带保留输入焦点：输入触发整页
+   重渲染（仓库搜索）时新页面有同 id 输入框就把焦点光标恢复。 */
+var scrollKeepForceTop=0; /* 0=普通重渲染 1=跳转 2=无条件回顶 */
+function scrollTopOnNextRender(absolute){
+  scrollKeepForceTop=absolute?2:Math.max(scrollKeepForceTop,1);
+}
 var SCROLL_KEEP_EXCLUDE={"msgs":1,"film-msgs":1,"mlisten-msgs":1,
   "forum-dm-scroll":1,"call-transcript":1,"vc-speech":1,
-  "vc-history-list":1,"novel-page":1,"mlyrics":1};
+  "vc-history-list":1,"novel-page":1,"mlyrics":1,"off-scroll":1};
+var SCROLL_KEEP_SEL=".scroll,.x-scroll,.forum-scroll,.music-scroll,"
+  +".novel-scroll,.film-scroll,.ws-scroll,.lw-scroll,.pk-scroll,"
+  +".pk-desk-scroll,.sheet-body,.wp-scroll,.desktop-pages,"
+  +".x-compose-body,.x-drawer,.x-sheet-body,.model-list,.emoji-panel,"
+  +".profile-desc-scroll,.forum-boards,.moment-images,.mlisten-quick,"
+  +".pk-tabs,.pk-filmstrip,.pk-cam-panel,.lw-draw-grid,.film-cue-list,"
+  +".vc-scene,textarea";
 function scrollKeepBase(el){
   var cls=typeof el.className==="string"?el.className
     :(el.getAttribute&&el.getAttribute("class"))||"";
@@ -6199,43 +6519,86 @@ function scrollKeepExcluded(el){
   var parts=cls.split(/\s+/);
   for(var i=0;i<parts.length;i++)
     if(SCROLL_KEEP_EXCLUDE[parts[i]]) return true;
+  /* X 私信在 x-scroll 里，自己管滚到底 */
+  if(el.querySelector&&el.querySelector(".x-dm-scroll")) return true;
   return false;
 }
-function scrollKeepTokens(el){
-  var text=el.tagName==="TEXTAREA"?String(el.value||"")
-    :String(el.textContent||"");
-  text=text.slice(0,20000).replace(/\s+/g," ").trim();
-  if(!text) return {head:"",set:{},n:0};
-  var parts=text.split(" "),set={},n=0;
-  for(var i=0;i<parts.length&&n<900;i++){
-    if(!set[parts[i]]){ set[parts[i]]=1; n++; }
-  }
-  return {head:parts.slice(0,24).join(" "),set:set,n:n};
+function scrollKeepNorm(s){
+  return String(s||"").replace(/\s+/g," ").trim()
+    .replace(/[0-9０-９]+/g,"#").slice(0,80);
 }
-function scrollKeepSamePage(oldTok,newTok,titleSame){
-  if(titleSame&&oldTok.head&&oldTok.head===newTok.head) return true;
-  if(titleSame&&!oldTok.n&&!newTok.n) return true;
-  if(!oldTok.n||!newTok.n) return false;
-  var hit=0;
-  for(var k in oldTok.set) if(newTok.set[k]) hit++;
-  /* 标题也变了（世界书/预设改名保存）时要求内容几乎没变才算同页，
-     换条目/换页面的内容重合度远达不到这个线 */
-  return hit/Math.min(oldTok.n,newTok.n)>=(titleSame?0.85:0.92);
+function scrollKeepText(root,sel){
+  var el=root.querySelector(sel);
+  return el?scrollKeepNorm(el.textContent):"";
+}
+/* 页面标识：标题/副标题优先取统一头部，X、恋我等自定义头部
+   单独认；仓库详情标题是分类名，把作品名也拼进来区分条目 */
+function scrollKeepPageInfo(root){
+  if(!root.firstElementChild) return null;
+  var title=scrollKeepText(root,".head-title h2")
+    ||scrollKeepText(root,".x-head-title")
+    ||scrollKeepText(root,"header h2")
+    ||scrollKeepText(root,".lw-logo .name")
+    ||scrollKeepText(root,"h1");
+  var detailTitle=scrollKeepText(root,".repo-detail-title");
+  if(detailTitle) title+="|"+detailTitle;
+  var sub=scrollKeepText(root,".head-title .sub")
+    ||scrollKeepText(root,".x-head-sub")
+    ||scrollKeepText(root,".lw-logo .sub")
+    ||scrollKeepText(root,".room-head-name .sub");
+  var tabEl=root.querySelector(".tabbar .tab.on,.x-nav .on,"
+    +".forum-nav .on,.music-nav .on,.lw-tabbar .on,.pk-tabbar .on");
+  var tab=tabEl?scrollKeepNorm(tabEl.getAttribute("aria-label")
+    ||tabEl.textContent):"";
+  var main=root.querySelector(".scroll,.x-scroll,.forum-scroll,"
+    +".music-scroll,.novel-scroll,.film-scroll,.ws-scroll,.lw-scroll,"
+    +".pk-scroll,.pk-desk-scroll,.desktop-pages,.msgs,.off-scroll,"
+    +".mplayer,.mlisten,.film-watch");
+  var container=main?scrollKeepBase(main)
+    :scrollKeepBase(root.firstElementChild);
+  var backEl=root.querySelector(".back-btn,[id$='-back']");
+  var back=backEl?(backEl.id||backEl.getAttribute("data-nav")
+    ||backEl.getAttribute("aria-label")||"back"):"";
+  var heads=[],seen={};
+  var headEls=root.querySelectorAll(".label,.field-label,"
+    +".repo-section-title,.lw-sec-title,.x-section-title,"
+    +".x-acct-sec-title,h3");
+  for(var i=0;i<headEls.length&&heads.length<10;i++){
+    var t=scrollKeepNorm(headEls[i].textContent);
+    if(t&&!seen[t]){ seen[t]=1; heads.push(t); }
+  }
+  return {title:title,sub:sub,tab:tab,container:container,
+    back:back,heads:heads};
+}
+function scrollKeepHeadsOk(a,b){
+  if(!a.length||!b.length) return true;
+  if(a[0]===b[0]) return true;
+  var set={},hit=0,i;
+  for(i=0;i<a.length;i++) set[a[i]]=1;
+  for(i=0;i<b.length;i++) if(set[b[i]]) hit++;
+  return hit/Math.min(a.length,b.length)>=0.5;
+}
+/* 同一页：标识相同且小标题大体没变（调整设置显隐一节没关系，
+   列表进详情小标题全变就不算同页）；或标题变了（改名保存）
+   但副标题/容器/标签/小标题都没变 */
+function scrollKeepSamePage(a,b){
+  if(!a||!b) return false;
+  if(a.container!==b.container||a.tab!==b.tab) return false;
+  if(a.title===b.title&&a.sub===b.sub&&a.back===b.back)
+    return scrollKeepHeadsOk(a.heads,b.heads);
+  return a.sub===b.sub&&a.back===b.back&&a.heads.length>0
+    &&a.heads.join("|")===b.heads.join("|");
 }
 function scrollKeepCapture(root){
-  var titleEl=root.querySelector("h1,h2,h3");
-  var cap={title:titleEl?titleEl.textContent.trim():"",items:[],focus:null};
-  var els=root.querySelectorAll("*"),counts={};
+  var cap={items:[],focus:null};
+  var els=root.querySelectorAll(SCROLL_KEEP_SEL),counts={};
   for(var i=0;i<els.length;i++){
     var el=els[i],base=scrollKeepBase(el);
     var ord=counts[base]||0; counts[base]=ord+1;
-    if(el.tagName==="INPUT"||el.tagName==="SELECT") continue;
     if(!(el.scrollTop>0||el.scrollLeft>0)) continue;
-    if(el.scrollHeight<=el.clientHeight+1
-        &&el.scrollWidth<=el.clientWidth+1) continue;
     if(scrollKeepExcluded(el)) continue;
-    cap.items.push({base:base,ord:ord,top:el.scrollTop,left:el.scrollLeft,
-      tok:scrollKeepTokens(el)});
+    cap.items.push({base:base,ord:ord,
+      top:el.scrollTop,left:el.scrollLeft});
   }
   var ae=document.activeElement;
   if(ae&&ae.id&&root.contains(ae)
@@ -6249,57 +6612,63 @@ function scrollKeepCapture(root){
   }
   return cap;
 }
-function scrollKeepRestore(root,cap){
-  var titleEl=root.querySelector("h1,h2,h3");
-  var title=titleEl?titleEl.textContent.trim():"";
-  if(cap.items.length){
-    var els=root.querySelectorAll("*"),counts={},byKey={};
-    for(var i=0;i<els.length;i++){
-      var base=scrollKeepBase(els[i]);
-      var ord=counts[base]||0; counts[base]=ord+1;
-      byKey[base+"@"+ord]=els[i];
-    }
-    cap.items.forEach(function(it){
-      var el=byKey[it.base+"@"+it.ord];
-      if(!el||scrollKeepExcluded(el)) return;
-      if(!scrollKeepSamePage(it.tok,scrollKeepTokens(el),
-          title===cap.title)) return;
-      if(it.top) el.scrollTop=it.top;
-      if(it.left) el.scrollLeft=it.left;
-      /* 预览图等图片还没加载完时内容高度不够，恢复会被钳制得
-         比原来高；等一帧/图片就位后再补一次。期间用户自己滑了
-         （或页面代码显式滚到顶部/底部）就不补，不跟人抢。 */
-      if((it.top&&el.scrollTop>0&&el.scrollTop<it.top)
-          ||(it.left&&el.scrollLeft>0&&el.scrollLeft<it.left)){
-        var cancelled=false;
-        var cancel=function(){ cancelled=true; };
-        ["pointerdown","touchstart","wheel","keydown"].forEach(function(ev){
-          el.addEventListener(ev,cancel,{once:true,passive:true});
-        });
-        var again=function(){
-          if(cancelled||!el.isConnected) return;
-          if(it.top&&el.scrollTop>0&&el.scrollTop<it.top)
-            el.scrollTop=it.top;
-          if(it.left&&el.scrollLeft>0&&el.scrollLeft<it.left)
-            el.scrollLeft=it.left;
-        };
-        if(window.requestAnimationFrame) requestAnimationFrame(again);
-        setTimeout(again,220);
-      }
-    });
+function scrollKeepApply(root,items){
+  if(!items||!items.length) return;
+  var els=root.querySelectorAll(SCROLL_KEEP_SEL),counts={},byKey={};
+  for(var i=0;i<els.length;i++){
+    var base=scrollKeepBase(els[i]);
+    var ord=counts[base]||0; counts[base]=ord+1;
+    byKey[base+"@"+ord]=els[i];
   }
-  if(cap.focus){
-    var f=root.querySelector("#"+CSS.escape(cap.focus.id));
-    if(f&&f.tagName===cap.focus.tag
-        &&(f.value===cap.focus.value||title===cap.title)){
-      try{
-        f.focus({preventScroll:true});
-        if(cap.focus.sel&&f.setSelectionRange)
-          f.setSelectionRange(cap.focus.sel[0],cap.focus.sel[1]);
-      }catch(e){}
+  items.forEach(function(it){
+    var el=byKey[it.base+"@"+it.ord];
+    if(!el||scrollKeepExcluded(el)) return;
+    var cancelled=false;
+    function apply(){
+      if(cancelled||!el.isConnected) return;
+      if(it.top&&el.scrollTop<it.top) el.scrollTop=it.top;
+      if(it.left&&el.scrollLeft<it.left) el.scrollLeft=it.left;
     }
+    if(it.top) el.scrollTop=it.top;
+    if(it.left) el.scrollLeft=it.left;
+    /* 图片没加载完时高度不够、恢复被钳制（仓库列表预览图
+       没预留高度最明显）：等图片就位/稍后再补，直到够到
+       目标；只往目标方向补，不把浏览器锚定或页面代码显式
+       滚到的位置拉回来。用户自己一滑就停手 */
+    var short=(it.top&&el.scrollTop<it.top)
+      ||(it.left&&el.scrollLeft<it.left);
+    var imgs=el.querySelectorAll?el.querySelectorAll("img"):[];
+    var pending=false;
+    for(var j=0;j<imgs.length;j++) if(!imgs[j].complete) pending=true;
+    if(!short&&!pending) return;
+    var cancel=function(){ cancelled=true; };
+    ["pointerdown","touchstart","wheel","keydown"].forEach(function(ev){
+      el.addEventListener(ev,cancel,{once:true,passive:true});
+    });
+    if(window.requestAnimationFrame) requestAnimationFrame(apply);
+    [60,180,450,900].forEach(function(ms){ setTimeout(apply,ms); });
+    for(var k=0;k<imgs.length;k++){
+      if(imgs[k].complete) continue;
+      imgs[k].addEventListener("load",apply,{once:true});
+      imgs[k].addEventListener("error",apply,{once:true});
+    }
+    setTimeout(cancel,2500);
+  });
+}
+function scrollKeepFocus(root,cap){
+  if(!cap||!cap.focus) return;
+  var f=root.querySelector("#"+CSS.escape(cap.focus.id));
+  if(f&&f.tagName===cap.focus.tag){
+    try{
+      f.focus({preventScroll:true});
+      if(cap.focus.sel&&f.setSelectionRange)
+        f.setSelectionRange(cap.focus.sel[0],cap.focus.sel[1]);
+    }catch(e){}
   }
 }
+/* 页面栈：栈顶是当前页，每项存离开时的滚动位置 */
+var scrollKeepStack=[];
+var scrollKeepModal=null; /* {title,items} 当前弹窗的记忆 */
 function installScrollKeep(root,isScreen){
   if(!root||root.__scrollKeep) return;
   var desc=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
@@ -6309,11 +6678,68 @@ function installScrollKeep(root,isScreen){
     configurable:true,enumerable:true,
     get:function(){ return desc.get.call(root); },
     set:function(html){
-      var force=isScreen&&scrollKeepForceTop;
-      if(isScreen) scrollKeepForceTop=false;
-      var cap=force?null:scrollKeepCapture(root);
+      if(!isScreen){
+        /* 弹窗：同标题重绘保留位置，换弹窗回顶，关闭清记忆 */
+        var prevModal=scrollKeepModal;
+        var capM=prevModal?scrollKeepCapture(root):null;
+        desc.set.call(root,html);
+        if(!html){ scrollKeepModal=null; return; }
+        var mTitle=scrollKeepText(root,".sheet-head h3")
+          ||scrollKeepText(root,"h3");
+        scrollKeepModal={title:mTitle,items:[]};
+        if(prevModal&&capM&&mTitle&&mTitle===prevModal.title){
+          scrollKeepApply(root,capM.items);
+          scrollKeepFocus(root,capM);
+        }
+        return;
+      }
+      var force=scrollKeepForceTop;
+      scrollKeepForceTop=0;
+      var cap=scrollKeepCapture(root);
+      var top=scrollKeepStack[scrollKeepStack.length-1];
+      if(top) top.items=cap.items; /* 离开当前页前存好位置 */
       desc.set.call(root,html);
-      if(cap) scrollKeepRestore(root,cap);
+      var info=scrollKeepPageInfo(root);
+      if(!info){ scrollKeepStack=[]; return; }
+      var restore=null,same=false;
+      if(force===2){
+        /* 无条件回顶：栈截到这一页（或新压一页），位置清零 */
+        var idx2=-1;
+        for(var i2=scrollKeepStack.length-1;i2>=0;i2--)
+          if(scrollKeepSamePage(scrollKeepStack[i2].info,info)){
+            idx2=i2; break;
+          }
+        if(idx2>=0){
+          scrollKeepStack.length=idx2+1;
+          scrollKeepStack[idx2].info=info;
+          scrollKeepStack[idx2].items=[];
+        }else{
+          scrollKeepStack.push({info:info,items:[]});
+        }
+      }else if(top&&scrollKeepSamePage(top.info,info)){
+        /* 同页重渲染：调整设置/选择选项/后台刷新，位置不动 */
+        top.info=info;
+        restore=cap.items;
+        same=true;
+      }else{
+        /* 返回栈里已有的页就恢复离开时的位置；新页从顶部开始 */
+        var idx=-1;
+        for(var i=scrollKeepStack.length-2;i>=0;i--)
+          if(scrollKeepSamePage(scrollKeepStack[i].info,info)){
+            idx=i; break;
+          }
+        if(idx>=0){
+          scrollKeepStack.length=idx+1;
+          scrollKeepStack[idx].info=info;
+          restore=scrollKeepStack[idx].items;
+        }else{
+          scrollKeepStack.push({info:info,items:[]});
+          if(scrollKeepStack.length>40)
+            scrollKeepStack.splice(0,scrollKeepStack.length-40);
+        }
+      }
+      if(restore) scrollKeepApply(root,restore);
+      if(same) scrollKeepFocus(root,cap);
     }
   });
 }
@@ -8152,7 +8578,7 @@ function feedHeadHTML(){
 var chatAppViewKey="";
 function renderChatApp(opts){
   opts=opts||{};
-  if(opts.keepScroll===false) scrollTopOnNextRender();
+  if(opts.keepScroll===false) scrollTopOnNextRender(true);
   screen.classList.remove("chat-scope");
   if(btRoomCharId){
     btRoomCharId="";
@@ -24423,7 +24849,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<button class="btn-ghost" id="data-import">导入备份恢复</button></div>'
 +'</div>'
 +'<div class="group" style="padding-bottom:20px">'
-+'<button class="btn-ghost" id="data-cleanup">清理无用图片/语音</button>'
++'<button class="btn-ghost" id="data-cleanup">清理无用文件（图片/语音/影视）</button>'
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
@@ -24431,18 +24857,31 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
-var textBytes=0;
-try{ textBytes=approxJsonBytes(S,true); }catch(e){}
+var textBytes=0,mirrorBytes=0,refs=null;
+try{ textBytes=approxStateTextBytes(S); }catch(e){}
+try{
+var rawMirror=localStorage.getItem(LS_KEY);
+if(rawMirror) mirrorBytes=rawMirror.length*2; /* localStorage 按 UTF-16 存，粗估 */
+}catch(e){}
+try{ refs=collectStateMediaIds(); }catch(e){}
 var estimate=(navigator.storage&&navigator.storage.estimate)
 ?navigator.storage.estimate().catch(function(){return null;})
 :Promise.resolve(null);
-Promise.all([mediaStats(),estimate]).then(function(rs){
+Promise.all([mediaStats(refs),estimate]).then(function(rs){
 var el=$("#data-usage");
 if(!el) return;
 var ms=rs[0],est=rs[1];
-var txt="文字存档约 "+fmtBytes(textBytes)+" · 图片/语音 "+ms.count+" 个共 "+fmtBytes(ms.bytes);
-if(est&&est.quota) txt+=" · 本站可用空间约 "+fmtBytes(est.quota);
-el.textContent=txt;
+var parts=["文字存档约 "+fmtBytes(textBytes),
+"图片/语音/本地歌曲 "+ms.otherCount+" 个共 "+fmtBytes(ms.otherBytes)];
+if(ms.filmCount) parts.push("本地影视 "+ms.filmCount+" 个共 "+fmtBytes(ms.filmBytes));
+if(mirrorBytes>1024) parts.push("文字镜像约 "+fmtBytes(mirrorBytes));
+if(ms.orphanCount) parts.push("无用文件 "+ms.orphanCount+" 个共 "+fmtBytes(ms.orphanBytes)+"（可点下面清理）");
+if(est&&est.quota){
+var pct=est.usage?Math.min(100,Math.round(est.usage/est.quota*100)):0;
+parts.push("浏览器统计本站已用约 "+fmtBytes(est.usage||0)+" / 可用约 "+fmtBytes(est.quota)
++(pct?"（"+pct+"%）":""));
+}
+el.textContent=parts.join(" · ");
 });
 }
 if(window.requestIdleCallback) requestIdleCallback(refreshUsage,{timeout:1500});
@@ -24565,7 +25004,7 @@ flushPersist(); applyTheme(); goApp("desktop"); toast("备份已恢复");
 });
 $("#data-cleanup").addEventListener("click",function(){
 cleanupOrphanMedia().then(function(r){
-toast(r.removed?"已清理 "+r.removed+" 个无用文件，释放 "+fmtBytes(r.bytes):"没有无用的图片/语音");
+toast(r.removed?"已清理 "+r.removed+" 个无用文件，释放 "+fmtBytes(r.bytes):"没有无用文件");
 refreshUsage();
 });
 });
@@ -53855,7 +54294,8 @@ loadState().then(function(loaded){
   applyTheme();
   goApp("desktop");
   tickClock();
-  toast("读取存档失败，已从空状态开始："+((err&&err.message)||err));
+  if(window.console&&console.warn) console.warn("[小手机] 读取存档失败",err);
+  toast("读取存档失败（"+persistReason(err)+"），已从空状态开始；先别保存新内容，有备份的话去「设置 · 数据管理」导入恢复");
 });
 })();
 </script>

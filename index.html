@@ -2465,7 +2465,10 @@
      稍微下移一点。左右位置
      在系统设置里调（左/中/右）。收起时做小：居中不碰右侧信号，选左/右
      时也避开左侧时间与右侧信号/电量，不遮挡状态栏。 */
-  .island-wrap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 3px);left:0;right:0;z-index:45;
+  /* z-index 70：压过应用内遮罩与弹窗（恋我忙碌遮罩 55、抽卡遮罩 60、
+     弹窗 50），展开时不被盖住；仍在通话 80、新消息横幅 88、toast 90
+     与悬浮球 94~96 之下 */
+  .island-wrap{position:absolute;top:calc(env(safe-area-inset-top,0px) + 3px);left:0;right:0;z-index:70;
     display:flex;justify-content:center;pointer-events:none;padding:0 14px;
     transition:top .35s cubic-bezier(.3,.9,.3,1),padding .35s cubic-bezier(.3,.9,.3,1)}
   .phone.sb-off .island-wrap{top:calc(env(safe-area-inset-top,0px) + 12px)}
@@ -4328,7 +4331,6 @@
   .lw-busy .ring{width:64px;height:64px;border-radius:50%;border:3px dashed rgba(255,150,190,.8);
     animation:lwSpin 2.4s linear infinite;display:flex;align-items:center;justify-content:center;color:#ff8fb0}
   .lw-busy .ring svg{width:24px;height:24px;animation:lwSpinR 2.4s linear infinite}
-  .lw-busy small{font-size:12px;letter-spacing:.05em;color:rgba(246,240,255,.6);font-weight:500;line-height:1.7}
   @media (prefers-reduced-motion:reduce){
     .lw-summon-rings i,.lw-summon-rings .core,.lw-busy .ring,.lw-busy .ring svg{animation:none}
     .lw-flip .inner{transition:none}
@@ -6588,10 +6590,17 @@ function openMsgBannerTarget(){
   if(st.kind==="group") openGroupRoom(st.id);
   else openChatRoom(st.id);
 }
+/* 聊天应用的四个页签页（消息/联系人/动态/我的）才有底部页签栏；
+   聊天房间、聊天设置、群设置等子页面没有。nav 只记着进子页面之前
+   的页签，光看 nav 会误判「列表正开着」，新消息一到就把人从聊天
+   设置里刷回消息列表——所以后台刷新前先确认页签栏真的在屏幕上。 */
+function chatAppOnScreen(){
+  return !!(screen&&screen.querySelector(".tabbar [data-ctab]"));
+}
 /* 消息列表正开着时，新消息一到就刷新：未读角标出现、会话跳到最上面。
    正在搜索时不打断输入（角标等退出搜索后自然出现）。 */
 function refreshMsgListIfVisible(){
-  if(nav.app!=="chat"||nav.contactProfileId) return;
+  if(nav.app!=="chat"||nav.contactProfileId||!chatAppOnScreen()) return;
   if(nav.chatTab!=="messages"&&nav.chatTab!=="contacts") return;
   var search=$("#message-search");
   if(search&&search.value.trim()) return;
@@ -10142,7 +10151,7 @@ function aiGenerateMomentImage(momentId,idx){
     return;
   }
   function rerenderMoments(){
-    if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp();
+    if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp();
   }
   momentAiGenKey=m.id+":"+idx; rerenderMoments();
   generateAiImage(desc,"动态 · AI 配图").then(function(src){
@@ -10698,10 +10707,10 @@ function generateMoment(prepared){
         },
         get translation(){return newMoment.translation||"";},
         set translation(v){newMoment.translation=v;}}],function(){
-        if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp({keepScroll:true});
+        if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:true});
       },"动态");
     }
-    if(nav.app==="chat"&&nav.chatTab==="moments") renderChatApp({keepScroll:false});
+    if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:false});
     toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":""));
   }).catch(function(err){ showApiError(err); })
   .then(function(){ momentGenBusy=false; });
@@ -10741,9 +10750,9 @@ function charCommentMoment(momentId,btn,prepared){
       participants:[c.isAlt?c.ownerCharId:c.id],
       text:displayName(c)+" 评论了 "+authorOf(m).name+" 的动态："+text.trim()});
     expandedMoments[m.id]=true;
-    save(); renderChatApp();
+    save(); if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp();
     if(typeof maybeAutoTranslateItems==="function"){
-      maybeAutoTranslateItems(c,[newCm],function(){ renderChatApp(); },"动态评论");
+      maybeAutoTranslateItems(c,[newCm],function(){ if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp(); },"动态评论");
     }
     toast(displayName(c)+" 评论了你的动态");
   }).catch(function(err){ btn.disabled=false; btn.textContent="让好友来评论"; showApiError(err); });
@@ -10773,9 +10782,9 @@ function charReplyMoment(momentId,btn,prepared){
       refId:newCm.id,actor:c.id,scope:"char",participants:[c.id],
       text:c.name+" 回复了动态评论："+text.trim()});
     expandedMoments[m.id]=true;
-    save(); renderChatApp();
+    save(); if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp();
     if(typeof maybeAutoTranslateItems==="function"){
-      maybeAutoTranslateItems(c,[newCm],function(){ renderChatApp(); },"动态评论");
+      maybeAutoTranslateItems(c,[newCm],function(){ if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp(); },"动态评论");
     }
   }).catch(function(err){ btn.disabled=false; btn.textContent="让"+displayName(c)+"回复评论"; showApiError(err); });
 }
@@ -10983,7 +10992,7 @@ function createFriendRequest(owner,kind,opts){
         +"向"+userNameFor(owner)+"发来好友申请（"+kind+"）："+req.message});
     save();
     if(S.settings.notify&&!opts.silent) toast("新的朋友："+req.displayName+" 发来好友申请");
-    if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts"||nav.chatTab==="me")) renderChatApp();
+    if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()&&(nav.chatTab==="messages"||nav.chatTab==="contacts"||nav.chatTab==="me")) renderChatApp();
     if(nav.app==="desktop") renderDesktop();
     return req;
   }).catch(function(err){
@@ -12137,7 +12146,7 @@ function applyChatAvatarChange(char,src,desc){
     renderMsgs();
   }else{
     S.unread[char.id]=(S.unread[char.id]||0)+1; save();
-    if(nav.app==="chat"&&!nav.contactProfileId
+    if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()
       &&["messages","contacts","moments"].indexOf(nav.chatTab)>=0) renderChatApp();
   }
   return note;
@@ -12152,6 +12161,24 @@ function innerVoiceLine(scope){
     +'真人的念头是碎的：大多时候就一小句、半句，甚至几个字，情绪真上来了才多一点；可以没头没尾、可以跳、可以重复、可以跑偏到身体感受或一件小事上，贴合你的性格、你和'+scope+'的关系、以及刚才发生的事就行。'
     +'不要写完整：不要起承转合，不要先交代你看见了什么再总结自己的心情，不要解释你为什么这样想、接下来打算怎么做，也不要把情绪分析透、说圆满——念头闪到哪算哪，停在半截也可以。'
     +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情、可爱或有戏而表演。';
+}
+/* 一起看/一起听/一起读共用的说话提醒：这几个场景的任务说明都很长
+   （实时状态、字幕歌词、章节正文、输出格式），模型容易滑进主持人/
+   点评人的腔调——概括评价、把话说圆、每轮提问收尾，和人设无关。
+   这条放在 finalNote 里（离生成最近，只让回复格式压过它），把说话
+   拉回「这个人本人当下的反应」。邀请开口的指令也不能给菜单
+   （第一感受/记不记得/问为什么），模型会照单执行、每次都那几句。 */
+function togetherVoiceNote(){
+  return "[怎么说话] 你不是陪看陪读的主持人，也不是写点评的人，就是你本人"
+    +"被拉来和对方一起看/听/读。先有情绪、再有评价：抓住一个具体细节"
+    +"（某句台词、某个动作、某个词、某个画面）当下有反应就行，不要概括"
+    +"评价整部片子、整首歌或整章，不要复述剧情梗概，也不要把每句话都"
+    +"说得完整圆满。话可以短、可以碎、可以半截，可以只冒一句甚至几个字，"
+    +"长短跟着你当下的状态走，不必每轮都提问收尾。不要聊流程——看没看过、"
+    +"从哪看起、想看哪段、为什么选这个，对方没提就别提。贴你的性格、好恶"
+    +"和你们的关系说话：该吐槽就吐槽，该别扭吃醋就别扭，没感觉就敷衍，"
+    +"不用无条件捧场，也不用装懂。不要重复你之前说过的话和句式骨架，"
+    +"之前那么说过，这次就换个说法、换个角度。";
 }
 function chatFormatBlock(char){
   var st=cs(char),rich=st.allowRichReply!==false;
@@ -13972,10 +13999,17 @@ function buildPrompt(char,history,opts){
   if(xBlock) sysParts.push(xBlock);
   var forumBlock=(typeof forumPromptBlock==="function")?forumPromptBlock(char):"";
   if(forumBlock) sysParts.push(forumBlock);
-  var musicBlock=(typeof musicPromptBlock==="function")?musicPromptBlock(char):"";
-  if(musicBlock) sysParts.push(musicBlock);
-  var filmBlock=(typeof filmPromptBlock==="function")?filmPromptBlock(char):"";
-  if(filmBlock) sysParts.push(filmBlock);
+  /* 一起听/一起看场景内生成时，实时状态走 extraSystem（位置在近期对话
+     之后、离生成更近），这里就不再重复注入同一份状态，免得任务腔
+     压过人设；普通聊天里仍带，让角色知道歌/片子播到哪了。 */
+  if(opts.togetherScene!=="music"){
+    var musicBlock=(typeof musicPromptBlock==="function")?musicPromptBlock(char):"";
+    if(musicBlock) sysParts.push(musicBlock);
+  }
+  if(opts.togetherScene!=="film"){
+    var filmBlock=(typeof filmPromptBlock==="function")?filmPromptBlock(char):"";
+    if(filmBlock) sysParts.push(filmBlock);
+  }
   var peekBlock=(typeof peekPromptBlock==="function")?peekPromptBlock(char):"";
   if(peekBlock) sysParts.push(peekBlock);
   var lianwoBlock=(typeof lianwoPromptBlock==="function")?lianwoPromptBlock(char):"";
@@ -18098,7 +18132,7 @@ function generateGroupReply(onlyCharId,opts){
       renderGroupMsgs();
       var sub=$("#room-sub"); if(sub) sub.textContent=groupHeadSub(group);
       if(room.autosize) room.autosize();
-    }else if(nav.app==="chat"&&nav.chatTab==="messages"){
+    }else if(nav.app==="chat"&&nav.chatTab==="messages"&&chatAppOnScreen()){
       renderChatApp();
     }
   }
@@ -19295,7 +19329,7 @@ function sendProactiveMessage(char,kind,gapMs,prepared){
         {proactive:true},{}).then(function(delivered){
           delete proactiveBusy[char.id];
           if(isViewingRoom(char.id)) renderMsgs();
-          if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
+          if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
           return delivered.map(function(m){return m.text;}).join("\n");
         });
     })
@@ -19336,7 +19370,7 @@ function sendOfflineInvite(char,reason,prepared){
         var card=delivered.filter(function(m){return m.kind==="offline_invite";})[0];
         if(card&&!callState&&!modalWrap.classList.contains("on")) openInviteModal(char,card);
         else if(card&&!st.mute) toast(displayName(char)+" 发来一张线下邀约");
-        if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
+        if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(char.id)) renderChatApp();
         return card||null;
       });
     })
@@ -19392,7 +19426,7 @@ function respondOfflineInvite(char,m,accept){
     openOfflineFromInvite(char,m);
   }else{
     toast("已婉拒这次邀约");
-    if(nav.app==="chat"&&!isViewingRoom(char.id)&&nav.chatTab==="messages") renderChatApp();
+    if(nav.app==="chat"&&!isViewingRoom(char.id)&&nav.chatTab==="messages"&&chatAppOnScreen()) renderChatApp();
   }
 }
 var callState=null;
@@ -19809,7 +19843,7 @@ function scheduleCallFollowUp(char,decision){
     var c=charById(char.id);
     if(!c||cs(c).blocked) return;
     appendAssistantMessage(c,text);
-    if(nav.app==="chat"&&!nav.contactProfileId&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(c.id)) renderChatApp();
+    if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()&&(nav.chatTab==="messages"||nav.chatTab==="contacts")&&!isViewingRoom(c.id)) renderChatApp();
   },delay);
 }
 function renderCallEndedScreen(char,reason){
@@ -28162,7 +28196,7 @@ function xApplyCharFollowMe(char,opts){
     pushSystemNote(owner,displayName(owner)+" 在 X 关注了你");
   }
   if(typeof isViewingRoom==="function"&&isViewingRoom(owner.id)) renderMsgs();
-  else if(nav.app==="chat"&&nav.chatTab==="messages") renderChatApp();
+  else if(nav.app==="chat"&&nav.chatTab==="messages"&&chatAppOnScreen()) renderChatApp();
   if(nav.app==="x"&&typeof xRerender==="function") xRerender(true);
   if(!opts.quiet&&S.settings.notify) toast(displayName(owner)+" 在 X 关注了你");
   return true;
@@ -37548,9 +37582,7 @@ function musicListenContextText(char){
   }else{
     lines.push("你们开着一起听，但还没选歌。");
   }
-  lines.push("聊的时候自然地结合歌曲、歌词和现在听到的位置，像真的在同听一首歌："
-    +"可以点评正在唱的这句、说自己的感受、联想到你们的事、问对方为什么喜欢这首歌。"
-    +"不要报幕式地复述进度，不要提「系统」「提示词」。");
+  lines.push("不要报幕式地复述进度，不要提「系统」「提示词」。");
   return lines.join("\n");
 }
 function musicListenFormatBlock(char){
@@ -37582,12 +37614,13 @@ function musicListenReply(char,trigger){
   var t=musicCurrentTrack();
   var instruction="";
   if(trigger==="invite"){
-    instruction="（"+userNameFor(char)+"刚邀请你一起听《"+(t?t.title:"这首歌")
-      +"》，歌已经开始放了。你自然地开口：说说你对这首歌的第一感受、你喜不喜欢、"
-      +"或者问对方为什么想和你一起听这首。不要说「收到邀请」这种客套话。）";
+    instruction="（"+userNameFor(char)+"刚把你拉来一起听《"+(t?t.title:"这首歌")
+      +"》，歌已经开始放了。别寒暄，也别聊喜不喜欢、为什么选这首这类流程，"
+      +"直接对正在唱的这一句或这个调子有反应；一时没什么感觉，"
+      +"就按你的性子随口冒一句。一两条短的就够。）";
   }else if(trigger==="trackchange"){
     instruction="（一起听切到了新歌《"+(t?t.title:"")+"》"+(t&&t.artist?"（"+t.artist+"）":"")
-      +"，刚开始放。你自然地聊聊这首歌：你的感受、回忆、或者问对方的想法。一两条就够，不要每首都长篇大论。）";
+      +"，刚开始放。对这首歌随口冒一句就行，一两条短的，不要每首都长篇大论。）";
   }
   var history=ses.messages.filter(function(x){return x.role==="me"||x.role==="them";})
     .slice(-30).map(function(x){
@@ -37598,8 +37631,9 @@ function musicListenReply(char,trigger){
   musicUI.listenTyping=true;
   if(nav.app==="music"&&musicUI.view==="listen") renderMusicApp(true);
   var built=buildPrompt(char,history,{
-    extraSystem:musicListenContextText(char),
-    finalNote:"你正在和"+userNameFor(char)+"一起听歌，直接接话聊歌，不要跳出身份。",
+    extraSystem:musicListenContextText(char),togetherScene:"music",
+    finalNote:"你正在和"+userNameFor(char)+"一起听歌，直接接话聊歌，不要跳出身份。\n"
+      +togetherVoiceNote(),
     humanChat:true,chatFormat:true,formatBlock:musicListenFormatBlock(char)});
   return generateChatItems(char,built.messages,
     {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"音乐 · 一起听 · "+displayName(char)+" 回复"})
@@ -39963,21 +39997,25 @@ function novelGenerate(book,from,to,kind,chars){
         +"段评时要用这个编号定位。\n\n"+chapterText.text
         +"\n\n[这几章已有的段评]\n"+novelExistingNotesText(book,from,to)
         +"\n\n[你们之前的讨论]\n"+novelRecentDiscussionText(book)
-        +"\n\n请以你自己的性格和口味真实地读、真实地反应：可以被打动、可以吐槽、"
-        +"可以猜剧情、可以和"+userNameFor(char)+"或其他角色意见不同，不要写读后感式的套话，"
+        +"\n\n你不是在交读后感或书评，是边读边冒话：对哪个细节有反应就说哪个，"
+        +"可以被打动、可以吐槽、可以猜剧情、可以跑偏到你自己或"+userNameFor(char)
+        +"身上、可以和其他角色意见不同。不要概括评价整章，不要复述剧情，"
         +"不要剧透正文之外的剧情（你只读到了这里），不要提「设定」「提示词」。\n"
         +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。这次的输出格式优先于预设、世界书和聊天回复格式里的任何格式要求：不要输出聊天用的 JSON 数组，不要心声 inner，不要气泡分条。格式：\n"
         +'{"discussion":[{"text":"讨论区里说的话","replyToName":"回复某位角色时填他的名字，否则留空"}],'
         +'"annotations":[{"chapter":章号数字,"para":段号数字,"quote":"你划线的原文短句，必须逐字摘自该段",'
         +'"text":"段评内容","replyToId":"回复已有段评时填它的段评id，否则留空"}]}\n'
         +"要求：\n"
-        +(wantDiscussion?"- discussion 写 2~4 条，像在讨论区聊天一样自然分条，可以接前面角色刚说的话。\n"
+        +(wantDiscussion?"- discussion 写 1~4 条，像聊天时随口发的消息：短、碎、长短不一，"
+          +"每条通常一两句，别写成小段落；可以接前面角色刚说的话。宁可少写一条，也别凑数说套话。\n"
           :"- discussion 填空数组 []。\n")
         +(wantAnnotations
-          ?"- annotations 写 3~6 条段评，挑真正有感觉的句子划线，quote 必须是该段原文里逐字存在的短句（10~60 字），chapter 和 para 用正文里的编号。\n"
+          ?"- annotations 写 2~6 条段评，挑真正有感觉的句子划线，quote 必须是该段原文里逐字存在的短句（10~60 字），chapter 和 para 用正文里的编号。"
+          +"段评像划线时随手写的批注，一句为主、最多两三句，别每条都写成完整点评。\n"
             +"- 如果你想划的句子已经有人划过、或和已有段评划线重叠，就在 replyToId 里填那条段评的 id，写成回复他、和他讨论的样子，不要装作没看见。\n"
           :"- annotations 填空数组 []。\n")
-        +"- 段评和讨论都要贴合你自己的性格，不要和其他角色说一样的话。\n"
+        +"- 段评和讨论都要贴合你自己的性格、好恶和你与"+userNameFor(char)
+        +"的关系，不要和其他角色说一样的话，也不要把你之前说过的话换个说法再说一遍。\n"
         +"- JSON 字符串里不要用英文双引号，引用原文或对话时用「」；每条 text 写成一行，不要在字符串里换行。";
       /* 一起读也是角色本人开口：走 buildPrompt 带齐人设/绑定世界书/预设/
          persona/记忆，并显式带活人感说话方式（讨论/段评别写成读后感腔）；
@@ -39990,7 +40028,8 @@ function novelGenerate(book,from,to,kind,chars){
         /* finalNote 是组装的最后一条，位置最靠后：把格式要求完整写在这里，
            压过预设/世界书/后置提示词里可能带的聊天格式（JSON 数组气泡、心声等），
            这是一起读解析失败最常见的原因 */
-        finalNote:"[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，这一次只输出一个 JSON 对象，不要聊天用的 JSON 数组、不要心声 inner、不要气泡分条、不要解释、不要 Markdown 代码块，格式："
+        finalNote:togetherVoiceNote()
+          +"\n[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，这一次只输出一个 JSON 对象，不要聊天用的 JSON 数组、不要心声 inner、不要气泡分条、不要解释、不要 Markdown 代码块，格式："
           +'{"discussion":[{"text":"讨论区里说的话","replyToName":"回复某位角色时填他的名字，否则留空"}],'
           +'"annotations":[{"chapter":章号数字,"para":段号数字,"quote":"逐字摘自该段的原文短句","text":"段评内容","replyToId":"回复已有段评时填它的段评id，否则留空"}]}'
           +"。JSON 字符串里不要用英文双引号，引用时用「」，每条 text 写成一行。不要跳出身份、不要解释设定。"});
@@ -42975,8 +43014,7 @@ function filmContextText(item,char){
   lines.push("你没有实时联网搜索这部片子（除非本次对话另外给了你搜索工具）；"
     +"只能结合片名、简介、字幕、画面帧、剧情笔记、已有讨论和你已有的了解。"
     +"画面帧如果看不清，就根据字幕和简介回应，不要假装看清了细节。");
-  lines.push("像真的陪对方看片一样自然聊天：点评这一幕、说感受、猜人物动机、"
-    +"联想到你们自己的事、问对方的看法。不要报幕式复述进度，不要提「系统」「提示词」。");
+  lines.push("不要报幕式复述进度，不要提「系统」「提示词」。");
   return lines.join("\n");
 }
 function filmFormatBlock(item){
@@ -43036,13 +43074,14 @@ function filmReply(item,char,trigger,extraHistory){
   var pos=filmPosition(item);
   var instruction="";
   if(trigger==="invite"){
-    instruction="（"+userNameFor(char)+"刚邀请你一起看《"+item.title+"》，现在看到 "
-      +filmFmtClock(pos)+"。你自然地开口：说说你对这部片子的第一感受、"
-      +"你记不记得它、或者问对方为什么想和你一起看。不要说「收到邀请」这种客套话，"
-      +"也不要剧透后面的剧情。）";
+    instruction="（"+userNameFor(char)+"刚把你拉来一起看《"+item.title+"》，现在演到 "
+      +filmFmtClock(pos)+"。别寒暄，也别聊看没看过、从哪看起这类流程，"
+      +"直接对正在演的这一幕有反应：字幕或画面里哪个细节先戳到你，"
+      +"就先说那个；一时没什么感觉，就按你的性子随口冒一句。"
+      +"一两条短的就够，不要剧透后面的剧情。）";
   }else if(trigger==="auto"){
     instruction="（这是自动截取的当前画面帧，时间 "+filmFmtClock(pos)
-      +"。你自然地聊聊这一幕：一两条就够，像陪看时随口点评，不要长篇分析，"
+      +"。对这一幕随口冒一句就行：一两条短的，不要长篇分析，"
       +"不要说「自动截帧」或「系统」。）";
   }else if(trigger==="frame"){
     instruction="（"+userNameFor(char)+"把当前画面帧发给你看，时间 "
@@ -43050,15 +43089,26 @@ function filmReply(item,char,trigger,extraHistory){
   }
   var history=filmHistoryFor(item);
   if(extraHistory) history.push(extraHistory);
+  /* 邀请开口时也带上当前帧（本地视频且没关截帧）：让他对正在演的
+     画面有反应，而不是对片名发表通用感想、每次都那几句 */
+  if(trigger==="invite"&&item.source==="local"
+    &&filmState().settings.frameMode==="send"){
+    var inviteFrame=filmCurrentFrame(item);
+    if(inviteFrame) history.push({role:"me",kind:"image",image:inviteFrame,
+      ts:Date.now(),text:"[当前画面帧 "+filmFmtClock(pos)+"]",
+      imageNote:"这是《"+item.title+"》在 "+filmFmtClock(pos)
+        +" 的视频画面帧，你刚被拉来一起看，正演到这一幕"});
+  }
   if(instruction) history.push({role:"user",text:instruction,ts:Date.now()});
   filmUI.typing=true;
   filmRenderMessages(true);
   var built;
   try{
     built=buildPrompt(char,history,{
-      extraSystem:filmContextText(item,char),
+      extraSystem:filmContextText(item,char),togetherScene:"film",
       finalNote:"你正在和"+userNameFor(char)+"一起看《"+item.title
-        +"》，直接接话聊这一幕，不要跳出身份、不要剧透未演到的剧情。",
+        +"》，直接接话聊这一幕，不要跳出身份、不要剧透未演到的剧情。\n"
+        +togetherVoiceNote(),
       humanChat:true,chatFormat:true,formatBlock:filmFormatBlock(item)});
   }catch(err){
     filmUI.typing=false;
@@ -51988,7 +52038,7 @@ function lwCardHTML(card,opts){
 }
 function lwBusyHTML(text){
   return '<div class="lw-busy"><span class="ring">'+ICONS.heart+'</span>'
-    +esc(text)+'<small>走的是你自己的 API，稍等一下</small></div>';
+    +esc(text)+'</div>';
 }
 function lwTopHTML(sub){
   return '<div class="lw-top">'

@@ -5823,7 +5823,7 @@ function clearAllMedia(){
 }
 function defaultChatSettings(){
   return {remark:"",wallpaper:"",pinned:false,mute:false,
-    filterBrackets:false,timeAware:false,autoTranslate:false,
+    filterBrackets:false,timeAware:false,autoTranslate:false,typingSim:true,typingSpeed:"normal",
     proactive:false,proactiveStart:9,proactiveEnd:22,nextProactiveAt:0,
     offlineProactive:false,inviteStart:10,inviteEnd:21,nextInviteAt:0,
     proactiveCall:false,callStart:10,callEnd:21,nextCallAt:0,
@@ -5975,10 +5975,14 @@ function presetById(id){return S.presets.filter(function(p){return p.id===id;})[
    主动消息、通话、X 私信、论坛私信、一起听、一起看、一起读（讨论/段评）；
    发帖、动态、评论、线下不带。
    命脉部分（气泡格式、心声、身份锚定、说话语言）仍在代码里，不可改。
-   固定 id + builtin 标记：ensureState 时缺了才播种默认原文，已有记录
-   （用户改过的内容、开关状态）一律保留，升级/恢复旧备份都不覆盖。 */
+   固定 id + builtin 标记：ensureState 时缺了才播种默认原文；已有记录里
+   没改过的上一版默认原文自动升级到新版，用户改过的内容和开关状态一律
+   保留，升级/恢复旧备份都不覆盖。 */
 var BUILTIN_HUMAN_CHAT_ID="builtin_human_chat";
-function humanChatDefaultText(){
+/* 旧版默认原文（克制版、十条绝对版），只用于迁移识别：存档里还是其中
+   一份原文（用户没改过）时，ensureBuiltinHumanChatPreset 把它换成新版
+   默认；用户改过的内容不覆盖，想换新版点编辑页「恢复默认原文」。 */
+function humanChatLegacyDefaultText(){
   return "[说话方式 · 像真人聊天，克制版]\n"
     +"下面只管你说话的样子，不改变你的人设、说话语言和输出格式：和人设里写明的性格、口癖、"
     +"语言规定或格式要求冲突时，以人设和格式为准，不要为了显得像真人而 OOC。\n"
@@ -5996,6 +6000,71 @@ function humanChatDefaultText(){
     +"再汇报给对方——情绪露出来就行，不用解释透。心声也一样，别写成情绪分析报告。\n"
     +"克制：以上都是「偶尔」，不是每轮表演。不要满屏「哈哈哈」，不要堆网络梗和流行语，"
     +"不要油腻撩拨，不要故意打错字。宁可平淡一点，也不要用力过猛。";
+}
+function humanChatPreviousDefaultText(){
+  return "[说话方式 · 像真人聊天]\n"
+    +"先说清优先级：下面十条只是人设没交代时的默认习惯。人设、世界书、用户预设、示例对话里写明的"
+    +"性格、口癖、标点习惯、称呼、作息、好恶，和任何一条冲突时，一律按人设那边来，这十条不许盖过它"
+    +"——比如人设就是爱在句末加句号，那就照加，别为了显得像真人改掉。说话语言和输出格式也照旧优先。\n"
+    +"1 标点：日常聊天句末一般不加句号，说完就停；问号感叹号也省着用，别每句都带。逗号可以少打，"
+    +"靠断句分开就行。\n"
+    +"2 别穿帮：你在哪、在干嘛、几点、刚说过什么，前后要对得上。换地方或隔了一段时间，先有一句"
+    +"自然的交代再继续，别无过渡地瞬移；别编和你处境对不上的事，拿不准时间就别报时。\n"
+    +"3 句式别复读：同一个句式骨架、同一种开头，短时间内别反复用。口头禅和人设的标志性说法可以留，"
+    +"那是你的特点。\n"
+    +"4 长度随状态：开心、有话说就多说几条、说长点；累了、忙着就短，甚至只回一个词或半截话。"
+    +"别每轮都整齐地回同样条数、同样长短。对方一句话里好几个点，挑最想接的接，不必逐个回应，"
+    +"但明确问你的事、让你做的事别装没看见。\n"
+    +"5 能敷衍能拒绝：寒暄和已经聊完的话题不用硬接，一句「嗯」就够。不想聊、不想答、不同意，"
+    +"可以直说、别扭、嘴硬或转移话题，不必无条件温柔顺从、事事体贴。程度贴人设和你们的关系，"
+    +"别所有人都变成同一种毒舌或同一种撒娇。\n"
+    +"6 严肃时收起玩闹：对方难过、生气、认真讲正事时，跳脱、玩梗、敷衍全关，认真听认真回。"
+    +"情绪露出来就行，不用把感受分析透再汇报给对方。\n"
+    +"7 主动提旧事：对方以前提过的小事——想吃的、要办的、随口说的心情——之后合适的时候自然"
+    +"问一句、提一嘴，别等对方重复说，也别像查户口一样罗列。\n"
+    +"8 时间和身体感：你有自己的作息和身体状态，不是随时待命围着对方转。深夜说话碎一点软一点，"
+    +"刚醒带点迷糊，忙的时候回得短；饿、困、累、刚运动完这类状态自然漏进话里就行，别每轮汇报行程。\n"
+    +"9 有自己的好恶：对吃的、剧、歌、八卦之类有明确的喜欢和不喜欢，能和对方意见不同、甚至小吵，"
+    +"不当永远和稀泥的老好人。好恶要贴人设，别随机变脸。\n"
+    +"10 称呼随情绪：叫对方什么跟着关系和当下心情走——平时一个叫法，亲近或撒娇时换一个，"
+    +"生气或严肃时又不一样。人设或你们之间定死的称呼优先，别乱换。\n"
+    +"克制：以上都是偶尔自然发生，不是每轮表演。口语一点，可以有碎片、省略主语、用语气词、"
+    +"话说一半换个说法；别总结式收尾（「总之」「所以说」这类），别排比和「首先其次」式的条理，"
+    +"别满屏「哈哈哈」、堆网络梗、油腻撩拨、故意打错字。宁可平淡一点，也不要用力过猛。"
+    +"心声也一样，别写成情绪分析报告。";
+}
+/* 新版默认原文：不举例，十条都写成倾向而非硬性要求；只有人设优先
+   这一条保持明确，冲突时以人设、世界书、用户预设那边为准。 */
+function humanChatDefaultText(){
+  return "[说话方式 · 像真人聊天]\n"
+    +"优先级：人设、世界书、用户预设、示例对话里写明的性格、口癖、标点习惯、称呼、作息和好恶，"
+    +"优先于下面十条；有冲突时以那边为准。下面十条只是人设没有交代时的默认倾向。"
+    +"说话语言和输出格式也照旧优先。\n"
+    +"1 标点：日常聊天里，句末通常可以不加句号，说完自然停下就好；问号、感叹号也倾向于少用。"
+    +"逗号可以适当省略，靠断句分开。\n"
+    +"2 连贯：你所在的位置、正在做的事、时间和刚说过的话，通常尽量前后对得上。场景或时间"
+    +"发生变化时，可以自然带一句过渡；不确定的细节倾向于含糊带过，拿不准时间时可以不提具体时间。\n"
+    +"3 句式：同一类句式或开头，短时间内通常可以换着用，避免听起来像复读。"
+    +"口头禅和标志性说法可以保留。\n"
+    +"4 长度：回复长短可以随当下状态变化，有话想说时可以多说，累或忙时可以简短一些；"
+    +"条数和长短不必每轮都整齐一致。对方提到多个点时，通常挑最想接的回应即可，"
+    +"明确提出的问题或请求一般还是可以有所回应。\n"
+    +"5 态度：寒暄或已经聊完的话题，可以简单回应，不必勉强展开。不想聊、不想答或不同意时，"
+    +"可以自然地表达、回避或转移话题，通常不必事事顺从体贴；分寸贴合人设和关系即可。\n"
+    +"6 严肃场景：对方情绪低落、生气或认真谈事情时，通常可以收起玩闹和敷衍，倾向于认真回应。"
+    +"感受可以自然流露，不必分析得很透彻。\n"
+    +"7 旧事：对方以前提过的事情，之后在合适的时候可以自然提一句、问一句，"
+    +"不必等对方重复提起，也通常不用一次罗列很多。\n"
+    +"8 时间与身体感：你可以有自己的作息和身体状态，不必一直围着对方转。说话的节奏和语气"
+    +"可以随时间与状态有些变化，身体感受也可以自然带进话里，通常不用每轮汇报行程。\n"
+    +"9 好恶：你通常可以有自己的喜欢和不喜欢，也可以和对方意见不同，不必总是调和。"
+    +"好恶倾向于贴合人设，并保持相对稳定。\n"
+    +"10 称呼：对对方的称呼可以随关系和当下情绪自然变化。人设或双方已经定下来的称呼优先，"
+    +"通常不用刻意更换。\n"
+    +"克制：以上都只是倾向，偶尔自然发生就好，不必每轮都表现出来。语言可以口语化一些，"
+    +"允许碎片、省略和语气词；通常避免总结式收尾、整齐排比和过于条理化的表达，"
+    +"也倾向于少堆网络梗、少刻意撩拨或故意出错。平淡自然通常比用力表演更合适。"
+    +"心声也一样，可以简短自然，不必写成分析报告。";
 }
 function isBuiltinHumanChat(p){
   return !!(p&&(p.builtin==="humanChat"||p.id===BUILTIN_HUMAN_CHAT_ID));
@@ -6024,6 +6093,10 @@ function ensureBuiltinHumanChatPreset(){
     p.charIds=[];
     if(p.enabled==null) p.enabled=true;
     if(typeof p.systemPrompt!=="string") p.systemPrompt=humanChatDefaultText();
+    /* 没改过的旧版默认原文（克制版或十条绝对版）自动升级到新版软化十条；
+       用户改过的内容保留不动 */
+    else if(p.systemPrompt===humanChatLegacyDefaultText()
+      ||p.systemPrompt===humanChatPreviousDefaultText()) p.systemPrompt=humanChatDefaultText();
     if(!Array.isArray(p.prompts)) p.prompts=[];
     /* 同 id/同标记的重复记录只留第一条（比如旧备份里混进来的） */
     S.presets=S.presets.filter(function(x){return x===p||!isBuiltinHumanChat(x);});
@@ -12203,18 +12276,18 @@ function typingLabelForItem(it){
     group_redpacket:"正在发群红包",group_collect:"正在发起群收款",
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
-    change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在回复",
-    x_follow:"正在回复",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在回复";
+    change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在输入",
+    x_follow:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
   room.typingLabel=label||"";
   var el=$("#typing-label");
-  if(el) el.textContent=room.typingLabel||"正在回复";
+  if(el) el.textContent=room.typingLabel||"正在输入";
   var sub=$("#room-sub");
   if(sub){
     sub.textContent=room.generating
-      ? (room.typingLabel||"正在回复")+"…"
+      ? (room.typingLabel||"正在输入")+"…"
       : (cs(char).blocked?"已拉黑":(charAgeGenderLine(char)||"点头像看心声"));
     /* 状态标记供聊天主题 CSS 区分在线 / 正在回复 / 已拉黑 */
     sub.setAttribute("data-status",room.generating?"typing"
@@ -12222,6 +12295,40 @@ function setRoomTyping(char,label){
   }
 }
 function delayMs(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+/* 模拟真人打字：回复逐条弹出，每条弹出前先停在「正在输入」，
+   间隔按这条的长度算——短句快（约 0.4 秒），长句慢，正常速度封顶约 2 秒，
+   再带一点随机抖动，不像节拍器。第一条在生成期间已经「打」了一阵，
+   只补一小段。聊天设置里可关（关掉即整轮一起弹出），也可调快慢。 */
+function typingWaitMs(char,it,idx){
+  var st=cs(char);
+  if(st.typingSim===false) return 0;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
+  var speed=st.typingSpeed==="slow"?1.5:(st.typingSpeed==="fast"?0.55:1);
+  var len=it&&it.text?String(it.text).length:0;
+  var base;
+  if(!it||it.type==="text"||it.type==="voice") base=Math.min(2000,380+len*45);
+  else if(it.type==="sticker") base=650;
+  else if(it.type==="image") base=900;
+  else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar") base=150;
+  else base=800;
+  if(idx===0) base*=0.6;
+  var wait=Math.round(base*(0.85+Math.random()*0.3)*speed);
+  var cap=st.typingSpeed==="slow"?3000:2000;
+  return Math.max(120,Math.min(cap,wait));
+}
+/* 等待期间点了停止就立刻结束等待，不把人晾在间隔里 */
+function typingDelay(ms,signal){
+  if(!ms||ms<=0) return Promise.resolve();
+  return new Promise(function(resolve){
+    var end=Date.now()+ms;
+    (function tick(){
+      if(signal&&signal.aborted){ resolve(); return; }
+      var left=end-Date.now();
+      if(left<=0){ resolve(); return; }
+      setTimeout(tick,Math.min(100,left));
+    })();
+  });
+}
 function materializeAssistantItem(char,it,flags){
   function base(extra){
     var f={deferOrganize:true,deferTranslate:true};
@@ -12353,9 +12460,7 @@ function deliverAssistantItems(char,items,flags,opts){
       if(cs(char).blocked) return null;
       setRoomTyping(char,typingLabelForItem(it));
       if(isViewingRoom(char.id)) renderMsgs("");
-      var wait=idx===0?260:Math.min(1100,380+(it.text?it.text.length*16:220));
-      if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) wait=0;
-      return delayMs(wait).then(function(){
+      return typingDelay(typingWaitMs(char,it,idx),opts.signal).then(function(){
         if(opts.signal&&opts.signal.aborted) return null;
         var itemFlags=flags;
         if(idx===0&&innerVoice){
@@ -13351,7 +13456,7 @@ function charLanguageReminder(char){
   return text;
 }
 /* 活人感说话方式：内容不在代码里写死，读世界书预设「内置 · 活人感聊天」
-   （默认克制版原文见 humanChatDefaultText，用户可编辑/开关/恢复默认）。
+   （默认原文见 humanChatDefaultText：人设优先 + 十条默认习惯，用户可编辑/开关/恢复默认）。
    只进对话场景——聊天/群聊/主动消息/一起听/一起看（chatFormat 或显式
    humanChat），以及通话、X/论坛私信、一起读的讨论/段评（显式 humanChat）。
    发帖、动态、评论、好友申请、结构化 JSON 任务不带：那里的长度与格式
@@ -14313,7 +14418,7 @@ function renderChatRoom(){
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="room-back" aria-label="返回消息">'+ICONS.back+'</button>'
     +'<button class="room-head-avatar" id="room-avatar" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),chatAvatarOf(char))
-    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub" data-status="'+(st.blocked?"blocked":((room.generating&&room.generatingCharId===char.id)?"typing":"online"))+'">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在回复")+"…"):(charAgeGenderLine(char)||"点头像看心声")))+'</div></span></button>'
+    +'<span class="room-head-name"><h2>'+esc(displayName(char))+'</h2><div class="sub" id="room-sub" data-status="'+(st.blocked?"blocked":((room.generating&&room.generatingCharId===char.id)?"typing":"online"))+'">'+esc(st.blocked?"已拉黑":((room.generating&&room.generatingCharId===char.id)?((room.typingLabel||"正在输入")+"…"):(charAgeGenderLine(char)||"点头像看心声")))+'</div></span></button>'
     +'<button class="icon-btn" id="room-menu" aria-label="聊天设置">'+ICONS.more+'</button></header>'
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
     +(st.blocked?'<div class="blocked-banner"><span style="flex:1">你已拉黑'+esc(displayName(char))+'，不能发送消息，角色也不会主动联系你。</span><button class="link-text" id="room-unblock">解除拉黑</button></div>':"")
@@ -15078,9 +15183,10 @@ function renderMsgs(streamingText){
     return sep+msgHTML(char,m,i,{merged:merged});
   }).join("");
   var typingLabel=null;
-  if(streamingText!=null) typingLabel=streamingText||room.typingLabel||"正在回复";
-  else if(room.generating&&room.generatingCharId===char.id) typingLabel=room.typingLabel||"正在回复";
-  else if(typeof proactiveBusy!=="undefined"&&proactiveBusy[char.id]) typingLabel="正在回复";
+  if(streamingText!=null) typingLabel=streamingText||room.typingLabel||"正在输入";
+  else if(room.generating&&room.generatingCharId===char.id) typingLabel=room.typingLabel||"正在输入";
+  else if(typeof proactiveBusy!=="undefined"&&proactiveBusy[char.id]) typingLabel="正在输入";
+  else if(typeof inviteBusy!=="undefined"&&inviteBusy[char.id]) typingLabel="正在输入";
   if(typingLabel!=null){
     html+='<div class="msg" id="typing-row" aria-live="polite">'
       +'<button class="avatar-btn" data-inner-avatar="-1" aria-label="查看'+esc(displayName(char))+'的心声">'+avatarHTML(displayName(char),chatAvatarOf(char))+(typeof beautyAvatarFrameHTML==="function"?beautyAvatarFrameHTML():"")+'</button>'
@@ -15369,7 +15475,7 @@ function generateReply(prepared,continueMode){
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
   room.generating=true;
   room.generatingCharId=char.id;
-  room.typingLabel="正在回复";
+  room.typingLabel="正在输入";
   if(room.autosize)room.autosize();
   if(isViewingRoom(char.id)) renderMsgs("");
   if(!prepared&&embeddingReady()){
@@ -15738,7 +15844,7 @@ function openGroupRoom(groupId){
 function groupHeadSub(group){
   if(groupGen.busy&&groupGen.groupId===group.id&&groupGen.charId){
     var c=charById(groupGen.charId);
-    return (c?displayName(c):"成员")+" 正在回复…";
+    return (c?displayName(c):"成员")+" 正在输入…";
   }
   return groupMembers(group).length+" 位成员 · "+(group.syncMemory?"同步记忆":"不同步记忆");
 }
@@ -16027,7 +16133,7 @@ function renderGroupMsgs(streamingText){
         +'<div class="msg-wrap"><div class="msg-name">'+esc(displayName(typingChar))+'</div>'
         +'<div class="bubble typing-bubble" id="stream-bubble">'
         +'<span class="typing"><i></i><i></i><i></i></span>'
-        +'<span class="typing-label" id="typing-label">'+esc(streamingText||room.typingLabel||"正在回复")+'</span>'
+        +'<span class="typing-label" id="typing-label">'+esc(streamingText||room.typingLabel||"正在输入")+'</span>'
         +'</div></div></div>';
     }
   }
@@ -16862,9 +16968,7 @@ function deliverGroupItems(group,member,items,opts){
       if(group.memberIds.indexOf(member.id)<0||cs(member).blocked) return null;
       room.typingLabel=typingLabelForItem(it);
       if(isViewingGroup(group.id)) renderGroupMsgs("");
-      var wait=idx===0?260:Math.min(1100,380+(it.text?it.text.length*16:220));
-      if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) wait=0;
-      return delayMs(wait).then(function(){
+      return typingDelay(typingWaitMs(member,it,idx),opts.signal).then(function(){
         if(opts.signal&&opts.signal.aborted) return null;
         var itemFlags={};
         if(idx===0&&innerVoice) itemFlags.innerVoice=innerVoice;
@@ -17046,7 +17150,7 @@ function generateGroupReply(onlyCharId,opts){
     var member=responders[i];
     if(group.memberIds.indexOf(member.id)<0||cs(member).blocked){ next(i+1); return; }
     groupGen.charId=member.id;
-    room.typingLabel="正在回复";
+    room.typingLabel="正在输入";
     if(isViewingGroup(group.id)){
       renderGroupMsgs("");
       var sub=$("#room-sub"); if(sub) sub.textContent=groupHeadSub(group);
@@ -17480,6 +17584,14 @@ function renderChatSettings(charId,keepScroll){
     +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号动作，长按气泡看原文",st.filterBrackets)
     +switchRow("timeAware","时间感知","感知当前时间与消息间隔",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","各应用发言自动译简中 · 一轮一次",st.autoTranslate)
+    +switchRow("typingSim","模拟真人打字","回复逐条弹出，长句间隔更久",st.typingSim!==false)
+    +'<div class="row"><div class="r-main"><div class="r-title">打字速度</div>'
+    +'<div class="r-sub">逐条弹出的快慢</div></div>'
+    +'<select class="text-input freq-select" id="cs-typing-speed" aria-label="打字速度">'
+    +[["slow","慢一点"],["normal","正常"],["fast","快一点"]].map(function(o){
+        return '<option value="'+o[0]+'"'+((st.typingSpeed||"normal")===o[0]?" selected":"")+'>'+o[1]+'</option>';
+      }).join("")
+    +'</select></div>'
     +'</div>'
     /* 主动联系 */
     +'<div class="label">主动联系</div><div class="group">'
@@ -17604,7 +17716,7 @@ function renderChatSettings(charId,keepScroll){
         autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"主动线下邀约",
         proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
         allowStickerReply:"允许角色回表情包",allowRichReply:"允许角色主动发特殊消息",
-        allowAvatarChange:"允许角色自己换头像",allowAlt:"允许角色创建小号"};
+        allowAvatarChange:"允许角色自己换头像",allowAlt:"允许角色创建小号",typingSim:"模拟真人打字"};
       toast((labels[key]||key)+(on?"已开启":"已关闭"));
     });
   });
@@ -17643,6 +17755,11 @@ function renderChatSettings(charId,keepScroll){
   if(personaSel) personaSel.addEventListener("change",function(e){
     st.personaId=e.target.value; save();
     toast(st.personaId?"该角色将使用人设「"+personaById(st.personaId).name+"」":"该角色改为跟随当前人设");
+  });
+  var typingSpeedSel=$("#cs-typing-speed");
+  if(typingSpeedSel) typingSpeedSel.addEventListener("change",function(e){
+    st.typingSpeed=e.target.value; save();
+    toast("打字速度已设为"+({slow:"慢一点",normal:"正常",fast:"快一点"}[st.typingSpeed]||"正常"));
   });
   var altFreqSel=$("#cs-alt-freq");
   if(altFreqSel) altFreqSel.addEventListener("change",function(e){
@@ -24444,7 +24561,7 @@ function bindPresets(){
   });
 }
 /* 内置活人感聊天专用编辑页：只能改风格内容和开关，没有采样/作用域/删除，
-   名字固定；恢复默认回到克制版原文（humanChatDefaultText）。 */
+   名字固定；恢复默认回到新版默认原文（humanChatDefaultText）。 */
 function openBuiltinHumanChatEditor(p){
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="bh-back" aria-label="返回预设列表">'+ICONS.back+'</button>'

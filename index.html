@@ -6164,6 +6164,161 @@ function compressImage(file,cb,maxSize,quality){
 }
 /* ================= navigation ================= */
 var screen=$("#screen");
+/* ================= 重渲染保留滚动位置（全页面通用） =================
+   各应用整页重渲染都是 screen.innerHTML=…，旧的滚动容器被销毁、
+   新容器默认停在顶部，于是调整设置/选择选项/上传图片/后台刷新
+   每触发一次重渲染，页面就跳回顶部（仓库分享页选下载条件、传
+   预览图就是这样；设置、美化、角色、世界书、聊天设置、仓库等
+   所有整页重渲染的页面同理）。以前只给聊天/群聊设置、X、论坛
+   等少数页面单独做了 keepScroll，其余页面全漏。
+   这里在 screen 和弹窗 sheet 这两个整页替换入口统一兜底：替换
+   前记下每个已滚动容器的位置和内容指纹，替换后若新容器还是
+   「同一页」（页标题相同，且容器开头文字相同或全文高度重合），
+   就把滚动位置恢复回去；换页/换条目/切标签时指纹对不上，照常
+   从顶部开始。明确要回顶部的跳转（切应用、X/论坛换视图、仓库
+   打开详情、发完动态等）先调 scrollTopOnNextRender() 强制回顶。
+   已有 keepScroll 的页面不受影响：它们在重渲染后显式设的滚动
+   位置照常生效，这里恢复的也是同一个位置。
+   顺带保留输入焦点：输入触发整页重渲染（如仓库搜索）时，输入框
+   被销毁会丢焦点收键盘；新页面有同 id 输入框就把焦点和光标
+   恢复回去。消息流容器（聊天/私信/一起看等）自己管滚到底，
+   不参与恢复。 */
+var scrollKeepForceTop=false;
+function scrollTopOnNextRender(){ scrollKeepForceTop=true; }
+var SCROLL_KEEP_EXCLUDE={"msgs":1,"film-msgs":1,"mlisten-msgs":1,
+  "forum-dm-scroll":1,"call-transcript":1,"vc-speech":1,
+  "vc-history-list":1,"novel-page":1,"mlyrics":1};
+function scrollKeepBase(el){
+  var cls=typeof el.className==="string"?el.className
+    :(el.getAttribute&&el.getAttribute("class"))||"";
+  return el.tagName+"|"+(el.id?"#"+el.id
+    :"."+cls.trim().replace(/\s+/g,"."));
+}
+function scrollKeepExcluded(el){
+  var cls=typeof el.className==="string"?el.className:"";
+  var parts=cls.split(/\s+/);
+  for(var i=0;i<parts.length;i++)
+    if(SCROLL_KEEP_EXCLUDE[parts[i]]) return true;
+  return false;
+}
+function scrollKeepTokens(el){
+  var text=el.tagName==="TEXTAREA"?String(el.value||"")
+    :String(el.textContent||"");
+  text=text.slice(0,20000).replace(/\s+/g," ").trim();
+  if(!text) return {head:"",set:{},n:0};
+  var parts=text.split(" "),set={},n=0;
+  for(var i=0;i<parts.length&&n<900;i++){
+    if(!set[parts[i]]){ set[parts[i]]=1; n++; }
+  }
+  return {head:parts.slice(0,24).join(" "),set:set,n:n};
+}
+function scrollKeepSamePage(oldTok,newTok,titleSame){
+  if(titleSame&&oldTok.head&&oldTok.head===newTok.head) return true;
+  if(titleSame&&!oldTok.n&&!newTok.n) return true;
+  if(!oldTok.n||!newTok.n) return false;
+  var hit=0;
+  for(var k in oldTok.set) if(newTok.set[k]) hit++;
+  /* 标题也变了（世界书/预设改名保存）时要求内容几乎没变才算同页，
+     换条目/换页面的内容重合度远达不到这个线 */
+  return hit/Math.min(oldTok.n,newTok.n)>=(titleSame?0.85:0.92);
+}
+function scrollKeepCapture(root){
+  var titleEl=root.querySelector("h1,h2,h3");
+  var cap={title:titleEl?titleEl.textContent.trim():"",items:[],focus:null};
+  var els=root.querySelectorAll("*"),counts={};
+  for(var i=0;i<els.length;i++){
+    var el=els[i],base=scrollKeepBase(el);
+    var ord=counts[base]||0; counts[base]=ord+1;
+    if(el.tagName==="INPUT"||el.tagName==="SELECT") continue;
+    if(!(el.scrollTop>0||el.scrollLeft>0)) continue;
+    if(el.scrollHeight<=el.clientHeight+1
+        &&el.scrollWidth<=el.clientWidth+1) continue;
+    if(scrollKeepExcluded(el)) continue;
+    cap.items.push({base:base,ord:ord,top:el.scrollTop,left:el.scrollLeft,
+      tok:scrollKeepTokens(el)});
+  }
+  var ae=document.activeElement;
+  if(ae&&ae.id&&root.contains(ae)
+      &&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){
+    var sel=null;
+    try{
+      if(typeof ae.selectionStart==="number")
+        sel=[ae.selectionStart,ae.selectionEnd];
+    }catch(e){}
+    cap.focus={id:ae.id,tag:ae.tagName,value:ae.value,sel:sel};
+  }
+  return cap;
+}
+function scrollKeepRestore(root,cap){
+  var titleEl=root.querySelector("h1,h2,h3");
+  var title=titleEl?titleEl.textContent.trim():"";
+  if(cap.items.length){
+    var els=root.querySelectorAll("*"),counts={},byKey={};
+    for(var i=0;i<els.length;i++){
+      var base=scrollKeepBase(els[i]);
+      var ord=counts[base]||0; counts[base]=ord+1;
+      byKey[base+"@"+ord]=els[i];
+    }
+    cap.items.forEach(function(it){
+      var el=byKey[it.base+"@"+it.ord];
+      if(!el||scrollKeepExcluded(el)) return;
+      if(!scrollKeepSamePage(it.tok,scrollKeepTokens(el),
+          title===cap.title)) return;
+      if(it.top) el.scrollTop=it.top;
+      if(it.left) el.scrollLeft=it.left;
+      /* 预览图等图片还没加载完时内容高度不够，恢复会被钳制得
+         比原来高；等一帧/图片就位后再补一次。期间用户自己滑了
+         （或页面代码显式滚到顶部/底部）就不补，不跟人抢。 */
+      if((it.top&&el.scrollTop>0&&el.scrollTop<it.top)
+          ||(it.left&&el.scrollLeft>0&&el.scrollLeft<it.left)){
+        var cancelled=false;
+        var cancel=function(){ cancelled=true; };
+        ["pointerdown","touchstart","wheel","keydown"].forEach(function(ev){
+          el.addEventListener(ev,cancel,{once:true,passive:true});
+        });
+        var again=function(){
+          if(cancelled||!el.isConnected) return;
+          if(it.top&&el.scrollTop>0&&el.scrollTop<it.top)
+            el.scrollTop=it.top;
+          if(it.left&&el.scrollLeft>0&&el.scrollLeft<it.left)
+            el.scrollLeft=it.left;
+        };
+        if(window.requestAnimationFrame) requestAnimationFrame(again);
+        setTimeout(again,220);
+      }
+    });
+  }
+  if(cap.focus){
+    var f=root.querySelector("#"+CSS.escape(cap.focus.id));
+    if(f&&f.tagName===cap.focus.tag
+        &&(f.value===cap.focus.value||title===cap.title)){
+      try{
+        f.focus({preventScroll:true});
+        if(cap.focus.sel&&f.setSelectionRange)
+          f.setSelectionRange(cap.focus.sel[0],cap.focus.sel[1]);
+      }catch(e){}
+    }
+  }
+}
+function installScrollKeep(root,isScreen){
+  if(!root||root.__scrollKeep) return;
+  var desc=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");
+  if(!desc||!desc.get||!desc.set) return;
+  root.__scrollKeep=true;
+  Object.defineProperty(root,"innerHTML",{
+    configurable:true,enumerable:true,
+    get:function(){ return desc.get.call(root); },
+    set:function(html){
+      var force=isScreen&&scrollKeepForceTop;
+      if(isScreen) scrollKeepForceTop=false;
+      var cap=force?null:scrollKeepCapture(root);
+      desc.set.call(root,html);
+      if(cap) scrollKeepRestore(root,cap);
+    }
+  });
+}
+installScrollKeep(screen,true);
+installScrollKeep(modalSheet,false);
 var nav={app:"desktop",chatTab:"messages",worldSeg:"books",settingsPage:"home",mePage:"home",personaEditId:"",stickerGroup:"全部",contactProfileId:"",contactProfileKind:"live"};
 /* 当前单聊房间的角色 id：该聊天在「美化样式」里单独选了主题时，
    聊天主题按这个角色生效；离开房间（切应用/回列表/进群聊）就清空，
@@ -6183,6 +6338,8 @@ function bindNav(root){
   });
 }
 function goApp(app,opts){
+  /* 切应用是换页，新页面从顶部开始，不保留旧页面滚动位置 */
+  scrollTopOnNextRender();
   /* 新建角色草稿：填了内容就落库，什么都没填就丢弃，不留空白角色 */
   if(typeof settleDraftCharacter==="function") settleDraftCharacter();
   nav.app=app;
@@ -7995,6 +8152,7 @@ function feedHeadHTML(){
 var chatAppViewKey="";
 function renderChatApp(opts){
   opts=opts||{};
+  if(opts.keepScroll===false) scrollTopOnNextRender();
   screen.classList.remove("chat-scope");
   if(btRoomCharId){
     btRoomCharId="";
@@ -28230,6 +28388,7 @@ function xRerender(keepScroll){
   }
 }
 function xGo(view){
+  scrollTopOnNextRender();
   xUI.view=view; xUI.sheet=""; xUI.drawer=false;
   if(view==="notifications"){
     var me=xMyAccount();
@@ -30196,6 +30355,7 @@ function forumRerender(keepScroll){
   renderForumApp(keepScroll);
 }
 function forumGo(view,tab){
+  scrollTopOnNextRender();
   forumUI.view=view;
   if(tab) forumUI.tab=tab;
   renderForumApp(false);
@@ -52812,6 +52972,7 @@ function repoLoadItems(reset){
   });
 }
 function repoOpenDetail(id){
+  scrollTopOnNextRender();
   var cached=repoUI.items.filter(function(x){return x.id===id;})[0]
     ||repoUI.mine.filter(function(x){return x.id===id;})[0];
   repoUI.detail=cached||{id:id,title:"加载中…",category:"character",

@@ -518,8 +518,8 @@
     opacity:0;pointer-events:none;transition:opacity .18s}
   .msg-menu-backdrop.show{opacity:1;pointer-events:auto}
   .msg-actions{display:none}
-  .msg-actions.show{position:fixed;z-index:60;display:grid;gap:2px;padding:10px 8px;
-    background:var(--card);border:1px solid var(--btn-border);border-radius:24px;
+  .msg-actions.show{position:fixed;z-index:60;display:grid;gap:1px;padding:7px 6px;
+    background:var(--card);border:1px solid var(--btn-border);border-radius:18px;
     box-shadow:0 18px 44px rgba(10,10,20,.22),0 3px 12px rgba(10,10,20,.10);
     animation:msg-menu-in .18s cubic-bezier(.3,.9,.3,1)}
   .msg-actions.show.below{animation-name:msg-menu-in-below}
@@ -527,30 +527,26 @@
   @keyframes msg-menu-in-below{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.msg-actions.show{animation:none}.msg-menu-backdrop{transition:none}}
   /* 小尖角指向气泡：菜单在气泡上方时尖角在底部，反之在顶部 */
-  .msg-actions.show::after{content:"";position:absolute;left:var(--caret-x,50%);bottom:-8px;
-    width:14px;height:14px;background:var(--card);border-bottom-right-radius:3px;
+  .msg-actions.show::after{content:"";position:absolute;left:var(--caret-x,50%);bottom:-6px;
+    width:11px;height:11px;background:var(--card);border-bottom-right-radius:3px;
     border-right:1px solid var(--btn-border);border-bottom:1px solid var(--btn-border);
     transform:translateX(-50%) rotate(45deg)}
-  .msg-actions.show.below::after{bottom:auto;top:-8px;border-right:none;border-bottom:none;
+  .msg-actions.show.below::after{bottom:auto;top:-6px;border-right:none;border-bottom:none;
     border-left:1px solid var(--btn-border);border-top:1px solid var(--btn-border);
     border-bottom-right-radius:0;border-top-left-radius:3px}
-  .msg-actions button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
-    padding:9px 2px 7px;border-radius:16px;font-size:12.5px;font-weight:500;color:var(--ink);
+  .msg-actions button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
+    padding:6px 1px 5px;border-radius:12px;font-size:11.5px;font-weight:500;color:var(--ink);
     line-height:1.35;text-align:center;min-width:0}
   .msg-actions button:active{background:var(--card2)}
   .msg-actions button .ma-ico{display:flex;color:var(--ink2)}
-  .msg-actions button .ma-ico svg{width:23px;height:23px}
+  .msg-actions button .ma-ico svg{width:19px;height:19px}
   .msg-actions button.danger{color:var(--danger)}
   .msg-actions button.danger .ma-ico{color:var(--danger)}
-  .msg.menu-open .bubble,.msg.menu-open .voice-card,.msg.menu-open .money-card,
-  .msg.menu-open .location-card,.msg.menu-open .invite-card,
-  .msg.menu-open .img-msg img,.msg.menu-open .sticker-msg,.msg.menu-open .forum-share-card{outline:2px solid var(--blue);outline-offset:2px}
+  /* 长按气泡不加蓝框高亮，只弹菜单 */
+  .msg [data-msg]:focus:not(:focus-visible),.x-bubble:focus:not(:focus-visible){outline:none}
   /* X 私信 / 论坛私信 / 动态评论 / 系统记录：长按同样弹出贴着气泡的菜单 */
   .x-bubble,.forum-bubble,.comment[data-comment],.sys-note[data-sys-msg],
   .x-notif,.forum-notif{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-  .x-bubble.menu-open,.x-notif.menu-open{outline:2px solid var(--xblue);outline-offset:-2px}
-  .forum-bubble.menu-open,.comment.menu-open,.forum-notif.menu-open{outline:2px solid var(--blue);outline-offset:2px;border-radius:10px}
-  .sys-note.menu-open{outline:2px solid var(--blue);outline-offset:3px;border-radius:12px}
   .msg-actions.show.x-menu{background:#ffffff;border-color:#e3e8ec;color:#0f1419;
     box-shadow:0 14px 40px rgba(15,20,25,.20),0 2px 10px rgba(15,20,25,.08)}
   .msg-actions.show.x-menu::after{background:#ffffff;border-color:#e3e8ec}
@@ -1365,13 +1361,13 @@
   /* ================= X app ================= */
   .app-icon .tile.x-tile{background:#000;color:#fff}
   .app-icon .tile.x-tile svg{width:46%;height:46%}
-  .xapp{--xbg:#ffffff;--xink:#0f1419;--xink2:#536471;--xline:#eff3f4;--xblue:#1d9bf0;
+  .xapp{--xbg:#ffffff;--xink:#0f1419;--xink2:#536471;--xline:#eff3f4;--xblue:#1d9bf0;--xthread:#cfd9de;
     --xpink:#f91880;--xgreen:#00ba7c;--xhover:rgba(15,20,25,.035);--xchip:#eff3f4;
     --xnav:rgba(255,255,255,.94);--xshadow:0 8px 30px rgba(15,20,25,.16);
     flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;
     background:var(--xbg);color:var(--xink);overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
-  .xapp.dark{--xbg:#000000;--xink:#e7e9ea;--xink2:#71767b;--xline:#2f3336;
+  .xapp.dark{--xbg:#000000;--xink:#e7e9ea;--xink2:#71767b;--xline:#2f3336;--xthread:#333639;
     --xhover:rgba(231,233,234,.04);--xchip:#202327;--xnav:rgba(0,0,0,.94);
     --xshadow:0 8px 30px rgba(255,255,255,.14)}
   .x-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;
@@ -1427,6 +1423,24 @@
   /* posts */
   .x-post{display:flex;gap:12px;padding:12px 16px 10px;border-bottom:1px solid var(--xline);cursor:pointer;width:100%;text-align:left}
   .x-post:active{background:var(--xhover)}
+  /* 楼中楼串线（真实 X 样式）：竖线穿过头像列把评论和它的回复连起来，
+     同一串里不画分隔线；头像 40 时线在 left:35，44 时 left:37 */
+  .x-post.x-td,.x-post.x-tu,.x-post.x-td44,.x-post.x-tu44{position:relative}
+  .x-post.x-nodiv{border-bottom:none}
+  .x-post.x-td::after,.x-post.x-td44::after{content:"";position:absolute;width:2px;
+    background:var(--xthread);bottom:0;pointer-events:none}
+  .x-post.x-td::after{left:35px;top:56px}
+  .x-post.x-td44::after{left:37px;top:60px}
+  .x-post.x-tu::before,.x-post.x-tu44::before{content:"";position:absolute;width:2px;height:10px;
+    background:var(--xthread);top:0;pointer-events:none}
+  .x-post.x-tu::before{left:35px}
+  .x-post.x-tu44::before{left:37px}
+  .x-show-replies{position:relative;display:block;width:100%;text-align:left;
+    padding:9px 16px 13px 68px;color:var(--xblue);font-size:15px;
+    border-bottom:1px solid var(--xline)}
+  .x-show-replies:active{background:var(--xhover)}
+  .x-show-replies::before{content:"";position:absolute;left:35px;top:0;height:20px;
+    border-left:2px dotted var(--xthread);pointer-events:none}
   .x-pmain{flex:1;min-width:0}
   .x-repost-head{display:flex;align-items:center;gap:6px;color:var(--xink2);font-size:13px;font-weight:700;margin:-2px 0 5px 52px}
   .x-repost-head svg{width:15px;height:15px}
@@ -1634,11 +1648,20 @@
     animation:xdrawer .22s ease-out}
   .x-drawer::-webkit-scrollbar{display:none}
   @keyframes xdrawer{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+  .x-drawer.no-anim{animation:none}
   .x-drawer-head{padding:0 20px 14px;border-bottom:1px solid var(--xline)}
   .x-drawer-item{display:flex;align-items:center;gap:20px;width:100%;text-align:left;padding:15px 20px;
     font-size:19px;font-weight:800;color:var(--xink)}
   .x-drawer-item:active{background:var(--xhover)}
   .x-drawer-item svg{width:25px;height:25px;flex:none}
+  .x-drawer-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .x-drawer-switch{display:flex;align-items:center;gap:10px;padding-top:5px}
+  .x-drawer-alt{border-radius:50%;flex:none;line-height:0}
+  .x-drawer-alt:active{opacity:.65}
+  .x-drawer-more{width:34px;height:34px;border:1.5px solid var(--xink);border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;color:var(--xink)}
+  .x-drawer-more:active{background:var(--xhover)}
+  .x-drawer-more svg{width:17px;height:17px}
   .x-sheet-wrap{position:absolute;inset:0;z-index:22}
   .x-sheet{position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--xbg);border-radius:22px 22px 0 0;
     padding:10px 0 calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -1692,8 +1715,36 @@
   .x-banner-swatches button{width:52px;height:34px;border-radius:9px;border:2px solid transparent;overflow:hidden;padding:0}
   .x-banner-swatches button.on{border-color:var(--xblue)}
   .x-banner-swatches img{width:100%;height:100%;object-fit:cover;display:block}
-  .x-acct-card{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--xline)}
-  .x-acct-actions{display:flex;gap:8px;padding:0 16px 14px 68px;flex-wrap:wrap}
+  .x-acct-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 10px}
+  .x-acct-sec-title{font-size:19px;font-weight:800}
+  .x-acct-wrap{margin:0 16px 12px;border:1px solid var(--xline);border-radius:18px;padding:13px 14px 12px}
+  .x-acct-wrap.current{border-color:rgba(29,155,240,.55);background:rgba(29,155,240,.045)}
+  .x-acct-top{display:flex;gap:11px;align-items:flex-start}
+  .x-acct-meta{flex:1;min-width:0}
+  .x-acct-sub{font-size:13px;color:var(--xink2);line-height:1.55;margin-top:2px;word-break:break-word}
+  .x-acct-pill{flex:none;font-size:11.5px;font-weight:700;color:var(--xblue);background:rgba(29,155,240,.13);border-radius:999px;padding:3px 9px;margin-top:2px;white-space:nowrap}
+  .x-acct-pill.grey{color:var(--xink2);background:var(--xchip)}
+  .x-acct-actions{display:grid;gap:7px;margin-top:12px}
+  .x-acct-btn{height:38px;border-radius:999px;background:var(--xchip);color:var(--xink);font-size:13.5px;font-weight:700;white-space:nowrap;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+  .x-acct-btn svg{width:16px;height:16px;flex:none}
+  .x-acct-btn.primary{background:var(--xblue);color:#fff}
+  .x-acct-btn.danger{background:rgba(244,33,46,.08);color:#f4212e}
+  .x-acct-btn:active{opacity:.72}
+  .x-acct-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:4px 22px 14px;border-bottom:1px solid var(--xline)}
+  .x-acct-sheet-title{font-size:20px;font-weight:800}
+  .x-acct-sheet-close{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--xink)}
+  .x-acct-sheet-close:active{background:var(--xhover)}
+  .x-acct-sheet-close svg{width:20px;height:20px}
+  .x-acct-sheet-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 22px;color:var(--xink)}
+  .x-acct-sheet-row:active{background:var(--xhover)}
+  .x-acct-sheet-main{flex:1;min-width:0}
+  .x-acct-sheet-name{font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .x-acct-sheet-handle{font-size:14.5px;color:var(--xink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .x-acct-sheet-check{margin-left:auto;width:26px;height:26px;border-radius:50%;background:#00ba7c;color:#fff;flex:none;display:flex;align-items:center;justify-content:center}
+  .x-acct-sheet-check svg{width:15px;height:15px}
+  .x-acct-sheet-add{padding:14px 22px 6px}
+  .x-acct-sheet-add button{width:100%;height:52px;border-radius:999px;background:var(--xchip);color:var(--xink);font-size:16px;font-weight:700}
+  .x-acct-sheet-add button:active{opacity:.72}
   .x-chip-btn{border:1px solid var(--xline);border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:700;color:var(--xink)}
   .x-chip-btn:active{background:var(--xhover)}
   .x-chip-btn.blue{color:var(--xblue);border-color:rgba(29,155,240,.5)}
@@ -1705,6 +1756,7 @@
     .x-pname{max-width:40%}
     .x-banner{height:112px}
     .x-compose-main textarea{font-size:17.5px}
+    .x-acct-btn{font-size:12.5px;height:36px}
   }
   /* ================= 论坛 app ================= */
   .forum-share-card{width:min(272px,76vw);background:var(--card);border-radius:20px;box-shadow:var(--card-shadow);
@@ -2357,7 +2409,6 @@
     font-size:12.5px;color:var(--ink3)}
   .msc-open{display:inline-flex;align-items:center;gap:1px;color:var(--blue);font-weight:600}
   .msc-open svg{width:14px;height:14px}
-  .msg.menu-open .music-share-card{outline:2px solid var(--blue);outline-offset:2px}
   .music-vol-row{display:flex;align-items:center;gap:12px;padding:6px 2px}
   .music-vol-row svg{width:20px;height:20px;color:var(--ink2);flex:none}
   .music-rate-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -3133,7 +3184,6 @@
     border-bottom-left-radius:7px;box-shadow:var(--card-shadow)}
   /* 对话气泡长按弹菜单（复制/重新生成/删除），和聊天气泡一致不走系统选字 */
   .ws-msg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-  .ws-msg.menu-open{outline:2px solid var(--blue);outline-offset:2px}
   .ws-retry-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;
     padding:9px 16px;border-radius:999px;background:var(--blue-soft);color:var(--blue);
     font-size:13.5px;font-weight:600}
@@ -4449,7 +4499,7 @@ var ICONS = {
   back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
   chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
   more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
-  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
   stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
   importI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
   exportI:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 8 5-5 5 5"/><path d="M12 3v12"/></svg>',
@@ -10146,9 +10196,9 @@ function chatFormatBlock(char){
   var avatarBlock=avatarPromptBlock(char);
   if(avatarBlock) lines.push(avatarBlock);
   var xAcct=(typeof xAccountForCharObj==="function")?xAccountForCharObj(char):null;
-  if(xAcct&&S.x){
-    var xMe=xMyAccount();
-    if(xMe&&!xIsFollowing(xAcct.id,xMe.id)){
+  if(xAcct&&S.x&&typeof xFollowTargetForChar==="function"){
+    var xTarget=xFollowTargetForChar(char,xAcct);
+    if(xTarget&&!xIsFollowing(xAcct.id,xTarget.id)){
       lines.push('关注对方的 X 账号：{"type":"x_follow"}（只有你已经知道对方的 X 账号、并且你自己决定现在就关注时才加，通常放在数组最后；还不知道对方账号时不要加，也不要只在文字里说关注了却不加这一条）');
     }
   }
@@ -10457,9 +10507,9 @@ function processReplyItems(char,items,opts){
     }else if(it.type==="x_follow"){
       /* 只有真的知道对方账号时才能关注，防止没人告诉他就凭空关注 */
       if(!xFollowSeen&&typeof xKnowledgeState==="function"){
-        var xfAccount=xAccountForCharObj(char),xfMe=xMyAccount();
-        if(xfAccount&&xfMe&&!xIsFollowing(xfAccount.id,xfMe.id)
-          &&xKnowledgeState(char,xfAccount).knows){
+        var xfAccount=xAccountForCharObj(char);
+        var xfTarget=xfAccount?xFollowTargetForChar(char,xfAccount):null;
+        if(xfAccount&&xfTarget&&!xIsFollowing(xfAccount.id,xfTarget.id)){
           xFollowSeen=true; out.push(it);
         }
       }
@@ -10809,7 +10859,12 @@ function personasHTML(){
       +(cur?'<span class="cur-tag">当前人设</span>':"")
       +'<span class="chev" style="color:var(--ink3);display:flex">'+ICONS.chev+'</span></button>';
   }).join("");
+  var xSync=!!(S.x&&S.x.settings&&S.x.settings.syncPersonaAccount);
   return (cards||'<div class="group" style="margin-top:6px"><div class="empty">还没有人设<br>创建一个人设，角色会这样认识你；聊天和发动态都用它</div></div>')
+    +'<div class="group" style="margin-top:12px"><div class="row"><div class="r-main">'
+    +'<div class="r-title">切换人设时同步 X 账号</div>'
+    +'<div class="r-sub">开启后 X 切到该人设对应的账号；关闭则 X 账号不变</div></div>'
+    +'<button class="switch'+(xSync?" on":"")+'" id="persona-x-sync" aria-label="切换人设时同步 X 账号开关"></button></div></div>'
     +'<button class="btn-ghost" id="persona-new" style="margin-top:4px">＋ 添加人设</button>'
     +'<p class="hint">当前人设会注入聊天提示词，{{user}} 宏也会替换成当前人设的名字；发动态时用当前人设的身份。每个角色还可以在聊天设置里单独指定使用哪个人设。</p>';
 }
@@ -10819,6 +10874,13 @@ function bindPersonas(){
       nav.personaEditId=el.getAttribute("data-persona-edit");
       nav.mePage="personaEdit"; renderChatApp();
     });
+  });
+  var xSyncBtn=$("#persona-x-sync");
+  if(xSyncBtn) xSyncBtn.addEventListener("click",function(){
+    ensureXState();
+    S.x.settings.syncPersonaAccount=!S.x.settings.syncPersonaAccount;
+    save(); renderChatApp();
+    toast(S.x.settings.syncPersonaAccount?"已开启：切换人设时同步 X 账号":"已关闭：切换人设时 X 账号不变");
   });
   $("#persona-new").addEventListener("click",function(){
     var p={id:uid("persona"),name:"新人设",avatar:"",desc:"",identity:""};
@@ -10831,6 +10893,15 @@ function personaEditHTML(){
   if(!p.id) return '<div class="group" style="margin-top:6px"><div class="empty">还没有人设<br>先添加一个人设，再回来编辑</div></div>'
     +'<button class="btn-primary" id="pe-create-first">＋ 添加人设</button>';
   var cur=p.id===S.activePersonaId;
+  var myAccts=(S.x&&Array.isArray(S.x.accounts))
+    ?S.x.accounts.filter(function(a){return a.ownerType==="me";}):[];
+  var mappedAcct=myAccts.filter(function(a){return a.personaId===p.id;})[0]||null;
+  var xAcctOptions='<option value=""'+(!mappedAcct?" selected":"")+'>未指定</option>'
+    +myAccts.map(function(a){
+        return '<option value="'+a.id+'"'+(mappedAcct&&a.id===mappedAcct.id?" selected":"")+'>@'
+          +esc(a.handle)+' · '+esc(a.displayName)+'（'+esc(xAccountPersonaLabel(a))+'）</option>';
+      }).join("")
+    +'<option value="__new__">新建主账号给这个人设</option>';
   return '<div class="group" style="margin-top:6px;padding-top:18px;padding-bottom:20px">'
     +'<div style="display:flex;align-items:center;gap:15px">'+avatarHTML(p.name,p.avatar)
     +'<div class="r-main"><div style="font-size:18px;font-weight:700">'+esc(p.name||"未命名")+'</div>'
@@ -10841,6 +10912,8 @@ function personaEditHTML(){
     +'<div class="field-label">名字</div><input class="text-input" id="pe-name" value="'+esc(p.name)+'">'
     +'<div class="field-label">自我描述</div><textarea class="field" id="pe-desc" placeholder="你的身份、性格、习惯…角色会这样认识你">'+esc(p.desc)+'</textarea>'
     +'<div class="field-label">身份 / 关系说明</div><textarea class="field" id="pe-identity" placeholder="如：和某个角色是青梅竹马；在这个世界里是旅行商人…" style="min-height:60px">'+esc(p.identity||"")+'</textarea>'
+    +'<div class="field-label">对应 X 账号</div><select class="text-input" id="pe-x-account">'+xAcctOptions+'</select>'
+    +'<p class="hint" style="margin:8px 2px 0">开启「切换人设时同步 X 账号」后，切换到这个人设时 X 会切到这个账号；没指定则自动新建主账号。</p>'
     +'</div>'
     +'<button class="btn-primary" id="pe-save" style="margin-bottom:11px">保存人设</button>'
     +(cur?"":'<button class="btn-ghost" id="pe-activate" style="margin-bottom:11px">设为当前人设</button>')
@@ -10857,6 +10930,24 @@ function bindPersonaEdit(){
     p.name=$("#pe-name").value.trim()||"未命名";
     p.desc=$("#pe-desc").value;
     p.identity=$("#pe-identity").value;
+    var xsel=$("#pe-x-account");
+    if(xsel){
+      if(xsel.value==="__new__"){
+        var na=xCreatePersonaAccount(p);
+        if(na) xsel.value=na.id;
+      }else if(S.x&&Array.isArray(S.x.accounts)){
+        var xv=xsel.value;
+        S.x.accounts.forEach(function(a){
+          if(a.ownerType==="me"&&a.personaId===p.id&&a.id!==xv){
+            a.personaId=""; a.personaUnmapped=true;
+          }
+        });
+        if(xv){
+          var ta=xAccountById(xv);
+          if(ta&&ta.ownerType==="me") xSetAccountPersona(ta,p.id);
+        }
+      }
+    }
     syncPersona(); save();
   }
   $("#pe-save").addEventListener("click",function(){
@@ -10864,8 +10955,12 @@ function bindPersonaEdit(){
   });
   var act=$("#pe-activate");
   if(act) act.addEventListener("click",function(){
-    collect(); S.activePersonaId=p.id; syncPersona(); save();
-    toast("已切换当前人设为「"+p.name+"」"); renderChatApp();
+    collect(); S.activePersonaId=p.id; syncPersona();
+    var synced=xPersonaSyncOn()?xSyncAccountToPersona(p):null;
+    save();
+    toast(synced?("已切换人设为「"+p.name+"」，X 已切到 @"+synced.handle)
+      :("已切换当前人设为「"+p.name+"」"));
+    renderChatApp();
   });
   $("#pe-avatar").addEventListener("click",function(){
     collect();
@@ -10882,7 +10977,17 @@ function bindPersonaEdit(){
       S.personas=S.personas.filter(function(x){return x.id!==p.id;});
       if(S.activePersonaId===p.id) S.activePersonaId=S.personas.length?S.personas[0].id:"";
       S.characters.forEach(function(c){ if(cs(c).personaId===p.id) cs(c).personaId=""; });
-      syncPersona(); save();
+      if(S.x&&Array.isArray(S.x.accounts)){
+        S.x.accounts.forEach(function(a){
+          if(a.ownerType==="me"&&a.personaId===p.id){ a.personaId=""; a.personaUnmapped=true; }
+        });
+      }
+      syncPersona();
+      if(xPersonaSyncOn()){
+        var np=personaById(S.activePersonaId);
+        if(np) xSyncAccountToPersona(np);
+      }
+      save();
       nav.mePage="personas"; renderChatApp(); toast("人设已删除");
     },true);
   });
@@ -12109,8 +12214,10 @@ function maybeAutoTranslateBatch(char,msgs,after){
 /* X / 动态 / 论坛等应用的角色发言也走同一套自动翻译：
    一轮多条打包一次调用，译文存回各条目的 translation 字段。
    items: [{id,text|body|title+body,translation}]，after 负责重渲染 */
-function maybeAutoTranslateItems(char,items,after,sourceLabel){
-  if(!char||!cs(char).autoTranslate||!items||!items.length) return;
+function maybeAutoTranslateItems(char,items,after,sourceLabel,opts){
+  opts=opts||{};
+  if(!char||(!opts.force&&!cs(char).autoTranslate)||!items||!items.length)
+    return Promise.resolve(true);
   /* 先把条目原文后附的括号译文拆进 translation，原文只留外语 */
   var extractedAny=false;
   items.forEach(function(it){
@@ -12127,14 +12234,17 @@ function maybeAutoTranslateItems(char,items,after,sourceLabel){
       text:it.text||((it.title?it.title+"\n":"")+(it.body||"")),
       translation:it.translation||"",_item:it};
   });
-  translateMessagesBatch(char,adapters,sourceLabel).then(function(done){
-    if(!done.length&&!extractedAny) return;
-    done.forEach(function(a){ if(a.translation) a._item.translation=a.translation; });
-    save();
-    if(after) after();
+  return translateMessagesBatch(char,adapters,sourceLabel).then(function(done){
+    if(done.length||extractedAny){
+      done.forEach(function(a){ if(a.translation) a._item.translation=a.translation; });
+      save();
+      if(after) after();
+    }
+    return true;
   }).catch(function(){
     if(extractedAny&&after) after();
-    if(!cs(char).mute) toast("自动翻译失败，原文不受影响");
+    if(!opts.quiet&&!cs(char).mute) toast("自动翻译失败，原文不受影响");
+    return false;
   });
 }
 /* 单条入口（通话气泡、拒接后补发等不走 deliver 的路径）：
@@ -12805,12 +12915,12 @@ function positionMsgMenu(act,anchor){
   var phone=document.querySelector(".phone");
   var pr=phone?phone.getBoundingClientRect()
     :{left:0,right:window.innerWidth,top:0,bottom:window.innerHeight,width:window.innerWidth};
-  act.style.width=Math.min(pr.width-24,cols*78)+"px";
+  act.style.width=Math.min(pr.width-24,cols*60)+"px";
   act.style.left="0px"; act.style.top="0px"; act.style.visibility="hidden";
   act.classList.add("show");
   var mw=act.offsetWidth,mh=act.offsetHeight;
   var ar=anchor.getBoundingClientRect();
-  var gap=11,margin=12;
+  var gap=9,margin=12;
   var left=Math.min(Math.max(ar.left+ar.width/2-mw/2,pr.left+margin),pr.right-margin-mw);
   var spaceAbove=ar.top-pr.top,spaceBelow=pr.bottom-ar.bottom;
   var below;
@@ -12821,7 +12931,7 @@ function positionMsgMenu(act,anchor){
   top=Math.min(Math.max(top,pr.top+margin),Math.max(pr.top+margin,pr.bottom-margin-mh));
   act.classList.toggle("below",below);
   act.style.left=left+"px"; act.style.top=top+"px";
-  var caretX=Math.min(Math.max(ar.left+ar.width/2-left,26),Math.max(26,mw-26));
+  var caretX=Math.min(Math.max(ar.left+ar.width/2-left,22),Math.max(22,mw-22));
   act.style.setProperty("--caret-x",caretX+"px");
   act.style.transformOrigin=caretX+"px "+(below?"0%":"100%");
   act.style.visibility="";
@@ -14979,9 +15089,9 @@ function groupFormatBlock(member,group){
       +S.stickers.map(function(x){return x.name;}).join("、"));
   }
   var gxAcct=(typeof xAccountForCharObj==="function")?xAccountForCharObj(member):null;
-  if(gxAcct&&S.x){
-    var gxMe=xMyAccount();
-    if(gxMe&&!xIsFollowing(gxAcct.id,gxMe.id)){
+  if(gxAcct&&S.x&&typeof xFollowTargetForChar==="function"){
+    var gxTarget=xFollowTargetForChar(member,gxAcct);
+    if(gxTarget&&!xIsFollowing(gxAcct.id,gxTarget.id)){
       lines.push('关注对方的 X 账号：{"type":"x_follow"}（只有你已经知道对方的 X 账号、并且你自己决定现在就关注时才加；还不知道时不要加）');
     }
   }
@@ -20663,7 +20773,7 @@ function openCharEditor(charId,fromApp){
       ?'<div style="font-size:15px;font-weight:600">@'+esc(xAccountOfChar(c.id).handle)+' · '+esc(xAccountOfChar(c.id).displayName)+'</div>'
         +'<p class="hint" style="margin:6px 0 12px">已绑定 X 账号，会在 X 应用里发帖、回复和点赞；私信只回复你先发的内容，不会主动给你发私信。'
         +esc(xKnowledgeSummary(c,xAccountOfChar(c.id)))
-        +(xMyAccount()&&xIsFollowing(xAccountOfChar(c.id).id,xMyAccount().id)?' · 已关注你':' · 未关注你')
+        +(xMyAccount()&&xIsFollowing(xAccountOfChar(c.id).id,xMyAccount().id)?' · 已关注当前账号':' · 未关注当前账号')
         +'。认识与默认关注可在「编辑 X 账号」里单独设置。</p>'
         +'<div class="btn-row"><button class="btn-ghost" id="ce-x-edit">编辑 X 账号</button>'
         +'<button class="btn-ghost" id="ce-x-home">查看 X 主页</button></div>'
@@ -23330,6 +23440,7 @@ bookmark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 bookmarkFill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3.5h12V21l-6-4.4L6 21z"/></svg>',
 share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V3.8M7.6 8 12 3.6 16.4 8"/><path d="M5 12.5v7A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8v-7"/></svg>',
 more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+moreV:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
 back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M10.5 6 4.5 12l6 6"/></svg>',
 gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M19.3 14.8a1.7 1.7 0 0 0.3 1.9l.1.1a2.1 2.1 0 1 1-3 3l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2.1 2.1 0 1 1-4.2 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2.1 2.1 0 1 1-3-3l.1-.1a1.7 1.7 0 0 0.3-1.9 1.7 1.7 0 0 0-1.5-1H2a2.1 2.1 0 1 1 0-4.2h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2.1 2.1 0 1 1 3-3l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2.1 2.1 0 1 1 4.2 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2.1 2.1 0 1 1 3 3l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H22a2.1 2.1 0 1 1 0 4.2h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
 user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 3.7-5.7 7.5-5.7s6.7 1.9 7.5 5.7"/></svg>',
@@ -23350,6 +23461,7 @@ ban:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.
 eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.9A9.4 9.4 0 0 1 12 5.8c5.5 0 9.5 6.2 9.5 6.2a17.6 17.6 0 0 1-3.3 3.7M6.6 7.6A16.9 16.9 0 0 0 2.5 12S6.5 18.2 12 18.2c1.5 0 2.9-.5 4.1-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
 pinPost:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 3.2a1.4 1.4 0 0 1 2 0l4.3 4.3a1.4 1.4 0 0 1 0 2l-1.7 1.7-4.2-.9-3 3.4 4.2-1.9 1.9-1.7-1.7.4-4.2-3.4-3.4-3.6.5L.5 9l3.9-3.9.4 3.6 3.4 3.4 3-3-.9-4.2z" transform="rotate(20 12 12)"/></svg>',
 refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6.1"/><path d="M20.8 2.8v4.4h-4.4"/></svg>',
+switch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H20"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20.5 16.5H4"/></svg>',
 send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 2.4 2.7 10.1c-.8.3-.8 1.4.1 1.7l4.8 1.5 1.9 5.9c.3.8 1.3 1 1.9.4l2.7-2.7 4.9 3.6c.7.5 1.7.1 1.9-.7l2.3-16c.2-1-.8-1.8-1.3-1.4ZM8.9 12.6l9.7-6.1-8.2 7.4-.4 3-1.1-4.3Z"/></svg>',
 play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
 flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 21.5v-17"/><path d="M5 4.5c4-2.2 7 2 12.2v8.6c-5 1.8-8-2.4-12-.2"/></svg>',
@@ -23371,8 +23483,8 @@ var X_BANNERS=[
 ];
 function defaultXState(){
 return {settings:{appearance:"auto",notifyLike:true,notifyReply:true,notifyFollow:true,
-notifyMention:true,notifyDm:true,autoInteract:false,blockedAccounts:[]},
-accounts:[],posts:[],follows:[],notifications:[],dms:[],draft:null};
+notifyMention:true,notifyDm:true,autoInteract:false,translateAll:false,npcEnabled:true,syncPersonaAccount:false,blockedAccounts:[]},
+accounts:[],posts:[],follows:[],notifications:[],dms:[],draft:null,drafts:{},activeMeId:""};
 }
 function ensureXState(){
 if(!S.x||typeof S.x!=="object") S.x=defaultXState();
@@ -23383,7 +23495,39 @@ if(!Array.isArray(S.x.settings.blockedAccounts)) S.x.settings.blockedAccounts=[]
 ["accounts","posts","follows","notifications","dms"].forEach(function(k){
 if(!Array.isArray(S.x[k])) S.x[k]=[];
 });
+if(!S.x.drafts||typeof S.x.drafts!=="object") S.x.drafts={};
 xEnsureMyAccount();
+/* 人设与 X 账号对应关系：每个账号最多对应一个人设、每个人设最多对应一个账号。
+   旧大号没指定过时默认对应当前人设；手动取消指定（personaUnmapped）的不再自动绑回，
+   人设已删除的对应关系清掉，账号本身和它的数据都保留。 */
+var seenPersona={};
+xMyAccounts().forEach(function(a){
+if(a.personaId&&!personaById(a.personaId)){ a.personaId=""; a.personaUnmapped=true; }
+if(a.personaId){
+if(seenPersona[a.personaId]){ a.personaId=""; a.personaUnmapped=true; }
+else seenPersona[a.personaId]=a.id;
+}
+});
+var legacyMain=xMainAccount();
+if(legacyMain&&!legacyMain.isAlt&&!legacyMain.personaId&&!legacyMain.personaUnmapped){
+var ap=(typeof currentPersona==="function")?currentPersona():null;
+if(ap&&ap.id&&!seenPersona[ap.id]) legacyMain.personaId=ap.id;
+}
+/* 多账号迁移：旧数据只有一个「我的账号」（大号），私信线程、草稿和
+   角色的身份认知记录都归到大号名下，小号各自独立、互不串身份。 */
+var main=xMainAccount();
+if(main){
+if(!xMyAccounts().some(function(a){return a.id===S.x.activeMeId;})) S.x.activeMeId=main.id;
+S.x.dms.forEach(function(t){ if(t&&!t.meAccountId) t.meAccountId=main.id; });
+if(S.x.draft&&!S.x.drafts[main.id]){ S.x.drafts[main.id]=S.x.draft; S.x.draft=null; }
+S.x.accounts.forEach(function(a){
+if(!a||a.ownerType!=="char") return;
+if(!a.identityByMe||typeof a.identityByMe!=="object") a.identityByMe={};
+if(!a.identityByMe[main.id]) a.identityByMe[main.id]={mode:a.myAccountKnowledge||"auto",
+revealedAt:a.identityRevealedAt||0,source:a.identityRevealSource||"",
+handle:a.identityRevealedHandle||"",checkedAt:a.identityHistoryCheckedAt||0};
+});
+}
 }
 function xSettings(){ ensureXState(); return S.x.settings;}
 function xHashNum(s){ var h=0; s=String(s||"x"); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h;}
@@ -23410,29 +23554,109 @@ function xAccountByHandle(handle){
 var t=String(handle||"").replace(/^@/,"").toLowerCase();
 return (S.x?S.x.accounts:[]).filter(function(a){return String(a.handle||"").toLowerCase()===t;})[0]||null;
 }
+function xMyAccounts(){
+return (S.x?S.x.accounts:[]).filter(function(a){return a.ownerType==="me";});
+}
+function xMainAccount(){
+var list=xMyAccounts();
+return list.filter(function(a){return !a.isAlt;})[0]||list[0]||null;
+}
+/* 当前正在使用的账号（大号或某个小号）；发帖、私信、通知、关注都按它走 */
 function xMyAccount(){
-return (S.x?S.x.accounts:[]).filter(function(a){return a.ownerType==="me";})[0]||null;
+var list=xMyAccounts();
+if(!list.length) return null;
+var act=list.filter(function(a){return a.id===(S.x&&S.x.activeMeId);})[0];
+return act||xMainAccount();
+}
+function xIsMyAccount(a){ return !!a&&a.ownerType==="me"; }
+function xSwitchMyAccount(id){
+var a=xAccountById(id);
+if(!a||a.ownerType!=="me") return false;
+S.x.activeMeId=id;
+save();
+return true;
+}
+/* ---- 人设 <-> X 账号对应关系 ----
+   对应关系只决定「开启同步时切换人设切到哪个账号」，不强制跟随：
+   同步默认关闭，关着时切换人设 X 账号不变；小号和其它账号随时可手动切换，
+   手动切换不改变对应关系。 */
+function xAccountForPersona(personaId){
+if(!personaId) return null;
+return xMyAccounts().filter(function(a){return a.personaId===personaId;})[0]||null;
+}
+function xPersonaOfAccount(a){
+return a&&a.personaId?personaById(a.personaId):null;
+}
+function xAccountPersonaLabel(a){
+var persona=xPersonaOfAccount(a);
+if(persona) return "人设「"+persona.name+"」"+(a.isAlt?" · 小号":"");
+return a&&a.isAlt?"小号":"大号";
+}
+function xSetAccountPersona(account,personaId){
+if(!account||account.ownerType!=="me") return;
+if(personaId){
+xMyAccounts().forEach(function(a){
+if(a.id!==account.id&&a.personaId===personaId){ a.personaId=""; a.personaUnmapped=true; }
+});
+}
+account.personaId=personaId||"";
+account.personaUnmapped=!personaId;
+}
+function xCreatePersonaAccount(persona){
+if(!persona||!persona.id) return null;
+ensureXState();
+var exist=xAccountForPersona(persona.id);
+if(exist) return exist;
+var account={id:uid("xa"),ownerType:"me",isAlt:false,charId:"",personaId:persona.id,
+personaUnmapped:false,
+handle:xSuggestHandle(persona.name||"我",persona.id),
+displayName:persona.name||"我",avatar:"",banner:X_BANNERS[xHashNum(persona.name||"我")%X_BANNERS.length],
+bio:persona.desc||"",location:"",website:"",verified:false,
+followersBase:0,followingBase:0,style:"",autoPost:false,autoFreqMin:180,nextAutoAt:0,
+likeProb:50,replyProb:40,repostProb:25,joinedAt:Date.now(),pinnedPostId:""};
+S.x.accounts.push(account);
+return account;
+}
+function xPersonaSyncOn(){
+return !!(S.x&&S.x.settings&&S.x.settings.syncPersonaAccount);
+}
+/* 同步开启时切换人设调用：切到该人设对应的账号，没指定过就新建主账号并对应上 */
+function xSyncAccountToPersona(persona){
+if(!persona||!persona.id) return null;
+ensureXState();
+var account=xAccountForPersona(persona.id)||xCreatePersonaAccount(persona);
+if(account) S.x.activeMeId=account.id;
+return account;
+}
+function xDmMeId(thread){
+var main=xMainAccount();
+return (thread&&thread.meAccountId)||(main?main.id:"");
 }
 function xEnsureMyAccount(){
 if(!S.x) return null;
-var mine=xMyAccount();
+var mine=xMainAccount();
 var p=(typeof currentPersona==="function")?currentPersona():null;
 if(!mine){
-mine={id:uid("xa"),ownerType:"me",charId:"",personaId:p?p.id:"",
+mine={id:uid("xa"),ownerType:"me",isAlt:false,charId:"",personaId:p?p.id:"",
 handle:xSuggestHandle(p&&p.name?p.name:"我",p&&p.id?p.id:"me"),
 displayName:p&&p.name?p.name:"我",avatar:"",banner:(typeof X_BANNERS!=="undefined"?X_BANNERS[xHashNum(p?p.name:"我")%X_BANNERS.length]:"linear-gradient(120deg,#1d9bf0,#7856ff)"),
 bio:p?(p.desc||""):"",location:"",website:"",verified:false,
 followersBase:0,followingBase:0,style:"",autoPost:false,autoFreqMin:180,nextAutoAt:0,
 likeProb:50,replyProb:40,repostProb:25,joinedAt:Date.now(),pinnedPostId:""};
 S.x.accounts.push(mine);
+if(!S.x.activeMeId) S.x.activeMeId=mine.id;
 }
 return mine;
 }
 function xAccountAlive(a){
 if(!a) return false;
-if(a.ownerType==="me") return true;
+if(a.ownerType==="me"||a.ownerType==="npc") return true;
 return!!charById(a.charId);
 }
+function xNpcAccounts(){
+return S.x.accounts.filter(function(a){return a.ownerType==="npc"&&xAccountAlive(a);});
+}
+function xNpcEnabled(){ return xSettings().npcEnabled!==false; }
 function xBoundCharAccounts(){
 return S.x.accounts.filter(function(a){return a.ownerType==="char"&&xAccountAlive(a);});
 }
@@ -23440,7 +23664,7 @@ function xCharOfAccount(a){ return a&&a.ownerType==="char"?charById(a.charId):nu
 function xDisplayAvatar(a){
 if(!a) return "";
 if(a.avatar) return a.avatar;
-if(a.ownerType==="me"){ var p=currentPersona(); return p?p.avatar||"":"";}
+if(a.ownerType==="me"){ var p=xPersonaOfAccount(a); return p?p.avatar||"":"";}
 var c=xCharOfAccount(a); return c?c.avatar||"":"";
 }
 function xIsFollowing(fromId,toId){
@@ -23495,7 +23719,15 @@ function xRepliesOf(postId){
 return S.x.posts.filter(function(p){return p.replyToId===postId;})
 .sort(function(a,b){return a.ts-b.ts;});
 }
-function xReplyCount(postId){ return S.x.posts.filter(function(p){return p.replyToId===postId;}).length;}
+function xReplyCount(postId){
+/* 直接评论 + 楼中楼，和帖子详情里能看到的条数一致 */
+var direct=S.x.posts.filter(function(p){return p.replyToId===postId;});
+var nested=0;
+direct.forEach(function(r){
+nested+=S.x.posts.filter(function(p){return p.replyToId===r.id;}).length;
+});
+return direct.length+nested;
+}
 function xIsBlocked(accountId){ return xSettings().blockedAccounts.indexOf(accountId)>=0;}
 function xNotify(toId,fromId,type,postId,text){
 if(!toId||toId===fromId) return;
@@ -23517,7 +23749,9 @@ var me=xMyAccount(); if(!me) return 0;
 return S.x.notifications.filter(function(n){return n.toAccountId===me.id&&!n.read;}).length;
 }
 function xUnreadDmCount(){
-return S.x.dms.reduce(function(s,t){return s+(t.unread||0);},0);
+var me=xMyAccount(); if(!me) return 0;
+return S.x.dms.reduce(function(s,t){
+return s+(xDmMeId(t)===me.id?(t.unread||0):0);},0);
 }
 function xTotalBadge(){ ensureXState(); return xUnreadNotifCount()+xUnreadDmCount();}
 function xFollowerCharIds(accountId){
@@ -23553,6 +23787,10 @@ function addChar(id){ if(id&&participants.indexOf(id)<0) participants.push(id); 
 if(author.ownerType==="char") addChar(author.charId);
 if(targetAuthor&&targetAuthor.ownerType==="char") addChar(targetAuthor.charId);
 xFollowerCharIds(author.id).forEach(addChar);
+if(targetAuthor) xFollowerCharIds(targetAuthor.id).forEach(addChar);
+/* NPC 网友自己发帖、或回复用户且没有角色关注相关账号时，没有角色
+   应该知道这件事，不写记忆，免得角色凭空知道网友的动态。 */
+if(!participants.length) return;
 logMemoryEvent({sourceApp:"x",
 charId:author.ownerType==="char"?author.charId:(participants[0]||""),
 type:"x_post",refId:post.id,
@@ -23592,7 +23830,7 @@ if(account.ownerType==="char"&&post.text&&typeof maybeAutoTranslateItems==="func
 var postChar=xCharOfAccount(account);
 if(postChar) maybeAutoTranslateItems(postChar,[post],function(){
 if(nav.app==="x") xRerender(true);
-},"X");
+},"X",{force:!!xSettings().translateAll});
 }
 return post;
 }
@@ -23605,8 +23843,9 @@ xNotify(to.id,from.id,"follow","", "");
 if(!opts.skipMemory){
 var fromChar=from.ownerType==="char"?from.charId:"";
 var toChar=to.ownerType==="char"?to.charId:"";
-logMemoryEvent({sourceApp:"x",charId:toChar||fromChar,type:"x_follow",
-refId:"follow_"+from.id+"_"+to.id+"_"+Date.now(),actor:fromChar||"me",scope:"char",
+if(fromChar||toChar) logMemoryEvent({sourceApp:"x",charId:toChar||fromChar,type:"x_follow",
+refId:"follow_"+from.id+"_"+to.id+"_"+Date.now(),
+actor:fromChar||(from.ownerType==="me"?"me":""),scope:"char",
 participants:[toChar,fromChar].filter(Boolean),
 text:from.displayName+"（@"+from.handle+"）在 X 关注了 "+to.displayName+"（@"+to.handle+"）"});
 }
@@ -23629,6 +23868,29 @@ function xOwnerCharOf(char){ return char&&char.isAlt?ownerCharOf(char):char; }
 function xAccountForCharObj(char){
   if(!char) return null;
   return xAccountOfChar(char.isAlt?char.ownerCharId:char.id);
+}
+/* 角色对「我的每个账号」的认知分开记：知道大号是你，不等于知道小号也是你。
+   identityByMe[我的账号id] = {mode,revealedAt,source,handle,checkedAt}；
+   大号那份同时镜像到旧字段，兼容旧备份与旧代码路径。 */
+function xIdentityRec(account,me,create){
+if(!account||!me) return null;
+if(!account.identityByMe||typeof account.identityByMe!=="object") account.identityByMe={};
+var rec=account.identityByMe[me.id];
+if(!rec){
+rec={mode:"auto",revealedAt:0,source:"",handle:"",checkedAt:0};
+if(create!==false) account.identityByMe[me.id]=rec;
+}
+return rec;
+}
+function xSyncLegacyIdentity(account,me,rec){
+var main=xMainAccount();
+if(main&&me&&main.id===me.id&&rec){
+account.myAccountKnowledge=rec.mode||"auto";
+account.identityRevealedAt=rec.revealedAt||0;
+account.identityRevealSource=rec.source||"";
+account.identityRevealedHandle=rec.handle||"";
+account.identityHistoryCheckedAt=rec.checkedAt||0;
+}
 }
 function xEscapeReg(s){ return String(s||"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function xSettingKnowledge(char,account,me){
@@ -23668,7 +23930,7 @@ function xSettingKnowledge(char,account,me){
 function xHasXInteraction(account,me){
   if(!account||!me||!S.x) return false;
   if(xIsFollowing(account.id,me.id)||xIsFollowing(me.id,account.id)) return true;
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,me.id);
   if(thread&&thread.messages&&thread.messages.length) return true;
   return S.x.posts.some(function(p){
     var parent=p.replyToId?xPostById(p.replyToId):null;
@@ -23686,9 +23948,9 @@ function xHasXInteraction(account,me){
     return false;
   });
 }
-function xDetectIdentityDisclosure(text,char,source){
+function xDetectIdentityDisclosure(text,char,source,meOpt){
   text=String(text||"");
-  var me=xMyAccount();
+  var me=meOpt||xMyAccount();
   var account=xAccountForCharObj(char);
   var userName=char?userNameFor(xOwnerCharOf(char)):"";
   var mentionedX=/(^|[^A-Za-z])X([^A-Za-z]|$)|推特|Twitter/i.test(text)
@@ -23715,45 +23977,84 @@ function xDetectIdentityDisclosure(text,char,source){
     var other=xAccountByHandle(statedHandle);
     if(other&&me&&other.id!==me.id) statedOther=true;
   }
-  var revealed=false;
+  var revealed=false,revealedByHandle=false;
   if(me&&new RegExp("@"+xEscapeReg(me.handle)+"(?![A-Za-z0-9_])","i").test(text)
-    &&(mentionedX||/是我|我的|关注|账号|帐号/.test(text))) revealed=true;
+    &&(mentionedX||/是我|我的|关注|账号|帐号/.test(text))){ revealed=true; revealedByHandle=true; }
+  if(statedHandle&&me&&statedHandle.toLowerCase()===String(me.handle).toLowerCase()
+    &&(mentionedX||statedVia===2)){ revealedByHandle=true; }
   /* 「账号是 @foo」这种没提 X 的说法不能算暴露 X 身份，可能是别的平台或别人的账号 */
   if(statedHandle&&!statedOther&&(mentionedX||statedVia===2)) revealed=true;
-  if(/我在\s*(?:X|推特|Twitter)\s*上\s*(?:叫|是)\s*[^\s，。！？]{1,20}/i.test(text)) revealed=true;
+  var nameMatch=text.match(/我在\s*(?:X|推特|Twitter)\s*上\s*(?:叫|是)\s*([^\s，。！？]{1,20})/i);
+  if(nameMatch&&me&&(nameMatch[1]===me.displayName
+    ||nameMatch[1].replace(/^@/,"").toLowerCase()===String(me.handle).toLowerCase()
+    ||xMyAccounts().length<=1)) revealed=true;
   if(mentionedX&&/(关注了你|给你点赞|点赞了你的|评论了你的|回复了你的|转发了你的|收藏了你的)/.test(text)) revealed=true;
   if(/(?:X|推特|Twitter)[^。\n]{0,20}(?:那个|的)?\s*@?[A-Za-z0-9_]*\s*(?:是|就是)我/i.test(text)) revealed=true;
   if(source==="x-dm"&&userName&&userName!=="我"
     &&(text.indexOf("我是"+userName)>=0||text.indexOf("我就是"+userName)>=0)) revealed=true;
   if(source==="x-dm"&&/(和你聊天的人|聊天应用里和你聊|私聊里和你聊|我们平时聊天)/.test(text)) revealed=true;
-  return {mentionedX:mentionedX,revealed:revealed,explicitFollowAsk:explicitFollowAsk,
-    claimFollowed:claimFollowed,statedHandle:statedHandle};
+  return {mentionedX:mentionedX,revealed:revealed,revealedByHandle:revealedByHandle,
+    explicitFollowAsk:explicitFollowAsk,claimFollowed:claimFollowed,
+    statedHandle:statedHandle,meId:me?me.id:""};
 }
-function xMarkIdentityRevealed(account,source,ts,statedHandle){
+/* 聊天里表明身份时逐个账号判定：写明了哪个 handle 就只暴露那个账号；
+   没写明 handle 的泛称（「我在 X 关注了你」）归到当前正在用的账号。 */
+function xDetectAnyIdentityDisclosure(text,char,source){
+  var list=xMyAccounts();
+  var results=list.map(function(me){ return xDetectIdentityDisclosure(text,char,source,me); });
+  var byHandle=results.filter(function(d){return d.revealed&&d.revealedByHandle;})[0];
+  var active=xMyAccount();
+  var generic=results.filter(function(d){
+    return d.revealed&&active&&d.meId===active.id;})[0]
+    ||results.filter(function(d){return d.revealed;})[0];
+  var hit=byHandle||generic||results[0]||{mentionedX:false,revealed:false};
+  return {mentionedX:results.some(function(d){return d.mentionedX;}),
+    revealed:!!(byHandle||generic),revealedByHandle:!!byHandle,
+    explicitFollowAsk:results.some(function(d){return d.explicitFollowAsk;}),
+    claimFollowed:results.some(function(d){return d.claimFollowed;}),
+    statedHandle:hit.statedHandle||"",
+    revealedMeId:(byHandle||generic)?(byHandle||generic).meId:""};
+}
+function xMarkIdentityRevealed(account,source,ts,statedHandle,meOpt){
   if(!account) return false;
+  var me=meOpt||xMyAccount();
+  if(!me) return false;
+  var rec=xIdentityRec(account,me);
   var changed=false;
-  if(!account.identityRevealedAt){
-    account.identityRevealedAt=ts||Date.now();
-    account.identityRevealSource=source||"chat";
+  if(!rec.revealedAt){
+    rec.revealedAt=ts||Date.now();
+    rec.source=source||"chat";
     changed=true;
-    xLogIdentityReveal(account,account.identityRevealSource,account.identityRevealedAt);
+    xLogIdentityReveal(account,rec.source,rec.revealedAt,me);
   }
-  if(statedHandle&&account.identityRevealedHandle!==statedHandle){
-    account.identityRevealedHandle=statedHandle;
+  if(statedHandle&&rec.handle!==statedHandle){
+    rec.handle=statedHandle;
     changed=true;
   }
-  if(changed) save();
+  if(changed){ xSyncLegacyIdentity(account,me,rec); save(); }
   return changed;
 }
-function xScanIdentityHistory(char,account){
-  if(!char||!account||account.identityRevealedAt||account.identityHistoryCheckedAt) return false;
+function xScanIdentityHistory(char,account,meOpt){
+  var me=meOpt||xMyAccount();
+  if(!char||!account||!me) return false;
+  var rec=xIdentityRec(account,me);
+  if(rec.revealedAt||rec.checkedAt) return false;
   var owner=xOwnerCharOf(char);
+  var main=xMainAccount();
   var found=null;
+  function counts(d,source){
+    if(!d.revealed) return false;
+    if(source==="x-dm"||d.revealedByHandle) return true;
+    /* 聊天/群聊里没写明 handle 的旧话，默认说的是该人设对应的账号
+       （没指定过则按旧大号），不能连带暴露小号或其它人设的账号 */
+    var mapped=xAccountForPersona(personaForChar(owner).id);
+    return mapped?me.id===mapped.id:!!(main&&me.id===main.id);
+  }
   function scan(msgs,source){
     (msgs||[]).slice(-300).forEach(function(m){
       if(found||!m||m.role!=="me"||!m.text) return;
-      var d=xDetectIdentityDisclosure(m.text,owner,source);
-      if(d.revealed) found={ts:m.ts||Date.now(),source:source,statedHandle:d.statedHandle};
+      var d=xDetectIdentityDisclosure(m.text,owner,source,me);
+      if(counts(d,source)) found={ts:m.ts||Date.now(),source:source,statedHandle:d.statedHandle};
     });
   }
   scan(S.chats[owner.id],"chat");
@@ -23763,37 +24064,45 @@ function xScanIdentityHistory(char,account){
   (S.groups||[]).forEach(function(g){
     if((g.memberIds||[]).indexOf(owner.id)>=0) scan((S.groupChats||{})[g.id],"group");
   });
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,me.id);
   if(thread){
     thread.messages.slice(-300).forEach(function(m){
       if(found||m.from!=="me") return;
-      var d=xDetectIdentityDisclosure(m.text,owner,"x-dm");
-      if(d.revealed) found={ts:m.ts||Date.now(),source:"x-dm",statedHandle:d.statedHandle};
+      var d=xDetectIdentityDisclosure(m.text,owner,"x-dm",me);
+      if(counts(d,"x-dm")) found={ts:m.ts||Date.now(),source:"x-dm",statedHandle:d.statedHandle};
     });
   }
-  account.identityHistoryCheckedAt=Date.now();
+  rec.checkedAt=Date.now();
   if(found){
-    account.identityRevealedAt=found.ts;
-    account.identityRevealSource=found.source;
-    if(found.statedHandle) account.identityRevealedHandle=found.statedHandle;
-    xLogIdentityReveal(account,found.source,found.ts);
+    rec.revealedAt=found.ts;
+    rec.source=found.source;
+    if(found.statedHandle) rec.handle=found.statedHandle;
+    xLogIdentityReveal(account,found.source,found.ts,me);
   }
+  xSyncLegacyIdentity(account,me,rec);
   save();
   return !!found;
 }
 /* 删除气泡后复查身份暴露：告诉账号的那条消息被删掉、且其他地方
    （聊天/群聊/X 私信）再没有表明过身份时，角色就忘掉「这个账号是你」，
    连身份来源的记忆事件一起清。手动设为认识的不受影响（那是设定）。 */
-function xFindIdentityDisclosure(char,account){
+function xFindIdentityDisclosure(char,account,meOpt){
+  var me=meOpt||xMyAccount();
+  if(!me) return null;
   var owner=xOwnerCharOf(char);
+  var main=xMainAccount();
   var found=null;
   function scan(msgs,source){
     (msgs||[]).forEach(function(m){
       if(found||!m) return;
       var mine=source==="x-dm"?m.from==="me":m.role==="me";
       if(!mine||!m.text) return;
-      var d=xDetectIdentityDisclosure(m.text,owner,source);
-      if(d.revealed) found={ts:m.ts||Date.now(),source:source,statedHandle:d.statedHandle};
+      var d=xDetectIdentityDisclosure(m.text,owner,source,me);
+      var mapped=xAccountForPersona(personaForChar(owner).id);
+      if(d.revealed&&(source==="x-dm"||d.revealedByHandle
+        ||(mapped?me.id===mapped.id:(main&&me.id===main.id)))){
+        found={ts:m.ts||Date.now(),source:source,statedHandle:d.statedHandle};
+      }
     });
   }
   scan(S.chats[owner.id],"chat");
@@ -23803,7 +24112,7 @@ function xFindIdentityDisclosure(char,account){
   (S.groups||[]).forEach(function(g){
     if((g.memberIds||[]).indexOf(owner.id)>=0) scan((S.groupChats||{})[g.id],"group");
   });
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,me.id);
   if(thread) scan(thread.messages,"x-dm");
   return found;
 }
@@ -23811,29 +24120,37 @@ function xRecheckIdentityAfterDelete(char){
   if(!char||!S.x) return false;
   var owner=xOwnerCharOf(char);
   var account=xAccountForCharObj(owner);
-  if(!account||!account.identityRevealedAt) return false;
-  var found=xFindIdentityDisclosure(owner,account);
-  if(found){
-    if(account.identityRevealSource!==found.source){
-      account.identityRevealSource=found.source;
-      account.identityRevealedAt=found.ts;
-      save();
+  if(!account) return false;
+  var changedAny=false;
+  xMyAccounts().forEach(function(me){
+    var rec=xIdentityRec(account,me,false);
+    if(!rec||!rec.revealedAt) return;
+    var found=xFindIdentityDisclosure(owner,account,me);
+    if(found){
+      if(rec.source!==found.source){
+        rec.source=found.source;
+        rec.revealedAt=found.ts;
+        xSyncLegacyIdentity(account,me,rec);
+        save();
+      }
+      return;
     }
-    return false;
-  }
-  var me=xMyAccount();
-  account.identityRevealedAt=0;
-  account.identityRevealSource="";
-  account.identityRevealedHandle="";
-  account.identityHistoryCheckedAt=Date.now();
-  if(typeof purgeMemoryForDeleted==="function"){
-    purgeMemoryForDeleted({refIds:["x_reveal_"+account.id],
-      texts:me?[userNameFor(owner)+" 的 X 账号是 @"+me.handle,
-        "自己的 X 账号是 @"+me.handle]:[],
-      charIds:[owner.id]});
-  }
-  save();
-  return true;
+    rec.revealedAt=0;
+    rec.source="";
+    rec.handle="";
+    rec.checkedAt=Date.now();
+    xSyncLegacyIdentity(account,me,rec);
+    if(typeof purgeMemoryForDeleted==="function"){
+      purgeMemoryForDeleted({refIds:["x_reveal_"+account.id+"_"+me.id,
+          "x_reveal_"+account.id],
+        texts:[userNameFor(owner)+" 的 X 账号是 @"+me.handle,
+          "自己的 X 账号是 @"+me.handle],
+        charIds:[owner.id]});
+    }
+    changedAny=true;
+  });
+  if(changedAny) save();
+  return changedAny;
 }
 /* 删/改气泡后统一复查：X 账号和论坛昵称的身份暴露都按剩余记录重算 */
 function recheckIdentityAfterDelete(char){
@@ -23841,22 +24158,23 @@ function recheckIdentityAfterDelete(char){
   if(typeof xRecheckIdentityAfterDelete==="function") xRecheckIdentityAfterDelete(char);
   if(typeof forumRecheckRevealAfterDelete==="function") forumRecheckRevealAfterDelete(char);
 }
-function xKnowledgeState(char,account){
+function xKnowledgeState(char,account,meOpt){
   account=account||xAccountForCharObj(char);
-  var me=xMyAccount();
-  var mode=(account&&account.myAccountKnowledge)||"auto";
+  var me=meOpt||xMyAccount();
+  var rec=(account&&me)?xIdentityRec(account,me):null;
+  var mode=(rec&&rec.mode)||"auto";
   if(!char||!account||!me){
-    return {knows:false,familiar:false,mode:mode,reason:"还没有绑定 X 账号"};
+    return {knows:false,familiar:false,mode:mode,reason:"还没有绑定 X 账号",meId:me?me.id:""};
   }
-  if(mode==="auto"&&!account.identityRevealedAt) xScanIdentityHistory(char,account);
+  if(mode==="auto"&&!rec.revealedAt) xScanIdentityHistory(char,account,me);
   var setting=xSettingKnowledge(char,account,me);
   var familiar=xHasXInteraction(account,me);
   var knows=false,reason="";
-  if(account.identityRevealedAt){
+  if(rec.revealedAt){
     knows=true;
-    reason=account.identityRevealSource==="x-dm"?"你在 X 私信里表明了身份"
-      :account.identityRevealSource==="group"?"你在群聊里告诉了 TA 你的账号"
-      :"你在聊天里告诉了 TA 你的账号";
+    reason=rec.source==="x-dm"?"你在 X 私信里表明了身份"
+      :rec.source==="group"?"你在群聊里告诉了 TA 这个账号"
+      :"你在聊天里告诉了 TA 这个账号";
   }else if(mode==="knows"){
     knows=true; reason="你手动设为认识";
   }else if(mode==="unknown"){
@@ -23868,28 +24186,31 @@ function xKnowledgeState(char,account){
   }else{
     knows=false; reason="设定里没写认识，你也还没告诉 TA";
   }
-  return {knows:knows,familiar:familiar,mode:mode,setting:setting,reason:reason};
+  return {knows:knows,familiar:familiar,mode:mode,setting:setting,reason:reason,meId:me.id};
 }
-function xKnowledgeSummary(char,account){
-  var st=xKnowledgeState(char,account);
-  return (st.knows?"认识你的 X 账号":"不认识你的 X 账号")+"（"+st.reason+"）"
-    +(st.familiar?"，已经和你的账号互动过":"，还没和你的账号互动过");
+function xKnowledgeSummary(char,account,meOpt){
+  var me=meOpt||xMyAccount();
+  var st=xKnowledgeState(char,account,me);
+  var label=xMyAccounts().length>1&&me?("你的账号 @"+me.handle):"你的 X 账号";
+  return (st.knows?"认识"+label:"不认识"+label)+"（"+st.reason+"）"
+    +(st.familiar?"，已经和这个账号互动过":"，还没和这个账号互动过");
 }
 /* 身份来源的角色视角说法，专供提示词用：state.reason 是写给用户看的
    （「你在聊天里告诉了 TA」里的「你」是用户），原样塞进角色提示词会主客颠倒，
    角色会以为是自己告诉了对方、甚至以为账号是被对方找出来的。 */
-function xIdentityProvenanceText(char,account){
+function xIdentityProvenanceText(char,account,meOpt){
   account=account||xAccountForCharObj(char);
-  var me=xMyAccount();
+  var me=meOpt||xMyAccount();
   if(!char||!account||!me) return "";
-  var st=xKnowledgeState(char,account);
+  var st=xKnowledgeState(char,account,me);
   if(!st.knows) return "";
+  var rec=xIdentityRec(account,me,false)||{};
   var userName=userNameFor(char);
   var parts=[];
-  if(account.identityRevealedAt){
-    if(account.identityRevealSource==="x-dm"){
+  if(rec.revealedAt){
+    if(rec.source==="x-dm"){
       parts.push(userName+"之前在 X 私信里亲口告诉过你，这个账号就是 TA 本人");
-    }else if(account.identityRevealSource==="group"){
+    }else if(rec.source==="group"){
       parts.push(userName+"之前在群聊里主动告诉过你，TA 的 X 账号是 @"+me.handle);
     }else{
       parts.push(userName+"之前在聊天应用里主动告诉过你，TA 的 X 账号是 @"+me.handle);
@@ -23930,12 +24251,12 @@ function xRecentChatText(char,place){
       return "- "+(m.role==="me"?userName:"你")+"："+clipText(m.text,140);
     }).join("\n");
 }
-function xLogIdentityReveal(account,source,ts){
-  var char=xCharOfAccount(account),me=xMyAccount();
+function xLogIdentityReveal(account,source,ts,meOpt){
+  var char=xCharOfAccount(account),me=meOpt||xMyAccount();
   if(!char||!me||typeof logMemoryEvent!=="function") return;
   var where=source==="x-dm"?"X 私信里":source==="group"?"群聊里":"聊天应用里";
   logMemoryEvent({sourceApp:"x",charId:char.id,type:"x_identity_revealed",
-    refId:"x_reveal_"+account.id,actor:"me",scope:"char",participants:[char.id],
+    refId:"x_reveal_"+account.id+"_"+me.id,actor:"me",scope:"char",participants:[char.id],
     ts:ts||Date.now(),
     text:userNameFor(char)+" 在"+where+"告诉 "+char.name+"：自己的 X 账号是 @"
       +me.handle+"（"+me.displayName+"）。"});
@@ -23946,16 +24267,27 @@ function xCancelPendingXFollow(accountId){
     delete xFollowTimers[accountId];
   }
 }
+function xKnownMyAccounts(char,account){
+  return xMyAccounts().filter(function(me){
+    return xKnowledgeState(char,account,me).knows;
+  });
+}
+function xFollowTargetForChar(char,account){
+  var known=xKnownMyAccounts(char,account);
+  if(!known.length) return null;
+  var unfollowed=known.filter(function(me){ return !xIsFollowing(account.id,me.id); });
+  return unfollowed[0]||known[0];
+}
 function xApplyCharFollowMe(char,opts){
   opts=opts||{};
   ensureXState();
   var owner=xOwnerCharOf(char);
   var account=xAccountForCharObj(owner);
-  var me=xMyAccount();
+  var me=opts.me||xFollowTargetForChar(owner,account);
   if(!owner||!account||!me||cs(owner).blocked) return false;
   if(xIsFollowing(account.id,me.id)) return false;
-  if(!xKnowledgeState(owner,account).knows) return false;
-  xCancelPendingXFollow(account.id);
+  if(!xKnowledgeState(owner,account,me).knows) return false;
+  xCancelPendingXFollow(account.id+"_"+me.id);
   xSetFollow(account,me,true);
   if(opts.source!=="x-dm"){
     pushSystemNote(owner,displayName(owner)+" 在 X 关注了你");
@@ -23966,61 +24298,70 @@ function xApplyCharFollowMe(char,opts){
   if(!opts.quiet&&S.settings.notify) toast(displayName(owner)+" 在 X 关注了你");
   return true;
 }
-function xMaybeFollowAfterDisclosure(char,detect,source){
+function xMaybeFollowAfterDisclosure(char,detect,source,meOpt){
   var owner=xOwnerCharOf(char);
   var account=xAccountForCharObj(owner);
-  var me=xMyAccount();
+  var me=meOpt||xFollowTargetForChar(owner,account);
   if(!owner||!account||!me||cs(owner).blocked) return;
   if(xIsFollowing(account.id,me.id)) return;
-  if(!xKnowledgeState(owner,account).knows) return;
+  if(!xKnowledgeState(owner,account,me).knows) return;
   var chance=detect.explicitFollowAsk?0.9
     :Math.min(0.8,Math.max(0.35,(account.likeProb==null?55:account.likeProb)/100));
   if(Math.random()>chance) return;
-  xCancelPendingXFollow(account.id);
+  var key=account.id+"_"+me.id;
+  xCancelPendingXFollow(key);
   var delay=detect.explicitFollowAsk?(6000+Math.random()*12000):(12000+Math.random()*33000);
-  xFollowTimers[account.id]=setTimeout(function(){
-    delete xFollowTimers[account.id];
+  xFollowTimers[key]=setTimeout(function(){
+    delete xFollowTimers[key];
     var liveChar=charById(owner.id);
-    if(liveChar) xApplyCharFollowMe(liveChar,{source:source||"chat"});
+    if(liveChar) xApplyCharFollowMe(liveChar,{source:source||"chat",me:me});
   },delay);
 }
-function xHandleChatDisclosure(char,text,source){
+function xHandleChatDisclosure(char,text,source,meOpt){
   if(!char||!text) return null;
   ensureXState();
   var owner=xOwnerCharOf(char);
   var account=xAccountForCharObj(owner);
   if(!account) return null;
-  var detect=xDetectIdentityDisclosure(text,owner,source||"chat");
-  var me=xMyAccount();
-  if(detect.claimFollowed&&me&&!xIsFollowing(me.id,account.id)){
-    xSetFollow(me,account,true,{skipMemory:true});
+  var detect=meOpt
+    ?xDetectIdentityDisclosure(text,owner,source||"chat",meOpt)
+    :xDetectAnyIdentityDisclosure(text,owner,source||"chat");
+  var revealedMe=detect.revealedMeId?xAccountById(detect.revealedMeId):meOpt;
+  if(detect.claimFollowed){
+    var claimMe=revealedMe||xMyAccount();
+    if(claimMe&&!xIsFollowing(claimMe.id,account.id)){
+      xSetFollow(claimMe,account,true,{skipMemory:true});
+    }
   }
-  if(detect.revealed){
-    xMarkIdentityRevealed(account,source||"chat",Date.now(),detect.statedHandle);
-    xMaybeFollowAfterDisclosure(owner,detect,source||"chat");
-  }else if(detect.explicitFollowAsk&&xKnowledgeState(owner,account).knows){
-    xMaybeFollowAfterDisclosure(owner,detect,source||"chat");
+  if(detect.revealed&&revealedMe){
+    xMarkIdentityRevealed(account,source||"chat",Date.now(),detect.statedHandle,revealedMe);
+    xMaybeFollowAfterDisclosure(owner,detect,source||"chat",revealedMe);
+  }else if(detect.explicitFollowAsk){
+    var target=xFollowTargetForChar(owner,account);
+    if(target) xMaybeFollowAfterDisclosure(owner,detect,source||"chat",target);
   }
   return detect;
 }
 function xDisclosureNoteForText(char,text){
   var owner=xOwnerCharOf(char);
   var account=xAccountForCharObj(owner);
-  var me=xMyAccount();
-  if(!owner||!account||!me) return "";
-  var detect=xDetectIdentityDisclosure(text,owner,"chat");
+  if(!owner||!account||!xMyAccounts().length) return "";
+  var detect=xDetectAnyIdentityDisclosure(text,owner,"chat");
   if(!detect.mentionedX) return "";
-  var state=xKnowledgeState(owner,account);
-  var following=xIsFollowing(account.id,me.id);
-  if(!detect.revealed&&!state.knows){
+  var known=xKnownMyAccounts(owner,account);
+  var revealedMe=detect.revealedMeId?xAccountById(detect.revealedMeId):null;
+  if(!detect.revealed&&!known.length){
     return "[X 账号] 对方刚聊起 X，但还没有告诉你 TA 的账号。你不知道 TA 的 X 账号是什么，不要假装知道、不要编造账号或互动记录；如果自然，可以问 TA 账号是什么。";
   }
-  if((detect.revealed||detect.explicitFollowAsk)&&state.knows&&!following){
-    return "[X 账号] 对方刚"+(detect.revealed?"主动告诉了你 TA 的 X 账号 @"+me.handle:"邀请你在 X 上关注 TA")
+  var target=revealedMe||xFollowTargetForChar(owner,account);
+  if((detect.revealed||detect.explicitFollowAsk)&&target
+    &&xKnowledgeState(owner,account,target).knows
+    &&!xIsFollowing(account.id,target.id)){
+    return "[X 账号] 对方刚"+(detect.revealed?"主动告诉了你 TA 的 X 账号 @"+target.handle:"邀请你在 X 上关注 TA")
       +"。你现在知道这个账号就是对方本人。按你的性格自然回应；如果你决定现在就关注 TA，在 JSON 数组最后加 {\"type\":\"x_follow\"}，不要只在文字里说关注了却不加；不想关注或想晚点再说，就不要加，也不要假装已经关注。";
   }
-  if(following){
-    return "[X 账号] 你已经在 X 关注了对方（@"+me.handle+"），不要说自己还没关注或刚刚才关注，除非对方问起。";
+  if(target&&xIsFollowing(account.id,target.id)){
+    return "[X 账号] 你已经在 X 关注了对方（@"+target.handle+"），不要说自己还没关注或刚刚才关注，除非对方问起。";
   }
   return "";
 }
@@ -24046,7 +24387,7 @@ followersBase:0,followingBase:0,
 style:"",autoPost:false,autoFreqMin:180,nextAutoAt:0,
 likeProb:55,replyProb:45,repostProb:25,joinedAt:Date.now(),pinnedPostId:"",
 myAccountKnowledge:opts.knowledge||"auto",identityRevealedAt:0,identityRevealSource:"",
-identityRevealedHandle:"",identityHistoryCheckedAt:0};
+identityRevealedHandle:"",identityHistoryCheckedAt:0,identityByMe:{}};
 S.x.accounts.push(account);
 var me=xMyAccount();
 /* 默认关注由绑定时单独设置：默认我关注 TA，TA 不默认关注我 */
@@ -24103,38 +24444,59 @@ return doomed.length;
 function xUnbindAccount(account){
 var myPostIds=S.x.posts.filter(function(p){return p.accountId===account.id;})
 .map(function(p){return p.id;});
-var thread=xDmThread(account.id,false);
-var dmTexts=thread?thread.messages.map(function(m){return m.text;}):[];
-var dmIds=thread?thread.messages.map(function(m){return m.id;}):[];
+/* 角色账号：和它全部私信线程（每个我的账号各一条）一起清；
+   我的小号：用这个小号发过的全部私信一起清 */
+var threads=S.x.dms.filter(function(t){
+return t.accountId===account.id||xDmMeId(t)===account.id;});
+var dmTexts=[],dmIds=[],dmCharIds=[];
+threads.forEach(function(t){
+var ta=xAccountById(t.accountId);
+if(ta&&ta.ownerType==="char"&&dmCharIds.indexOf(ta.charId)<0) dmCharIds.push(ta.charId);
+t.messages.forEach(function(m){ dmTexts.push(m.text); dmIds.push(m.id); });
+});
 xDeletePostsWithMemory(myPostIds);
 S.x.posts.forEach(function(p){
 p.likes=(p.likes||[]).filter(function(id){return id!==account.id;});
 p.reposts=(p.reposts||[]).filter(function(id){return id!==account.id;});
 p.bookmarks=(p.bookmarks||[]).filter(function(id){return id!==account.id;});
+if(p.poll&&Array.isArray(p.poll.options)) p.poll.options.forEach(function(o){
+o.votes=(o.votes||[]).filter(function(id){return id!==account.id;});
+});
 });
 S.x.follows=S.x.follows.filter(function(f){return f.from!==account.id&&f.to!==account.id;});
 S.x.notifications=S.x.notifications.filter(function(n){
 return n.toAccountId!==account.id&&n.fromAccountId!==account.id;
 });
-S.x.dms=S.x.dms.filter(function(t){return t.accountId!==account.id;});
+S.x.dms=S.x.dms.filter(function(t){
+return t.accountId!==account.id&&xDmMeId(t)!==account.id;});
 S.x.accounts=S.x.accounts.filter(function(a){return a.id!==account.id;});
+S.x.accounts.forEach(function(a){
+if(a.identityByMe) delete a.identityByMe[account.id];
+});
+if(S.x.drafts) delete S.x.drafts[account.id];
+if(S.x.activeMeId===account.id){
+var fallback=xAccountForPersona(S.activePersonaId)||xMainAccount();
+S.x.activeMeId=fallback?fallback.id:"";
+}
 if(S.x.settings&&S.x.settings.blockedAccounts){
 S.x.settings.blockedAccounts=S.x.settings.blockedAccounts.filter(function(id){return id!==account.id;});
 }
-purgeMemoryForDeleted({refIds:dmIds,texts:dmTexts,
+var charIds=account.ownerType==="char"&&account.charId?[account.charId]:dmCharIds;
+purgeMemoryForDeleted({refIds:dmIds.concat(["x_reveal_"+account.id]),
+texts:dmTexts.filter(Boolean),
 eventFilter:function(e){
 var ref=String(e.refId||"");
-return ref.indexOf("follow_")===0
-&&(ref.indexOf("follow_"+account.id+"_")===0||ref.indexOf("_"+account.id+"_")>0);
+return (ref.indexOf("follow_")===0
+&&(ref.indexOf("follow_"+account.id+"_")===0||ref.indexOf("_"+account.id+"_")>0))
+||ref.indexOf("x_reveal_")===0&&ref.slice(-account.id.length-1)==="_"+account.id;
 },
-charIds:account.ownerType==="char"&&account.charId?[account.charId]:[]});
+charIds:charIds});
 save();
 }
-
-
-/* 旧版本写死的模板内容清理：带 template 标记的 X 帖子/私信、X 路人账号
-   及其评论、模板好友申请，打开新版时一并删除，派生记忆同步清掉。
-   用户自己发的内容、API 生成的内容、已同意后建好的小号都不动。 */
+/* 旧版本写死的模板内容清理：带 template 标记的 X 帖子/私信、旧版模板
+   路人账号（没有 apiGenerated 标记）及其评论、模板好友申请，打开新版时
+   一并删除，派生记忆同步清掉。用户自己发的内容、API 生成的内容（含现在
+   的 NPC 网友账号）、已同意后建好的小号都不动。 */
 function purgeLegacyTemplateContent(){
   var refIds=[],texts=[],charIds=[],prefixes=[],changed=false;
   function addChar(id){ if(id&&charIds.indexOf(id)<0) charIds.push(id); }
@@ -24150,7 +24512,7 @@ function purgeLegacyTemplateContent(){
   }
   var npcIds={};
   if(S.x&&Array.isArray(S.x.accounts)){
-    S.x.accounts.forEach(function(a){ if(a&&a.ownerType==="npc") npcIds[a.id]=true; });
+    S.x.accounts.forEach(function(a){ if(a&&a.ownerType==="npc"&&!a.apiGenerated) npcIds[a.id]=true; });
   }
   if(S.x&&Array.isArray(S.x.posts)){
     var doomedIds={};
@@ -24250,11 +24612,11 @@ function purgeLegacyTemplateContent(){
   }
 }
 
-/* ---- X generation：只走角色自己的 API，没 API 或生成失败就不发任何内容 ---- */
+/* ---- X generation：角色走自己的 API，NPC 网友走全局 API；没 API 或生成失败就不发任何内容 ---- */
 /* 「我的 X 账号」与某角色账号之间的真实记录小结，含否定事实：
    没发过帖、没点赞评论过等都要明说，模型才不会凭印象编造互动。 */
-function xMeFactsLines(account,peerLabel){
-  var me=xMyAccount();
+function xMeFactsLines(account,peerLabel,meOpt){
+  var me=meOpt||xMyAccount();
   if(!me||!account||!S.x) return [];
   var peer=peerLabel||("账号 "+me.displayName+"（@"+me.handle+"）");
   var myPosts=S.x.posts.filter(function(p){return p.accountId===me.id&&!p.replyToId;})
@@ -24305,21 +24667,21 @@ function xMeFactsLines(account,peerLabel){
     :"你从未点赞、评论、转发或引用过"+peer+"的帖子：不要假装已经点赞、评论或转发过。");
   lines.push((xIsFollowing(me.id,account.id)?peer+"关注了你":peer+"没有关注你")
     +"；"+(xIsFollowing(account.id,me.id)?"你关注了"+peer:"你还没有关注"+peer)+"。");
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,me.id);
   var dmCount=thread?thread.messages.length:0;
   lines.push(dmCount
     ?"你和"+peer+"在 X 私信里聊过 "+dmCount+" 条。"
     :"你和"+peer+"还没在 X 私信里聊过。");
   return lines;
 }
-function xFactsText(account){
+function xFactsText(account,meOpt){
   var char=xCharOfAccount(account);
-  var me=xMyAccount();
+  var me=meOpt||xMyAccount();
   if(!char||!me) return "";
-  var knows=xKnowledgeState(char,account).knows;
+  var knows=xKnowledgeState(char,account,me).knows;
   var peer=knows?userNameFor(char):("账号 "+me.displayName+"（@"+me.handle+"）");
   return "[X 上的真实记录 · 只能按这个说，记录里没有的事就是没发生]\n"
-    +xMeFactsLines(account,peer).map(function(l){return "- "+l;}).join("\n")
+    +xMeFactsLines(account,peer,me).map(function(l){return "- "+l;}).join("\n")
     +"\n铁律：涉及帖子、评论、点赞、转发、关注、私信时，只能说上面记录里明确发生过的事；"
     +"记录里没有的，一律当作没发生，绝不编造。你也看不到对方是否在线，不要说「看到你上线了」。"
     +"哪怕你之前说过与记录矛盾的话，那也是说错了，不要再沿用，自然地按真实情况说话，不要提记录或系统。";
@@ -24384,11 +24746,15 @@ function xGenerateText(account,kind,ctx){
     return Promise.reject(new Error("「"+char.name+"」还没有可用的 API，无法在 X 生成内容。配好接口后才会发帖、回复或私信。"));
   }
   var instruction;
-  var kState=xKnowledgeState(char,account);
+  /* 对方是我的哪个账号（大号/小号）就按哪个账号的认知判定，
+     不能拿当前切换到的账号去套：知道大号是你，不等于知道小号也是你。 */
+  var peer=ctx.peerAccountId?xAccountById(ctx.peerAccountId):null;
+  var peerIsMine=!!(peer&&peer.ownerType==="me");
+  var kState=xKnowledgeState(char,account,peerIsMine?peer:null);
   var targetNote="";
   if(ctx.targetIsMe){
     targetNote=kState.knows
-      ?"对方就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account)
+      ?"对方就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account,peer)
         +"。对方来和你互动完全在意料之中，不要表现得像被找到或被识破，"
         +"也不要问对方怎么知道是你、怎么找到你的账号。"
       :"对方只是 X 上的一个账号，你不知道 TA 是谁，也不知道 TA 和"+userNameFor(char)+"有什么关系，不要把对方当成"+userNameFor(char)+"本人。";
@@ -24408,7 +24774,7 @@ function xGenerateText(account,kind,ctx){
       ?userNameFor(char)
       :("X 用户 "+(ctx.peerName||"对方")+"（@"+(ctx.peerHandle||"")+"）");
     var dmIdentity=kState.knows
-      ?"你知道这个账号就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account)
+      ?"你知道这个账号就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account,peer)
         +"。所以对方现在来私信跟你打招呼完全在意料之中，一点都不意外："
         +"不要表现得像被找到、被识破或被吓到，也不要问对方怎么知道是你、怎么找到你的账号，"
         +"就像早就约好了一样自然地接话。"
@@ -24423,17 +24789,20 @@ function xGenerateText(account,kind,ctx){
   /* 真实记录注入：私信对象、回复/引用对象是我，或角色已见过/认识我的账号时，
      把含否定事实的记录小结给模型；否则只给通用铁律，不泄露我的账号存在。 */
   var includeFacts=kind==="dm"||ctx.targetIsMe||kState.knows||kState.familiar;
-  var factsText=includeFacts?xFactsText(account)
+  var factsText=includeFacts?xFactsText(account,peerIsMine?peer:null)
     :"[真实性铁律] 涉及帖子、评论、点赞、转发、关注、私信时，只能说上下文里明确发生过的事；"
       +"没有记录的互动一律当作没发生，不要声称刷到谁的帖子、收到谁的评论或私信；你也看不到任何人是否在线。";
   /* 最近聊天原文同步进 X 生成：私信对象是陌生账号（还没表明身份）时不带，
      免得把聊天里的私事漏给「陌生人」；其余情况都带，角色在 X 上才接得上近况。 */
-  var includeChat=kind==="post"||kState.knows||(kind!=="dm"&&!ctx.targetIsMe);
+  var includeChat=kind==="post"||kState.knows||(kind!=="dm"&&!peerIsMine);
   var recentChat=includeChat?xRecentChatText(char):"";
+  var xTransNote=(xSettings().translateAll&&!cs(char).autoTranslate)
+    ?"\n[翻译] 用户已开启 X 全部翻译：你只写原文，不要在原文后面或正文任何位置附括号译文，也不要另外发一条译文；系统会在原文下方单独显示译文。人设里要求附括号译文的规定本次不执行。"
+    :"";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
     {recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
      extraSystem:xAccountContextText(account)+(factsText?"\n"+factsText:"")
-       +(recentChat?"\n"+recentChat:"")});
+       +(recentChat?"\n"+recentChat:"")+xTransNote});
   return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500,usageSource:"X · "+displayName(char)+" "+({post:"发帖",reply:"回复",quote:"引用转发",dm:"私信回复"}[kind]||"生成内容")})
     .then(function(text){
       if(kind==="dm"){
@@ -24480,10 +24849,10 @@ function xCharReply(account,parentPost){
       +"先发了帖子「"+clipText(grand.text||"[图片/视频]",140)+"」，对方是在这条帖子下面回复你的。"
       +"你要回应的是对方这句回复本身，贴合它的话头，不要答非所问。";
   }
-  var meAcct=xMyAccount();
   return xGenerateText(account,"reply",{
     targetAuthor:parentAuthor?(parentAuthor.displayName+" @"+parentAuthor.handle):"",
-    targetIsMe:!!(meAcct&&parentPost.accountId===meAcct.id),
+    targetIsMe:!!(parentAuthor&&parentAuthor.ownerType==="me"),
+    peerAccountId:parentAuthor?parentAuthor.id:"",
     targetText:parentPost.text,threadText:threadText,
     isReplyToMe:!!(grand&&grand.accountId===account.id)}).then(function(r){
     var post=xCreatePost(account,{text:r.text,replyToId:parentPost.id});
@@ -24496,10 +24865,10 @@ function xCharQuote(account,quotedPost){
   if(xGenBusy[account.id]) return Promise.resolve(null);
   xGenBusy[account.id]=true;
   var qa=xAccountById(quotedPost.accountId);
-  var meAcct2=xMyAccount();
   return xGenerateText(account,"quote",{
     targetAuthor:qa?(qa.displayName+" @"+qa.handle):"",
-    targetIsMe:!!(meAcct2&&quotedPost.accountId===meAcct2.id),
+    targetIsMe:!!(qa&&qa.ownerType==="me"),
+    peerAccountId:qa?qa.id:"",
     targetText:quotedPost.text})
   .then(function(r){
     var post=xCreatePost(account,{text:r.text,quoteId:quotedPost.id});
@@ -24516,13 +24885,13 @@ function xToggleLike(account,post,on){
     xNotify(post.accountId,account.id,"like",post.id,post.text);
     var author=xAccountById(post.accountId);
     if(author&&(account.ownerType==="me"||author.ownerType==="me"
-      ||(account.ownerType==="char"&&author.ownerType==="char"))){
+      ||author.ownerType==="char")){
       var participants=[];
       if(account.ownerType==="char") participants.push(account.charId);
       if(author.ownerType==="char"&&participants.indexOf(author.charId)<0) participants.push(author.charId);
       logMemoryEvent({sourceApp:"x",charId:participants[0]||"",type:"x_like",
         refId:"like_"+post.id+"_"+account.id,
-        actor:account.ownerType==="char"?account.charId:"me",scope:"char",
+        actor:account.ownerType==="char"?account.charId:(account.ownerType==="me"?"me":""),scope:"char",
         participants:participants,
         text:account.displayName+"（@"+account.handle+"）在 X 点赞了 "
           +author.displayName+"（@"+author.handle+"）的"+(post.replyToId?"回复":"帖子")
@@ -24541,13 +24910,13 @@ function xToggleRepost(account,post,on){
     post.views+=(5+Math.floor(Math.random()*50));
     xNotify(post.accountId,account.id,"repost",post.id,post.text);
     var author=xAccountById(post.accountId);
-    if(author&&(account.ownerType==="char"||account.ownerType==="me")){
+    if(author&&(account.ownerType!=="npc"||author.ownerType==="char")){
       var participants=[];
       if(account.ownerType==="char") participants.push(account.charId);
       if(author.ownerType==="char"&&participants.indexOf(author.charId)<0) participants.push(author.charId);
       logMemoryEvent({sourceApp:"x",charId:participants[0]||"",type:"x_repost",
         refId:"repost_"+post.id+"_"+account.id,
-        actor:account.ownerType==="char"?account.charId:"me",scope:"char",
+        actor:account.ownerType==="char"?account.charId:(account.ownerType==="me"?"me":""),scope:"char",
         participants:participants,
         text:account.displayName+"（@"+account.handle+"）在 X 转发了 "
           +author.displayName+"（@"+author.handle+"）的帖子：「"
@@ -24569,13 +24938,27 @@ function xLogPollVote(post,account,optionIdx){
   if(!participants.length) return;
   logMemoryEvent({sourceApp:"x",charId:participants[0],type:"x_poll_vote",
     refId:"poll_"+post.id+"_"+account.id,
-    actor:account.ownerType==="char"?account.charId:"me",scope:"char",
+    actor:account.ownerType==="char"?account.charId:(account.ownerType==="me"?"me":""),scope:"char",
     participants:participants,
     text:account.displayName+"（@"+account.handle+"）在 X 给 "
       +author.displayName+"（@"+author.handle+"）的投票投了「"+(opt.text||"")+"」。"});
 }
 function xScheduleReactions(post,baseDelay){
   if(!xSettings().autoInteract) return;
+  if(xNpcEnabled()){
+    setTimeout(function(){
+      if(!xPostById(post.id)) return;
+      if(xNpcLikePass(post,0.4)&&nav.app==="x") xRerender(true);
+    },Math.round((baseDelay||5000)*0.7));
+    if(apiReady()&&Math.random()<0.75){
+      setTimeout(function(){
+        if(xPostById(post.id)){
+          xNpcBatch({posts:0,replies:xRandInt(1,5),likes:xRandInt(0,4),focusPostId:post.id})
+            .catch(function(){});
+        }
+      },(baseDelay||5000)+4000+Math.random()*5000);
+    }
+  }
   var author=xAccountById(post.accountId);
   var candidates=xBoundCharAccounts().filter(function(a){
     if(a.id===post.accountId) return false;
@@ -24610,6 +24993,311 @@ function xScheduleReactions(post,baseDelay){
     },delay);
   });
 }
+
+/* ---- NPC 网友：人设鲜明的路人账号，和绑定角色、用户本人都没有关系 ----
+   发帖/评论走用户自己的 API 一次打包生成（和论坛网友一样），没有 API
+   就什么都不生成，绝不写模板内容。新帖数、每帖评论数、楼中楼条数
+   每次随机（N/C 编号互相引用），评论区立场各异、有梗有抬杠。NPC 不冒充角色
+   或用户，不编造与任何人的关系，只就帖子内容本身互动；不私信、
+   不主动关注用户。点赞/转发不额外调用 API。 */
+function xNpcReserved(){
+  var names={},handles={};
+  S.x.accounts.forEach(function(a){
+    if(a.ownerType==="npc") return;
+    if(a.displayName) names[String(a.displayName).toLowerCase()]=true;
+    if(a.handle) handles[String(a.handle).toLowerCase()]=true;
+  });
+  (S.characters||[]).forEach(function(c){
+    if(c.name) names[String(c.name).toLowerCase()]=true;
+  });
+  return {names:names,handles:handles};
+}
+function xEnsureNpcAccount(name,handle,persona,bio){
+  name=String(name||"").trim().slice(0,20);
+  if(!name) return null;
+  var reserved=xNpcReserved();
+  if(reserved.names[name.toLowerCase()]) return null;
+  handle=String(handle||"").replace(/^@/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,15);
+  if(handle&&reserved.handles[handle.toLowerCase()]) handle="";
+  var existing=null;
+  if(handle) existing=xAccountByHandle(handle);
+  if(existing&&existing.ownerType!=="npc") existing=null;
+  if(!existing){
+    existing=xNpcAccounts().filter(function(a){return a.displayName===name;})[0]||null;
+  }
+  if(existing){
+    /* 老网友的人设太薄时，允许这次生成把人设补丰满（明显更长才覆盖，防漂移） */
+    if(persona&&String(persona).length>(existing.style||"").length+20){
+      existing.style=String(persona).slice(0,300);
+    }
+    if(bio&&!existing.bio) existing.bio=String(bio).slice(0,120);
+    return existing;
+  }
+  var npcs=xNpcAccounts();
+  if(npcs.length>=60) return npcs[Math.floor(Math.random()*npcs.length)];
+  if(!handle||xHandleTaken(handle,"")) handle=xSuggestHandle(name,"npc"+name);
+  var h=xHashNum("npc"+name+handle);
+  /* 搬运号 / 吐槽 bot / 树洞号这类「号」本身就有粉丝量，普通路人则小一些 */
+  var isFeedAccount=/bot|搬运|资讯|树洞|日报|周刊|daily|投稿|情报|观察/i
+    .test(name+" "+String(bio||""));
+  var account={id:uid("xa"),ownerType:"npc",charId:"",personaId:"",apiGenerated:true,
+    handle:handle,displayName:name,avatar:"",
+    banner:X_BANNERS[h%X_BANNERS.length],
+    bio:String(bio||"").slice(0,120),location:"",website:"",verified:false,
+    followersBase:isFeedAccount
+      ?3000+Math.floor(Math.random()*60000)
+      :8+Math.floor(Math.random()*1800),
+    followingBase:20+Math.floor(Math.random()*600),
+    style:String(persona||"").slice(0,300),autoPost:false,autoFreqMin:180,nextAutoAt:0,
+    likeProb:55,replyProb:45,repostProb:20,
+    joinedAt:Date.now()-Math.floor(Math.random()*900+20)*86400000,pinnedPostId:""};
+  S.x.accounts.push(account);
+  return account;
+}
+var xNpcBusy=false;
+function xRandInt(min,max){ return min+Math.floor(Math.random()*(max-min+1)); }
+function xNpcBatch(opts){
+  opts=opts||{};
+  if(!xNpcEnabled()||xNpcBusy) return Promise.resolve([]);
+  if(!apiReady()){
+    return Promise.reject(new Error("还没配置 API：NPC 网友发帖评论需要先在设置里填接口。"));
+  }
+  xNpcBusy=true;
+  /* 数量全部随机，不固定：新帖 3~5 条，每条新帖配几条评论逐帖掷骰子
+     （有的热闹、有的冷清、有的没人评论），楼中楼这次可能有、也可能一条都没有 */
+  var wantPosts=opts.posts!=null?opts.posts:xRandInt(3,5);
+  var wantLikes=opts.likes!=null?opts.likes:xRandInt(1,6);
+  var commentPlan=[];
+  if(wantPosts>0){
+    for(var pi=0;pi<wantPosts;pi++){
+      var roll=Math.random();
+      commentPlan.push(roll<0.15?0:roll<0.42?xRandInt(1,2)
+        :roll<0.82?xRandInt(2,3):xRandInt(4,5));
+    }
+    /* 总量封顶防输出太长被截断：先从最热闹的帖子往下削 */
+    var planSum=commentPlan.reduce(function(s,n){return s+n;},0);
+    while(planSum>11){
+      var maxIdx=commentPlan.indexOf(Math.max.apply(null,commentPlan));
+      commentPlan[maxIdx]--; planSum--;
+    }
+  }
+  var wantReplies=opts.replies!=null?opts.replies
+    :commentPlan.reduce(function(s,n){return s+n;},0)+xRandInt(0,3);
+  if(wantPosts>0&&wantReplies<3) wantReplies=3;
+  /* 楼中楼上限：三成概率这次一条都没有，其余 1~4 条 */
+  var nestedCap=Math.random()<0.3?0:Math.min(wantReplies,xRandInt(1,4));
+  var focus=opts.focusPostId?xPostById(opts.focusPostId):null;
+  var recent=S.x.posts.filter(function(post){
+    return !post.replyToId&&xVisiblePost(post);
+  }).slice(0,10);
+  var recentText=recent.length?recent.map(function(post,i){
+    var a=xAccountById(post.accountId);
+    return "P"+(i+1)+" "+(a?a.displayName+"（@"+a.handle+"）":"有人")
+      +"：「"+clipText(post.text||"[图片/视频]",140)+"」（"
+      +xReplyCount(post.id)+" 条评论，"+post.likes.length+" 个赞）";
+  }).join("\n"):"（时间线里还没有帖子）";
+  var focusText="",focusFloors=[];
+  if(focus){
+    var fa=xAccountById(focus.accountId);
+    focusFloors=xRepliesOf(focus.id).filter(xVisiblePost).slice(-8);
+    var floors=focusFloors.map(function(r,i){
+      var ra=xAccountById(r.accountId);
+      return "E"+(i+1)+" "+(ra?ra.displayName:"有人")+"：「"+clipText(r.text,100)+"」";
+    }).join("\n");
+    focusText="\n[重点帖子] "+(fa?fa.displayName+"（@"+fa.handle+"）":"有人")
+      +"：「"+clipText(focus.text||"[图片/视频]",300)+"」"
+      +(floors?"\n已有评论（回复某条已有评论时 target 写它的 E 编号）：\n"+floors:"")
+      +"\n这次的评论主要回这条重点帖子（target 写 \"FOCUS\"），也可以回复已有评论（target 写 E 编号）跟楼里的人抬杠或附和；接住帖子和已有评论的话头，不要重复别人说过的话。";
+  }
+  var npcs=xNpcAccounts().slice(-18);
+  var npcText=npcs.length
+    ?"\n[已经在 X 上的网友（优先复用他们，保持昵称、用户名、人设和口吻前后一致；复用时 persona、bio 可以省略，人设太薄的可以顺手补丰满）]\n"
+      +npcs.map(function(a){
+        return "- "+a.displayName+"（@"+a.handle+"）"
+          +(a.style?"："+clipText(a.style,140):"")
+          +(a.bio?"｜简介："+clipText(a.bio,60):"");
+      }).join("\n")
+    :"";
+  var reserved=xNpcReserved();
+  var reservedText=Object.keys(reserved.names).slice(0,30).join("、");
+  /* 评论分配按上面掷出的计划走：逐帖条数不一，楼中楼可有可无 */
+  var nestedText=nestedCap>0
+    ?"其中 "+nestedCap+" 条是楼中楼（target 写某条评论的 C 编号"
+      +(focus?"或已有评论的 E 编号":"")+"，回复评论区里的人，跟他抬杠、附和或补刀），"
+      +"其余都是直接评论帖子本身"
+    :"这次不要楼中楼：所有评论都直接评论帖子本身，不要回复评论区里的人";
+  var distText="";
+  if(wantPosts>0){
+    var planText=commentPlan.map(function(n,i){
+      return "N"+(i+1)+" 配 "+n+" 条";
+    }).join("、");
+    var leftover=wantReplies-commentPlan.reduce(function(s,n){return s+n;},0);
+    distText="- 评论分配（照这个数来，不要平均分）："+planText
+      +"，评论紧跟在它所属的新帖后面输出，target 写新帖的 N 编号；"
+      +(leftover>0?"剩下 "+leftover+" 条去评时间线里的旧帖（target 写 P 编号）"
+        +(focus?"或重点帖子":"")+"；":"")
+      +nestedText+"。配 0 条的新帖就是暂时没人评论，不要硬凑。\n";
+  }else if(focus){
+    distText="- 评论分配：评论主要回重点帖子（target 写 \"FOCUS\"），"
+      +nestedText+"；评论区里的人要互相接话，不要各说各的。\n";
+  }
+  var instruction="你正在模拟 X（原 Twitter）上网友的活动，效果要像真实的中文 X 评论区："
+    +"每个账号人设鲜明、立场各异，评论区有梗、有火药味、有共鸣，不要温吞的客套话。"
+    +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+    +"{\"actions\":[{\"kind\":\"post\",\"ref\":\"N1\",\"npc\":\"网友昵称\",\"handle\":\"英文用户名\","
+    +"\"persona\":\"人设：身份/圈子＋立场倾向＋说话习惯，40~80 字\",\"bio\":\"账号简介\",\"text\":\"帖子正文\"},"
+    +"{\"kind\":\"reply\",\"ref\":\"C1\",\"npc\":\"网友昵称\",\"handle\":\"英文用户名\",\"persona\":\"人设同上\",\"bio\":\"账号简介\",\"target\":\"N1\",\"text\":\"评论内容\"},"
+    +"{\"kind\":\"reply\",\"ref\":\"C2\",\"npc\":\"网友昵称\",\"handle\":\"英文用户名\",\"persona\":\"人设同上\",\"target\":\"C1\",\"text\":\"回复上面那条评论的话\"},"
+    +"{\"kind\":\"like\",\"npc\":\"网友昵称\",\"handle\":\"英文用户名\",\"persona\":\"人设同上\",\"target\":\"N1\"},"
+    +"{\"kind\":\"repost\",\"npc\":\"网友昵称\",\"handle\":\"英文用户名\",\"persona\":\"人设同上\",\"target\":\"P2\"}]}\n"
+    +"编号规则：新帖依次 ref 写 N1、N2…，评论依次 ref 写 C1、C2…；评论/点赞的 target 可以是"
+    +"时间线旧帖的 P 编号"+(focus?"、重点帖子 \"FOCUS\"、已有评论的 E 编号":"")
+    +"、刚生成的新帖 N 编号、刚生成的评论 C 编号（楼中楼）。被回复的帖子或评论必须排在回复它的动作前面。\n"
+    +"要求：\n"
+    +"- 生成 "+wantPosts+" 条新帖、"+wantReplies+" 条评论（一条都不要少）"
+    +(wantLikes>0?"，再顺手给 "+wantLikes
+      +" 条真觉得不错的帖子点赞（偶尔转发，点赞也可以点给刚生成的新帖）"
+      :"，这次不用点赞")+"。\n"
+    +distText
+    +"- 人设要鲜明、丰富、互不重复：昵称本身就带身份、状态或梗——比如「XX吐槽bot」"
+    +"「XX搬运工」「XX毒舌」「吃土XX」「已读不回XX」「XX鉴定家」「XX本母」「momo」"
+    +"「XX今天早睡了吗」这类风格（学风格，不要照抄这些例子）；handle 要和昵称/人设呼应"
+    +"（英文、数字、下划线，像真人会起的用户名）。persona 写清他的身份或圈子、立场倾向、"
+    +"说话习惯或口头禅；bio 写得像真人主页简介。不要用「网友1」「路人甲」这种昵称，"
+    +"不要所有人都是温和中立的好好先生。\n"
+    +"- 新帖要有话题性、能引来评论区吵架或共鸣，类型每次混搭、不要两条一个样："
+    +"资讯搬运号爆料（娱乐八卦、新书新剧、行业消息，带具体细节和反差）、吐槽 bot 的投稿、"
+    +"树洞/话题号抛出一个扎心问题、专业人士爆料或科普、粉丝安利或护主、打工人/学生翻车日常、"
+    +"情感 deeptalk、生活观察一句话暴击。帖子 40~180 字（资讯号可以到 220 字），"
+    +"要有具体场景、时间、数字、原话之类的细节，不要泛泛的「今天天气不错」；"
+    +"口语自然，可以带 0~1 个话题标签（#话题），不要带标题，"
+    +"不要提「NPC」「AI」「设定」之类的话。帖子里出现的人物用虚构的，不要影射真实明星或真实事件。\n"
+    +"- 评论区立场要五花八门，每条评论换一个角度，不要所有人观点一致。角度池："
+    +"站队护主、吃瓜看戏、犀利毒舌、专业人士纠正或补充、讲自己同款经历、玩梗接梗、"
+    +"阴谋论或泼冷水、现实派算账、文艺感慨、认真纠正定义、出损招、阴阳怪气。"
+    +"犀利、抬杠、阴阳怪气都可以，但对事不对人：不编造作者的私事，不人身攻击，不脏话连篇。\n"
+    +"- 评论必须接住帖子里的具体细节（数字、原话、某个情节）来吐槽或共鸣，"
+    +"不要写放之四海皆准的空话（「哈哈哈太搞笑了」「说得对」单独成条不合格）。"
+    +"长短混搭：有一句话绝杀的短评，也有两三句讲自己经历的；8~110 字。"
+    +"口语网感：少用书面语和完整标点，可以用空格断句、网络用语和缩写，"
+    +"emoji 最多偶尔一个、不要每条都加；不要每条都以「哈哈哈」开头，不要排比得整整齐齐。\n"
+    +"- 铁律：网友不认识时间线里的任何作者，和他们没有任何关系。不要写得像熟人、朋友、恋人、同事或家人，不要提私聊、线下见面、共同经历，不要说「好久不见」「又刷到你」这类暗示早就认识的话；只能就帖子内容本身评论。网友之间在评论区吵架抬杠是正常的，但他们彼此也是陌生人。\n"
+    +(reservedText?"- 铁律：以下名字是已经存在的账号，网友绝不能冒充他们：不用相同或相近的昵称和用户名，不自称是他们，不编造他们的私事，也不要围绕他们写帖子："+reservedText+"。\n":"")
+    +"- 语言跟随时间线里帖子的主要语言；时间线为空或看不出语言时用中文。"
+    +"中文评论区里偶尔可以有一位海外网友用英文评论（最多一条）。\n\n"
+    +"[时间线最近的帖子]\n"+recentText+focusText+npcText;
+  var messages=[
+    {role:"system",content:"你负责模拟 X 上网友的活动：他们互不相识，每个人设鲜明、立场各异，按各自的性格发帖、评论、抬杠、点赞，评论区要像真实中文 X 一样有梗有火药味。只输出要求的 JSON。"},
+    {role:"user",content:instruction}
+  ];
+  return callChatAPI(messages,{stream:false,
+    maxTokens:Math.min(6500,1600+wantPosts*650+wantReplies*380),
+    temperature:0.95,usageSource:"X · NPC 网友发帖评论"})
+  .then(function(text){
+    var parsed=(typeof forumParseJSON==="function")?forumParseJSON(text):null;
+    var actions=parsed&&(parsed.actions||parsed.items);
+    if(!Array.isArray(actions)||!actions.length){
+      throw new Error("生成内容解析失败，请再刷新一次。");
+    }
+    var created=[],madePosts=0,madeReplies=0,madeLikes=0,nestedMade=0;
+    /* 本批刚生成的新帖（N 编号）和评论（C 编号），供后面的评论/楼中楼引用；
+       模型没写 ref 也按生成顺序自动编号。时间戳逐条递增，
+       免得同一毫秒生成时楼中楼排到被回复的评论前面。 */
+    var byRef={},postSeq=0,replySeq=0,seq=0;
+    var baseTs=Date.now()-actions.length*1000;
+    function nextTs(){ seq++; return baseTs+seq*1000; }
+    function registerRef(act,autoRef,post){
+      byRef[autoRef]=post;
+      var ref=String(act.ref||"").trim().toUpperCase();
+      if(/^[NC]\d+$/.test(ref)) byRef[ref]=post;
+    }
+    actions.slice(0,wantPosts+wantReplies+wantLikes+6).forEach(function(act){
+      if(!act||typeof act!=="object") return;
+      var account=xEnsureNpcAccount(act.npc||act.name||act.author,act.handle,
+        act.persona,act.bio);
+      if(!account) return;
+      var body=xCleanGenerated(act.text||act.body||act.content||"",500);
+      function resolveTarget(){
+        var t=String(act.target||"").trim().toUpperCase();
+        if(t==="FOCUS"&&focus) return focus;
+        if(byRef[t]) return byRef[t];
+        var m=t.match(/^P(\d+)$/);
+        if(m) return recent[parseInt(m[1],10)-1]||null;
+        m=t.match(/^E(\d+)$/);
+        if(m) return focusFloors[parseInt(m[1],10)-1]||null;
+        return null;
+      }
+      if(act.kind==="post"){
+        if(madePosts>=wantPosts||!body) return;
+        madePosts++; postSeq++;
+        var newPost=xCreatePost(account,{text:body,ts:nextTs()});
+        registerRef(act,"N"+postSeq,newPost);
+        created.push({kind:"post",account:account,post:newPost});
+      }else if(act.kind==="reply"){
+        if(madeReplies>=wantReplies||!body) return;
+        var target=resolveTarget();
+        if(!target) return;
+        /* 楼中楼只嵌一层（详情页能看到的深度）：再深就挂到上一层评论下。
+           这次掷出的楼中楼上限用完后（包括上限为 0、这次一条都没有），
+           多出来的楼中楼改挂到帖子本身，变成直接评论，条数不丢。 */
+        if(target.replyToId){
+          var tp=xPostById(target.replyToId);
+          if(tp&&tp.replyToId) target=tp;
+        }
+        var isNested=!!target.replyToId;
+        if(isNested&&nestedMade>=nestedCap){
+          var rootPost=target;
+          while(rootPost.replyToId&&xPostById(rootPost.replyToId)){
+            rootPost=xPostById(rootPost.replyToId);
+          }
+          target=rootPost; isNested=false;
+        }
+        if(target.accountId===account.id) return;
+        var dup=S.x.posts.some(function(post){
+          return post.accountId===account.id&&post.replyToId===target.id
+            &&post.text===body;
+        });
+        if(dup) return;
+        madeReplies++; replySeq++;
+        if(isNested) nestedMade++;
+        var newReply=xCreatePost(account,
+          {text:body,replyToId:target.id,ts:nextTs()});
+        registerRef(act,"C"+replySeq,newReply);
+        created.push({kind:"reply",account:account,post:newReply});
+      }else if(act.kind==="like"||act.kind==="repost"){
+        if(madeLikes>=wantLikes) return;
+        var t2=resolveTarget();
+        if(!t2||t2.accountId===account.id) return;
+        if(act.kind==="like"&&t2.likes.indexOf(account.id)<0){
+          xToggleLike(account,t2,true); madeLikes++;
+          created.push({kind:"like",account:account,post:t2});
+        }else if(act.kind==="repost"&&t2.reposts.indexOf(account.id)<0){
+          xToggleRepost(account,t2,true); madeLikes++;
+          created.push({kind:"repost",account:account,post:t2});
+        }
+      }
+    });
+    save();
+    if(created.length&&nav.app==="x") xRerender(true);
+    return created;
+  })
+  .then(function(r){ xNpcBusy=false; return r; },
+        function(e){ xNpcBusy=false; throw e; });
+}
+/* 已存在的 NPC 网友顺手点赞：不调用 API，没有 NPC 账号时什么都不做 */
+function xNpcLikePass(post,prob){
+  if(!xNpcEnabled()||!post) return 0;
+  var pool=xNpcAccounts().filter(function(a){
+    return a.id!==post.accountId&&post.likes.indexOf(a.id)<0&&!xIsBlocked(a.id);
+  }).sort(function(){return Math.random()-0.5;}).slice(0,4);
+  var n=0;
+  pool.forEach(function(a){
+    if(Math.random()<(prob||0.4)){ xToggleLike(a,post,true); n++; }
+  });
+  if(n) save();
+  return n;
+}
+
 var xPostRefreshBusy={};
 function xRefreshPost(postId){
   var post=xPostById(postId);
@@ -24623,7 +25311,8 @@ function xRefreshPost(postId){
   var parent=post.replyToId?xPostById(post.replyToId):null;
   var root=parent||post;
   var myReplies=S.x.posts.filter(function(p){
-    return me&&p.accountId===me.id&&(p.replyToId===root.id||p.id===post.id);
+    var pa=xAccountById(p.accountId);
+    return pa&&pa.ownerType==="me"&&(p.replyToId===root.id||p.id===post.id);
   }).sort(function(a,b){return b.ts-a.ts;});
   var latestMine=myReplies[0]||null;
   var actions=[];
@@ -24679,6 +25368,18 @@ function xRefreshPost(postId){
       actions.push(account.displayName+" 转发了这条帖子");
     }
   });
+  /* 3) NPC 网友：点赞 + 评论（手动刷新才生成，没 API 就不生成） */
+  if(xNpcEnabled()){
+    var npcLikes=xNpcLikePass(root,0.35);
+    if(npcLikes) actions.push(npcLikes+" 位网友点赞了这条帖子");
+    if(apiReady()){
+      jobs.push(xNpcBatch({posts:0,replies:xRandInt(2,7),likes:xRandInt(0,5),focusPostId:root.id})
+        .then(function(created){
+          var c=created.filter(function(x){return x.kind==="reply";}).length;
+          if(c) actions.push("网友评论了这条帖子");
+        }).catch(function(){}));
+    }
+  }
   save();
   if(nav.app==="x") xRerender(true);
   Promise.all(jobs).then(function(){
@@ -24715,30 +25416,35 @@ function xAfterMyReply(post,parent){
     setTimeout(function(){ xCharReply(parentAuthor,post); },5000+Math.random()*6000);
   }
 }
-function xDmThread(accountId,create){
-  var t=S.x.dms.filter(function(x){return x.accountId===accountId;})[0]||null;
+function xDmThread(accountId,create,meId){
+  var me=meId?xAccountById(meId):xMyAccount();
+  var ownerId=me?me.id:"";
+  var t=S.x.dms.filter(function(x){
+    return x.accountId===accountId&&xDmMeId(x)===ownerId;})[0]||null;
   if(!t&&create){
-    t={id:uid("xd"),accountId:accountId,messages:[],unread:0,updatedAt:Date.now()};
+    t={id:uid("xd"),accountId:accountId,meAccountId:ownerId,messages:[],unread:0,updatedAt:Date.now()};
     S.x.dms.unshift(t);
   }
   return t;
 }
 function xSendDm(account,from,text,opts){
   opts=opts||{};
-  var thread=xDmThread(account.id,true);
+  var meAcct=opts.meId?xAccountById(opts.meId):xMyAccount();
+  var thread=xDmThread(account.id,true,meAcct?meAcct.id:"");
   var msg={id:uid("xm"),from:from,text:String(text||"").trim(),ts:Date.now()};
   if(!msg.text) return null;
   thread.messages.push(msg);
   thread.updatedAt=msg.ts;
-  var viewing=nav.app==="x"&&typeof xUI!=="undefined"&&xUI.view==="dm"&&xUI.dmAccountId===account.id;
+  var viewing=nav.app==="x"&&typeof xUI!=="undefined"&&xUI.view==="dm"&&xUI.dmAccountId===account.id
+    &&xMyAccount()&&meAcct&&xMyAccount().id===meAcct.id;
   if(from==="them"&&!viewing) thread.unread=(thread.unread||0)+1;
   var char=xCharOfAccount(account);
   if(char){
     logMemoryEvent({sourceApp:"x",charId:char.id,type:"x_dm",refId:msg.id,
       actor:from==="me"?"me":char.id,scope:"char",participants:[char.id],
       text:(from==="me"
-        ?(xKnowledgeState(char,account).knows?userNameFor(char)
-          :((xMyAccount()?xMyAccount().displayName+"（@"+xMyAccount().handle+"）":"对方")))
+        ?(xKnowledgeState(char,account,meAcct).knows?userNameFor(char)
+          :((meAcct?meAcct.displayName+"（@"+meAcct.handle+"）":"对方")))
         :account.displayName)+" 在 X 私信里说："+clipText(msg.text,300)});
   }
   save();
@@ -24749,16 +25455,17 @@ function xSendDm(account,from,text,opts){
    身份的，角色连「这个账号是你」也忘掉。聊天、帖子、关注不受影响。
    epoch 拦住清除前已在生成、清除后才送达的回复，免得清完又冒出来。 */
 var xDmEpoch={};
-function xClearDmWithMemory(account){
+function xClearDmWithMemory(account,meId){
   if(!account) return 0;
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,meId);
   if(!thread||!thread.messages.length) return 0;
   var count=thread.messages.length;
   var ids=thread.messages.map(function(m){return m.id;});
   var texts=[];
   thread.messages.forEach(function(m){ if(m.text) texts.push(m.text); if(m.translation) texts.push(m.translation); });
   var char=xCharOfAccount(account);
-  xDmEpoch[account.id]=(xDmEpoch[account.id]||0)+1;
+  var epochKey=account.id+"_"+xDmMeId(thread);
+  xDmEpoch[epochKey]=(xDmEpoch[epochKey]||0)+1;
   thread.messages=[];
   thread.unread=0;
   thread.updatedAt=Date.now();
@@ -24769,21 +25476,88 @@ function xClearDmWithMemory(account){
   save();
   return count;
 }
+/* 打开 X「全部翻译」时补译已有内容：所有角色未译的外语帖子、回复与
+   私信，按角色分组、每批 16 条打包一次调用，译文存回各条目下方显示。
+   没配 API 的角色跳过（不编造译文）；中文和已有译文的不动。 */
+var xBackfillBusy=false;
+function xBackfillTranslations(){
+  if(xBackfillBusy||typeof maybeAutoTranslateItems!=="function") return;
+  var byChar={};
+  function add(char,item){
+    if(!char||!item||item.translation) return;
+    var t=String(item.text||"").trim();
+    if(!t||looksChinese(t)) return;
+    var g=byChar[char.id]||(byChar[char.id]={char:char,items:[]});
+    g.items.push(item);
+  }
+  S.x.posts.forEach(function(post){
+    var a=xAccountById(post.accountId);
+    if(a&&a.ownerType==="char") add(xCharOfAccount(a),post);
+  });
+  S.x.dms.forEach(function(thread){
+    var a=xAccountById(thread.accountId);
+    if(!a||a.ownerType!=="char") return;
+    var c=xCharOfAccount(a);
+    (thread.messages||[]).forEach(function(m){ if(m.from==="them") add(c,m); });
+  });
+  var groups=Object.keys(byChar).map(function(id){ return byChar[id]; });
+  if(!groups.length) return;
+  var noApi=groups.filter(function(g){ return !apiReadyFor(g.char); });
+  groups=groups.filter(function(g){ return apiReadyFor(g.char); });
+  if(!groups.length){
+    toast("还没配置 API，暂时无法翻译");
+    return;
+  }
+  xBackfillBusy=true;
+  var before=0;
+  groups.forEach(function(g){
+    g.items.forEach(function(it){ if(it.translation) before++; });
+  });
+  var anyFail=false;
+  var chain=Promise.resolve();
+  groups.forEach(function(g){
+    for(var i=0;i<g.items.length;i+=16){
+      (function(chunk){
+        chain=chain.then(function(){
+          if(!xSettings().translateAll) return;
+          return maybeAutoTranslateItems(g.char,chunk,function(){
+            if(nav.app==="x") xRerender(true);
+          },"X",{force:true,quiet:true}).then(function(ok){
+            if(!ok) anyFail=true;
+          });
+        });
+      })(g.items.slice(i,i+16));
+    }
+  });
+  chain.then(function(){
+    xBackfillBusy=false;
+    var done=0;
+    groups.forEach(function(g){
+      g.items.forEach(function(it){ if(it.translation) done++; });
+    });
+    done-=before;
+    if(nav.app==="x") xRerender(true);
+    if(done>0) toast("已翻译 "+done+" 条");
+    else if(anyFail) toast("翻译失败，原文不受影响");
+    else if(noApi.length) toast("还没配置 API 的角色暂时无法翻译");
+  });
+}
 var xDmBusy={};
-function xCharReplyDm(account){
+function xCharReplyDm(account,meId){
   var char=xCharOfAccount(account);
-  if(!char||xDmBusy[account.id]) return;
+  var me=meId?xAccountById(meId):xMyAccount();
+  var busyKey=account.id+"_"+(me?me.id:"");
+  if(!char||!me||xDmBusy[busyKey]) return;
   /* 只在用户刚发了私信时才回复：最后一条不是用户发的（或还没有私信记录）
      就什么都不发，角色不会主动给用户发私信。 */
-  var thread=xDmThread(account.id,false);
+  var thread=xDmThread(account.id,false,me.id);
   if(!thread||!thread.messages.length
     ||thread.messages[thread.messages.length-1].from!=="me") return;
-  xDmBusy[account.id]=true;
-  var epoch=xDmEpoch[account.id]||0;
-  var me=xMyAccount();
+  xDmBusy[busyKey]=true;
+  var epoch=xDmEpoch[busyKey]||0;
   var recent=thread.messages.slice(-10).map(function(m){
     var who=m.from==="me"
-      ?(xKnowledgeState(char,account).knows?userNameFor(char):(me?me.displayName+"（@"+me.handle+"）":"对方"))
+      ?(xKnowledgeState(char,account,me).knows?userNameFor(char):(me.displayName+"（@"+me.handle+"）"))
       :account.displayName;
     return who+"："+m.text;
   }).join("\n");
@@ -24796,9 +25570,9 @@ function xCharReplyDm(account){
   }
   setTyping(true);
   setTimeout(function(){
-    xGenerateText(account,"dm",{threadText:recent,
-      peerName:me?me.displayName:"",peerHandle:me?me.handle:""}).then(function(r){
-      if((xDmEpoch[account.id]||0)!==epoch){ setTyping(false); return null; }
+    xGenerateText(account,"dm",{threadText:recent,peerAccountId:me.id,
+      peerName:me.displayName,peerHandle:me.handle}).then(function(r){
+      if((xDmEpoch[busyKey]||0)!==epoch){ setTyping(false); return null; }
       var bubbles=(r.bubbles&&r.bubbles.length)?r.bubbles:xSplitDmBubbles(r.text);
       if(!bubbles.length) bubbles=[r.text];
       var sentMsgs=[];
@@ -24811,8 +25585,8 @@ function xCharReplyDm(account){
           if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches) wait=0;
           return delayMs(wait).then(function(){
             if(!xAccountById(account.id)) return null;
-            if((xDmEpoch[account.id]||0)!==epoch) return null;
-            var sent=xSendDm(account,"them",bubble);
+            if((xDmEpoch[busyKey]||0)!==epoch) return null;
+            var sent=xSendDm(account,"them",bubble,{meId:me.id});
             if(sent) sentMsgs.push(sent);
             if(nav.app==="x") xRerender(true);
           });
@@ -24820,11 +25594,11 @@ function xCharReplyDm(account){
       });
       return chain.then(function(){
         setTyping(false);
-        if((xDmEpoch[account.id]||0)!==epoch) return;
+        if((xDmEpoch[busyKey]||0)!==epoch) return;
         if(sentMsgs.length&&typeof maybeAutoTranslateItems==="function"){
           maybeAutoTranslateItems(char,sentMsgs,function(){
             if(nav.app==="x") xRerender(true);
-          },"X 私信");
+          },"X 私信",{force:!!xSettings().translateAll});
         }
         if(nav.app!=="x"&&S.settings.notify&&xSettings().notifyDm!==false){
           toast(account.displayName+" 在 X 给你发了私信");
@@ -24835,7 +25609,7 @@ function xCharReplyDm(account){
       setTyping(false);
       if(nav.app==="x") xRerender(true);
       showApiError(err);
-    }).then(function(){ delete xDmBusy[account.id]; });
+    }).then(function(){ delete xDmBusy[busyKey]; });
   },1400+Math.random()*2200);
 }
 /* 角色不主动给用户发私信：这里没有主动私信的生成路径。
@@ -24851,7 +25625,7 @@ function xInteractionPass(force){
   var account=accounts[Math.floor(Math.random()*accounts.length)];
   var me=xMyAccount();
   var roll=Math.random();
-  var kState=xKnowledgeState(xCharOfAccount(account),account);
+  var kState=xKnowledgeState(xCharOfAccount(account),account,me);
   var canReachMe=kState.knows||kState.familiar;
   if(roll<0.12&&me&&canReachMe&&!xIsFollowing(account.id,me.id)){
     xSetFollow(account,me,true);
@@ -24903,22 +25677,31 @@ function xPromptBlock(char){
   if(!S.x||!char) return "";
   var account=xAccountOfChar(char.isAlt?char.ownerCharId:char.id);
   if(!account) return "";
-  var me=xMyAccount();
   var userName=userNameFor(char);
-  var state=xKnowledgeState(char,account);
   var lines=["[你在 X 上的账号] @"+account.handle+"（"+account.displayName+"），粉丝 "+xFmtCount(xFollowersCount(account))];
-  if(me){
-    if(state.knows){
-      lines[0]+="。"+userName+"的 X 账号是 @"+me.handle+"（"+me.displayName+"），你知道这个账号就是"+userName+"本人："
-        +xIdentityProvenanceText(char,account)+"。";
-    }else if(state.familiar){
-      lines[0]+="。你在 X 上见过或互动过账号 @"+me.handle+"（"+me.displayName+"）"
-        +(xIsFollowing(me.id,account.id)?"，这个账号关注了你":"")
-        +(xIsFollowing(account.id,me.id)?"，你关注了这个账号":"")
-        +"。但你并不知道这个账号背后是谁，也不知道 TA 和"+userName+"有什么关系：不要把这个账号当成"+userName+"本人，不要在聊天里默认提起这个账号，除非对方主动聊起 X 或这个账号。仅凭关注、点赞、评论或私信，不能推出对方身份。";
-    }else{
-      lines[0]+="。你还不知道"+userName+"的 X 账号是什么，也没有和 TA 的账号互动过：不要编造或默认知道 TA 的账号、帖子、点赞、评论或私信。对方主动告诉你账号之后，你才知道。";
-    }
+  /* 我的每个账号分别判定认知：知道大号是你，不等于知道小号也是你；
+     没表明过身份的账号只当普通网友，绝不和聊天对象对上号。 */
+  var rels=xMyAccounts().map(function(me){
+    var st=xKnowledgeState(char,account,me);
+    return {me:me,state:st};
+  });
+  var known=rels.filter(function(r){return r.state.knows;});
+  var familiar=rels.filter(function(r){return !r.state.knows&&r.state.familiar;});
+  var relevant=known.concat(familiar);
+  if(known.length){
+    lines[0]+="。"+known.map(function(r){
+      return userName+"的 X 账号是 @"+r.me.handle+"（"+r.me.displayName+"），你知道这个账号就是"
+        +userName+"本人："+xIdentityProvenanceText(char,account,r.me);
+    }).join("；")+"。";
+  }
+  familiar.forEach(function(r){
+    lines[0]+="。你在 X 上见过或互动过账号 @"+r.me.handle+"（"+r.me.displayName+"）"
+      +(xIsFollowing(r.me.id,account.id)?"，这个账号关注了你":"")
+      +(xIsFollowing(account.id,r.me.id)?"，你关注了这个账号":"")
+      +"。但你并不知道这个账号背后是谁，也不知道 TA 和"+userName+"有什么关系：不要把这个账号当成"+userName+"本人，不要在聊天里默认提起这个账号，除非对方主动聊起 X 或这个账号。仅凭关注、点赞、评论或私信，不能推出对方身份。";
+  });
+  if(!relevant.length){
+    lines[0]+="。你还不知道"+userName+"的 X 账号是什么，也没有和 TA 的账号互动过：不要编造或默认知道 TA 的账号、帖子、点赞、评论或私信。对方主动告诉你账号之后，你才知道。";
   }
   var mine=S.x.posts.filter(function(p){return p.accountId===account.id&&!p.replyToId;}).slice(0,3);
   if(mine.length){
@@ -24926,77 +25709,85 @@ function xPromptBlock(char){
       return "「"+clipText(p.text,90)+"」";
     }).join("；"));
   }
-  /* 你和对方在 X 上的真实互动记录（逐字原文，防止凭印象编造评论内容）。
-     未认识身份时只按账号称呼，绝不把账号和聊天对象对上号；
-     还没见过这个账号时，连对方的帖子也不出现在记录里。 */
-  var events=[];
   function excerpt(p,n){return clipText(p.text||"[图片/视频]",n||60);}
-  var meLabel=state.knows?userName:(me?me.displayName+"（@"+me.handle+"）":"对方");
-  var meShort=state.knows?userName:(me?me.displayName:"对方");
-  var showMeEvents=!!me&&(state.knows||state.familiar);
+  function labelOf(r){
+    return r.state.knows
+      ?(known.length>1?userName+"（@"+r.me.handle+"）":userName)
+      :(r.me.displayName+"（@"+r.me.handle+"）");
+  }
+  var events=[];
+  relevant.forEach(function(r){
+    var me=r.me,meLabel=labelOf(r);
+    var meShort=r.state.knows?userName:r.me.displayName;
+    S.x.posts.forEach(function(p){
+      var author=xAccountById(p.accountId);
+      if(!author) return;
+      var parent=p.replyToId?xPostById(p.replyToId):null;
+      var quoted=p.quoteId?xPostById(p.quoteId):null;
+      if(p.accountId===me.id){
+        if(parent&&parent.accountId===account.id){
+          events.push({ts:p.ts,text:meLabel+"回复了你的帖子「"+excerpt(parent)+"」，"+meShort+"的回复原文是：「"+clipText(p.text,160)+"」"});
+        }else if(quoted&&quoted.accountId===account.id){
+          events.push({ts:p.ts,text:meLabel+"引用转发了你的帖子「"+excerpt(quoted)+"」，"+meShort+"说：「"+clipText(p.text,160)+"」"});
+        }else if(!p.replyToId){
+          events.push({ts:p.ts,text:meLabel+"在 X 发帖：「"+excerpt(p,90)+"」"});
+        }
+        if(p.likes.indexOf(account.id)>=0){
+          events.push({ts:p.ts,text:"你点赞了"+meLabel+"的"+(p.replyToId?"回复":"帖子")+"：「"+excerpt(p,90)+"」"});
+        }
+        if(p.reposts.indexOf(account.id)>=0){
+          events.push({ts:p.ts,text:"你转发了"+meLabel+"的帖子：「"+excerpt(p,90)+"」"});
+        }
+      }
+      if(p.accountId===account.id){
+        if(parent&&parent.accountId===me.id){
+          events.push({ts:p.ts,text:"你回复了"+meLabel+"的"+(parent.replyToId?"回复":"帖子")+"「"+excerpt(parent)+"」，你的回复原文是：「"+clipText(p.text,160)+"」"});
+        }else if(quoted&&quoted.accountId===me.id){
+          events.push({ts:p.ts,text:"你引用转发了"+meLabel+"的帖子「"+excerpt(quoted)+"」，你说：「"+clipText(p.text,160)+"」"});
+        }
+        if(p.likes.indexOf(me.id)>=0){
+          events.push({ts:p.ts,text:meLabel+"点赞了你的"+(p.replyToId?"回复":"帖子")+"：「"+excerpt(p,90)+"」"});
+        }
+        if(p.reposts.indexOf(me.id)>=0){
+          events.push({ts:p.ts,text:meLabel+"转发了你的帖子：「"+excerpt(p,90)+"」"});
+        }
+      }
+    });
+  });
   S.x.posts.forEach(function(p){
     var author=xAccountById(p.accountId);
-    if(!author) return;
     var parent=p.replyToId?xPostById(p.replyToId):null;
-    var quoted=p.quoteId?xPostById(p.quoteId):null;
-    if(showMeEvents&&p.accountId===me.id){
-      if(parent&&parent.accountId===account.id){
-        events.push({ts:p.ts,text:meLabel+"回复了你的帖子「"+excerpt(parent)+"」，"+meShort+"的回复原文是：「"+clipText(p.text,160)+"」"});
-      }else if(quoted&&quoted.accountId===account.id){
-        events.push({ts:p.ts,text:meLabel+"引用转发了你的帖子「"+excerpt(quoted)+"」，"+meShort+"说：「"+clipText(p.text,160)+"」"});
-      }else if(!p.replyToId){
-        events.push({ts:p.ts,text:meLabel+"在 X 发帖：「"+excerpt(p,90)+"」"});
-      }
-      if(p.likes.indexOf(account.id)>=0){
-        events.push({ts:p.ts,text:"你点赞了"+meLabel+"的"+(p.replyToId?"回复":"帖子")+"：「"+excerpt(p,90)+"」"});
-      }
-      if(p.reposts.indexOf(account.id)>=0){
-        events.push({ts:p.ts,text:"你转发了"+meLabel+"的帖子：「"+excerpt(p,90)+"」"});
-      }
-    }
-    if(p.accountId===account.id){
-      if(showMeEvents&&parent&&parent.accountId===me.id){
-        events.push({ts:p.ts,text:"你回复了"+meLabel+"的"+(parent.replyToId?"回复":"帖子")+"「"+excerpt(parent)+"」，你的回复原文是：「"+clipText(p.text,160)+"」"});
-      }else if(showMeEvents&&quoted&&quoted.accountId===me.id){
-        events.push({ts:p.ts,text:"你引用转发了"+meLabel+"的帖子「"+excerpt(quoted)+"」，你说：「"+clipText(p.text,160)+"」"});
-      }
-      if(showMeEvents&&p.likes.indexOf(me.id)>=0){
-        events.push({ts:p.ts,text:meLabel+"点赞了你的"+(p.replyToId?"回复":"帖子")+"：「"+excerpt(p,90)+"」"});
-      }
-      if(showMeEvents&&p.reposts.indexOf(me.id)>=0){
-        events.push({ts:p.ts,text:meLabel+"转发了你的帖子：「"+excerpt(p,90)+"」"});
-      }
-    }
-    if(parent&&parent.accountId===account.id&&author.ownerType==="npc"){
+    if(parent&&parent.accountId===account.id&&author&&author.ownerType==="npc"){
       events.push({ts:p.ts,text:"其他用户 "+author.displayName+"（@"+author.handle+"）回复了你的帖子「"+excerpt(parent)+"」：「"+clipText(p.text,120)+"」"});
     }
   });
   events.sort(function(a,b){return a.ts-b.ts;});
   events=events.slice(-10);
   if(events.length){
-    lines.push("[你和"+(state.knows?userName:"这个账号")+"在 X 上的互动记录 · 这是真实发生的，逐字照此为准]\n"
+    lines.push("[你在 X 上的互动记录 · 这是真实发生的，逐字照此为准]\n"
       +events.map(function(e){return "- "+e.text;}).join("\n"));
   }
-  /* 否定事实也要明说：没发过帖、没点赞评论过，模型才不会编「刷到你的帖子」 */
-  if(showMeEvents){
-    lines.push("[X 真实记录小结 · 记录里没有的事就是没发生]\n"
-      +xMeFactsLines(account,meLabel).map(function(l){return "- "+l;}).join("\n"));
-  }
-  var thread=xDmThread(account.id,false);
-  if(thread&&thread.messages.length&&(state.knows||state.familiar)){
-    lines.push("[你和"+meLabel+"最近的 X 私信 · 真实记录，逐字照此为准]\n"
-      +thread.messages.slice(-6).map(function(m){
-        return "- "+(m.from==="me"?meShort:"你")+"："+clipText(m.text,140);
-      }).join("\n"));
-  }
-  if(state.knows){
+  relevant.forEach(function(r){
+    lines.push("[X 真实记录小结 · "+labelOf(r)+" · 记录里没有的事就是没发生]\n"
+      +xMeFactsLines(account,labelOf(r),r.me).map(function(l){return "- "+l;}).join("\n"));
+    var thread=xDmThread(account.id,false,r.me.id);
+    if(thread&&thread.messages.length){
+      lines.push("[你和"+labelOf(r)+"最近的 X 私信 · 真实记录，逐字照此为准]\n"
+        +thread.messages.slice(-6).map(function(m){
+          return "- "+(m.from==="me"?(r.state.knows?userName:r.me.displayName):"你")+"："+clipText(m.text,140);
+        }).join("\n"));
+    }
+  });
+  if(known.length){
+    var unfollowed=known.filter(function(r){return !xIsFollowing(account.id,r.me.id);});
     lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准："
       +"引用"+userName+"或你自己说过的话，必须逐字照记录里的原文，不要改写、不要凭印象补充；"
       +"记录里没有的帖子、评论、点赞或回复不要编造（"+userName+"没发过帖子就绝不能说刷到了 TA 的帖子），没看到就老实说还没看到或没注意；你也看不到 TA 是否在线，不要说看到 TA 上线了；"
       +"如果和你之前说过的不一致，以记录为准，自然地纠正过来，不要提记录或系统。"
       +"这些是你自己真实的社交账号，不要说自己没有社交账号。"
-      +(me&&!xIsFollowing(account.id,me.id)
-        ?"你还没有关注"+userName+"的 X 账号，是否关注由你按性格和时机决定，对方提起或邀请时可以考虑，不要假装已经关注。"
+      +(unfollowed.length
+        ?"你还没有关注"+userName+"的 X 账号 @"+unfollowed.map(function(r){return r.me.handle;}).join("、@")
+          +"，是否关注由你按性格和时机决定，对方提起或邀请时可以考虑，不要假装已经关注。"
         :""));
   }else{
     lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准，不要编造记录里没有的互动："
@@ -25007,14 +25798,13 @@ function xPromptBlock(char){
   }
   return lines.join("\n");
 }
-
 /* ---- X rendering ---- */
 var xUI={view:"home",tab:"foryou",searchQ:"",searchTab:"top",notifTab:"all",
   profileId:"",profileTab:"posts",postId:"",dmAccountId:"",dmTyping:"",
   composeMode:"post",composeTargetId:"",composeText:"",composeMedia:[],composePoll:null,
   composeLocation:"",composeEmoji:false,drawer:false,sheet:"",hidden:{},
   followAccountId:"",followKind:"followers",editAccountId:"",editCharId:"",returnTo:null,
-  msgQ:"",notifSeen:{},editAvatar:"",editBanner:"",refreshingPostId:""};
+  msgQ:"",notifSeen:{},editAvatar:"",editBanner:"",editNewAlt:false,refreshingPostId:"",expandedThreads:{}};
 function xIsDark(){
   var ap=xSettings().appearance;
   if(ap==="dark") return true;
@@ -25116,9 +25906,18 @@ function xPostHTML(post,opts){
     return '<button class="x-act '+(cls||"")+'" data-xa="'+action+'" data-id="'+post.id+'" aria-label="'+label+'">'
       +icon+(count?'<span>'+xFmtCount(count)+'</span>':"")+'</button>';
   }
+  /* 楼中楼串线：opts.thread 含 "up"/"down" 时在头像列画竖线段，
+     opts.noDivider 去掉与下一条之间的分隔线（同一串内） */
+  var avSize=opts.avatar||(opts.big?44:40);
+  var tcls="";
+  if(opts.thread){
+    if(opts.thread.indexOf("down")>=0) tcls+=" x-td"+(avSize===44?"44":"");
+    if(opts.thread.indexOf("up")>=0) tcls+=" x-tu"+(avSize===44?"44":"");
+  }
+  if(opts.noDivider) tcls+=" x-nodiv";
   return repostHead
-    +'<article class="x-post" data-xa="open-post" data-id="'+post.id+'">'
-    +xAvatarHTML(author,opts.big?44:40,true)
+    +'<article class="x-post'+tcls+'" data-xa="open-post" data-id="'+post.id+'">'
+    +xAvatarHTML(author,avSize,true)
     +'<div class="x-pmain">'
     +'<div class="x-phead"><button class="x-pname" data-xa="profile" data-id="'+author.id+'">'+xNameHTML(author)+'</button>'
     +'<span class="x-phandle">@'+esc(author.handle)+'</span>'
@@ -25182,7 +25981,7 @@ function xTimelinePosts(){
 }
 function xFollowBtnHTML(account){
   var me=xMyAccount();
-  if(!me||account.id===me.id) return "";
+  if(!me||account.ownerType==="me") return "";
   var on=xIsFollowing(me.id,account.id);
   return '<button class="x-follow-btn'+(on?" following":"")+'" data-xa="follow" data-id="'+account.id+'">'
     +(on?"正在关注":"关注")+'</button>';
@@ -25199,19 +25998,22 @@ function xHomeHTML(){
   var bound=xBoundCharAccounts();
   var entries=xTimelinePosts();
   var body="";
-  if(!bound.length){
+  if(!bound.length&&!entries.length){
     body='<div class="x-empty"><h3>欢迎来到 X</h3>'
-      +'<p>这里是小手机里的 X。把角色绑定到 X 账号后，他们会在这里发帖、回复、点赞；你私信他们时他们会回复，不会主动给你发私信。未绑定的角色不会出现在这里。</p>'
+      +'<p>这里是小手机里的 X。把角色绑定到 X 账号后，他们会在这里发帖、回复、点赞；你私信他们时他们会回复，不会主动给你发私信。未绑定的角色不会出现在这里。下拉刷新，NPC 网友也会来发帖评论。</p>'
       +(mainCharacters().length
         ?'<button class="x-btn-blue" data-xa="bind-all">一键为全部角色创建账号</button>'
           +'<div style="height:14px"></div><button class="x-text-btn" data-xa="goto-accounts">逐个绑定 / 管理账号</button>'
         :'<p>先去「角色」应用添加一位角色，再回来绑定。</p>')
+      +(xNpcEnabled()?'<div style="height:14px"></div><button class="x-text-btn" data-xa="logo-refresh">让 NPC 网友先发帖</button>':"")
       +'</div>';
   }else if(!entries.length){
     body='<div class="x-empty"><h3>'+(xUI.tab==="following"?"关注的人还没发帖":"这里还很安静")+'</h3>'
-      +'<p>'+(xUI.tab==="following"?"去「为你推荐」看看，或者关注更多角色账号。":"发第一条帖子，或者让角色先发一条。")+'</p>'
+      +'<p>'+(xUI.tab==="following"?"去「为你推荐」看看，或者关注更多账号。":"发第一条帖子，或者下拉刷新让角色和网友先发。")+'</p>'
       +'<button class="x-btn-blue" data-xa="compose">发帖</button>'
-      +'<div style="height:14px"></div><button class="x-text-btn" data-xa="char-post-now">让一位角色发帖</button></div>';
+      +(bound.length?'<div style="height:14px"></div><button class="x-text-btn" data-xa="char-post-now">让一位角色发帖</button>':"")
+      +(xNpcEnabled()?'<div style="height:14px"></div><button class="x-text-btn" data-xa="logo-refresh">让 NPC 网友发帖</button>':"")
+      +'</div>';
   }else{
     body=entries.map(function(e){return xPostHTML(e.post,{repostedBy:e.repostedBy});}).join("");
   }
@@ -25265,7 +26067,8 @@ function xSearchHTML(){
 }
 function xWhoToFollowHTML(){
   var me=xMyAccount();
-  var list=xBoundCharAccounts().filter(function(a){return me&&!xIsFollowing(me.id,a.id);}).slice(0,5);
+  var list=xBoundCharAccounts().concat(xNpcEnabled()?xNpcAccounts():[])
+    .filter(function(a){return me&&!xIsFollowing(me.id,a.id)&&!xIsBlocked(a.id);}).slice(0,5);
   if(!list.length) return "";
   return '<div class="x-section-title">推荐关注</div>'
     +list.map(function(a){return xUserRowHTML(a,true);}).join("");
@@ -25308,9 +26111,10 @@ function xNotifHTML(){
   return '<div class="x-scroll" id="x-scroll">'+body+'<div style="height:30px"></div></div>';
 }
 function xMessagesHTML(){
+  var meAcct=xMyAccount();
   var threads=S.x.dms.filter(function(t){
     var a=xAccountById(t.accountId);
-    return a&&xAccountAlive(a);
+    return a&&xAccountAlive(a)&&meAcct&&xDmMeId(t)===meAcct.id;
   }).sort(function(a,b){return b.updatedAt-a.updatedAt;});
   var q=xUI.msgQ.trim().toLowerCase();
   if(q){
@@ -25387,6 +26191,7 @@ function xProfileHTML(){
   if(!account) return '<div class="x-scroll"></div>';
   var me=xMyAccount();
   var isMe=me&&account.id===me.id;
+  var isMine=account.ownerType==="me";
   var bannerSrc=safeImgSrc(account.banner);
   var banner=bannerSrc?'<img src="'+bannerSrc+'" alt="">'
     :'<div style="width:100%;height:100%;background:'+esc(account.banner||X_BANNERS[0])+'"></div>';
@@ -25428,12 +26233,15 @@ function xProfileHTML(){
       ?'<div class="x-pinned-label">'+XICONS.pinPost+'已置顶</div>'+xPostHTML(pinned):"")
     +(list.length?list.map(function(e){return xPostHTML(e.post,{repostedBy:e.repostedBy});}).join("")
       :'<div class="x-empty"><h3>'+emptyText+'</h3><p>'
-        +(isMe?"你发出的内容会显示在这里。":"这个账号还没有在这里留下内容。")+'</p></div>');
+        +(isMine?"这个账号发出的内容会显示在这里。":"这个账号还没有在这里留下内容。")+'</p></div>');
   return '<div class="x-scroll" id="x-scroll">'
     +'<div class="x-banner">'+banner+'</div>'
     +'<div class="x-profile-head"><div class="x-profile-row">'
     +'<span class="x-profile-avatar">'+xAvatarHTML(account,84,false)+'</span>'
-    +(isMe?'<button class="x-edit-btn" data-xa="edit-profile">编辑资料</button>':xFollowBtnHTML(account))
+    +(isMe?'<button class="x-edit-btn" data-xa="edit-profile" data-id="'+account.id+'">编辑资料</button>'
+      :(isMine?'<span style="display:flex;gap:8px"><button class="x-edit-btn" data-xa="switch-account" data-id="'+account.id+'">切换到此账号</button>'
+        +'<button class="x-edit-btn" data-xa="edit-profile" data-id="'+account.id+'">编辑资料</button></span>'
+        :xFollowBtnHTML(account)))
     +'</div>'
     +'<div class="x-profile-name">'+xNameHTML(account)+'</div>'
     +'<div class="x-profile-handle">@'+esc(account.handle)
@@ -25458,14 +26266,42 @@ function xPostDetailHTML(){
   var author=xAccountById(post.accountId);
   var me=xMyAccount();
   var parent=post.replyToId?xPostById(post.replyToId):null;
-  /* 直接回复 + 楼中楼（比如作者回复你的评论）一起按时间平铺，免得点进楼里才看得到 */
-  var replies=xRepliesOf(post.id).filter(xVisiblePost);
-  var nested=[];
-  replies.forEach(function(r){
-    xRepliesOf(r.id).filter(xVisiblePost).forEach(function(n){ nested.push(n); });
-  });
-  replies=replies.concat(nested).sort(function(a,b){return a.ts-b.ts;});
-  var detail='<article class="x-post" style="cursor:default">'
+  var hasParent=!!(parent&&xVisiblePost(parent));
+  /* 真实 X 的评论串样式：每条直接评论和它的楼中楼回复紧挨着排成一串，
+     头像列有竖线相连、不写「回复 @谁」；一串里只先露第一条回复，
+     其余收在蓝色的「显示回复」后面，点开才展开。 */
+  var direct=xRepliesOf(post.id).filter(xVisiblePost);
+  function xDescendants(root){
+    var out=[],seen={};
+    (function walk(p){
+      xRepliesOf(p.id).filter(xVisiblePost).forEach(function(c){
+        if(seen[c.id]) return;
+        seen[c.id]=1; out.push(c); walk(c);
+      });
+    })(root);
+    return out.sort(function(a,b){return a.ts-b.ts;});
+  }
+  var replyTotal=0;
+  var threadsHTML=direct.map(function(r){
+    var kids=xDescendants(r);
+    replyTotal+=1+kids.length;
+    var expanded=!!(xUI.expandedThreads&&xUI.expandedThreads[r.id]);
+    var visible=expanded?kids:kids.slice(0,1);
+    var hidden=kids.length-visible.length;
+    var parts=[xPostHTML(r,{showReplyCtx:false,
+      thread:kids.length?"down":"",noDivider:kids.length>0})];
+    visible.forEach(function(k,i){
+      var moreBelow=i<visible.length-1||hidden>0;
+      parts.push(xPostHTML(k,{showReplyCtx:false,
+        thread:"up"+(moreBelow?" down":""),noDivider:moreBelow}));
+    });
+    if(hidden>0){
+      parts.push('<button class="x-show-replies" data-xa="show-replies" data-id="'
+        +r.id+'">显示回复</button>');
+    }
+    return parts.join("");
+  }).join("");
+  var detail='<article class="x-post x-nodiv'+(hasParent?" x-tu44":"")+'" style="cursor:default">'
     +xAvatarHTML(author,44,true)
     +'<div class="x-pmain"><div class="x-phead">'
     +'<button class="x-pname" style="max-width:60%" data-xa="profile" data-id="'+author.id+'">'+xNameHTML(author)+'</button>'
@@ -25478,16 +26314,14 @@ function xPostDetailHTML(){
     +'<div class="x-detail-meta">'+xFullTime(post.ts)+' · <b>'+xFmtCount(post.views)+'</b> 次浏览</div>'
     +'<div class="x-post" style="cursor:default;padding-top:4px;padding-bottom:4px"><div class="x-pmain">'
     +'<div class="x-actions" style="margin:2px -6px 2px">'
-    +'<button class="x-act" data-xa="reply" data-id="'+post.id+'" aria-label="回复">'+XICONS.reply+(replies.length?'<span>'+xFmtCount(replies.length)+'</span>':"")+'</button>'
+    +'<button class="x-act" data-xa="reply" data-id="'+post.id+'" aria-label="回复">'+XICONS.reply+(replyTotal?'<span>'+xFmtCount(replyTotal)+'</span>':"")+'</button>'
     +'<button class="x-act'+(me&&post.reposts.indexOf(me.id)>=0?" reposted":"")+'" data-xa="repost" data-id="'+post.id+'" aria-label="转发">'+XICONS.repost+(post.reposts.length?'<span>'+xFmtCount(post.reposts.length)+'</span>':"")+'</button>'
     +'<button class="x-act'+(me&&post.likes.indexOf(me.id)>=0?" liked":"")+'" data-xa="like" data-id="'+post.id+'" aria-label="喜欢">'+(me&&post.likes.indexOf(me.id)>=0?XICONS.heartFill:XICONS.heart)+(post.likes.length?'<span>'+xFmtCount(post.likes.length)+'</span>':"")+'</button>'
     +'<button class="x-act'+(me&&post.bookmarks.indexOf(me.id)>=0?" bookmarked":"")+'" data-xa="bookmark" data-id="'+post.id+'" aria-label="书签">'+(me&&post.bookmarks.indexOf(me.id)>=0?XICONS.bookmarkFill:XICONS.bookmark)+'</button>'
     +'<button class="x-act" data-xa="share" data-id="'+post.id+'" aria-label="分享">'+XICONS.share+'</button>'
     +'</div></div></div>';
-  var body=(parent&&xVisiblePost(parent)?xPostHTML(parent):"")+detail
-    +(replies.length?replies.map(function(p){
-        return xPostHTML(p,{showReplyCtx:p.replyToId!==post.id});
-      }).join("")
+  var body=(hasParent?xPostHTML(parent,{avatar:44,thread:"down",noDivider:true}):"")+detail
+    +(direct.length?threadsHTML
       :'<div class="x-empty" style="padding-top:34px"><h3 style="font-size:21px">还没有回复</h3><p>来发表你的看法吧。</p></div>');
   return '<div class="x-scroll" id="x-scroll"><div class="x-ptr" id="x-ptr">'+XICONS.refresh+'</div>'+body+'<div style="height:24px"></div></div>'
     +'<div class="x-reply-box">'+xAvatarHTML(me,34,false)
@@ -25512,8 +26346,8 @@ function xFollowListHTML(){
     return xAccountById(xUI.followKind==="followers"?f.from:f.to);
   }).filter(function(a){return a&&xAccountAlive(a);});
   var body=list.length?list.map(function(a){return xUserRowHTML(a,true);}).join("")
-    :'<div class="x-empty"><h3>'+(xUI.followKind==="followers"?"还没有已绑定的粉丝":"还没有关注已绑定的账号")+'</h3>'
-      +'<p>这里只显示小手机里已绑定的账号；主页上的数字还包含账号的粉丝基数。</p></div>';
+    :'<div class="x-empty"><h3>'+(xUI.followKind==="followers"?"还没有粉丝":"还没有关注任何账号")+'</h3>'
+      +'<p>这里只显示小手机里的账号；主页上的数字还包含账号的粉丝基数。</p></div>';
   return '<div class="x-scroll" id="x-scroll">'+body+'<div style="height:30px"></div></div>';
 }
 
@@ -25613,11 +26447,13 @@ function xOpenCompose(mode,targetId){
   xUI.composeMode=mode||"post";
   xUI.composeTargetId=targetId||"";
   xUI.composeEmoji=false;
-  if(xUI.composeMode==="post"&&S.x.draft){
-    xUI.composeText=S.x.draft.text||"";
-    xUI.composeMedia=S.x.draft.media||[];
-    xUI.composePoll=S.x.draft.poll||null;
-    xUI.composeLocation=S.x.draft.location||"";
+  var myDraft=(xUI.composeMode==="post"&&S.x.drafts&&xMyAccount())
+    ?S.x.drafts[xMyAccount().id]:null;
+  if(myDraft){
+    xUI.composeText=myDraft.text||"";
+    xUI.composeMedia=myDraft.media||[];
+    xUI.composePoll=myDraft.poll||null;
+    xUI.composeLocation=myDraft.location||"";
   }else{
     xUI.composeText=""; xUI.composeMedia=[]; xUI.composePoll=null; xUI.composeLocation="";
   }
@@ -25639,7 +26475,7 @@ function xSubmitCompose(){
     location:xUI.composeLocation,poll:poll,
     replyToId:xUI.composeMode==="reply"?xUI.composeTargetId:"",
     quoteId:xUI.composeMode==="quote"?xUI.composeTargetId:""});
-  if(xUI.composeMode==="post") S.x.draft=null;
+  if(xUI.composeMode==="post"&&S.x.drafts&&me) delete S.x.drafts[me.id];
   var composeMode=xUI.composeMode;
   var parentPost=composeMode==="reply"&&xUI.composeTargetId?xPostById(xUI.composeTargetId):null;
   xUI.composeText=""; xUI.composeMedia=[]; xUI.composePoll=null; xUI.composeLocation="";
@@ -25676,17 +26512,22 @@ function xSettingsHTML(){
       }).join("")
     +'<div class="x-section-title">账号</div>'
     +'<button class="x-set-row" data-xa="goto-accounts">'+XICONS.userPlus
-    +'<span class="x-set-main"><span class="x-set-title">已绑定账号管理</span>'
-    +'<div class="x-set-sub">'+xBoundCharAccounts().length+' 位角色已绑定 · 未绑定的角色不会出现在 X</div></span>'
+    +'<span class="x-set-main"><span class="x-set-title">账号管理</span>'
+    +'<div class="x-set-sub">我的 '+xMyAccounts().length+' 个账号（当前 @'+esc(xMyAccount().handle)+'）· '
+    +xBoundCharAccounts().length+' 位角色已绑定</div></span>'
     +'<span class="x-set-chev">'+ICONS.chev+'</span></button>'
+    +sw("syncPersonaAccount","切换人设时同步 X 账号","聊天切换人设时，X 切到该人设对应的账号；默认关闭")
+    +'<div class="x-section-title">翻译</div>'
+    +sw("translateAll","全部翻译","所有角色的帖子、回复和私信自动译简中 · 一轮一次")
     +'<div class="x-section-title">通知</div>'
     +sw("notifyLike","点赞与转发","角色点赞或转发你的帖子时通知")
     +sw("notifyReply","回复","角色回复你的帖子时通知")
     +sw("notifyMention","提及与引用","帖子里 @你或引用你时通知")
     +sw("notifyFollow","新粉丝","有账号关注你时通知")
     +sw("notifyDm","私信","角色发来私信时弹出提示")
-    +'<div class="x-section-title">角色互动</div>'
-    +sw("autoInteract","自动互动","角色会按各自的互动倾向点赞、回复、转发和关注；私信不会主动发，只回复你先发的内容")
+    +'<div class="x-section-title">互动</div>'
+    +sw("npcEnabled","NPC 网友","下拉刷新时网友也会发帖、评论、点赞")
+    +sw("autoInteract","自动互动","角色和网友会点赞、回复、转发，不主动私信")
     +'<div class="x-section-title">已屏蔽账号</div>'
     +(blocked.length?blocked.map(function(a){
         return '<div class="x-user-row">'+xAvatarHTML(a,44,false)
@@ -25704,42 +26545,64 @@ function xSettingsHTML(){
 }
 function xAccountsHTML(){
   var me=xMyAccount();
+  var mine=xMyAccounts();
   var chars=mainCharacters();
   var unbound=chars.filter(function(c){return !xAccountOfChar(c.id);});
-  var body='<div class="x-section-title">我的账号</div>'
-    +'<div class="x-acct-card">'+xAvatarHTML(me,46,false)
-    +'<div class="x-user-main"><div class="x-user-name">'+xNameHTML(me)+'</div>'
-    +'<div class="x-user-handle">@'+esc(me.handle)+(currentPersona().name?(' · 当前人设「'+esc(currentPersona().name)+'」'):' · 还没有人设')+'</div></div></div>'
-    +'<div class="x-acct-actions"><button class="x-chip-btn blue" data-xa="edit-my-account">编辑资料</button>'
-    +'<button class="x-chip-btn" data-xa="profile" data-id="'+me.id+'">查看主页</button></div>'
-    +'<div class="x-section-title">角色账号</div>';
+  function actions(buttons){
+    return '<div class="x-acct-actions" style="grid-template-columns:repeat('+buttons.length+',1fr)">'
+      +buttons.join("")+'</div>';
+  }
+  function btn(cls,action,id,label){
+    return '<button class="x-acct-btn'+(cls?" "+cls:"")+'" data-xa="'+action+'"'
+      +(id?' data-id="'+id+'"':"")+'>'+label+'</button>';
+  }
+  var body='<div class="x-acct-sec"><span class="x-acct-sec-title">我的账号</span></div>'
+    +mine.map(function(a){
+      var current=me&&a.id===me.id;
+      var buttons=[];
+      buttons.push(btn(current?"primary":"","edit-account",a.id,"编辑资料"));
+      buttons.push(btn("","profile",a.id,"查看主页"));
+      if(a.isAlt) buttons.push(btn("danger","delete-alt",a.id,"删除小号"));
+      return '<div class="x-acct-wrap'+(current?" current":"")+'">'
+        +'<div class="x-acct-top">'+xAvatarHTML(a,46,false)
+        +'<div class="x-acct-meta"><div class="x-user-name">'+xNameHTML(a)+'</div>'
+        +'<div class="x-user-handle">@'+esc(a.handle)
+        +' · '+esc(xAccountPersonaLabel(a))
+        +'</div>'
+        +(a.bio?'<div class="x-acct-sub">'+esc(a.bio)+'</div>':"")
+        +'</div>'
+        +(current?'<span class="x-acct-pill">当前账号</span>':"")
+        +'</div>'+actions(buttons)+'</div>';
+    }).join("")
+    +'<div class="x-acct-sec"><span class="x-acct-sec-title">角色账号</span></div>';
   if(!chars.length){
     body+='<div class="x-empty"><h3>还没有角色</h3><p>先去「角色」应用添加角色，再回来绑定 X 账号。</p></div>';
   }else{
     body+=chars.map(function(c){
       var a=xAccountOfChar(c.id);
       if(!a){
-        return '<div class="x-acct-card">'+avatarHTML(c.name,c.avatar)
-          +'<div class="x-user-main"><div class="x-user-name">'+esc(c.name)+'</div>'
-          +'<div class="x-user-handle">未绑定 X 账号 · 不会出现在 X</div></div>'
-          +'<button class="x-follow-btn" data-xa="bind-char" data-id="'+c.id+'">绑定</button></div>';
+        return '<div class="x-acct-wrap"><div class="x-acct-top">'+avatarHTML(c.name,c.avatar)
+          +'<div class="x-acct-meta"><div class="x-user-name">'+esc(c.name)+'</div>'
+          +'<div class="x-acct-sub">未绑定 X 账号 · 不会出现在 X</div></div>'
+          +'<span class="x-acct-pill grey">未绑定</span></div>'
+          +actions([btn("primary","bind-char",c.id,"绑定 X 账号")])+'</div>';
       }
-      return '<div class="x-acct-card">'+xAvatarHTML(a,46,false)
-        +'<div class="x-user-main"><div class="x-user-name">'+xNameHTML(a)+'</div>'
+      return '<div class="x-acct-wrap"><div class="x-acct-top">'+xAvatarHTML(a,46,false)
+        +'<div class="x-acct-meta"><div class="x-user-name">'+xNameHTML(a)+'</div>'
         +'<div class="x-user-handle">@'+esc(a.handle)+' · 绑定角色「'+esc(c.name)+'」'
         +(a.autoPost?" · 自动发帖":"")+'</div>'
-        +'<div class="x-user-handle">'+esc(xKnowledgeSummary(c,a))
-        +(me&&xIsFollowing(a.id,me.id)?' · 已关注你':' · 未关注你')+'</div></div></div>'
-        +'<div class="x-acct-actions">'
-        +'<button class="x-chip-btn blue" data-xa="edit-account" data-id="'+a.id+'">编辑账号</button>'
-        +'<button class="x-chip-btn" data-xa="profile" data-id="'+a.id+'">查看主页</button>'
-        +'<button class="x-chip-btn" data-xa="char-post-account" data-id="'+a.id+'">立即发帖</button>'
-        +'<button class="x-chip-btn danger" data-xa="unbind-account" data-id="'+a.id+'">解绑</button>'
-        +'</div>';
+        +'<div class="x-acct-sub">'+esc(xKnowledgeSummary(c,a,me))
+        +(me&&xIsFollowing(a.id,me.id)?' · 已关注当前账号':' · 未关注当前账号')+'</div></div></div>'
+        +actions([
+          btn("","edit-account",a.id,"编辑账号"),
+          btn("","profile",a.id,"查看主页"),
+          btn("primary","char-post-account",a.id,"立即发帖"),
+          btn("danger","unbind-account",a.id,"解绑")
+        ])+'</div>';
     }).join("");
     if(unbound.length>1){
-      body+='<div style="padding:18px 16px"><button class="x-btn-blue" style="width:100%;padding:13px" data-xa="bind-all">一键为全部角色创建账号</button>'
-        +'<p style="color:var(--xink2);font-size:13px;line-height:1.6;margin:10px 2px 0">一键绑定默认你关注他们，他们不默认关注你；是否认识你的账号按各自设定和经历判断。想单独调整，点每位角色的「编辑账号」。</p></div>';
+      body+='<div style="padding:6px 16px 18px"><button class="x-btn-blue" style="width:100%;padding:13px" data-xa="bind-all">一键为全部角色创建账号</button>'
+        +'<p style="color:var(--xink2);font-size:13px;line-height:1.6;margin:10px 2px 0">一键绑定默认当前账号关注他们，他们不默认关注你；是否认识你的账号按各自设定和经历判断。想单独调整，点每位角色的「编辑账号」。</p></div>';
     }
   }
   return '<div class="x-scroll" id="x-scroll">'+body+'<div style="height:30px"></div></div>';
@@ -25748,6 +26611,7 @@ function xOpenAccountEditor(opts){
   opts=opts||{};
   xUI.editAccountId=opts.accountId||"";
   xUI.editCharId=opts.charId||"";
+  xUI.editNewAlt=!!opts.newAlt;
   xUI.returnTo=opts.returnTo||null;
   var account=xUI.editAccountId?xAccountById(xUI.editAccountId):null;
   xUI.editAvatar=account?account.avatar||"":"";
@@ -25759,6 +26623,14 @@ function xOpenAccountEditor(opts){
 function xAccountEditDraft(){
   var account=xUI.editAccountId?xAccountById(xUI.editAccountId):null;
   if(account) return account;
+  if(xUI.editNewAlt){
+    var n=xMyAccounts().filter(function(a){return a.isAlt;}).length+1;
+    return {id:"",ownerType:"me",isAlt:true,charId:"",personaId:"",
+      handle:xSuggestHandle("","alt"+Date.now()+n),
+      displayName:"",avatar:"",banner:X_BANNERS[n%X_BANNERS.length],
+      bio:"",location:"",website:"",verified:false,followersBase:0,followingBase:0,
+      style:"",autoPost:false,autoFreqMin:180,likeProb:50,replyProb:40,repostProb:25};
+  }
   var char=charById(xUI.editCharId);
   if(!char) return null;
   var h=xHashNum(char.id+char.name);
@@ -25780,9 +26652,8 @@ function xAccountEditHTML(){
     return '<div class="x-field"><label>'+label+'</label>'+inner
       +(hint?'<div class="x-field-hint">'+hint+'</div>':"")+'</div>';
   }
-  var knowledgeMode=a.myAccountKnowledge||"auto";
-  var kState=char?xKnowledgeState(char,a):null;
   var meAcct=xMyAccount();
+  var myList=xMyAccounts();
   var followMeOn=a.id?!!(meAcct&&xIsFollowing(a.id,meAcct.id)):!!a.followMeDefault;
   var meFollowOn=a.id?!!(meAcct&&xIsFollowing(meAcct.id,a.id)):a.meFollowDefault!==false;
   function range(key,label,val){
@@ -25808,14 +26679,23 @@ function xAccountEditHTML(){
       +X_BANNERS.map(function(g){
           return '<button data-xa="edit-banner-grad" data-grad="'+esc(g)+'" class="'+(xUI.editBanner===g?"on":"")+'" style="background:'+esc(g)+'" aria-label="选择横幅背景"></button>';
         }).join("")+'</div>')
-    +field("显示名",'<input type="text" id="xe-display-name" maxlength="50" value="'+esc(a.displayName)+'">')
+    +field("显示名",'<input type="text" id="xe-display-name" maxlength="50" value="'+esc(a.displayName)+'" placeholder="'+(a.ownerType==="me"&&a.isAlt?"给小号起个名字":"")+'">')
     +field("用户名（handle）",'<div style="display:flex;align-items:center;gap:6px"><span style="color:var(--xink2);font-size:16px">@</span>'
       +'<input type="text" id="xe-handle" maxlength="15" value="'+esc(a.handle)+'" autocapitalize="off" autocorrect="off" style="flex:1"></div>'
       +'<div class="x-field-err" id="xe-handle-err"></div>',
-      "1~15 位字母、数字或下划线，全站唯一。角色发帖、被 @提及时都用这个名字。")
+      a.ownerType==="char"
+        ?"1~15 位字母、数字或下划线，全站唯一。角色发帖、被 @提及时都用这个名字。"
+        :"1~15 位字母、数字或下划线，全站唯一。")
     +field("简介",'<textarea id="xe-bio" maxlength="160" placeholder="介绍一下这个账号">'+esc(a.bio||"")+'</textarea>')
     +field("位置",'<input type="text" id="xe-location" maxlength="40" value="'+esc(a.location||"")+'" placeholder="如：上海">')
     +field("网站",'<input type="text" id="xe-website" maxlength="80" value="'+esc(a.website||"")+'" placeholder="如：example.com" autocapitalize="off">')
+    +(a.ownerType==="me"
+      ?field("对应人设",'<select id="xe-persona"><option value=""'+(!a.personaId?" selected":"")+'>未指定</option>'
+        +S.personas.map(function(pp){
+            return '<option value="'+pp.id+'"'+(a.personaId===pp.id?" selected":"")+'>人设「'+esc(pp.name)+'」</option>';
+          }).join("")+'</select>',
+        "开启「切换人设时同步 X 账号」后，切到这个人设时 X 会切到这个账号；一个账号只对应一个人设。")
+      :"")
     +'<div class="x-set-row" style="padding-left:0;padding-right:0"><div class="x-set-main">'
     +'<div class="x-set-title">认证勾</div><div class="x-set-sub">显示名旁边的蓝色认证标志</div></div>'
     +'<button class="x-switch'+(a.verified?" on":"")+'" id="xe-verified" aria-label="认证勾开关"></button></div>'
@@ -25823,21 +26703,26 @@ function xAccountEditHTML(){
       "主页显示的粉丝数 = 基数 + 实际关注这个账号的已绑定账号数。")
     +field("关注基数",'<input type="number" id="xe-following" min="0" max="999999" value="'+(a.followingBase||0)+'">')
     +(a.ownerType==="char"
-      ?field("认识我的 X 账号吗",'<select id="xe-knowledge">'
-          +[["auto","按设定和经历判断（默认）"],["knows","设定上认识我的账号"],["unknown","设定上不认识我的账号"]]
-            .map(function(o){return '<option value="'+o[0]+'"'+(knowledgeMode===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")
-          +'</select>',
-          "当前判断："+(kState&&kState.knows?"认识你的账号":"不认识你的账号")
-          +"（"+(kState?kState.reason:"")+"）"
-          +(kState&&kState.familiar?"；已经和你的账号互动过":"；还没和你的账号互动过")
-          +"。按设定判断会看角色、世界书和你的人设里是否写明知道你的账号；你在聊天里主动告诉 TA 后，也会变为认识。关注、点赞、评论只算见过账号，不等于知道是你。选「不认识」会清掉之前的暴露记录。")
+      ?myList.map(function(meOne){
+          var rec=isNew?{mode:"auto"}:xIdentityRec(a,meOne);
+          var mode=(rec&&rec.mode)||"auto";
+          var ks=isNew?null:xKnowledgeState(char,a,meOne);
+          return field("认识我的账号 @"+meOne.handle+"（"+xAccountPersonaLabel(meOne)+"）吗",
+            '<select id="xe-knowledge-'+meOne.id+'">'
+            +[["auto","按设定和经历判断（默认）"],["knows","设定上认识这个账号"],["unknown","设定上不认识这个账号"]]
+              .map(function(o){return '<option value="'+o[0]+'"'+(mode===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")
+            +'</select>',
+            (ks?("当前判断："+(ks.knows?"认识":"不认识")+"（"+ks.reason+"）"
+              +(ks.familiar?"；已经和这个账号互动过":"；还没和这个账号互动过")+"。"):"")
+            +"每个账号分开判断：知道大号是你，不等于知道小号也是你。按设定判断会看角色、世界书和你的人设里是否写明知道这个账号；你在聊天里主动告诉 TA 后，也会变为认识。关注、点赞、评论只算见过账号，不等于知道是你。选「不认识」会清掉这个账号之前的暴露记录。");
+        }).join("")
         +'<div class="x-set-row" style="padding-left:0;padding-right:0"><div class="x-set-main">'
-        +'<div class="x-set-title">'+(isNew?"绑定后 TA 默认关注我":"TA 关注我")+'</div>'
-        +'<div class="x-set-sub">'+(isNew?"开启后，创建账号时 TA 会直接关注你的 X 账号；关闭则不关注，之后可能在聊天里得知你的账号后自己决定关注":"修改后保存立即生效")+'</div></div>'
+        +'<div class="x-set-title">'+(isNew?"绑定后 TA 默认关注当前账号":"TA 关注当前账号")+(meAcct?" @"+esc(meAcct.handle):"")+'</div>'
+        +'<div class="x-set-sub">'+(isNew?"开启后，创建账号时 TA 会直接关注你当前切换到的账号；关闭则不关注，之后可能在聊天里得知你的账号后自己决定关注":"修改后保存立即生效；切换账号后再进来，可以单独设置 TA 是否关注那个账号")+'</div></div>'
         +'<button class="x-switch'+(followMeOn?" on":"")+'" id="xe-follow-me" aria-label="TA 默认关注我开关"></button></div>'
         +'<div class="x-set-row" style="padding-left:0;padding-right:0"><div class="x-set-main">'
-        +'<div class="x-set-title">'+(isNew?"绑定后我默认关注 TA":"我关注 TA")+'</div>'
-        +'<div class="x-set-sub">'+(isNew?"开启后，创建账号时你会直接关注 TA 的 X 账号":"修改后保存立即生效")+'</div></div>'
+        +'<div class="x-set-title">'+(isNew?"绑定后当前账号默认关注 TA":"当前账号关注 TA")+'</div>'
+        +'<div class="x-set-sub">'+(isNew?"开启后，创建账号时你当前切换到的账号会直接关注 TA":"修改后保存立即生效；每个账号的关注关系各自独立")+'</div></div>'
         +'<button class="x-switch'+(meFollowOn?" on":"")+'" id="xe-me-follow" aria-label="我默认关注 TA 开关"></button></div>'
         +field("发帖风格说明",'<textarea id="xe-style" placeholder="如：发帖简短克制，爱引书里的话，偶尔发深夜碎碎念，很少用表情">'+esc(a.style||"")+'</textarea>',
           "生成帖子、回复和私信时会参考这段说明。留空则完全按角色人设。")
@@ -25853,8 +26738,9 @@ function xAccountEditHTML(){
         +range("repost","互动倾向 · 转发概率",a.repostProb==null?25:a.repostProb)
       :"")
     +'<button class="x-btn-blue" id="xe-save" style="width:100%;padding:14px;font-size:16px;margin-top:8px">'
-    +(isNew?"创建并绑定账号":"保存")+'</button>'
+    +(isNew?(a.ownerType==="me"?"创建小号并切换":"创建并绑定账号"):"保存")+'</button>'
     +(char&&!isNew?'<div style="height:12px"></div><button class="x-chip-btn danger" style="width:100%;padding:12px" data-xa="unbind-account" data-id="'+a.id+'">解绑这个账号</button>':"")
+    +(a.ownerType==="me"&&a.isAlt&&!isNew?'<div style="height:12px"></div><button class="x-chip-btn danger" style="width:100%;padding:12px" data-xa="delete-alt" data-id="'+a.id+'">删除这个小号</button>':"")
     +'</div></div>';
 }
 function xSaveAccountEdit(){
@@ -25865,17 +26751,30 @@ function xSaveAccountEdit(){
   function fail(msg){ if(errEl) errEl.textContent=msg; toast(msg); }
   if(!/^[A-Za-z0-9_]{1,15}$/.test(handle)) return fail("用户名需为 1~15 位字母、数字或下划线");
   if(xHandleTaken(handle,draft.id)) return fail("这个用户名已经被其他账号占用了");
+  var displayName=($("#xe-display-name").value||"").trim();
+  if(draft.ownerType==="me"&&draft.isAlt&&!draft.id&&!displayName){
+    return fail("先给小号起个显示名");
+  }
   var isNew=!draft.id;
-  var knowledgeEl=$("#xe-knowledge"),followMeEl=$("#xe-follow-me"),meFollowEl=$("#xe-me-follow");
-  var knowledge=knowledgeEl?knowledgeEl.value:"auto";
+  var followMeEl=$("#xe-follow-me"),meFollowEl=$("#xe-me-follow");
   var followMe=followMeEl?followMeEl.classList.contains("on"):false;
   var meFollow=meFollowEl?meFollowEl.classList.contains("on"):true;
-  var account=isNew
-    ?xCreateAccountForChar(charById(draft.charId),
-      {knowledge:knowledge,followMeDefault:followMe,meFollowDefault:meFollow})
-    :draft;
+  var account;
+  if(isNew&&draft.ownerType==="me"){
+    account={id:uid("xa"),ownerType:"me",isAlt:true,charId:"",personaId:"",
+      handle:handle,displayName:displayName,avatar:"",banner:draft.banner,
+      bio:"",location:"",website:"",verified:false,followersBase:0,followingBase:0,
+      style:"",autoPost:false,autoFreqMin:180,nextAutoAt:0,
+      likeProb:50,replyProb:40,repostProb:25,joinedAt:Date.now(),pinnedPostId:""};
+    S.x.accounts.push(account);
+  }else if(isNew){
+    account=xCreateAccountForChar(charById(draft.charId),
+      {followMeDefault:followMe,meFollowDefault:meFollow});
+  }else{
+    account=draft;
+  }
   account.handle=handle;
-  account.displayName=($("#xe-display-name").value||"").trim()||account.displayName;
+  account.displayName=displayName||account.displayName;
   account.bio=$("#xe-bio").value.trim();
   account.location=$("#xe-location").value.trim();
   account.website=$("#xe-website").value.trim();
@@ -25885,16 +26784,22 @@ function xSaveAccountEdit(){
   account.avatar=xUI.editAvatar||"";
   if(xUI.editBanner) account.banner=xUI.editBanner;
   if(account.ownerType==="char"){
-    account.myAccountKnowledge=knowledge;
-    if(knowledge==="unknown"){
-      account.identityRevealedAt=0;
-      account.identityRevealSource="";
-      account.identityRevealedHandle="";
-      account.identityHistoryCheckedAt=Date.now();
-      xCancelPendingXFollow(account.id);
-    }else if(knowledge==="auto"&&!account.identityRevealedAt){
-      account.identityHistoryCheckedAt=0;
-    }
+    xMyAccounts().forEach(function(meOne){
+      var sel=document.getElementById("xe-knowledge-"+meOne.id);
+      if(!sel) return;
+      var rec=xIdentityRec(account,meOne);
+      rec.mode=sel.value;
+      if(sel.value==="unknown"){
+        rec.revealedAt=0;
+        rec.source="";
+        rec.handle="";
+        rec.checkedAt=Date.now();
+        xCancelPendingXFollow(account.id+"_"+meOne.id);
+      }else if(sel.value==="auto"&&!rec.revealedAt){
+        rec.checkedAt=0;
+      }
+      xSyncLegacyIdentity(account,meOne,rec);
+    });
     if(!isNew){
       var meAcct=xMyAccount();
       if(meAcct){
@@ -25912,8 +26817,16 @@ function xSaveAccountEdit(){
     account.replyProb=+$("#xe-reply").value;
     account.repostProb=+$("#xe-repost").value;
   }
+  if(account.ownerType==="me"){
+    var psel=$("#xe-persona");
+    if(psel) xSetAccountPersona(account,psel.value);
+  }
+  var createdAlt=isNew&&account.ownerType==="me";
+  if(createdAlt) S.x.activeMeId=account.id;
+  xUI.editNewAlt=false;
   save();
-  toast(isNew?"已绑定 @"+handle:"账号资料已保存");
+  toast(createdAlt?"小号已创建，已切换到 @"+handle
+    :(isNew?"已绑定 @"+handle:"账号资料已保存"));
   var rt=xUI.returnTo;
   xUI.returnTo=null;
   if(rt&&rt.charId){ openCharEditor(rt.charId,rt.fromApp||"characters"); return; }
@@ -25927,9 +26840,19 @@ function xDrawerHTML(){
     return '<button class="x-drawer-item" data-xa="'+action+'">'+icon+'<span>'+label+'</span>'
       +(badge?'<span class="x-conv-badge" style="margin-left:auto">'+badge+'</span>':"")+'</button>';
   }
+  var others=xMyAccounts().filter(function(a){return !me||a.id!==me.id;});
   return '<div class="x-overlay" data-xa="drawer-close"></div>'
-    +'<aside class="x-drawer"><div class="x-drawer-head">'
-    +'<button data-xa="drawer-profile">'+xAvatarHTML(me,46,false)+'</button>'
+    +'<aside class="x-drawer'+(xUI.sheet?" no-anim":"")+'"><div class="x-drawer-head">'
+    +'<div class="x-drawer-top">'
+    +'<button data-xa="drawer-profile" aria-label="个人主页">'+xAvatarHTML(me,46,false)+'</button>'
+    +'<div class="x-drawer-switch">'
+    +others.slice(0,3).map(function(a){
+        return '<button class="x-drawer-alt" data-xa="switch-account" data-id="'+a.id
+          +'" aria-label="切换到 @'+esc(a.handle)+'" title="切换到 @'+esc(a.handle)+'">'
+          +xAvatarHTML(a,34,false)+'</button>';
+      }).join("")
+    +'<button class="x-drawer-more" data-xa="account-switcher" aria-label="切换账号">'+XICONS.moreV+'</button>'
+    +'</div></div>'
     +'<div class="x-user-name" style="margin-top:10px;font-size:17px">'+xNameHTML(me)+'</div>'
     +'<div class="x-user-handle">@'+esc(me.handle)+'</div>'
     +'<div class="x-profile-counts" style="padding-bottom:0;margin-top:14px">'
@@ -25937,12 +26860,28 @@ function xDrawerHTML(){
     +'<button data-xa="drawer-followers"><b>'+xFmtCount(xFollowersCount(me))+'</b> 粉丝</button></div></div>'
     +item("drawer-profile",XICONS.user,"个人主页")
     +item("drawer-bookmarks",XICONS.bookmark,"书签")
-    +item("drawer-accounts",XICONS.userPlus,"已绑定账号")
+    +item("drawer-accounts",XICONS.userPlus,"账号管理")
     +item("drawer-messages",XICONS.mail,"私信",xUnreadDmCount()||"")
     +item("drawer-settings",XICONS.gear,"设置和隐私")
     +'<div style="border-top:1px solid var(--xline);margin-top:10px;padding-top:10px">'
     +item("drawer-desktop",XICONS.home,"返回小手机桌面")
     +'</div></aside>';
+}
+function xAccountSwitcherHTML(){
+  var me=xMyAccount();
+  return '<div class="x-acct-sheet-head"><span class="x-acct-sheet-title">账号</span>'
+    +'<button class="x-acct-sheet-close" data-xa="sheet-close" aria-label="关闭">'+XICONS.close+'</button></div>'
+    +xMyAccounts().map(function(a){
+        var current=me&&a.id===me.id;
+        return '<button class="x-acct-sheet-row" data-xa="switch-account" data-id="'+a.id+'">'
+          +xAvatarHTML(a,44,false)
+          +'<span class="x-acct-sheet-main"><span class="x-acct-sheet-name" style="display:block">'+xNameHTML(a)+'</span>'
+          +'<span class="x-acct-sheet-handle" style="display:block">@'+esc(a.handle)
+          +' · '+esc(xAccountPersonaLabel(a))+'</span></span>'
+          +(current?'<span class="x-acct-sheet-check">'+XICONS.check+'</span>':"")
+          +'</button>';
+      }).join("")
+    +'<div class="x-acct-sheet-add"><button data-xa="new-alt">添加账号</button></div>';
 }
 function xSheetHTML(){
   if(!xUI.sheet) return "";
@@ -26000,9 +26939,10 @@ function xTopBarHTML(){
       +'<input id="x-msg-search" type="text" placeholder="搜索私信" value="'+esc(xUI.msgQ)+'" autocomplete="off"></div></header>';
   }
   var titles={bookmarks:["书签","@"+(me?me.handle:"")],settings:["设置和隐私",""],
-    accounts:["已绑定账号","角色与 X 账号的绑定关系"],
-    accountEdit:[xUI.editAccountId?"编辑资料":"绑定 X 账号",
-      xUI.editCharId&&charById(xUI.editCharId)?"绑定角色「"+charById(xUI.editCharId).name+"」":""],
+    accounts:["账号管理","我的账号与角色绑定"],
+    accountEdit:[xUI.editNewAlt?"新建小号":(xUI.editAccountId?"编辑资料":"绑定 X 账号"),
+      xUI.editNewAlt?"角色默认不知道小号是你"
+        :(xUI.editCharId&&charById(xUI.editCharId)?"绑定角色「"+charById(xUI.editCharId).name+"」":"")],
     post:["帖子",""]};
   if(xUI.view==="profile"){
     var a=xAccountById(xUI.profileId)||me;
@@ -26143,10 +27083,10 @@ function xBack(){
 function xMoreSheet(post){
   var me=xMyAccount();
   var author=xAccountById(post.accountId);
-  var isMine=me&&post.accountId===me.id;
+  var isMine=author&&author.ownerType==="me";
   var html="";
   if(isMine){
-    var pinned=me.pinnedPostId===post.id;
+    var pinned=author.pinnedPostId===post.id;
     html+=xSheetItem("pin-post",XICONS.pinPost,pinned?"取消置顶":"置顶到你的主页","",false,post.id);
   }else if(author){
     var following=me&&xIsFollowing(me.id,author.id);
@@ -26257,6 +27197,7 @@ function bindXApp(){
       case "drawer-messages": xGo("messages"); break;
       case "drawer-settings": xGo("settings"); break;
       case "drawer-desktop": goApp("desktop"); break;
+      case "account-switcher": xOpenSheet(xAccountSwitcherHTML()); break;
       case "drawer-followers": xUI.followAccountId=me.id; xUI.followKind="followers"; xGo("followList"); break;
       case "drawer-following": xUI.followAccountId=me.id; xUI.followKind="following"; xGo("followList"); break;
       case "sheet-close": xCloseSheet(); xRerender(true); break;
@@ -26336,6 +27277,12 @@ function bindXApp(){
       case "share-quote": xCloseSheet(); xOpenCompose("quote",id); break;
       case "share-dm": xCloseSheet(); xOpenDm(id); break;
       case "reply": ev.stopPropagation(); xOpenCompose("reply",id); break;
+      case "show-replies":
+        ev.stopPropagation();
+        if(!xUI.expandedThreads) xUI.expandedThreads={};
+        xUI.expandedThreads[id]=1;
+        xRerender(true);
+        break;
       case "views": ev.stopPropagation(); xOpenPost(id); break;
       case "more": ev.stopPropagation(); if(post) xMoreSheet(post); break;
       case "hide-post":
@@ -26359,9 +27306,10 @@ function bindXApp(){
       case "report-post": xCloseSheet(); toast("已收到举报，我们会查看这条帖子"); xRerender(true); break;
       case "pin-post": {
         xCloseSheet();
-        if(post){
-          me.pinnedPostId=me.pinnedPostId===post.id?"":post.id;
-          save(); toast(me.pinnedPostId?"已置顶到你的主页":"已取消置顶");
+        var pinOwner=post?xAccountById(post.accountId):null;
+        if(post&&pinOwner){
+          pinOwner.pinnedPostId=pinOwner.pinnedPostId===post.id?"":post.id;
+          save(); toast(pinOwner.pinnedPostId?"已置顶到主页":"已取消置顶");
         }
         xRerender(true);
         break;
@@ -26411,11 +27359,13 @@ function bindXApp(){
       }
       case "compose-save-draft":
         xSyncCompose();
-        S.x.draft={text:xUI.composeText,media:xUI.composeMedia,poll:xUI.composePoll,location:xUI.composeLocation};
+        if(!S.x.drafts) S.x.drafts={};
+        S.x.drafts[me.id]={text:xUI.composeText,media:xUI.composeMedia,poll:xUI.composePoll,location:xUI.composeLocation};
         save(); xUI.sheet=""; toast("草稿已保存"); xGo("home");
         break;
       case "compose-discard":
-        S.x.draft=null; save(); xUI.sheet="";
+        if(S.x.drafts) delete S.x.drafts[me.id];
+        save(); xUI.sheet="";
         xUI.composeText=""; xUI.composeMedia=[]; xUI.composePoll=null; xUI.composeLocation="";
         xGo("home");
         break;
@@ -26539,7 +27489,8 @@ function bindXApp(){
         var dmCount=dmThread?dmThread.messages.length:0;
         if(!dmCount){ toast("还没有私信"); break; }
         confirmModal("清除与 @"+account.handle+" 的全部私信？",
-          "共 "+dmCount+" 条 X 私信和它们留在记忆里的内容都会一并删除，TA 将不再记得私信里聊过的事；如果只在私信里表明过身份，TA 也会忘掉这个账号是你。聊天、帖子和关注不受影响。此操作不可恢复。",
+          "共 "+dmCount+" 条"+(xMyAccounts().length>1?"当前账号 @"+me.handle+" 的":"")
+          +" X 私信和它们留在记忆里的内容都会一并删除，TA 将不再记得私信里聊过的事；如果只在私信里表明过身份，TA 也会忘掉这个账号是你。其他账号的私信、聊天、帖子和关注不受影响。此操作不可恢复。",
           "清除全部",function(){
             xClearDmWithMemory(account);
             toast("已清除全部私信，相关记忆也已清除");
@@ -26550,8 +27501,30 @@ function bindXApp(){
       case "follow-list":
         xUI.followAccountId=id; xUI.followKind=el.getAttribute("data-kind"); xGo("followList");
         break;
-      case "edit-profile": xOpenAccountEditor({accountId:me.id}); break;
+      case "edit-profile": xOpenAccountEditor({accountId:id||me.id}); break;
       case "edit-my-account": xOpenAccountEditor({accountId:me.id}); break;
+      case "switch-account": {
+        if(account&&me&&account.id===me.id){
+          xUI.drawer=false; xUI.sheet=""; xRerender(true);
+        }else if(account&&xSwitchMyAccount(account.id)){
+          xUI.drawer=false; xUI.sheet=""; xUI.notifSeen={};
+          toast("已切换到 @"+account.handle);
+          renderXApp();
+        }
+        break;
+      }
+      case "new-alt": xOpenAccountEditor({newAlt:true}); break;
+      case "delete-alt": {
+        if(!account||account.ownerType!=="me"||!account.isAlt) break;
+        confirmModal("删除小号 @"+account.handle+"？",
+          "这个小号的帖子、私信、关注关系会被删除，留在记忆里的相关内容也一并清掉。其他账号不受影响。此操作不可恢复。",
+          "删除小号",function(){
+            xUnbindAccount(account);
+            toast("小号已删除，相关记忆也已清除");
+            xUI.view="accounts"; renderXApp();
+          },true);
+        break;
+      }
       case "edit-account": xOpenAccountEditor({accountId:id}); break;
       case "bind-char": xOpenAccountEditor({charId:id}); break;
       case "bind-all": {
@@ -26608,6 +27581,7 @@ function bindXApp(){
         var key=el.getAttribute("data-key");
         xSettings()[key]=!xSettings()[key];
         save(); xRerender(true);
+        if(key==="translateAll"&&xSettings().translateAll) xBackfillTranslations();
         break;
       }
       case "clear-bookmarks": {
@@ -26712,12 +27686,13 @@ function bindXApp(){
       var account=xAccountById(xUI.dmAccountId);
       if(!account) return;
       var dmChar=xCharOfAccount(account);
+      var sendMe=xMyAccount();
       if(dmChar&&typeof xHandleChatDisclosure==="function"){
-        xHandleChatDisclosure(dmChar,text,"x-dm");
+        xHandleChatDisclosure(dmChar,text,"x-dm",sendMe);
       }
-      xSendDm(account,"me",text);
+      xSendDm(account,"me",text,{meId:sendMe?sendMe.id:""});
       renderXApp();
-      xCharReplyDm(account);
+      xCharReplyDm(account,sendMe?sendMe.id:"");
     }
     dmSend.addEventListener("click",sendDm);
     dmText.addEventListener("keydown",function(e){ if(e.key==="Enter") sendDm(); });
@@ -26761,6 +27736,7 @@ function xOpenDm(accountId){
   xGo("dm");
 }
 function xRefresh(){
+  if(xNpcBusy){ toast("正在刷新，稍等一下"); return; }
   var ptr=$("#x-ptr");
   if(ptr){ ptr.style.height="46px"; ptr.classList.add("spin"); }
   var due=xBoundCharAccounts().filter(function(a){
@@ -26770,10 +27746,35 @@ function xRefresh(){
   var acted=false;
   if(due.length){ xCharPost(due[0],{quiet:true}); acted=true; }
   else acted=xInteractionPass(true);
-  setTimeout(function(){
+  /* 手动刷新时 NPC 网友也来发帖、评论、点赞（一次打包调用）；
+     没配置 API 就不生成任何内容，明确告诉用户。 */
+  var npcJob=null,npcNoApi=false;
+  if(xNpcEnabled()){
+    if(apiReady()){
+      npcJob=xNpcBatch({}).catch(function(err){
+        showApiError(err);
+        return [];
+      });
+    }else npcNoApi=true;
+  }
+  var wait=new Promise(function(resolve){ setTimeout(resolve,650); });
+  Promise.all([wait,npcJob||Promise.resolve([])]).then(function(results){
+    var created=results[1]||[];
     if(nav.app==="x"&&xUI.view==="home") renderXApp();
-    toast(acted?"已刷新":"已是最新");
-  },650);
+    var parts=[];
+    var np=created.filter(function(x){return x.kind==="post";}).length;
+    var nr=created.filter(function(x){return x.kind==="reply";}).length;
+    var nl=created.filter(function(x){
+      return x.kind==="like"||x.kind==="repost";
+    }).length;
+    if(np) parts.push(np+" 条网友新帖");
+    if(nr) parts.push(nr+" 条网友评论");
+    if(nl) parts.push("网友点赞了 "+nl+" 条");
+    if(parts.length) toast("已刷新："+parts.join(" · "));
+    else if(acted) toast("已刷新");
+    else if(npcNoApi) toast("还没配置 API，NPC 网友暂时没法发帖");
+    else toast("已是最新");
+  });
 }
 function bindXPullRefresh(){
   var sc=$("#x-scroll"),ptr=$("#x-ptr");
@@ -43552,15 +44553,20 @@ function renderPeekX(char,phone){
       +(mine.length?mine.map(function(p){ return pkXPostHTML(p,account); }).join("")
         :'<div class="pk-empty">他还没有发过帖子</div>');
   }else if(tab==="dms"){
-    var thread=xDmThread(account.id,false);
-    var me=xMyAccount();
-    if(thread&&thread.messages.length){
-      body='<div class="pk-thread">'+pkThreadHTML(thread.messages.map(function(m){
+    var pkMsgs=[];
+    S.x.dms.filter(function(t){return t.accountId===account.id;}).forEach(function(t){
+      var sender=xAccountById(xDmMeId(t));
+      t.messages.forEach(function(m){ pkMsgs.push({m:m,sender:sender}); });
+    });
+    pkMsgs.sort(function(a,b){return a.m.ts-b.m.ts;});
+    if(pkMsgs.length){
+      body='<div class="pk-thread">'+pkThreadHTML(pkMsgs.map(function(x){
+        var m=x.m;
         return m.from==="them"
           ?{side:"me",name:account.displayName,avatar:xDisplayAvatar(account),
             msg:{text:m.text,ts:m.ts}}
-          :{side:"them",name:me?me.displayName:userNameFor(char),
-            avatar:me?xDisplayAvatar(me):"",msg:{text:m.text,ts:m.ts}};
+          :{side:"them",name:x.sender?x.sender.displayName:userNameFor(char),
+            avatar:x.sender?xDisplayAvatar(x.sender):"",msg:{text:m.text,ts:m.ts}};
       }))+'</div>';
     }else body='<div class="pk-empty">还没有私信</div>';
   }else if(tab==="likes"||tab==="bookmarks"){

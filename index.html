@@ -10835,8 +10835,8 @@ function altPromptBlock(alt,owner){
    已拉黑/已删除）+ 最近 12 条私聊原文 + 上一轮心声。知道归知道，对外
    维持伪装的边界写在尾部规则里：私下对方把话挑明了必须接得上，公开
    场合不主动暴露未揭穿的小号、不泄露另一个号的私聊细节。 */
-function accountFamilyBlock(char){
-  if(!char||char.isGroup) return "";
+function accountFamilyOthers(char){
+  if(!char||char.isGroup) return [];
   var ownerId=char.isAlt?char.ownerCharId:char.id;
   var others=[];
   var liveOwner=charById(ownerId);
@@ -10856,14 +10856,18 @@ function accountFamilyBlock(char){
     }).forEach(function(a){
       others.push({acct:a.alt,kind:"小号",msgs:a.chats||[],deleted:true,deletedAt:a.deletedAt||0});
     });
-  if(!others.length) return "";
   others.forEach(function(o){
     o.lastTs=Math.max(cs(o.acct).blockedAt||0,o.deletedAt||0);
     o.msgs.forEach(function(m){ if(m.ts&&m.ts>o.lastTs) o.lastTs=m.ts; });
   });
   others.sort(function(a,b){return b.lastTs-a.lastTs;});
-  var hiddenCount=Math.max(0,others.length-3);
-  others=others.slice(0,3);
+  return others;
+}
+function accountFamilyBlock(char){
+  var all=accountFamilyOthers(char);
+  if(!all.length) return "";
+  var hiddenCount=Math.max(0,all.length-3);
+  var others=all.slice(0,3);
   var me=userNameFor(char);
   var lines=[];
   lines.push("[大小号记忆互通 · 最高优先级]");
@@ -10894,6 +10898,84 @@ function accountFamilyBlock(char){
   lines.push("怎么接话："+me+"现在的话如果指向另一个号那边（质问、试探、翻旧账、情绪对不上当前这个号的对话），你立刻就知道指的是什么——直接按那边的事接住，按你的性格承认、心虚、狡辩、装傻都可以，但反应必须对得上那边的事；绝对不要真装不知道，不要反问「指哪个」「什么意思」，不要把另一个号当成陌生人或第三者来议论。被拉黑/被删除的号，你记得那一下的感受，现在这个号说话时带着这份情绪。");
   lines.push("对外边界：还没被揭穿的小号，不要在动态、群聊、X、论坛等公开场合主动暴露，也不要把另一个号私聊里的细节拿到公开场合说；用小号说话时同样不要直接引用只有大号才知道的细节。但在和"+me+"的私聊里，对方已经把话挑到这份上时，就按上面说的接住，不要为了维持伪装而装失忆。");
   return lines.join("\n");
+}
+/* 生成前强提醒：互通块在系统提示词中段，前面压着预设和几万字世界书，
+   模型经常当没看见——小号表白被拉黑、切回大号问「你什么意思」，大号
+   还是反问指哪个，心声还真在猜别的事。所以另一个号刚出事（被拉黑/
+   被删除未解决，或刚聊过）时，把那边的最后几句原文和接话规矩再放到
+   提示词最末尾、离生成最近的位置，压过长提示词和历史里装不知道的
+   旧回复。只进私聊/主动消息/通话这类一对一场景（buildPrompt 里按
+   opts 过滤），群聊、动态、X、论坛等公开场合不带，免得暴露小号。 */
+function accountFamilyLateBlock(char){
+  var others=accountFamilyOthers(char);
+  if(!others.length) return "";
+  var now=Date.now();
+  var hot=others.filter(function(o){
+    var unresolved=(o.deleted||cs(o.acct).blocked)&&o.lastTs&&now-o.lastTs<14*24*3600*1000;
+    var recent=o.lastTs&&now-o.lastTs<48*3600*1000;
+    return unresolved||recent;
+  });
+  if(!hot.length) return "";
+  var o=hot[0],me=userNameFor(char),st=cs(o.acct);
+  var status=o.deleted?("已被"+me+"删除好友"+(o.deletedAt?"（"+fmtTime(o.deletedAt)+"）":""))
+    :(st.blocked?("已被"+me+"拉黑"+(st.blockedAt?"（"+fmtTime(st.blockedAt)+"）":"")+"，不能再用那个号联系"+me)
+    :("不久前刚和"+me+"聊过"));
+  var lines=[];
+  lines.push("[另一个号刚发生的事 · 生成前必读，压过上面的长提示词]");
+  lines.push("你和你的"+o.kind+"「"+o.acct.name+"」是同一个人、同一个脑子。那个号"+status+"。那边最后的对话是你亲身说的、亲身经历的：");
+  var recent=o.msgs.filter(function(m){return m.role!=="system"&&String(m.text||"").trim();}).slice(-6);
+  if(recent.length){
+    recent.forEach(function(m){
+      lines.push("  "+(m.ts?"["+fmtTime(m.ts)+"] ":"")
+        +(m.role==="me"?me:"你自己（用"+o.kind+"「"+o.acct.name+"」）")
+        +"："+String(m.text||"").slice(0,160));
+    });
+  }else{
+    lines.push("  （那个号还没和"+me+"聊过）");
+  }
+  var iv=o.acct.lastInnerVoice;
+  if(iv&&typeof iv==="object"&&iv.text){
+    lines.push("  （你用那个号时没说出口的念头：「"+String(iv.text).slice(0,200)+"」）");
+  }
+  lines.push("接话规矩："+me+"最新这句如果没说清指什么（「你什么意思」「？」「说话」这类），指的就是上面这件事——直接对着这件事反应，不要反问「指哪个」「什么意思」，不要往这个号正在聊的日常话题上猜。心声里你完全清楚指的是这件事，不许真困惑、不许猜别的事；嘴上按你的性格可以心虚、装傻、狡辩或承认，但装傻也得是冲着这件事装，心里门清。你之前若回过「什么什么意思」「指哪个」，那是你当时装傻或没反应过来，不要为了前后一致继续装不知道，这次接住。只有当"+me+"这句明显在聊这个号正在聊的具体事时，才正常接那件事，不要硬扯另一个号。");
+  return lines.join("\n");
+}
+/* 手动关联小号：系统只认好友申请流程建的小号（isAlt+ownerCharId），
+   用户自己建的「小号」角色和大号没有任何关联，互通自然不生效、怎么
+   问都不知道。聊天设置里给入口把已有联系人设为小号（或解除关联），
+   关联后立刻走上面的互通与强提醒。 */
+function linkedAltsOf(char){
+  return S.characters.filter(function(c){return c.isAlt&&c.ownerCharId===char.id;});
+}
+function openAltLinkPicker(owner){
+  var candidates=S.characters.filter(function(c){
+    return c.id!==owner.id&&!c.isAlt&&!c.isGroup&&isFriendChar(c)
+      &&!S.characters.some(function(x){return x.isAlt&&x.ownerCharId===c.id;});
+  });
+  if(!candidates.length){ toast("没有可关联的联系人"); return; }
+  openModal('<h3>设为「'+esc(displayName(owner))+'」的小号</h3>'
+    +'<p class="m-sub">关联后大小号记忆互通，按大号人设说话，聊天记录保留，可随时解除。</p>'
+    +candidates.map(function(c){
+      return '<button class="row" data-alt-link="'+esc(c.id)+'"><div class="r-main"><div class="r-title">'
+        +esc(displayName(c))+'</div>'
+        +(cs(c).blocked?'<div class="r-sub">已拉黑</div>':"")
+        +'</div><span class="chev">'+ICONS.chev+'</span></button>';
+    }).join(""));
+  document.querySelectorAll("[data-alt-link]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var c=charById(btn.getAttribute("data-alt-link")); if(!c) return;
+      c.isAlt=true; c.ownerCharId=owner.id; c.altRevealed=true; c.altRevealPending=false;
+      logMemoryEvent({sourceApp:"friend",charId:owner.id,type:"alt_linked",actor:"me",
+        text:"「"+c.name+"」被设为「"+owner.name+"」的小号，大小号记忆互通。"});
+      save(); closeModal(); toast("已关联为小号"); renderChatSettings(owner.id,true);
+    });
+  });
+}
+function unlinkAlt(alt){
+  confirmModal("解除小号关联？","「"+alt.name+"」会变成独立角色，不再和大号记忆互通，聊天记录保留。","解除",function(){
+    alt.isAlt=false; delete alt.ownerCharId; alt.altRevealed=false; alt.altRevealPending=false;
+    save(); toast("已解除关联"); renderChatSettings(alt.id,true);
+  });
 }
 function personalityDrive(char){
   var text=((char&&char.personality)||"")+" "+((char&&char.desc)||"")+" "+(((char&&char.tags)||[]).join(" "));
@@ -14331,9 +14413,14 @@ function buildPrompt(char,history,opts){
   var post=(preset&&preset.postHistory)||char.postHistory||"";
   if(char.postHistory&&preset&&preset.postHistory) post=preset.postHistory+"\n"+char.postHistory;
   if(post) messages.push({role:"system",content:macro(post,char)});
+  /* 另一个号刚出事时的强提醒放最后：私聊/主动消息/通话才带，
+     群聊与一起听/看（带 formatBlock）和公开生成不带。 */
+  var lateFamily=((opts.chatFormat||opts.humanChat)&&!opts.formatBlock)
+    ?accountFamilyLateBlock(char):"";
   messages.push({role:"system",content:"[最后提醒] 你就是"+selfName+"本人，"
     +(opts.finalNote||"直接接对方的话，不要跳出身份、不要解释设定、不要问要不要开始。")
-    +(familyBlock?"\n[大小号互通] 另一个号那边发生的事（包括被拉黑）你都记得。对方这句话若指向那边，直接接住那边的事，不要装不知道、不要反问指哪个。":"")
+    +(lateFamily?"\n"+lateFamily
+      :(familyBlock?"\n[大小号互通] 另一个号那边发生的事（包括被拉黑）你都记得。对方这句话若指向那边，直接接住那边的事，不要装不知道、不要反问指哪个。":""))
     +(opts.chatFormat?"\n"+(opts.formatBlock||chatFormatBlock(char)):"")
     +charLanguageReminder(char)});
   return {messages:messages,triggered:triggered,dropped:triggered.dropped||[],
@@ -18865,12 +18952,18 @@ function renderChatSettings(charId,keepScroll){
     +(char.isAlt
       ? '<div class="label">小号</div><div class="group">'
         +'<div class="row"><div class="r-main"><div class="r-title">'+(char.altRevealed?"已揭穿":"陌生人账号")+'</div>'
-        +'<div class="r-sub">'+(char.altRevealed?"对方已承认这是小号":"你怀疑这是某人的小号？可以直接揭穿，或在聊天里质问")+'</div></div></div>'
+        +'<div class="r-sub">'+(char.altRevealed?"这是「"+esc(displayName(ownerCharOf(char)))+"」的小号，大小号记忆互通":"你怀疑这是某人的小号？可以直接揭穿，或在聊天里质问")+'</div></div></div>'
         +(char.altRevealed
           ? navRowChat("cs-alt-merge","合并回大号","小号会话归档，聊天与记忆并入大号")
           : navRowChat("cs-alt-reveal","揭穿小号","当面质问对方是不是小号"))
+        +navRowChat("cs-alt-unlink","解除小号关联","变成独立角色，不再和大号记忆互通")
         +'</div>'
       : '<div class="label">小号玩法</div><div class="group">'
+        +(linkedAltsOf(char).length
+          ? '<div class="row"><div class="r-main"><div class="r-title">已关联小号</div>'
+            +'<div class="r-sub">'+esc(linkedAltsOf(char).map(function(a){return displayName(a)+(cs(a).blocked?"（已拉黑）":"");}).join("、"))+'</div></div></div>'
+          : "")
+        +navRowChat("cs-alt-link","把已有联系人设为小号","自己建的号关联后和大号记忆互通")
         +switchRow("allowAlt","允许角色创建小号","角色可能偷偷注册小号来加你",st.allowAlt)
         +'<div class="row"><div class="r-main"><div class="r-title">小号频率</div>'
         +'<div class="r-sub">'+(st.allowAlt&&st.nextAltAt?"下次检查约 "+esc(fmtTime(st.nextAltAt)):"开启后按此频率检查")+'</div></div>'
@@ -19050,6 +19143,10 @@ function renderChatSettings(charId,keepScroll){
       mergeAltToOwner(char.id);
     });
   });
+  var altLink=$("#cs-alt-link");
+  if(altLink) altLink.addEventListener("click",function(){ openAltLinkPicker(char); });
+  var altUnlink=$("#cs-alt-unlink");
+  if(altUnlink) altUnlink.addEventListener("click",function(){ unlinkAlt(char); });
   function saveVoiceId(){
     st.voiceId=$("#cs-voice-id").value.trim(); save();
   }

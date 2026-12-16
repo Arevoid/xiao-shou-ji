@@ -42626,7 +42626,15 @@ function btStructCSS(c){
       +"px;flex:none;font-size:16px}");
     lines.push(W+" .msg.merged .avatar-btn{visibility:visible}");
     lines.push(W+" .msg.me .avatar-btn{display:block;visibility:visible}");
-    lines.push(W+" .room-head-avatar .avatar{width:40px;height:40px;flex:none}");
+    /* 微信顶部栏没有头像：只返回、名字居中、…，副标题（点头像看心声/
+       年龄性别/群成员数）一并藏掉；名字本身仍可点（看心声/进群设置）。
+       用强选择器 W，主题 CSS 给顶部头像写的宽高不会把它撑回来 */
+    lines.push(W+" .head .room-head-avatar{justify-self:center;"
+      +"max-width:100%;padding:4px 6px}");
+    lines.push(W+" .head .room-head-avatar>.avatar{display:none}");
+    lines.push(W+" .head .room-head-name{text-align:center;min-width:0}");
+    lines.push(W+" .head .room-head-name h2{text-align:center}");
+    lines.push(W+" .head .room-head-name .sub{display:none}");
     /* 卡片宽约屏宽 62%，别被气泡最大宽度滑杆挤窄 */
     lines.push(W+" .msg-wrap{max-width:max("+c.bubbleMaxWidth
       +"%,min(240px,62vw))}");

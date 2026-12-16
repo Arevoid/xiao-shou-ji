@@ -3569,15 +3569,9 @@
   .repo-detail-desc{font-size:14.5px;color:var(--ink2);line-height:1.75;margin:0 2px;
     white-space:pre-wrap;word-break:break-word}
   /* 文档类（人设/世界书/预设/主题）一律自动摘录内容前约 300 字
-     当预览，简介和摘录都显示：卡片里收进浅灰小框截断显示，
-     详情页整段显示。主题摘的是 CSS，用等宽字 */
-  .repo-card-excerpt{font-size:12px;color:var(--ink2);line-height:1.6;
-    background:var(--card2);border-radius:12px;padding:8px 10px;margin-top:8px;
-    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;
-    overflow:hidden;word-break:break-word;white-space:pre-wrap}
-  .repo-card-excerpt.with-desc{-webkit-line-clamp:3}
-  .repo-list.single .repo-card-excerpt{font-size:13px;padding:10px 12px}
-  .repo-card-excerpt.mono,.repo-detail-excerpt.mono,.repo-pub-excerpt.mono{
+     当预览，只在详情页整段显示，列表卡片不显示（简介照常显示）。
+     主题摘的是 CSS，用等宽字 */
+  .repo-detail-excerpt.mono,.repo-pub-excerpt.mono{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:11.5px;line-height:1.65}
   .repo-detail-excerpt{background:var(--card);border-radius:20px;
@@ -53258,12 +53252,12 @@ function renderPeekLianwo(char,phone){
    桌面主题/聊天主题/线下主题→美化对应主题库（三类严格区分）、
    应用/小组件→工坊（权限仍默认关）。
    文档类（人设/世界书/预设/三类主题）一律自动摘录内容前约
-   300 字当预览，列表卡片和详情页显示，分享时先给作者预览
-   确认；写了简介的简介和摘录都显示。
-   摘录由后端算好存进 items.excerpt 随列表/详情下发（已有分享
+   300 字当预览，只在详情页显示（列表卡片不显示，只留简介），
+   分享时先给作者预览确认；写了简介的简介和摘录都显示。
+   摘录由后端算好存进 items.excerpt 随详情下发（已有分享
    首次被浏览时后端读内容包自动补），下载条件未满足时不下发
    摘录，和内容包同一条线；后端还没更新时，详情页会自己拉
-   内容包算摘录兜底，列表卡片要等后端更新后才有。表情包有
+   内容包算摘录兜底。表情包有
    整包预览、应用/小组件简介取作品描述，都不摘录。
    导入记录存在本机，作者更新后打开仓库能看到提醒并一键更新。 */
 var REPO_CATS=[
@@ -54297,16 +54291,11 @@ function repoCardHTML(item){
   var preview=repoPreviewUrl(item);
   var rec=repoImportedRec(item.id);
   var upd=repoHasUpdate(item);
-  var excerpt=repoItemExcerpt(item);
   return '<button class="repo-card" data-repo-item="'+esc(item.id)+'">'
     +(preview?'<img class="repo-card-preview" src="'+esc(preview)+'" alt="" loading="lazy">':"")
     +'<div class="repo-card-body">'
     +'<div class="repo-card-title">'+esc(item.title)+'</div>'
     +(item.desc?'<div class="repo-card-desc">'+esc(item.desc)+'</div>':"")
-    +(excerpt?'<div class="repo-card-excerpt'
-      +(item.desc?" with-desc":"")
-      +(repoThemeKind(item.category)?" mono":"")+'">'
-      +esc(excerpt)+'</div>':"")
     +'<div class="repo-meta"><span class="repo-chip cat">'
     +esc(repoCatName(item.category))+'</span>'
     +'<span class="repo-chip">v'+item.version+'</span>'
@@ -54631,7 +54620,7 @@ function repoLoadDetailStickers(id){
 /* 文档类详情摘录兜底：后端新版会随详情下发 excerpt，老后端没有
    这个字段、或已有分享还没补上时，拉一次内容包自己算。
    下载条件未满足不拉（后端也不会下发），满足后详情页自动补拉；
-   算好的摘录同步回列表缓存，返回列表卡片也能显示。 */
+   算好的摘录同步回缓存，再进详情不用重拉。 */
 function repoMaybeLoadDetailExcerpt(item){
   /* author 还没有 id 说明是详情没加载完的占位条目，分类/简介
      都不准，先不拉，等详情接口回来再说 */
@@ -55105,7 +55094,7 @@ function renderRepoPublish(){
         +repoStickerGridHTML(p.stickerPreview||[],0);
   }
   /* 文档类内容预览：选好内容先把自动摘录摆出来确认，发布后
-     列表和详情里简介和摘录都显示 */
+     只在详情页显示，列表卡片只留简介 */
   var pubExcerpt="";
   if(repoIsDocCat(p.cat)){
     var pubPayload=p.src==="local"&&p.localId
@@ -55299,10 +55288,6 @@ function renderRepoPublish(){
       if(repoGateOf(item)!==chosenGate)
         toast((isUpdate?"已发布更新":"已分享到仓库")
           +"，但后端还没更新，下载条件没生效，需要他重新部署 Worker");
-      else if(body.excerpt&&item.excerpt==null)
-        /* 老后端不存摘录：详情页能自己算，列表卡片要等后端更新 */
-        toast((isUpdate?"已发布更新":"已分享到仓库")
-          +"，列表里的内容预览要等后端更新后才显示，需要他重新部署 Worker");
       else toast(isUpdate?"已发布更新，导入过的人会收到提醒":"已分享到仓库");
       repoOpenDetail(item.id);
     }).catch(function(err){

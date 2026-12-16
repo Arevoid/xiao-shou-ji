@@ -40,6 +40,7 @@
     --blue:#2f6bff; --blue-soft:#eaf0ff; --switch-on:#2f6bff; --switch-off:#6e6e73; --seg-on:#f0f0f3;
     --bubble-me:#111114; --bubble-me-ink:#ffffff; --bubble-them:#ffffff;
     --danger:#d92d20; --badge:#111114; --badge-ink:#ffffff;
+    --side:#b45309; --side-soft:#fdf0e0;
     --shadow:0 24px 70px rgba(0,0,0,.18),0 4px 18px rgba(0,0,0,.08);
     --card-shadow:0 1px 3px rgba(20,20,30,.045);
     --tabbar:rgba(255,255,255,.94); --btn-border:#e7e7ec; --dashed:#cfcfd6;
@@ -55,6 +56,7 @@
       --blue:#5b8cff; --blue-soft:#26314d; --switch-on:#2f6bff; --switch-off:#63636a; --seg-on:#3a3a41;
       --bubble-me:#f5f5f7; --bubble-me-ink:#111114; --bubble-them:#232328;
       --danger:#ff6b5e; --badge:#f5f5f7; --badge-ink:#111114;
+      --side:#f0a04b; --side-soft:#3d2c17;
       --shadow:0 24px 70px rgba(0,0,0,.6); --card-shadow:0 1px 3px rgba(0,0,0,.25);
       --tabbar:rgba(23,23,26,.94); --btn-border:#34343b; --dashed:#45454e; --av-ink:#f0eef5;
       --wall:linear-gradient(165deg,#26262c 0%,#1b1b20 50%,#121216 100%);
@@ -68,6 +70,7 @@
     --blue:#5b8cff; --blue-soft:#26314d; --switch-on:#2f6bff; --switch-off:#63636a; --seg-on:#3a3a41;
     --bubble-me:#f5f5f7; --bubble-me-ink:#111114; --bubble-them:#232328;
     --danger:#ff6b5e; --badge:#f5f5f7; --badge-ink:#111114;
+    --side:#f0a04b; --side-soft:#3d2c17;
     --shadow:0 24px 70px rgba(0,0,0,.6); --card-shadow:0 1px 3px rgba(0,0,0,.25);
     --tabbar:rgba(23,23,26,.94); --btn-border:#34343b; --dashed:#45454e; --av-ink:#f0eef5;
     --wall:linear-gradient(165deg,#26262c 0%,#1b1b20 50%,#121216 100%);
@@ -424,6 +427,7 @@
   .kind.always{background:var(--blue-soft);color:var(--blue)}
   .kind.key{background:var(--card2);color:var(--ink2)}
   .kind.scope{background:var(--card2);color:var(--ink2)}
+  .kind.side{background:var(--side-soft);color:var(--side)}
   .entry-meta{font-size:12.5px;color:var(--ink3);margin-top:7px;line-height:1.7}
   .entry-meta .kw{color:var(--ink2);background:var(--card2);border-radius:6px;padding:1px 7px;margin-right:5px;font-size:12px;display:inline-block}
   /* switch：小而扁的胶囊（宽高比约 2.25:1，滑块是横向椭圆），
@@ -19757,6 +19761,7 @@ if(!Array.isArray(st.segments)) st.segments=[];
 if(st.archived==null) st.archived=false;
 if(st.includeChat==null) st.includeChat=true;
 if(st.includeMemory==null) st.includeMemory=true;
+if(st.sideStory==null) st.sideStory=false;
 if(!st.viewpoint) st.viewpoint="third";
 if(!st.length||!OFF_LENGTHS[st.length]) st.length="mid";
 if(!st.style) st.style="novel";
@@ -19842,7 +19847,7 @@ title:prefill.title||"",place:prefill.place||"",timeText:prefill.timeText||"",
 premise:prefill.premise||"",viewpoint:"third",length:"mid",
 style:"novel",customStyle:"",presetId:"follow",
 bookIds:null,booksTouched:false,
-includeChat:true,includeMemory:true,
+includeChat:true,includeMemory:true,sideStory:!!prefill.sideStory,
 openingMode:"ai",openingText:""
 };
 }
@@ -19892,7 +19897,7 @@ var q=offUI.query.trim().toLowerCase();
 var stories=S.offlineStories.filter(function(st){
 if(offUI.seg==="archived"?!st.archived:st.archived) return false;
 if(!q) return true;
-var hay=(offTitle(st)+" "+(st.place||"")+" "+(st.timeText||"")+" "+(st.premise||"")+" "
+var hay=(offTitle(st)+" "+(st.place||"")+" "+(st.timeText||"")+" "+(st.premise||"")+" "+(st.sideStory?"番外 ":"")
 +offChars(st).map(function(c){return c.name+" "+displayName(c);}).join(" ")).toLowerCase();
 return hay.indexOf(q)>=0;
 }).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
@@ -19917,6 +19922,7 @@ return '<div class="off-card" data-off-open="'+st.id+'" role="button" tabindex="
 +'<p class="off-card-preview">'+esc(offLastSnippet(st))+'</p>'
 +'<div class="off-card-foot"><span>'+offWordCount(st)+' 字</span>'
 +'<span>'+esc(fmtTime(st.updatedAt||st.createdAt))+' 更新</span>'
++(st.sideStory?'<span class="kind side">番外</span>':"")
 +(st.archived?'<span class="kind scope">已归档</span>':"")
 +(offGen.storyId===st.id?'<span class="kind always">生成中</span>':"")
 +'</div></div>';
@@ -19961,6 +19967,7 @@ function offlineSegTexts(seg){
 return (seg.variants&&seg.variants.length?seg.variants:[seg.text]).filter(Boolean);
 }
 function offlineSyncEpisodeItem(story){
+if(story.sideStory) return;
 ensureMemory();
 var title="线下见面《"+offTitle(story)+"》";
 S.memory.items=S.memory.items.filter(function(it){
@@ -19978,29 +19985,37 @@ story.summary=memSentenceScrub(story.summary,frags,memFragSets(frags));
 offlineSyncEpisodeItem(story);
 }
 /* 删除整段线下剧情：正文、摘要和整理进记忆的内容一起清掉 */
+function offlineSegHasMemory(segId){
+ensureMemory();
+return S.memory.events.some(function(e){return e.refId===segId;});
+}
 function deleteOfflineStoryWithMemory(story,after){
+var segIds=(story.segments||[]).map(function(seg){return seg.id;});
+ensureMemory();
+var hasMemory=segIds.some(function(id){return offlineSegHasMemory(id);})
+||S.memory.items.some(function(it){return it.title==="线下见面《"+offTitle(story)+"》";});
 confirmModal("删除这段线下剧情？",
-"「"+offTitle(story)+"」的全部正文、剧情摘要，以及已经整理进记忆的内容都会一并删除。此操作不可恢复。",
+"「"+offTitle(story)+"」的全部正文和剧情摘要"+(hasMemory?"，以及已经整理进记忆的内容":"")+"都会一并删除。此操作不可恢复。",
 "删除",function(){
 var texts=[story.summary];
-var refIds=[];
 (story.segments||[]).forEach(function(seg){
-refIds.push(seg.id);
 texts=texts.concat(offlineSegTexts(seg));
 });
 S.offlineStories=S.offlineStories.filter(function(x){return x.id!==story.id;});
-purgeMemoryForDeleted({refIds:refIds,texts:texts.filter(Boolean),
+if(hasMemory||!story.sideStory){
+purgeMemoryForDeleted({refIds:segIds,texts:texts.filter(Boolean),
 titles:["线下见面《"+offTitle(story)+"》"],charIds:story.charIds||[]});
+}
 save();
 if(after) after();
-toast("剧情已删除，相关记忆也已清除");
+toast(hasMemory?"剧情已删除，相关记忆也已清除":"剧情已删除");
 },true);
 }
 function openOfflineActionSheet(story){
 openModal('<h3>'+esc(offTitle(story))+'</h3>'
 +'<p class="m-sub">'+offWordCount(story)+' 字 · '+esc(fmtTime(story.updatedAt||story.createdAt))+' 更新</p>'
 +'<button class="btn-ghost" id="oa-open" style="margin-bottom:11px">打开剧情</button>'
-+'<button class="btn-ghost" id="oa-archive" style="margin-bottom:11px">'+(story.archived?"取消归档":"归档并整理进记忆")+'</button>'
++'<button class="btn-ghost" id="oa-archive" style="margin-bottom:11px">'+(story.archived?"取消归档":(story.sideStory?"归档剧情":"归档并整理进记忆"))+'</button>'
 +'<button class="btn-ghost" id="oa-export" style="margin-bottom:11px">导出 TXT</button>'
 +'<button class="btn-danger" id="oa-delete">删除剧情</button>');
 $("#oa-open").addEventListener("click",function(){
@@ -20022,7 +20037,9 @@ function toggleOfflineArchive(story){
 story.archived=!story.archived;
 story.updatedAt=Date.now();
 save(); renderOffline();
-if(story.archived){
+if(story.archived&&story.sideStory){
+toast("已归档（番外不整理进记忆）");
+}else if(story.archived){
 toast("已归档，正在整理进记忆…");
 summarizeOfflineStory(story,false).then(function(){
 toast("已归档，见面剧情已整理进记忆");
@@ -20117,13 +20134,16 @@ return checkRowHTML("data-of-book",b.id,b.name,
 (b.entries||[]).length+" 条条目 · "+scopeLabel(b),(d.bookIds||[]).indexOf(b.id)>=0);
 }).join(""):'<p class="hint" style="margin:6px 2px">还没有世界书。</p>')
 +'</div>'
-+'<div class="label">带入线上上下文</div><div class="group">'
-+'<div class="row"><div class="r-main"><div class="r-title">带入线上聊天</div>'
++'<div class="label">上下文与记忆</div><div class="group">'
++'<div class="row"><div class="r-main"><div class="r-title">番外模式</div>'
++'<div class="r-sub">与主线无关：不读线上聊天与角色记忆，也不写回记忆</div></div>'
++'<button class="switch'+(d.sideStory?" on":"")+'" id="of-side-story" aria-label="番外模式开关"></button></div>'
++'<div class="row"'+(d.sideStory?' style="opacity:.45"':"")+'><div class="r-main"><div class="r-title">带入线上聊天</div>'
 +'<div class="r-sub">'+(onlineCount?"带入所选角色最近的线上聊天，让剧情接得上约定的时间地点":"所选角色还没有线上聊天记录")+'</div></div>'
-+'<button class="switch'+(d.includeChat?" on":"")+'" id="of-include-chat" aria-label="带入线上聊天开关"></button></div>'
-+'<div class="row"><div class="r-main"><div class="r-title">带入记忆摘要</div>'
++'<button class="switch'+(d.includeChat&&!d.sideStory?" on":"")+'" id="of-include-chat" aria-label="带入线上聊天开关"></button></div>'
++'<div class="row"'+(d.sideStory?' style="opacity:.45"':"")+'><div class="r-main"><div class="r-title">带入记忆摘要</div>'
 +'<div class="r-sub">画像、摘要与相关记忆一并注入，角色记得你们之前的事</div></div>'
-+'<button class="switch'+(d.includeMemory?" on":"")+'" id="of-include-memory" aria-label="带入记忆摘要开关"></button></div>'
++'<button class="switch'+(d.includeMemory&&!d.sideStory?" on":"")+'" id="of-include-memory" aria-label="带入记忆摘要开关"></button></div>'
 +'</div>'
 +'<div class="label">开场方式</div><div class="seg" style="margin-top:0">'
 +'<button data-of-opening-mode="ai" class="'+(d.openingMode==="ai"?"on":"")+'">生成开场剧情</button>'
@@ -20166,8 +20186,9 @@ el.addEventListener("click",function(){collectOfflineDraft();d.openingMode=el.ge
 });
 var styleSel=$("#of-style");
 styleSel.addEventListener("change",function(){collectOfflineDraft();renderOfflineNew();});
-$("#of-include-chat").addEventListener("click",function(){collectOfflineDraft();d.includeChat=!d.includeChat;renderOfflineNew();});
-$("#of-include-memory").addEventListener("click",function(){collectOfflineDraft();d.includeMemory=!d.includeMemory;renderOfflineNew();});
+$("#of-side-story").addEventListener("click",function(){collectOfflineDraft();d.sideStory=!d.sideStory;renderOfflineNew();});
+$("#of-include-chat").addEventListener("click",function(){if(d.sideStory) return;collectOfflineDraft();d.includeChat=!d.includeChat;renderOfflineNew();});
+$("#of-include-memory").addEventListener("click",function(){if(d.sideStory) return;collectOfflineDraft();d.includeMemory=!d.includeMemory;renderOfflineNew();});
 $("#of-create").addEventListener("click",createOfflineStory);
 var scrollEl=$(".scroll",screen);
 if(scrollEl&&prevScrollTop) scrollEl.scrollTop=prevScrollTop;
@@ -20182,8 +20203,8 @@ personaId:d.personaId,place:d.place.trim(),timeText:d.timeText.trim(),
 premise:d.premise.trim(),viewpoint:d.viewpoint,length:d.length,
 style:d.style,customStyle:(d.customStyle||"").trim(),presetId:d.presetId,
 bookIds:(d.bookIds||[]).slice(),
-includeChat:d.includeChat,includeMemory:d.includeMemory,
-onlineContext:d.includeChat?captureOnlineContext(d.charIds):"",
+includeChat:d.includeChat,includeMemory:d.includeMemory,sideStory:!!d.sideStory,
+onlineContext:(!d.sideStory&&d.includeChat)?captureOnlineContext(d.charIds):"",
 archived:false,summary:"",summaryThroughId:"",
 segments:[],createdAt:Date.now(),updatedAt:Date.now()
 };
@@ -20198,7 +20219,12 @@ toast("开场已写好，继续推进剧情吧");
 return;
 }
 save(); renderOfflineStory();
-generateOffline(story,"请从见面这一刻开始写开场剧情：交代场景氛围、角色登场与第一句对白或互动，自然承接线上约定，不要复述聊天记录，也不要替用户做重大决定。",{opening:true});
+generateOffline(story,offOpeningInstruction(story),{opening:true});
+}
+function offOpeningInstruction(story){
+return story.sideStory
+?"请从这一刻开始写番外开场剧情：交代场景氛围、角色登场与第一句对白或互动，按开场设定自然展开，不要假设或提及线上聊天与主线剧情里发生过的事，也不要替用户做重大决定。"
+:"请从见面这一刻开始写开场剧情：交代场景氛围、角色登场与第一句对白或互动，自然承接线上约定，不要复述聊天记录，也不要替用户做重大决定。";
 }
 /* ---------- 剧情页 ---------- */
 function offParagraphs(text){
@@ -20265,7 +20291,8 @@ screen.innerHTML='<header class="head">'
 +'<div class="off-meta">'+offAvatarStack(story,"lg")
 +'<div class="off-meta-main"><div class="off-meta-names">'+esc(names)
 +' <span class="off-meta-with">与 '+esc(offPersona(story).name||"我")+'</span></div>'
-+'<div class="off-chips">'+metaChips.map(function(c){
++'<div class="off-chips">'+(story.sideStory?'<span class="kind side">番外</span>':"")
++metaChips.map(function(c){
 return '<span class="tag">'+esc(c)+'</span>';}).join("")+'</div>'
 +(story.premise?'<p class="off-premise">'+esc(story.premise)+'</p>':"")
 +'</div></div>'
@@ -20311,7 +20338,7 @@ if(ga) ga.addEventListener("click",function(){
 screen.classList.remove("offline-scope");renderCharApiSettings(primary.id);});
 var go=$("#off-gen-opening");
 if(go) go.addEventListener("click",function(){
-generateOffline(story,"请从见面这一刻开始写开场剧情：交代场景氛围、角色登场与第一句对白或互动，自然承接线上约定，不要复述聊天记录。",{opening:true});
+generateOffline(story,offOpeningInstruction(story),{opening:true});
 });
 var wo=$("#off-write-opening");
 if(wo) wo.addEventListener("click",function(){
@@ -20358,10 +20385,13 @@ if(story.summaryThroughId===seg.id){
 var prev=story.segments[idx-1];
 story.summaryThroughId=prev?prev.id:"";
 }
+var segHadMemory=offlineSegHasMemory(seg.id);
+if(segHadMemory||!story.sideStory){
 purgeMemoryForDeleted({refIds:[seg.id],texts:texts,charIds:story.charIds||[]});
+}
 offlineScrubSummary(story,texts);
 story.updatedAt=Date.now(); offUI.selectedSeg=""; save(); renderOfflineStory(true);
-toast("已删除这一段，相关记忆也已清除");
+toast(segHadMemory?"已删除这一段，相关记忆也已清除":"已删除这一段");
 },true);
 }
 });
@@ -20410,6 +20440,7 @@ save(); renderOfflineStory();
 generateOffline(story,"用户刚刚的行动或对白已经写入正文（见上文最后一段）。请紧接着续写：回应用户的行动，推进场景，不要重复用户的话，不要替用户做重大决定或说大段台词。",{});
 }
 function updateOfflineSegmentMemory(story,seg){
+if(story.sideStory) return;
 var primary=offPrimary(story);
 if(!primary) return;
 var text=offSegText(seg).trim();
@@ -20425,7 +20456,8 @@ if(!v.trim()){ toast("内容不能为空"); return;}
 seg.variants[seg.variantIdx||0]=v.trim();
 seg.text=v.trim(); story.updatedAt=Date.now();
 updateOfflineSegmentMemory(story,seg);
-if(oldText&&v.indexOf(oldText)<0&&memSimilarity(oldText,v)<0.85){
+if(oldText&&v.indexOf(oldText)<0&&memSimilarity(oldText,v)<0.85
+&&(offlineSegHasMemory(seg.id)||!story.sideStory)){
 purgeMemoryForDeleted({texts:[oldText],charIds:story.charIds||[]});
 offlineScrubSummary(story,[oldText]);
 }
@@ -20513,7 +20545,7 @@ openModal('<h3>'+esc(offTitle(story))+'</h3>'
 +'<p class="m-sub">'+offWordCount(story)+' 字 · '+story.segments.length+' 段</p>'
 +'<button class="btn-ghost" id="om-settings" style="margin-bottom:11px">剧情设置</button>'
 +'<button class="btn-ghost" id="om-beauty" style="margin-bottom:11px">线下美化</button>'
-+'<button class="btn-ghost" id="om-memory" style="margin-bottom:11px">整理进记忆</button>'
++'<button class="btn-ghost" id="om-memory" style="margin-bottom:11px">'+(story.sideStory?"整理剧情摘要":"整理进记忆")+'</button>'
 +'<button class="btn-ghost" id="om-export" style="margin-bottom:11px">导出 TXT</button>'
 +'<button class="btn-ghost" id="om-archive" style="margin-bottom:11px">'+(story.archived?"取消归档":"归档剧情")+'</button>'
 +'<button class="btn-danger" id="om-delete">删除剧情</button>');
@@ -20523,10 +20555,10 @@ closeModal();beautyUI.tab="offline";goApp("beauty");});
 $("#om-memory").addEventListener("click",function(){
 closeModal();
 var primary=offPrimary(story);
-if(!primary||!apiReadyFor(primary)){ toast("先配置角色生效的 API 才能整理记忆"); return;}
-toast("正在整理线下剧情进记忆…");
+if(!primary||!apiReadyFor(primary)){ toast("先配置角色生效的 API 才能整理"); return;}
+toast(story.sideStory?"正在整理剧情摘要…":"正在整理线下剧情进记忆…");
 summarizeOfflineStory(story,true).then(function(){
-toast("已整理进记忆，回线上聊天角色也记得");
+toast(story.sideStory?"摘要已整理，只用于本剧情续写":"已整理进记忆，回线上聊天角色也记得");
 }).catch(function(err){ showApiError(err);});
 });
 $("#om-export").addEventListener("click",function(){closeModal();exportOfflineTxt(story);});
@@ -20541,6 +20573,7 @@ offUI.view="list"; offUI.storyId=""; renderOfflineList();
 function openOfflineSettings(story){
 var bookIds=story.bookIds.slice();
 var includeChat=story.includeChat,includeMemory=story.includeMemory;
+var sideStory=!!story.sideStory;
 openModal('<h3>剧情设置</h3><p class="m-sub">改完保存，下一段生成起生效。</p>'
 +'<div class="field-label">标题</div><input class="text-input" id="ost-title" value="'+esc(story.title||"")+'" placeholder="留空自动生成">'
 +'<div class="grid2"><div><div class="field-label">当前地点</div>'
@@ -20582,10 +20615,12 @@ return '<option value="'+p.id+'"'+(story.presetId===p.id?" selected":"")+'>'+esc
 +(S.books.length?S.books.map(function(b){
 return checkRowHTML("data-ost-book",b.id,b.name,"",bookIds.indexOf(b.id)>=0);
 }).join(""):'<p class="hint">还没有世界书。</p>')
-+'<button class="check-row'+(includeChat?" on":"")+'" id="ost-chat"><span class="check-box">'
-+(includeChat?ICONS.check:"")+'</span><span style="flex:1;text-align:left">带入线上聊天摘录</span></button>'
-+'<button class="check-row'+(includeMemory?" on":"")+'" id="ost-memory"><span class="check-box">'
-+(includeMemory?ICONS.check:"")+'</span><span style="flex:1;text-align:left">带入记忆摘要与召回</span></button>'
++checkRowHTML("id","ost-side","番外模式","与主线无关：不读线上聊天与角色记忆，也不写回记忆",sideStory)
++'<div id="ost-include-rows"'+(sideStory?' style="opacity:.45"':"")+'>'
++'<button class="check-row'+(includeChat&&!sideStory?" on":"")+'" id="ost-chat"><span class="check-box">'
++(includeChat&&!sideStory?ICONS.check:"")+'</span><span style="flex:1;text-align:left">带入线上聊天摘录</span></button>'
++'<button class="check-row'+(includeMemory&&!sideStory?" on":"")+'" id="ost-memory"><span class="check-box">'
++(includeMemory&&!sideStory?ICONS.check:"")+'</span><span style="flex:1;text-align:left">带入记忆摘要与召回</span></button></div>'
 +'<div style="height:12px"></div>'
 +'<button class="btn-primary" id="ost-save" style="margin-bottom:11px">保存设置</button>'
 +'<button class="btn-ghost" id="ost-cancel">取消</button>');
@@ -20605,8 +20640,19 @@ this.classList.toggle("on",get());
 this.querySelector(".check-box").innerHTML=get()?ICONS.check:"";
 });
 }
-toggleRow("#ost-chat",function(){return includeChat;},function(v){includeChat=v;});
-toggleRow("#ost-memory",function(){return includeMemory;},function(v){includeMemory=v;});
+function refreshIncludeRows(){
+var wrap=$("#ost-include-rows");
+if(wrap) wrap.style.opacity=sideStory?".45":"";
+[["#ost-chat",includeChat],["#ost-memory",includeMemory]].forEach(function(pair){
+var el=$(pair[0]); if(!el) return;
+var on=pair[1]&&!sideStory;
+el.classList.toggle("on",on);
+el.querySelector(".check-box").innerHTML=on?ICONS.check:"";
+});
+}
+toggleRow("#ost-side",function(){return sideStory;},function(v){sideStory=v;refreshIncludeRows();});
+toggleRow("#ost-chat",function(){return includeChat&&!sideStory;},function(v){if(!sideStory) includeChat=v;});
+toggleRow("#ost-memory",function(){return includeMemory&&!sideStory;},function(v){if(!sideStory) includeMemory=v;});
 $("#ost-cancel").addEventListener("click",closeModal);
 $("#ost-save").addEventListener("click",function(){
 story.title=$("#ost-title").value.trim();
@@ -20622,9 +20668,15 @@ story.presetId=$("#ost-preset").value;
 story.bookIds=bookIds;
 story.includeChat=includeChat;
 story.includeMemory=includeMemory;
-if(includeChat&&!story.onlineContext) story.onlineContext=captureOnlineContext(story.charIds);
+var wasSide=!!story.sideStory;
+story.sideStory=sideStory;
+if(sideStory) story.onlineContext="";
+else if(includeChat&&!story.onlineContext) story.onlineContext=captureOnlineContext(story.charIds);
 story.updatedAt=Date.now();
-save(); closeModal(); renderOfflineStory(true); toast("剧情设置已保存");
+save(); closeModal(); renderOfflineStory(true);
+if(sideStory&&!wasSide) toast("已切换为番外，之前写入的记忆不会自动删除");
+else if(!sideStory&&wasSide) toast("已切回主线，番外内容不会补进记忆");
+else toast("剧情设置已保存");
 });
 }
 function exportOfflineTxt(story){
@@ -20652,6 +20704,9 @@ var personaName=persona.name||"我";
 var len=OFF_LENGTHS[story.length]||OFF_LENGTHS.mid;
 var sys=[];
 sys.push("你是一位长篇叙事作者，正在续写一段线下见面的长剧情。这不是线上聊天，不要写成短消息气泡，不要用聊天软件的语气。");
+if(story.sideStory){
+sys.push("[番外模式] 这是与主线无关的番外剧情：只依据角色设定、世界书、用户人设与本剧情已写的正文来写。不要假设、提及或延续线上聊天、主线剧情里发生过的事，不要默认角色与用户已经历过主线中的关系进展；关系状态以开场设定与本剧情正文为准。");
+}
 sys.push(story.viewpoint==="first"
 ?"叙事视角：第一人称，以「"+personaName+"」的视角（我）叙述；其他角色的内心只能通过言行推测，不要全知。"
 :"叙事视角：第三人称，贴近人物感受叙述，可以写角色的细微心理，但不要替「"+personaName+"」做重大决定。");
@@ -20701,11 +20756,11 @@ var bookTexts=selectTriggered(candidates,{}).map(function(t){
 return offMacro(t.entry.content,primary,personaName);
 }).filter(Boolean);
 if(bookTexts.length) sys.push("[世界书设定]\n"+bookTexts.join("\n\n"));
-/* 线上上下文与记忆 */
-if(story.includeChat&&story.onlineContext){
+/* 线上上下文与记忆（番外模式一律不带） */
+if(!story.sideStory&&story.includeChat&&story.onlineContext){
 sys.push("[线上聊天摘录 · 这次见面的约定来源，剧情要接得上，不要复述]\n"+story.onlineContext);
 }
-if(story.includeMemory&&primary){
+if(!story.sideStory&&story.includeMemory&&primary){
 var pseudo=segs.filter(function(s){return s.kind==="user"||s.kind==="narration";}).slice(-6)
 .map(function(s){return {id:s.id,role:s.kind==="user"?"me":"assistant",text:offSegText(s)};});
 var memBlock=memoryPromptBlock(memCharOf(primary),pseudo,{
@@ -20723,7 +20778,7 @@ if(primary&&primary.example){
 sys.push("[「"+primary.name+"」平时说话的样子 · 对白模仿这个语气，不要复述]\n"
 +offMacro(primary.example,primary,personaName));
 }
-if(primary&&typeof xPromptBlock==="function"){
+if(!story.sideStory&&primary&&typeof xPromptBlock==="function"){
 var xb=xPromptBlock(primary);
 if(xb) sys.push(xb);
 }
@@ -20792,6 +20847,7 @@ return {messages:messages,preset:preset,maxTokens:len.maxTokens};
 }
 /* ---------- 生成 ---------- */
 function logOfflineSegmentMemory(story,seg){
+if(story.sideStory) return;
 var primary=offPrimary(story);
 if(!primary) return;
 var text=offSegText(seg).trim();
@@ -20939,7 +20995,7 @@ ensureMemory();
 var sourceEventIds=S.memory.events.filter(function(e){
 return e.sourceApp==="offline"&&segIds[e.refId];
 }).map(function(e){ return e.id; });
-offChars(story).forEach(function(c){
+if(!story.sideStory) offChars(story).forEach(function(c){
 ingestMemoryItem(c,{
 kind:"episode",title:"线下见面《"+offTitle(story)+"》",
 content:clipText(summary,560),importance:4,confidence:0.9,

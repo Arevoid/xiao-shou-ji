@@ -2963,6 +2963,20 @@
     display:flex;align-items:center;justify-content:center}
   .film-send svg{width:17px;height:17px}
   .film-send:disabled{opacity:.45}
+  /* 键盘弹起时一起看页不整页上顶：浏览器为露出输入框会把可视区上移
+     （visualViewport.offsetTop），--film-kb-shift 由键盘避让逻辑同步这个
+     上移量，整页反向移回原位、#screen 底部多留同样的高度——视频和
+     标题固定不动，只让讨论区变矮、输入栏贴在键盘上方。同时压缩
+     标题/状态/工具行，给讨论区留出可用高度（字幕行键盘期间先藏起）。 */
+  html.kb-open #screen:has(.film-watch){
+    padding-bottom:calc(var(--kb,0px) + var(--film-kb-shift,0px))}
+  html.kb-open .filmapp.film-dark{transform:translateY(var(--film-kb-shift,0px))}
+  html.kb-open .film-dark .head{padding:6px 12px 4px}
+  html.kb-open .film-dark .head .sub{display:none}
+  html.kb-open .film-status{padding-top:8px}
+  html.kb-open .film-cue{display:none}
+  html.kb-open .film-tools{padding:6px 16px 0}
+  html.kb-open .film-composer{padding-bottom:9px}
   .film-note{font-size:12.5px;color:var(--ink3);line-height:1.75;margin:10px 4px 0}
   .film-sync-big{font-size:34px;font-weight:700;color:var(--ink);text-align:center;
     font-variant-numeric:tabular-nums;margin:6px 0 2px}
@@ -5528,7 +5542,8 @@ function presetById(id){return S.presets.filter(function(p){return p.id===id;})[
    做成世界书预设里一条真实记录，用户能看、能编辑、能开关、能恢复默认。
    它不参与普通预设的选择（resolvePreset / 角色绑定 / 线下绑定 / 仓库分享
    都只认 userPresets），只在对话场景注入（见 humanChatBlock）：聊天、群聊、
-   主动消息、通话、X 私信、论坛私信；发帖、动态、评论、线下不带。
+   主动消息、通话、X 私信、论坛私信、一起听、一起看、一起读（讨论/段评）；
+   发帖、动态、评论、线下不带。
    命脉部分（气泡格式、心声、身份锚定、说话语言）仍在代码里，不可改。
    固定 id + builtin 标记：ensureState 时缺了才播种默认原文，已有记录
    （用户改过的内容、开关状态）一律保留，升级/恢复旧备份都不覆盖。 */
@@ -12371,13 +12386,15 @@ function charLanguageReminder(char){
 }
 /* 活人感说话方式：内容不在代码里写死，读世界书预设「内置 · 活人感聊天」
    （默认克制版原文见 humanChatDefaultText，用户可编辑/开关/恢复默认）。
-   只进对话场景——聊天/群聊/主动消息/通话/一起听/一起看（chatFormat 或
-   显式 humanChat），以及 X、论坛的私信。发帖、动态、评论、好友申请、
-   结构化 JSON 任务不带：那里的长度与格式要求自成一套，「连发几条小的」
-   之类节奏规则套上去只会和格式打架。线下是叙事作者视角，走
-   buildOfflinePrompt，也不带。位置在近期对话之后、本次任务与最后提醒
-   （含回复格式、语言提醒）之前：离生成最近、足够显眼，但任务说明、格式
-   规则和语言规定仍压过它。关掉或清空内容时返回空串，整段不注入。 */
+   只进对话场景——聊天/群聊/主动消息/一起听/一起看（chatFormat 或显式
+   humanChat），以及通话、X/论坛私信、一起读的讨论/段评（显式 humanChat）。
+   发帖、动态、评论、好友申请、结构化 JSON 任务不带：那里的长度与格式
+   要求自成一套，「连发几条小的」之类节奏规则套上去只会和格式打架。
+   线下是叙事作者视角，走 buildOfflinePrompt，也不带。位置在近期对话与
+   本次任务说明之后、后置提示词与最后提醒（含回复格式、语言提醒）之前：
+   离生成最近、足够显眼，但格式规则和语言规定仍压过它。一起读是结构化
+   JSON 输出，靠 finalNote 的格式要求在最后压住，活人感只管说话样子。
+   关掉或清空内容时返回空串，整段不注入。 */
 function humanChatBlock(char){
   var p=builtinHumanChatPreset();
   if(!p) return humanChatDefaultText();
@@ -12392,7 +12409,8 @@ function humanChatBlock(char){
    和输出什么格式；结构化输出（一起读的 JSON 对象等）要在 finalNote 里写全格式
    并声明优先于预设/世界书里的聊天格式。共用资料顺序：
    身份锚定 → 预设 → 对方 persona → 世界书触发条目 → 角色人设 → 记忆 → X 互动记录
-   → 说话样子 → 近期对话 → 活人感说话方式（仅对话场景）→ 本次任务（extraSystem / finalNote / chatFormat）。
+   → 说话样子 → 近期对话 → 本次任务说明（extraSystem）→ 活人感说话方式（仅对话场景）
+   → 后置提示词 → 最后提醒（finalNote / chatFormat）。
    线下是叙事作者视角，走 buildOfflinePrompt，但同样要带齐人设/世界书/记忆/X。
    记忆整理、剧情摘要、翻译是工具任务，不带角色身份。角色之间靠 charId 隔离：
    记忆只取本人+global，X 只取本人账号，世界书只取绑定书目。 */
@@ -12516,12 +12534,6 @@ function buildPrompt(char,history,opts){
     histMsgs.splice(idx,0,{role:ins.role,content:ins.content});
   });
   messages=messages.concat(histMsgs);
-  /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
-     都是对话，通话与 X、论坛私信显式传 humanChat；其余生成不带。 */
-  if(opts.humanChat||opts.chatFormat){
-    var humanBlock=humanChatBlock(char);
-    if(humanBlock) messages.push({role:"system",content:humanBlock});
-  }
   var cst=cs(char);
   if(cst.filterBrackets){
     messages.push({role:"system",content:"[回复格式] 不要用括号（）() 或星号 *…* 写动作、神态和心理描写，直接用对话和自然叙述表达。例外：如果这个角色本身有加括号说话的口癖（网络热梗式短括号，如（确信）（不是）（笑死）），可以保留这种短括号，它算台词；但括号里不要写动作和心理活动。单独发一个「？」或「！」表达情绪是可以的。"});
@@ -12538,6 +12550,15 @@ function buildPrompt(char,history,opts){
     messages.push({role:"system",content:timeLine});
   }
   if(opts.extraSystem) messages.push({role:"system",content:opts.extraSystem});
+  /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
+     都是对话，通话、X/论坛私信、一起读显式传 humanChat；其余生成不带。
+     位置放在本次任务说明（extraSystem）之后：一起看/一起听的实时状态说明
+     很长，活人感排在它前面会被任务腔冲淡、说话变人机；排在后面离生成
+     最近，只让后置提示词、最后提醒与回复格式压过它。 */
+  if(opts.humanChat||opts.chatFormat){
+    var humanBlock=humanChatBlock(char);
+    if(humanBlock) messages.push({role:"system",content:humanBlock});
+  }
   var post=(preset&&preset.postHistory)||char.postHistory||"";
   if(char.postHistory&&preset&&preset.postHistory) post=preset.postHistory+"\n"+char.postHistory;
   if(post) messages.push({role:"system",content:macro(post,char)});
@@ -34916,7 +34937,7 @@ function musicListenReply(char,trigger){
   var built=buildPrompt(char,history,{
     extraSystem:musicListenContextText(char),
     finalNote:"你正在和"+userNameFor(char)+"一起听歌，直接接话聊歌，不要跳出身份。",
-    chatFormat:true,formatBlock:musicListenFormatBlock(char)});
+    humanChat:true,chatFormat:true,formatBlock:musicListenFormatBlock(char)});
   return generateChatItems(char,built.messages,
     {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"音乐 · 一起听 · "+displayName(char)+" 回复"})
     .then(function(items){
@@ -37295,7 +37316,11 @@ function novelGenerate(book,from,to,kind,chars){
           :"- annotations 填空数组 []。\n")
         +"- 段评和讨论都要贴合你自己的性格，不要和其他角色说一样的话。\n"
         +"- JSON 字符串里不要用英文双引号，引用原文或对话时用「」；每条 text 写成一行，不要在字符串里换行。";
+      /* 一起读也是角色本人开口：走 buildPrompt 带齐人设/绑定世界书/预设/
+         persona/记忆，并显式带活人感说话方式（讨论/段评别写成读后感腔）；
+         输出格式靠 finalNote 在最后压住，不被活人感带偏成气泡数组 */
       var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
+        humanChat:true,
         recallQuery:book.title+" 一起读 讨论",
         extraSystem:"[一起读 · 《"+book.title+"》] 你正在和"+userNameFor(char)
           +(others.length?"、"+others.join("、"):"")+"一起读这本小说，当前读到"+rangeLabel+"。",
@@ -40371,7 +40396,7 @@ function filmReply(item,char,trigger,extraHistory){
       extraSystem:filmContextText(item,char),
       finalNote:"你正在和"+userNameFor(char)+"一起看《"+item.title
         +"》，直接接话聊这一幕，不要跳出身份、不要剧透未演到的剧情。",
-      chatFormat:true,formatBlock:filmFormatBlock(item)});
+      humanChat:true,chatFormat:true,formatBlock:filmFormatBlock(item)});
   }catch(err){
     filmUI.typing=false;
     filmPushSys(item,"这次没能生成回复："+apiErrorMessage(err));
@@ -44849,8 +44874,21 @@ function renderWorkshopRunner(id){
     if(vv.scale<1.05&&vv.height>(baseByWidth[key]||0)) baseByWidth[key]=vv.height;
     var drop=(baseByWidth[key]||vv.height)-vv.height;
     var open=vv.scale<1.05&&(inset>60||(coarse&&drop>140));
+    /* 一起看页专用：浏览器为露出输入框把可视区上移了多少（offsetTop），
+       就同步多少给 --film-kb-shift，CSS 把整页反向移回、底部多留同等
+       高度，视频不被顶出屏幕，只压缩讨论区（见影视 app 的 kb-open 样式） */
+    document.documentElement.style.setProperty("--film-kb-shift",
+      (open?Math.max(0,Math.round(vv.offsetTop)):0)+"px");
     if(open){
       document.documentElement.style.setProperty("--kb",(inset>60?inset:0)+"px");
+      if(!document.documentElement.classList.contains("kb-open")){
+        /* 键盘刚弹起、讨论区变矮后，把一起看的最新消息滚回可见处 */
+        setTimeout(function(){
+          var fm=document.querySelector(".film-msgs");
+          if(fm&&document.documentElement.classList.contains("kb-open"))
+            fm.scrollTop=fm.scrollHeight;
+        },320);
+      }
       document.documentElement.classList.add("kb-open");
     }else{
       document.documentElement.style.setProperty("--kb","0px");

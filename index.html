@@ -305,7 +305,7 @@
      动画时有圆角、停稳后消失）；改成 overflow:hidden 后子内容被
      圆角裁剪，clip-path 再兜一层。openModal 自带的拖动条藏掉，
      改在顶部块内放一个，位置和原来一致。 */
-  .modal-sheet.widget-picker-sheet{height:min(92%,92dvh);padding-top:0;padding-bottom:0;
+  .modal-sheet.widget-picker-sheet{height:min(92%,92dvh);padding:0 20px;
     display:flex;flex-direction:column;overflow:hidden;
     border-radius:32px 32px 0 0;clip-path:inset(0 round 32px 32px 0 0)}
   .modal-sheet.widget-picker-sheet>.grab{display:none}
@@ -392,6 +392,7 @@
   .label{font-size:16.5px;font-weight:700;color:var(--ink);margin:26px 4px 12px;display:flex;justify-content:space-between;align-items:baseline}
   .label:first-child{margin-top:6px}
   .label .label-action{font-size:14px;color:var(--blue);font-weight:500}
+  .label .label-actions{display:flex;align-items:baseline;gap:18px;flex:none}
   .hint{font-size:13.5px;color:var(--ink2);line-height:1.65;margin:12px 6px 0}
   .link-text{font-size:15px;color:var(--blue);font-weight:500;flex:none}
   .danger-text{color:var(--danger)}
@@ -1046,18 +1047,29 @@
   .modal-wrap{position:absolute;inset:0;z-index:50;display:none}
   .modal-wrap.on{display:block}
   .modal-bg{position:absolute;inset:0;background:rgba(10,10,16,.42)}
-  .modal-sheet{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:100%;max-height:min(92%,92dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:var(--phone);
-    border-radius:32px 32px 0 0;padding:14px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    animation:sheetup .26s cubic-bezier(.3,.9,.3,1);scrollbar-width:none}
-  .modal-sheet::-webkit-scrollbar{display:none}
+  /* 弹窗本体不滚动：固定顶部（.sheet-head）和滚动正文（.sheet-body）
+     分开，正文永远滑不到拖动条/标题/关闭按钮底下。之前整张弹窗
+     滚动+顶部 sticky+负边距，sticky 被内容区顶边卡住，顶部留出
+     一条缝、关闭按钮又溢出吸顶块，正文就从缝里和按钮下穿过去
+     （心声弹窗滚动后文字和拖动条重叠就是这么来的）。和添加
+     小组件面板同一套结构，overflow:hidden+clip-path 让顶部
+     圆角裁剪干净。 */
+  .modal-sheet{position:absolute;left:0;right:0;bottom:0;width:100%;max-width:100%;max-height:min(92%,92dvh);display:flex;flex-direction:column;overflow:hidden;background:var(--phone);
+    border-radius:32px 32px 0 0;clip-path:inset(0 round 32px 32px 0 0);padding:0;
+    animation:sheetup .26s cubic-bezier(.3,.9,.3,1)}
+  .sheet-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;
+    padding:2px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet-body::-webkit-scrollbar{display:none}
   @keyframes sheetup{from{transform:translateY(50px);opacity:.5}to{transform:none;opacity:1}}
   @media (prefers-reduced-motion:reduce){.modal-sheet{animation:none}}
   .grab{width:40px;height:5px;border-radius:3px;background:var(--dashed);margin:0 auto 16px}
   /* 所有弹窗统一的固定顶部：拖动条居中、右上角关闭按钮，内容再长
      也不用滑到底才能关（添加小组件有自己的顶部，不走这一套）。
-     吸顶块背景 inherit 跟随弹窗底色，聊天主题改了弹窗底色也不露馅 */
-  .sheet-head{position:sticky;top:0;z-index:6;background:inherit;
-    margin:-14px -20px 12px;padding:12px 20px 10px;border-radius:32px 32px 0 0}
+     顶部块不参与滚动、背景不透明且高度完整包住关闭按钮，正文
+     在它下方独立滚动，不会钻到标题和关闭按钮下面 */
+  .sheet-head{flex:none;position:relative;z-index:6;background:var(--phone);
+    min-height:54px;padding:12px 20px 10px;border-radius:32px 32px 0 0}
   .sheet-head .grab{margin:0 auto}
   .sheet-close{position:absolute;right:16px;top:8px;width:36px;height:36px;border-radius:50%;
     background:var(--card);box-shadow:var(--card-shadow);display:flex;align-items:center;
@@ -1071,8 +1083,8 @@
   .sheet-title-row h3{flex:1;min-width:0;margin:0;text-align:left;line-height:1.35;
     word-break:break-word;overflow-wrap:anywhere}
   .sheet-title-row .sheet-close{position:static;flex:none}
-  /* 无标题弹窗（仓库合一菜单）内容下移，别让关闭按钮压在卡片角上 */
-  .sheet-head+.menu-list{margin-top:16px}
+  /* 正文第一块是菜单卡时和固定顶部留一点距离，别贴着关闭按钮 */
+  .sheet-body>.menu-list:first-child{margin-top:14px}
   /* 小说书籍菜单是例外：书名保持居中（像书的扉页），但左右各留
      关闭按钮的宽度，长书名居中换行，不会被右上角关闭遮住 */
   .modal-sheet.book-sheet h3{text-align:center;padding:2px 48px 0;line-height:1.4;
@@ -1084,7 +1096,8 @@
   .modal-sheet h3{margin:0 0 6px;font-size:18px;text-align:left;
     word-break:break-word;overflow-wrap:anywhere}
   /* 长弹窗（如添加哔哩哔哩）：按钮吸底，不用滑到底也能点；文本框上竖滑交给弹窗滚动 */
-  .modal-actions{position:sticky;bottom:-1px;z-index:2;background:var(--phone);padding:12px 0 2px;margin-top:6px}
+  .modal-actions{position:sticky;bottom:-1px;z-index:2;background:var(--phone);
+    padding:12px 20px 2px;margin:6px -20px 0}
   .modal-sheet textarea.field{touch-action:pan-y}
   .modal-sheet .m-sub{color:var(--ink2);font-size:13.5px;line-height:1.7;text-align:left;margin:0 0 18px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
   .menu-list{background:var(--card);border-radius:24px;padding:6px 18px;box-shadow:var(--card-shadow);margin-bottom:12px}
@@ -1709,10 +1722,16 @@
   .x-drawer-more:active{background:var(--xhover)}
   .x-drawer-more svg{width:17px;height:17px}
   .x-sheet-wrap{position:absolute;inset:0;z-index:22}
+  /* 同主弹窗：拖动条固定在顶部不参与滚动，正文在 .x-sheet-body
+     里滑；账号切换的吸顶标题贴着滚动区顶边、不透明，不会留缝 */
   .x-sheet{position:absolute;left:0;right:0;bottom:0;z-index:23;background:var(--xbg);border-radius:22px 22px 0 0;
     padding:10px 0 calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    box-shadow:var(--xshadow);animation:xsheet .22s ease-out;max-height:86%;overflow-y:auto;scrollbar-width:none}
-  .x-sheet::-webkit-scrollbar{display:none}
+    box-shadow:var(--xshadow);animation:xsheet .22s ease-out;max-height:86%;
+    display:flex;flex-direction:column;overflow:hidden;clip-path:inset(0 round 22px 22px 0 0)}
+  .x-sheet-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .x-sheet-body::-webkit-scrollbar{display:none}
+  .x-sheet>.x-sheet-grab{flex:none}
   @keyframes xsheet{from{transform:translateY(60px);opacity:.4}to{transform:translateY(0);opacity:1}}
   .x-sheet-grab{width:38px;height:4.5px;border-radius:3px;background:var(--xline);margin:2px auto 12px}
   .x-sheet-item{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:14px 22px;
@@ -5804,12 +5823,12 @@ function openModal(html,sheetClass){
           +'<button class="sheet-close" id="sheet-close" aria-label="关闭弹窗">'+ICONS.x+'</button></div>'
         :'<button class="sheet-close" id="sheet-close" aria-label="关闭弹窗">'+ICONS.x+'</button>')
       +'</div>';
-    html=rest;
+    /* 正文单独进滚动区，固定顶部不参与滚动，正文滑不到它底下 */
+    html='<div class="sheet-body">'+rest+'</div>';
   }
   modalSheet.innerHTML=head+html;
   var sheetClose=$("#sheet-close",modalSheet);
   if(sheetClose) sheetClose.addEventListener("click",closeModal);
-  modalSheet.scrollTop=0;
   modalWrap.classList.add("on");
 }
 var modalCleanup=null;
@@ -21253,14 +21272,17 @@ function openCharEditor(charId,fromApp){
       +(isGlobal?' data-book-global="1" aria-disabled="true"':"")
       +'><span class="check-box">'+(on?"✓":"")+'</span>'
       +esc(b.name)+'<span style="color:var(--ink3);font-size:12.5px">（'+(isGlobal?"全局 · 所有角色生效":"指定角色")+' · '+(b.entries||[]).length+' 条）</span></button>';
-  }).join(""):'<p class="hint" style="margin:4px 2px">还没有世界书，去世界书应用新建或导入。</p>';
+  }).join(""):'<p class="hint" style="margin:4px 2px">还没有世界书，点上方「导入世界书」选文件，或去世界书应用新建。</p>';
   var presetOptions='<option value="">跟随全局预设</option>'+S.presets.map(function(p){
     return '<option value="'+p.id+'"'+(c.presetId===p.id?" selected":"")+'>'+esc(p.name)+'</option>';
   }).join("");
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="ce-back" aria-label="返回">'+ICONS.back+'</button>'
     +'<div class="head-title"><h2>角色卡</h2><div class="sub">'+(isDraft?"新建角色 · 填好任意一项保存，空白返回不会创建":"编辑后保存即可生效")+'</div></div>'
-    +'<button class="icon-btn" id="ce-export" aria-label="导出角色 TXT">'+ICONS.importI+'</button></header>'
+    +(isDraft
+      ?'<button class="icon-btn" id="ce-import" aria-label="导入角色（TXT / docx）">'+ICONS.importI+'</button>'
+      :'<button class="icon-btn" id="ce-export" aria-label="导出角色 TXT">'+ICONS.exportI+'</button>')
+    +'</header>'
     +'<div class="scroll">'
     +'<div class="detail-hero">'+avatarHTML(c.name,c.avatar)
     +'<h3>'+esc(c.name||"未命名角色")+'</h3><p>'+esc(charAgeGenderLine(c)||"年龄 / 性别未设定")+'</p></div>'
@@ -21276,7 +21298,8 @@ function openCharEditor(charId,fromApp){
     +'<div class="field-label">系统提示（角色专属，可留空）</div><textarea class="field" id="ce-system">'+esc(c.systemPrompt)+'</textarea>'
     +'<div class="field-label">创作者备注</div><textarea class="field" id="ce-notes" style="min-height:52px">'+esc(c.creatorNotes||"")+'</textarea>'
     +'</div>'
-    +'<div class="label">绑定世界书</div><div class="group" style="padding-top:12px;padding-bottom:12px">'+bookChecks+'</div>'
+    +'<div class="label">绑定世界书<button class="label-action" id="ce-book-import">导入世界书</button></div>'
+    +'<div class="group" style="padding-top:12px;padding-bottom:12px">'+bookChecks+'</div>'
     +'<div class="label">绑定预设</div><div class="group" style="padding-bottom:20px">'
     +'<div class="field-label">该角色使用的预设（优先于全局）</div>'
     +'<select class="text-input" id="ce-preset">'+presetOptions+'</select></div>'
@@ -21403,10 +21426,19 @@ function openCharEditor(charId,fromApp){
     if(!isFriendChar(c)){ c.isFriend=true; cs(c).blocked=false; save(); toast("已添加「"+c.name+"」为好友"); }
     nav.app="chat"; openChatRoom(c.id);
   });
-  $("#ce-export").addEventListener("click",function(){
-    if(!draftReady("导出")) return;
+  var ceImport=$("#ce-import"),ceExport=$("#ce-export");
+  if(ceImport) ceImport.addEventListener("click",function(){
+    collect(false);
+    importCharacterIntoDraft(c,function(){openCharEditor(c.id,fromApp);});
+  });
+  if(ceExport) ceExport.addEventListener("click",function(){
+    collect(false);
     downloadText((c.name||"未命名角色")+".txt",characterToText(c));
     toast("已导出角色 TXT，可再导入");
+  });
+  $("#ce-book-import").addEventListener("click",function(){
+    collect(false);
+    importBooksForCharacter(c,isDraft,function(){openCharEditor(c.id,fromApp);});
   });
   $("#ce-delete").addEventListener("click",function(){
     if(isDraft){
@@ -22310,6 +22342,150 @@ nav.worldSeg="books"; goApp("world");
 toast("已导入世界书「"+b.name+"」，共 "+b.entries.length+" 条");
 });
 }
+/* 在当前页面里导入：角色卡右上角填入草稿、绑定区导入并绑定世界书、
+   世界书页把文件条目追加进当前书。都先预览确认，取消不改动现有内容。 */
+function readParsedImportFiles(files,parseOne,done){
+files=Array.prototype.slice.call(files||[]);
+if(!files.length) return;
+toast("正在读取 "+files.length+" 个文件 …");
+var items=[],chain=Promise.resolve();
+files.forEach(function(file){
+chain=chain.then(function(){
+if(!/\.(txt|docx)$/i.test(file.name)){
+items.push({fileName:file.name,error:"不是 TXT / docx 文件，已跳过"});
+return null;
+}
+return readImportText(file).then(function(text){
+if(!String(text||"").trim()){
+items.push({fileName:file.name,error:"文件里没有文字内容，已跳过"});
+return;
+}
+items.push({fileName:file.name,result:parseOne(text,file.name)});
+}).catch(function(err){
+items.push({fileName:file.name,error:(err&&err.message?err.message:"文件读取失败")+"，已跳过"});
+});
+});
+});
+chain.then(function(){done(items);});
+}
+function importCharacterIntoDraft(c,after){
+pickFile(TEXT_ACCEPT,function(file){
+if(!/\.(txt|docx)$/i.test(file.name)){toast("只支持 TXT 和 docx 文件");return;}
+toast("正在读取 "+file.name+" …");
+readImportText(file).then(function(text){
+if(!String(text||"").trim()){toast("文件里没有文字内容");return;}
+var result=parseCharacterText(text,file.name),imp=result.character;
+function clip(v,n){v=String(v||"").trim();return v.length>(n||90)?v.slice(0,n||90)+"…":(v||"（文件未写，保留当前填写）");}
+var summary="名字："+imp.name
++"\n年龄："+clip(imp.age)
++"\n性别："+clip(imp.gender)
++"\n描述（共 "+String(imp.desc||"").trim().length+" 字）："+clip(imp.desc,160)
++"\n开场白："+clip(imp.greeting)
++((imp.altGreetings||[]).length?"\n备选开场白："+imp.altGreetings.length+" 个":"")
++"\n系统提示："+clip(imp.systemPrompt)
++"\n创作者备注："+clip(imp.creatorNotes);
+openModal('<h3>导入预览</h3>'
++'<p class="m-sub">已解析「'+esc(file.name)+'」，确认后填入当前新建角色；文件里没写的项保留当前填写，头像、绑定世界书和预设不变。</p>'
++'<div class="format-pre">'+esc(summary)+'</div>'
++'<button class="btn-primary" id="ci-confirm" style="margin-bottom:11px">填入当前角色卡</button>'
++'<button class="btn-ghost" id="ci-cancel">取消</button>');
+$("#ci-cancel").addEventListener("click",closeModal);
+$("#ci-confirm").addEventListener("click",function(){
+c.name=imp.name||c.name;
+if(imp.age) c.age=imp.age;
+if(imp.gender) c.gender=imp.gender;
+if(String(imp.desc||"").trim()) c.desc=imp.desc;
+if(String(imp.greeting||"").trim()) c.greeting=imp.greeting;
+if((imp.altGreetings||[]).length) c.altGreetings=imp.altGreetings;
+if(String(imp.systemPrompt||"").trim()) c.systemPrompt=imp.systemPrompt;
+if(String(imp.creatorNotes||"").trim()) c.creatorNotes=imp.creatorNotes;
+closeModal();
+if(after) after();
+toast("已导入「"+c.name+"」，检查后保存创建");
+});
+}).catch(function(err){
+openModal('<h3>读取失败</h3><p class="m-sub">'+esc(err&&err.message?err.message:"文件读取失败，请换个文件再试。")+'</p>'
++'<button class="btn-primary" id="ci-retry" style="margin-bottom:11px">重新选择文件</button>'
++'<button class="btn-ghost" id="ci-cancel">取消</button>');
+$("#ci-cancel").addEventListener("click",closeModal);
+$("#ci-retry").addEventListener("click",function(){closeModal();importCharacterIntoDraft(c,after);});
+});
+});
+}
+function importBooksForCharacter(c,isDraft,after){
+pickFiles(TEXT_ACCEPT,function(files){
+readParsedImportFiles(files,function(text,fileName){return parseBookText(text,fileName);},function(items){
+var valid=items.filter(function(it){return it.result;});
+var failed=items.filter(function(it){return it.error;});
+var totalEntries=valid.reduce(function(n,it){return n+(it.result.book.entries||[]).length;},0);
+var lines=valid.map(function(it,i){
+var b=it.result.book;
+return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目";
+});
+failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
+openModal('<h3>导入世界书预览</h3>'
++'<p class="m-sub">'+(valid.length
+?"确认后导入 "+valid.length+" 本世界书（共 "+totalEntries+" 条条目），并绑定到当前角色；按指定角色生效，不影响其他角色。已绑定的世界书保持不变。"
+:"没有可导入的世界书文件。")
++(failed.length?" "+failed.length+" 个文件会被跳过。":"")+'</p>'
++'<div class="format-pre">'+esc(lines.join("\n"))+'</div>'
++(valid.length?'<button class="btn-primary" id="cbi-confirm" style="margin-bottom:11px">确认导入并绑定</button>'
+:'<button class="btn-primary" id="cbi-retry" style="margin-bottom:11px">重新选择文件</button>')
++'<button class="btn-ghost" id="cbi-cancel">取消</button>');
+$("#cbi-cancel").addEventListener("click",closeModal);
+var retry=$("#cbi-retry");
+if(retry) retry.addEventListener("click",function(){closeModal();importBooksForCharacter(c,isDraft,after);});
+var confirmBtn=$("#cbi-confirm");
+if(confirmBtn) confirmBtn.addEventListener("click",function(){
+var ownerId=c.isAlt&&c.ownerCharId?c.ownerCharId:c.id;
+valid.forEach(function(it){
+var b=it.result.book;
+b.scope="chars";
+b.charIds=isDraft?[]:[ownerId];
+S.books.push(b);
+if((c.bookIds||[]).indexOf(b.id)<0) c.bookIds=(c.bookIds||[]).concat(b.id);
+});
+save(); closeModal();
+if(after) after();
+toast("已导入并绑定 "+valid.length+" 本世界书，共 "+totalEntries+" 条条目");
+});
+});
+});
+}
+function importEntriesIntoBook(book,after){
+pickFiles(TEXT_ACCEPT,function(files){
+readParsedImportFiles(files,function(text,fileName){return parseBookText(text,fileName);},function(items){
+var valid=items.filter(function(it){return it.result;});
+var failed=items.filter(function(it){return it.error;});
+var entries=[];
+valid.forEach(function(it){entries=entries.concat(it.result.book.entries||[]);});
+var lines=entries.map(function(e,i){
+return (i+1)+". "+e.title+"（"+(e.constant?"常驻":"关键词："+((e.keys||[]).join("，")||"无"))
++" · "+positionLabel(e.position)+" · 顺序 "+(e.order||0)+"）";
+});
+failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
+openModal('<h3>导入条目预览</h3>'
++'<p class="m-sub">'+(entries.length
+?"确认后把 "+entries.length+" 条条目追加到「"+esc(book.name)+"」；只导入条目，不改当前世界书的名称、作用域和绑定。没有字段结构的文件会整篇作为一条常驻条目。"
+:"没有可导入的条目。")
++(failed.length?" "+failed.length+" 个文件会被跳过。":"")+'</p>'
++'<div class="format-pre">'+esc(lines.join("\n"))+'</div>'
++(entries.length?'<button class="btn-primary" id="ei-confirm" style="margin-bottom:11px">确认导入 '+entries.length+' 条条目</button>'
+:'<button class="btn-primary" id="ei-retry" style="margin-bottom:11px">重新选择文件</button>')
++'<button class="btn-ghost" id="ei-cancel">取消</button>');
+$("#ei-cancel").addEventListener("click",closeModal);
+var retry=$("#ei-retry");
+if(retry) retry.addEventListener("click",function(){closeModal();importEntriesIntoBook(book,after);});
+var confirmBtn=$("#ei-confirm");
+if(confirmBtn) confirmBtn.addEventListener("click",function(){
+book.entries=(book.entries||[]).concat(entries);
+save(); closeModal();
+if(after) after();
+toast("已导入 "+entries.length+" 条条目到「"+book.name+"」");
+});
+});
+});
+}
 function previewImportPreset(text,fileName){
 var result=parsePresetText(text,fileName);
 var p=result.preset;
@@ -22540,10 +22716,11 @@ function openBookEditor(bookId){
     +'<button data-scope="chars" class="'+(b.scope==="chars"?"on":"")+'">指定角色</button></div>'
     +'<div id="be-chars" style="'+(b.scope==="chars"?"":"display:none")+'">'
     +'<div class="field-label">绑定的角色（多选）</div>'+charChecks+'</div>'
-    +'<div style="height:14px"></div><button class="btn-primary" id="be-save">保存世界书设置</button>'
     +'</div>'
-    +'<div class="label">条目<button class="label-action" id="entry-new">＋ 新建条目</button></div>'
-    +(entries||'<div class="list-card"><div class="empty">还没有条目<br>新建一条，或导入世界书</div></div>')
+    +'<div class="label">条目<span class="label-actions">'
+    +'<button class="label-action" id="entry-import">导入条目</button>'
+    +'<button class="label-action" id="entry-new">＋ 新建条目</button></span></div>'
+    +(entries||'<div class="list-card"><div class="empty">还没有条目<br>新建一条，或导入文件</div></div>')
     +'<div class="label">触发预览</div><div class="group" style="padding-bottom:20px">'
     +'<div class="field-label">输入一段对话文本，看会触发哪些条目</div>'
     +'<textarea class="field" id="preview-input" placeholder="输入一句对话，看会触发哪些条目"></textarea>'
@@ -22551,6 +22728,7 @@ function openBookEditor(bookId){
     +'<div id="preview-result" style="margin-top:14px"></div></div>'
     +'<div class="btn-row"><button class="btn-ghost" id="be-export">导出 TXT</button>'
     +'<button class="btn-danger" id="be-delete">删除世界书</button></div>'
+    +'<div style="height:12px"></div><button class="btn-primary" id="be-save">保存世界书设置</button>'
     +'</div>'+homeBarHTML();
   bindNav(screen);
   $("#be-back").addEventListener("click",function(){nav.worldSeg="books";goApp("world");});
@@ -22584,6 +22762,10 @@ function openBookEditor(bookId){
     save();
   }
   $("#be-save").addEventListener("click",function(){collectBook();toast("世界书已保存");openBookEditor(b.id);});
+  $("#entry-import").addEventListener("click",function(){
+    collectBook();
+    importEntriesIntoBook(b,function(){openBookEditor(b.id);});
+  });
   $("#entry-new").addEventListener("click",function(){
     collectBook();
     var e={id:uid("e"),title:"新条目",content:"",enabled:true,constant:false,keys:[],secondary:[],
@@ -22670,10 +22852,11 @@ function openEntryEditor(bookId,entryId){
     +["system","user","assistant"].map(function(r){return '<option value="'+r+'"'+(e.role===r?" selected":"")+'>'+r+'</option>';}).join("")
     +'</select></div></div></div>'
     +'<details class="adv"><summary>高级选项</summary>'
-    +'<div class="grid2"><div><div class="field-label">顺序 order（越大越靠后/优先保留）</div>'
+    +'<div class="grid2"><div><div class="field-label">顺序 order</div>'
     +'<input class="text-input" id="ee-order" type="number" value="'+(e.order||0)+'"></div>'
     +'<div><div class="field-label">触发概率 %</div>'
     +'<input class="text-input" id="ee-prob" type="number" min="0" max="100" value="'+(e.probability==null?100:e.probability)+'"></div></div>'
+    +'<p class="hint" style="margin:8px 2px 0">顺序越大越靠后，预算不足时优先保留。</p>'
     +'<div class="field-label">扫描深度（留空用全局默认 '+S.settings.scanDepth+'）</div>'
     +'<input class="text-input" id="ee-scan" type="number" min="1" max="50" value="'+(e.scanDepth==null?"":e.scanDepth)+'">'
     +'<div class="row"><div class="r-main"><div class="r-title">区分大小写</div></div>'
@@ -27399,7 +27582,8 @@ function xAccountSwitcherHTML(){
 function xSheetHTML(){
   if(!xUI.sheet) return "";
   return '<div class="x-sheet-wrap"><div class="x-overlay" data-xa="sheet-close"></div>'
-    +'<div class="x-sheet"><div class="x-sheet-grab"></div>'+xUI.sheet+'</div></div>';
+    +'<div class="x-sheet"><div class="x-sheet-grab"></div>'
+    +'<div class="x-sheet-body">'+xUI.sheet+'</div></div></div>';
 }
 function xSheetItem(action,icon,label,sub,danger,id){
   return '<button class="x-sheet-item'+(danger?" danger":"")+'" data-xa="'+action+'"'

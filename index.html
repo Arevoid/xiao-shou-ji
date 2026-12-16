@@ -4998,7 +4998,9 @@ function avatarHTML(name,avatar,cls){
    主要存档放 IndexedDB：状态 JSON 一份，图片/语音按 Blob 单独存、记录里只留 media:编号，
    显示或发给 API 时再还原成 data URL。localStorage 只留一份轻量文字镜像兜底。
    旧版 localStorage 全量存档首次打开自动迁移，迁移后旧数据被镜像覆盖。
-   首次打开的空状态：不内置任何角色、世界书、预设、动态或人设，只保留应用功能与默认设置项。 */
+   首次打开的空状态：不内置任何角色、世界书、动态或人设，只保留应用功能与默认设置项；
+   唯一例外是预设里的「内置 · 活人感聊天」（说话方式风格，用户确认放入，
+   可编辑/开关/恢复默认，见 ensureBuiltinHumanChatPreset）。 */
 var LS_KEY="xiaoshouji_v1";
 var IDB_NAME="xiaoshouji_db";
 function emptyState(){
@@ -5464,6 +5466,7 @@ function ensureState(){
   if(!Array.isArray(S.books)) S.books=[];
   normalizeBooks();
   if(!Array.isArray(S.presets)) S.presets=[];
+  ensureBuiltinHumanChatPreset();
   if(!Array.isArray(S.apis)||!S.apis.length) S.apis=[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}];
   if(!S.apis.some(function(a){return a.id===S.activeApiId;})) S.activeApiId=S.apis[0].id;
   if(!S.imageApi) S.imageApi={baseUrl:"",apiKey:"",model:"",size:"1024x1024"};
@@ -5515,6 +5518,77 @@ function save(){ schedulePersist(); }
 function charById(id){return S.characters.filter(function(c){return c.id===id;})[0]||null;}
 function bookById(id){return S.books.filter(function(b){return b.id===id;})[0]||null;}
 function presetById(id){return S.presets.filter(function(p){return p.id===id;})[0]||null;}
+/* 内置预设「内置 · 活人感聊天」：说话方式的风格部分从代码写死拆出来，
+   做成世界书预设里一条真实记录，用户能看、能编辑、能开关、能恢复默认。
+   它不参与普通预设的选择（resolvePreset / 角色绑定 / 线下绑定 / 仓库分享
+   都只认 userPresets），只在对话场景注入（见 humanChatBlock）：聊天、群聊、
+   主动消息、通话、X 私信、论坛私信；发帖、动态、评论、线下不带。
+   命脉部分（气泡格式、心声、身份锚定、说话语言）仍在代码里，不可改。
+   固定 id + builtin 标记：ensureState 时缺了才播种默认原文，已有记录
+   （用户改过的内容、开关状态）一律保留，升级/恢复旧备份都不覆盖。 */
+var BUILTIN_HUMAN_CHAT_ID="builtin_human_chat";
+function humanChatDefaultText(){
+  return "[说话方式 · 像真人聊天，克制版]\n"
+    +"下面只管你说话的样子，不改变你的人设、说话语言和输出格式：和人设里写明的性格、口癖、"
+    +"语言规定或格式要求冲突时，以人设和格式为准，不要为了显得像真人而 OOC。\n"
+    +"节奏：长短不一，不用每句都完整、都信息量刚好。偶尔只回一句短的、半截话、连着几句小的，"
+    +"或者只回一个词、一个标点；真想说的时候也可以说长。对方一句话里有好几个点时，不必逐个回应，"
+    +"挑你最想接的一个接就行；但对方明确问你的事、让你做的事，别装没看见。\n"
+    +"情绪：你有自己的状态和脾气，会波动：累了、忙着的时候可以敷衍一点、回得短；心情好话就多些；"
+    +"被戳到会别扭、嘴硬、转移话题。不必无条件温柔顺从、事事体贴周到，该不同意就不同意。"
+    +"程度贴你的人设和你们的关系，不要所有人都变成同一种毒舌、或同一种撒娇。\n"
+    +"生活：你有自己的事和时间感，不是随时待命围着对方转。偶尔自然带一句你正在干嘛、刚吃了什么、"
+    +"该睡了、刚醒、要去忙了，带完就继续聊；不要每轮都汇报行程，也不要编和你处境对不上的事，"
+    +"拿不准现在几点就别报时。\n"
+    +"语言：口语一点，可以有碎片、省略主语、语气词、话说一半换个说法。禁止总结式收尾"
+    +"（「总之」「所以说」这类）、排比、「首先其次」式的条理，也不要把自己的感受分析得明明白白"
+    +"再汇报给对方——情绪露出来就行，不用解释透。心声也一样，别写成情绪分析报告。\n"
+    +"克制：以上都是「偶尔」，不是每轮表演。不要满屏「哈哈哈」，不要堆网络梗和流行语，"
+    +"不要油腻撩拨，不要故意打错字。宁可平淡一点，也不要用力过猛。";
+}
+function isBuiltinHumanChat(p){
+  return !!(p&&(p.builtin==="humanChat"||p.id===BUILTIN_HUMAN_CHAT_ID));
+}
+function userPresets(){
+  return (S.presets||[]).filter(function(p){return p&&!isBuiltinHumanChat(p);});
+}
+function builtinHumanChatPreset(){
+  return (S.presets||[]).filter(isBuiltinHumanChat)[0]||null;
+}
+function ensureBuiltinHumanChatPreset(){
+  if(!Array.isArray(S.presets)) S.presets=[];
+  var p=builtinHumanChatPreset();
+  if(!p){
+    S.presets.unshift({id:BUILTIN_HUMAN_CHAT_ID,name:"内置 · 活人感聊天",
+      builtin:"humanChat",enabled:true,scope:"global",charIds:[],
+      systemPrompt:humanChatDefaultText(),postHistory:"",prompts:[],
+      temperature:null,top_p:null,maxTokens:null,contextCount:40,raw:null});
+    p=S.presets[0];
+  }else{
+    /* 只归一身份字段；内容和开关是用户的，不动 */
+    p.id=BUILTIN_HUMAN_CHAT_ID;
+    p.name="内置 · 活人感聊天";
+    p.builtin="humanChat";
+    p.scope="global";
+    p.charIds=[];
+    if(p.enabled==null) p.enabled=true;
+    if(typeof p.systemPrompt!=="string") p.systemPrompt=humanChatDefaultText();
+    if(!Array.isArray(p.prompts)) p.prompts=[];
+    /* 同 id/同标记的重复记录只留第一条（比如旧备份里混进来的） */
+    S.presets=S.presets.filter(function(x){return x===p||!isBuiltinHumanChat(x);});
+  }
+  /* 它不是普通预设：不能占当前全局、也不能被角色/线下绑走 */
+  if(S.activePresetId===BUILTIN_HUMAN_CHAT_ID){
+    var ups=userPresets();
+    S.activePresetId=ups.length?ups[0].id:"";
+  }
+  (S.characters||[]).forEach(function(c){
+    if(c&&c.presetId===BUILTIN_HUMAN_CHAT_ID) c.presetId="";
+  });
+  (S.offlineStories||[]).forEach(function(st){
+    if(st&&st.presetId===BUILTIN_HUMAN_CHAT_ID) st.presetId="follow";
+  });
+}
 function activeApi(){return S.apis.filter(function(a){return a.id===S.activeApiId;})[0]||S.apis[0]||null;}
 function apiReady(){var a=activeApi();return !!(a&&a.baseUrl&&a.model);}
 function effectiveApi(c){
@@ -5887,19 +5961,172 @@ fileInput.addEventListener("change",function(){
   }
   fileCb=null; fileMulti=false;
 });
+/* ---- 文件下载保存 ----
+   旧实现 a.click() 后 400ms 就 revokeObjectURL：大文件（整合备份带图片/
+   视频时几十 MB）浏览器还没读完地址就失效，下载被掐断；部分手机浏览器/
+   PWA（iOS、微信/QQ 内置浏览器等）还会忽略 download 属性，把 blob 地址
+   当成页面跳转，表现为点导出就刷新、文件没下来。
+   现在：这类环境优先走系统分享（保存到文件），不支持分享或失败时弹兜底
+   窗（真实下载链接 + 分享 + 复制，并写明原因）；普通浏览器走 blob 下载，
+   地址保留 60 秒再撤销，链接开新标签页，万一被当跳转也不会冲掉当前页。
+   返回 Promise，resolve "download" / "share" / "fallback"。 */
+function downloadErrText(e){
+  var m=(e&&(e.message||e.name))?String(e.message||e.name):"未知错误";
+  return m.length>140?m.slice(0,140)+"…":m;
+}
+function downloadNeedsShare(){
+  var ua=navigator.userAgent||"";
+  var ios=/iPad|iPhone|iPod/.test(ua)
+    ||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var inApp=/MicroMessenger|QQ\/|MQQBrowser|Weibo|AlipayClient|DingTalk|FBAN|FBAV|Instagram|Line\//i.test(ua);
+  return ios||inApp;
+}
+function shareFileOf(name,blob){
+  try{
+    var type=(blob.type||"application/octet-stream").split(";")[0];
+    var file=new File([blob],name,{type:type});
+    if(navigator.share&&navigator.canShare
+      &&navigator.canShare({files:[file]})) return file;
+  }catch(e){}
+  return null;
+}
+function scheduleRevoke(url,ms){
+  setTimeout(function(){try{URL.revokeObjectURL(url);}catch(e){}},ms);
+}
+function showDownloadFallback(name,blob,text,reason){
+  /* 延后一帧打开：调用方可能紧接着 closeModal() 关自己的弹窗，
+     不能把兜底窗一起关掉。 */
+  setTimeout(function(){
+    var url=blob?URL.createObjectURL(blob):"";
+    var file=blob?shareFileOf(name,blob):null;
+    var canCopy=!!text&&text.length<=6000000;
+    openModal("<h3>导出文件</h3>"
+      +'<p class="m-sub">'+esc(reason)+"</p>"
+      +'<p class="m-sub">'+esc(name)
+      +(blob?" · "+fmtBytes(blob.size):"")+"</p>"
+      +(url?'<a class="btn-primary" id="dl-fallback-link" href="'+url
+        +'" download="'+esc(name)+'" target="_blank" rel="noopener"'
+        +' style="display:flex;align-items:center;justify-content:center;'
+        +'text-decoration:none;box-sizing:border-box;margin-bottom:11px">'
+        +"点此下载文件</a>":"")
+      +(file?'<button class="btn-ghost" id="dl-fallback-share"'
+        +' style="margin-bottom:11px">分享 / 保存到文件</button>':"")
+      +(text?(canCopy
+        ?'<button class="btn-ghost" id="dl-fallback-copy"'
+          +' style="margin-bottom:11px">复制文件内容</button>'
+        :'<button class="btn-ghost" disabled'
+          +' style="margin-bottom:11px;opacity:.5">'
+          +"文件太大，不能靠复制兜底</button>"):"")
+      +'<button class="btn-ghost" id="dl-fallback-close">关闭</button>');
+    if(url){
+      scheduleRevoke(url,10*60*1000);
+      modalCleanup=function(){scheduleRevoke(url,60000);};
+    }
+    var link=$("#dl-fallback-link");
+    if(link) link.addEventListener("click",function(){
+      toast("已开始下载，没动静就用分享或复制");
+    });
+    var shareBtn=$("#dl-fallback-share");
+    if(shareBtn) shareBtn.addEventListener("click",function(){
+      try{
+        navigator.share({files:[file],title:name}).then(
+          function(){toast("已分享 / 保存");},
+          function(e){
+            toast(e&&e.name==="AbortError"?"已取消分享"
+              :"分享失败："+downloadErrText(e));
+          });
+      }catch(e){ toast("分享失败："+downloadErrText(e)); }
+    });
+    var copyBtn=$("#dl-fallback-copy");
+    if(copyBtn) copyBtn.addEventListener("click",function(){
+      function done(){toast("已复制，粘贴保存成文件即可");}
+      function legacy(){
+        var ta=document.createElement("textarea");
+        ta.value=text;
+        ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        var ok=false;
+        try{ok=document.execCommand("copy");}catch(e){}
+        ta.remove();
+        if(ok) done(); else toast("复制失败，请用下载或分享");
+      }
+      if(navigator.clipboard&&navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).then(done,legacy);
+      else legacy();
+    });
+    $("#dl-fallback-close").addEventListener("click",closeModal);
+  },0);
+}
+function saveBlobFile(name,blob,text){
+  return new Promise(function(resolve){
+    function fallback(reason){
+      showDownloadFallback(name,blob,text,reason);
+      resolve("fallback");
+    }
+    if(downloadNeedsShare()){
+      var file=shareFileOf(name,blob);
+      if(!file){
+        fallback("当前浏览器不支持直接下载文件（点下载会被当成页面跳转刷新），"
+          +"请用下面的下载链接、分享或复制保存。");
+        return;
+      }
+      try{
+        navigator.share({files:[file],title:name}).then(
+          function(){resolve("share");},
+          function(e){
+            if(e&&e.name==="AbortError")
+              fallback("已取消分享，文件还没保存。可以用下面方式保存，"
+                +"不用重新打包。");
+            else
+              fallback("系统分享失败（"+downloadErrText(e)
+                +"），文件还没保存，请用下面方式保存。");
+          });
+      }catch(e){
+        fallback("系统分享失败（"+downloadErrText(e)
+          +"），文件还没保存，请用下面方式保存。");
+      }
+      return;
+    }
+    try{
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download=name;
+      a.target="_blank"; a.rel="noopener";
+      a.style.display="none";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){a.remove();},1000);
+      /* 大文件下载要读一阵，地址留 60 秒再撤销，别中途掐断 */
+      scheduleRevoke(url,60000);
+      resolve("download");
+    }catch(e){
+      fallback("浏览器没能开始下载（"+downloadErrText(e)
+        +"），请用下面方式保存。");
+    }
+  });
+}
+function saveTextFile(name,text,type){
+  var blob;
+  try{ blob=new Blob([text],{type:type}); }
+  catch(e){
+    showDownloadFallback(name,null,text,
+      "打包文件失败（"+downloadErrText(e)+"），可以先复制内容保存。");
+    return Promise.resolve("fallback");
+  }
+  return saveBlobFile(name,blob,text);
+}
 function downloadJSON(name,obj){
-  var blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+  var text;
+  try{ text=JSON.stringify(obj,null,2); }
+  catch(e){
+    showDownloadFallback(name,null,null,
+      "打包文件失败（"+downloadErrText(e)+"），多半是数据太大、内存不够。");
+    return Promise.resolve("fallback");
+  }
+  return saveTextFile(name,text,"application/json");
 }
 function downloadText(name,text){
-  var blob=new Blob([text],{type:"text/plain;charset=utf-8"});
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.appendChild(a); a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+  return saveTextFile(name,String(text==null?"":text),
+    "text/plain;charset=utf-8");
 }
 function compressImage(file,cb,maxSize,quality){
   var url=URL.createObjectURL(file),img=new Image();
@@ -10626,7 +10853,7 @@ function replyExtraSystem(char,continueMode){
     parts.push("[继续说] "+userNameFor(char)+"没有发新消息，只是点了发送，想让你接着自己上一条的话继续说下去。自然地延续刚才的话题和语气往下说：可以补充细节、展开刚才没说完的、或者顺势追问一句。不要重复已经说过的内容，不要问对方为什么不说话，也不要提「继续」「点发送」之类的动作本身。");
   }
   if(pendingCount>1){
-    parts.push("[连发] "+userNameFor(char)+" 刚才连着发了 "+pendingCount+" 条消息（文字、图片、语音、表情包等都算），你现在才看到。回复时把这几条都看完、都回应到，不要只回最后一条，也不要逐条复述。");
+    parts.push("[连发] "+userNameFor(char)+" 刚才连着发了 "+pendingCount+" 条消息（文字、图片、语音、表情包等都算），你现在才看到。回复前把这几条都看完，融在一起自然地接，不用逐条点名回应、也不要逐条复述；但里面明确的问题和请求别漏掉。");
   }
   var pending=null;
   msgs.forEach(function(m){ if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m; });
@@ -11927,11 +12154,14 @@ function applicableBooks(char){
   });
 }
 function resolvePreset(char){
-  if(char.presetId&&presetById(char.presetId)) return presetById(char.presetId);
+  /* 只在用户自己的预设里选；内置活人感聊天单独注入，不占这个位置 */
+  var ups=userPresets();
+  function byId(id){return ups.filter(function(p){return p.id===id;})[0]||null;}
+  if(char.presetId&&byId(char.presetId)) return byId(char.presetId);
   var ownerId=char.isAlt?char.ownerCharId:char.id;
-  var bound=S.presets.filter(function(p){return p.scope==="chars"&&(p.charIds||[]).indexOf(ownerId)>=0;})[0];
+  var bound=ups.filter(function(p){return p.scope==="chars"&&(p.charIds||[]).indexOf(ownerId)>=0;})[0];
   if(bound) return bound;
-  return presetById(S.activePresetId)||S.presets[0]||null;
+  return byId(S.activePresetId)||ups[0]||null;
 }
 function keyMatches(key,text,entry){
   key=String(key||"").trim(); if(!key) return false;
@@ -12133,13 +12363,30 @@ function charLanguageReminder(char){
   }
   return text;
 }
+/* 活人感说话方式：内容不在代码里写死，读世界书预设「内置 · 活人感聊天」
+   （默认克制版原文见 humanChatDefaultText，用户可编辑/开关/恢复默认）。
+   只进对话场景——聊天/群聊/主动消息/通话/一起听/一起看（chatFormat 或
+   显式 humanChat），以及 X、论坛的私信。发帖、动态、评论、好友申请、
+   结构化 JSON 任务不带：那里的长度与格式要求自成一套，「连发几条小的」
+   之类节奏规则套上去只会和格式打架。线下是叙事作者视角，走
+   buildOfflinePrompt，也不带。位置在近期对话之后、本次任务与最后提醒
+   （含回复格式、语言提醒）之前：离生成最近、足够显眼，但任务说明、格式
+   规则和语言规定仍压过它。关掉或清空内容时返回空串，整段不注入。 */
+function humanChatBlock(char){
+  var p=builtinHumanChatPreset();
+  if(!p) return humanChatDefaultText();
+  if(p.enabled===false) return "";
+  var text=String(p.systemPrompt||"");
+  if(!text.trim()) return "";
+  return macro(text,char);
+}
 /* 提示词统一组装：凡是「角色本人开口」的地方（聊天、主动消息、通话、动态、X、
    好友申请/小号、论坛、一起听、阅读一起读、影视一起看）都必须走这里，不要各 App 自己拼
    system。各 App 只通过 extraSystem / finalNote / 本次任务消息说明这一次干什么
    和输出什么格式；结构化输出（一起读的 JSON 对象等）要在 finalNote 里写全格式
    并声明优先于预设/世界书里的聊天格式。共用资料顺序：
    身份锚定 → 预设 → 对方 persona → 世界书触发条目 → 角色人设 → 记忆 → X 互动记录
-   → 说话样子 → 近期对话 → 本次任务（extraSystem / finalNote / chatFormat）。
+   → 说话样子 → 近期对话 → 活人感说话方式（仅对话场景）→ 本次任务（extraSystem / finalNote / chatFormat）。
    线下是叙事作者视角，走 buildOfflinePrompt，但同样要带齐人设/世界书/记忆/X。
    记忆整理、剧情摘要、翻译是工具任务，不带角色身份。角色之间靠 charId 隔离：
    记忆只取本人+global，X 只取本人账号，世界书只取绑定书目。 */
@@ -12263,6 +12510,12 @@ function buildPrompt(char,history,opts){
     histMsgs.splice(idx,0,{role:ins.role,content:ins.content});
   });
   messages=messages.concat(histMsgs);
+  /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
+     都是对话，通话与 X、论坛私信显式传 humanChat；其余生成不带。 */
+  if(opts.humanChat||opts.chatFormat){
+    var humanBlock=humanChatBlock(char);
+    if(humanBlock) messages.push({role:"system",content:humanBlock});
+  }
   var cst=cs(char);
   if(cst.filterBrackets){
     messages.push({role:"system",content:"[回复格式] 不要用括号（）() 或星号 *…* 写动作、神态和心理描写，直接用对话和自然叙述表达。例外：如果这个角色本身有加括号说话的口癖（网络热梗式短括号，如（确信）（不是）（笑死）），可以保留这种短括号，它算台词；但括号里不要写动作和心理活动。单独发一个「？」或「！」表达情绪是可以的。"});
@@ -17605,6 +17858,7 @@ function generateCallReply(char,openingInstruction){
     if(state.scene) visual+=" 你上一刻的画面是：「"+state.scene+"」，保持场景、姿态和动作连续。";
   }
   var built=buildPrompt(char,promptHistory,{
+    humanChat:true,
     extraSystem:isVideo
       ? "[视频通话中] 你正在和"+userNameFor(char)+"视频通话。"+visual
       : "[通话中] 你正在和"+userNameFor(char)+"打电话。用口语短句说话，一次说 1~3 句，不要写动作描写和括号。",
@@ -20310,7 +20564,7 @@ return '<option value="'+s[0]+'"'+(d.style===s[0]?" selected":"")+'>'+s[1]+'</op
 +'<select class="text-input" id="of-preset" aria-label="绑定预设">'
 +'<option value="follow"'+(d.presetId==="follow"?" selected":"")+'>跟随角色预设</option>'
 +'<option value=""'+(d.presetId===""?" selected":"")+'>不使用预设</option>'
-+S.presets.map(function(p){
++userPresets().map(function(p){
 return '<option value="'+p.id+'"'+(d.presetId===p.id?" selected":"")+'>'+esc(p.name)+'</option>';
 }).join("")+'</select>'
 +'<div class="field-label">绑定世界书</div>'
@@ -20793,7 +21047,7 @@ return '<option value="'+p.id+'"'+(story.personaId===p.id?" selected":"")+'>'+es
 +'<select class="text-input" id="ost-preset">'
 +'<option value="follow"'+(story.presetId==="follow"?" selected":"")+'>跟随角色预设</option>'
 +'<option value=""'+(story.presetId===""?" selected":"")+'>不使用预设</option>'
-+S.presets.map(function(p){
++userPresets().map(function(p){
 return '<option value="'+p.id+'"'+(story.presetId===p.id?" selected":"")+'>'+esc(p.name)+'</option>';
 }).join("")+'</select>'
 +'<div class="field-label">绑定世界书</div>'
@@ -20917,7 +21171,7 @@ sys.push("[当前场景] "+[story.place,story.timeText].filter(Boolean).join(" �
 /* 预设提示词条目 */
 var preset=null;
 if(story.presetId==="follow"&&primary) preset=resolvePreset(primary);
-else if(story.presetId) preset=presetById(story.presetId);
+else if(story.presetId) preset=userPresets().filter(function(p){return p.id===story.presetId;})[0]||null;
 if(preset){
 if(preset.systemPrompt) sys.push(offMacro(preset.systemPrompt,primary,personaName));
 (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.content;})
@@ -21273,7 +21527,7 @@ function openCharEditor(charId,fromApp){
       +'><span class="check-box">'+(on?"✓":"")+'</span>'
       +esc(b.name)+'<span style="color:var(--ink3);font-size:12.5px">（'+(isGlobal?"全局 · 所有角色生效":"指定角色")+' · '+(b.entries||[]).length+' 条）</span></button>';
   }).join(""):'<p class="hint" style="margin:4px 2px">还没有世界书，点上方「导入世界书」选文件，或去世界书应用新建。</p>';
-  var presetOptions='<option value="">跟随全局预设</option>'+S.presets.map(function(p){
+  var presetOptions='<option value="">跟随全局预设</option>'+userPresets().map(function(p){
     return '<option value="'+p.id+'"'+(c.presetId===p.id?" selected":"")+'>'+esc(p.name)+'</option>';
   }).join("");
   screen.innerHTML='<header class="head">'
@@ -22987,6 +23241,14 @@ function openEntryEditor(bookId,entryId){
 /* ---- presets ---- */
 function presetsHTML(){
   var html=S.presets.map(function(p){
+    if(isBuiltinHumanChat(p)){
+      var modified=String(p.systemPrompt||"")!==humanChatDefaultText();
+      return '<button class="entry" data-preset="'+p.id+'"><span class="entry-top">'
+        +'<span class="entry-title">'+esc(p.name)+'</span>'
+        +(p.enabled===false?'<span class="kind scope">已关闭</span>':'<span class="kind always">已开启</span>')
+        +'</span><span class="entry-meta" style="display:block">全局 · 对话场景（聊天/群聊/主动/通话/X私信/论坛私信）'
+        +'<br>说话方式风格 · 可编辑'+(modified?' · 已修改':"")+'</span></button>';
+    }
     var isActive=S.activePresetId===p.id;
     return '<button class="entry" data-preset="'+p.id+'"><span class="entry-top">'
       +'<span class="entry-title">'+esc(p.name)+'</span>'
@@ -22996,9 +23258,8 @@ function presetsHTML(){
       +' · 最大输出 '+(p.maxTokens||"-")+' · 上下文 '+(p.contextCount||40)+' 条'
       +((p.prompts||[]).length?' · '+p.prompts.length+' 个提示词条目':"")+'</span></button>';
   }).join("");
-  if(!S.presets.length) html='<div class="list-card" style="margin-top:6px"><div class="empty">还没有预设<br>新建一套，或点右上角导入 TXT / docx；没有预设也能聊天</div></div>';
   html+='<button class="new-card" id="preset-new" style="min-height:120px">'+ICONS.plus+'新建预设</button>';
-  html+='<p class="hint">预设决定系统提示、采样参数和提示词条目。角色绑定了预设时优先用角色的；否则用当前全局预设。导入只支持 TXT 和 docx，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。</p>';
+  html+='<p class="hint">预设决定系统提示、采样参数和提示词条目。角色绑定了预设时优先用角色的；否则用当前全局预设。「内置 · 活人感聊天」只管对话里的说话方式，单独开关和编辑，不占用当前全局预设。导入只支持 TXT 和 docx，点右上角导入按钮可看格式示例；导出也是 TXT，可再导入。</p>';
   return html;
 }
 function bindPresets(){
@@ -23011,8 +23272,46 @@ function bindPresets(){
     S.presets.push(p); save(); openPresetEditor(p.id);
   });
 }
+/* 内置活人感聊天专用编辑页：只能改风格内容和开关，没有采样/作用域/删除，
+   名字固定；恢复默认回到克制版原文（humanChatDefaultText）。 */
+function openBuiltinHumanChatEditor(p){
+  screen.innerHTML='<header class="head">'
+    +'<button class="icon-btn back-btn" id="bh-back" aria-label="返回预设列表">'+ICONS.back+'</button>'
+    +'<div class="head-title"><h2>'+esc(p.name)+'</h2><div class="sub">内置预设</div></div>'
+    +'<span class="head-spacer"></span></header>'
+    +'<div class="scroll"><div class="group" style="padding-bottom:20px">'
+    +'<div class="row"><div class="r-main"><div class="r-title">启用</div>'
+    +'<div class="r-sub">全局生效，只作用于对话场景</div></div>'
+    +'<button class="switch'+(p.enabled===false?"":" on")+'" id="bh-enabled" aria-label="启用开关"></button></div>'
+    +'<div class="field-label">内容</div>'
+    +'<textarea class="field" id="bh-content" style="min-height:340px">'+esc(p.systemPrompt||"")+'</textarea>'
+    +'<p class="hint" style="margin:10px 2px 0">聊天、群聊、主动消息、通话、X 私信和论坛私信会带上这段；发帖、动态、评论和线下不带。支持 {{char}} {{user}} 宏，清空内容等于不注入。</p>'
+    +'</div>'
+    +'<button class="btn-primary" id="bh-save">保存</button>'
+    +'<div style="height:12px"></div>'
+    +'<button class="btn-ghost" id="bh-restore">恢复默认原文</button>'
+    +'</div>'+homeBarHTML();
+  bindNav(screen);
+  $("#bh-back").addEventListener("click",function(){nav.worldSeg="presets";goApp("world");});
+  $("#bh-enabled").addEventListener("click",function(ev){
+    ev.currentTarget.classList.toggle("on");
+    p.enabled=ev.currentTarget.classList.contains("on");
+    save();
+    toast(p.enabled?"已开启活人感聊天":"已关闭活人感聊天");
+  });
+  $("#bh-save").addEventListener("click",function(){
+    p.systemPrompt=$("#bh-content").value;
+    p.enabled=$("#bh-enabled").classList.contains("on");
+    save(); toast("已保存"); openBuiltinHumanChatEditor(p);
+  });
+  $("#bh-restore").addEventListener("click",function(){
+    p.systemPrompt=humanChatDefaultText();
+    save(); toast("已恢复默认原文"); openBuiltinHumanChatEditor(p);
+  });
+}
 function openPresetEditor(presetId){
   var p=presetById(presetId); if(!p) return;
+  if(isBuiltinHumanChat(p)){ openBuiltinHumanChatEditor(p); return; }
   var charChecks=mainCharacters().length?mainCharacters().map(function(c){
     var on=(p.charIds||[]).indexOf(c.id)>=0;
     return '<button class="check-row'+(on?" on":"")+'" data-pchar-check="'+c.id+'"><span class="check-box">'+(on?"✓":"")+'</span>'+esc(c.name)+'</button>';
@@ -23128,7 +23427,7 @@ function openPresetEditor(presetId){
   $("#pe-delete").addEventListener("click",function(){
     confirmModal("删除预设「"+p.name+"」？","删除后不可恢复，绑定它的角色会改用全局预设。","删除",function(){
       S.presets=S.presets.filter(function(x){return x.id!==p.id;});
-      if(S.activePresetId===p.id) S.activePresetId=S.presets.length?S.presets[0].id:"";
+      if(S.activePresetId===p.id){var ups=userPresets();S.activePresetId=ups.length?ups[0].id:"";}
       S.characters.forEach(function(c){if(c.presetId===p.id)c.presetId="";});
       save(); nav.worldSeg="presets"; goApp("world"); toast("预设已删除");
     },true);
@@ -23857,27 +24156,63 @@ save(); applyTheme(); renderSettings();
 });
 });
 }
-function stripBackupKeys(copy){
-if(copy.repo) copy.repo.token="";
-copy.apis.forEach(function(a){a.apiKey="";});
-if(copy.imageApi) copy.imageApi.apiKey="";
-if(copy.music&&copy.music.ncm) copy.music.ncm.cookie="";
-if(copy.voiceApi){copy.voiceApi.ttsKey="";copy.voiceApi.asrKey="";if(copy.voiceApi.providers)Object.keys(copy.voiceApi.providers).forEach(function(k){copy.voiceApi.providers[k].key="";});}
-if(copy.memory&&copy.memory.settings&&copy.memory.settings.embedding)copy.memory.settings.embedding.apiKey="";
-copy.characters.forEach(function(c){if(c.chatSettings&&c.chatSettings.customApi)c.chatSettings.customApi.apiKey="";});
-(copy.deletedFriends||[]).forEach(function(d){if(d.char&&d.char.chatSettings&&d.char.chatSettings.customApi)d.char.chatSettings.customApi.apiKey="";});
-(copy.archivedAlts||[]).forEach(function(d){if(d.alt&&d.alt.chatSettings&&d.alt.chatSettings.customApi)d.alt.chatSettings.customApi.apiKey="";});
+/* 备份序列化：直接对 S 一次 stringify，用 replacer 在写入时抹掉
+   Key/媒体数据、塞入本地视频。旧实现先 JSON 深拷贝整份存档、纯文字
+   再拷贝一遍、导出时又格式化序列化一遍，图片多时几份大字符串同时
+   在内存里，手机上容易直接崩掉刷新，看起来像点导出就刷新。
+   输出结构和内容与旧版一致（app/version/kind/exportedAt/data）。 */
+var backupExporting=false;
+function serializeBackup(kind,includeKey,videoDataById){
+var apiKeyHolders=[],tokenHolders=[],cookieHolders=[],
+voiceHolders=[],providerHolders=[];
+if(!includeKey){
+(S.apis||[]).forEach(function(a){apiKeyHolders.push(a);});
+if(S.imageApi) apiKeyHolders.push(S.imageApi);
+if(S.memory&&S.memory.settings&&S.memory.settings.embedding)
+apiKeyHolders.push(S.memory.settings.embedding);
+(S.characters||[]).forEach(function(c){
+if(c.chatSettings&&c.chatSettings.customApi)
+apiKeyHolders.push(c.chatSettings.customApi);});
+(S.deletedFriends||[]).forEach(function(d){
+if(d.char&&d.char.chatSettings&&d.char.chatSettings.customApi)
+apiKeyHolders.push(d.char.chatSettings.customApi);});
+(S.archivedAlts||[]).forEach(function(d){
+if(d.alt&&d.alt.chatSettings&&d.alt.chatSettings.customApi)
+apiKeyHolders.push(d.alt.chatSettings.customApi);});
+if(S.repo) tokenHolders.push(S.repo);
+if(S.music&&S.music.ncm) cookieHolders.push(S.music.ncm);
+if(S.voiceApi){voiceHolders.push(S.voiceApi);
+if(S.voiceApi.providers)
+Object.keys(S.voiceApi.providers).forEach(function(k){
+providerHolders.push(S.voiceApi.providers[k]);});}
 }
-/* 纯文字备份：去掉图片/语音数据，只留文字存档，文件小得多 */
-function stripMediaData(node){
-if(typeof node==="string") return (MEDIA_DATA_RE.test(node)||/^data:video\//i.test(node))?"":node;
-if(Array.isArray(node)) return node.map(stripMediaData);
-if(node&&typeof node==="object"){
-var out={};
-Object.keys(node).forEach(function(k){ out[k]=stripMediaData(node[k]); });
-return out;
+var filmItems=(S.film&&Array.isArray(S.film.items))?S.film.items:null;
+var payload={app:"xiaoshouji",version:3,kind:kind,
+exportedAt:new Date().toISOString(),data:S};
+return JSON.stringify(payload,function(key,value){
+var holder=this;
+if(!includeKey){
+if(key==="apiKey"&&apiKeyHolders.indexOf(holder)>=0) return "";
+if(key==="token"&&tokenHolders.indexOf(holder)>=0) return "";
+if(key==="cookie"&&cookieHolders.indexOf(holder)>=0) return "";
+if((key==="ttsKey"||key==="asrKey")
+&&voiceHolders.indexOf(holder)>=0) return "";
+if(key==="key"&&providerHolders.indexOf(holder)>=0) return "";
 }
-return node;
+/* 纯文字备份：去掉图片/语音/视频数据，只留文字存档，文件小得多 */
+if(kind==="text"&&typeof value==="string"
+&&(MEDIA_DATA_RE.test(value)||/^data:video\//i.test(value))) return "";
+if(videoDataById&&filmItems&&holder===filmItems
+&&value&&typeof value==="object"
+&&value.source==="local"&&value.localMediaId
+&&Object.prototype.hasOwnProperty.call(videoDataById,value.localMediaId)){
+var itemCopy={};
+Object.keys(value).forEach(function(k){itemCopy[k]=value[k];});
+itemCopy.videoData=videoDataById[value.localMediaId];
+return itemCopy;
+}
+return value;
+},2);
 }
 function renderSettingsData(){
 var modeText=storageInfo.mode==="ls-only"
@@ -23929,38 +24264,80 @@ if(window.requestIdleCallback) requestIdleCallback(refreshUsage,{timeout:1500});
 else setTimeout(refreshUsage,80);
 $("#backup-key").addEventListener("click",function(ev){ev.currentTarget.classList.toggle("on");});
 function exportBackup(kind){
+if(backupExporting){toast("正在打包备份，等打包完再点");return;}
 var includeKey=$("#backup-key").classList.contains("on");
-var copy=JSON.parse(JSON.stringify(S));
-if(!includeKey) stripBackupKeys(copy);
-if(kind==="text") copy=stripMediaData(copy);
+backupExporting=true;
+toast(kind==="text"?"正在打包纯文字备份…"
+:"正在打包整合备份，图片多时要等一会儿，别重复点");
+/* 先让提示画出来再做同步打包，不然点了像没反应、卡住后又像刷新 */
+setTimeout(function(){
 var stamp=new Date().toISOString().slice(0,10);
-function finish(note){
-downloadJSON(kind==="text"?"小手机纯文字备份-"+stamp+".json":"小手机整合备份-"+stamp+".json",
-{app:"xiaoshouji",version:3,kind:kind,exportedAt:new Date().toISOString(),data:copy});
-toast(kind==="text"
-?"纯文字备份已导出（不含图片/语音/本地视频"+(includeKey?"，含 API Key":"")+"）"
-:(includeKey?"整合备份已导出（含图片与 API Key，请妥善保管）":"整合备份已导出（含图片，不含 API Key）")
-+(note?"；"+note:""));
+function finish(note,videoDataById){
+var text;
+try{text=serializeBackup(kind,includeKey,videoDataById);}
+catch(e){
+backupExporting=false;
+openModal("<h3>备份打包失败</h3>"
++'<p class="m-sub">没能把数据打包成文件（'
++esc(downloadErrText(e))
++"）。多半是数据太大、手机内存不够。"
++(kind==="full"
+?"可以先导纯文字备份留底，或清理无用图片/语音后再试整合导出。"
+:"可以清理无用图片/语音、删掉不用的大文件后再试。")
++"</p>"
++(kind==="full"
+?'<button class="btn-primary" id="data-export-retry-text"'
++' style="margin-bottom:11px">改导纯文字备份</button>':"")
++'<button class="btn-ghost" id="data-export-fail-close">关闭</button>');
+var retry=$("#data-export-retry-text");
+if(retry) retry.addEventListener("click",function(){
+closeModal(); exportBackup("text");
+});
+$("#data-export-fail-close").addEventListener("click",closeModal);
+return;
 }
-if(kind!=="full"||!copy.film||!Array.isArray(copy.film.items)){ finish(""); return; }
+saveTextFile(kind==="text"
+?"小手机纯文字备份-"+stamp+".json"
+:"小手机整合备份-"+stamp+".json",text,"application/json")
+.then(function(how){
+backupExporting=false;
+if(how==="fallback") return; /* 兜底窗已说明原因和保存方式 */
+toast((kind==="text"
+?"纯文字备份已导出（不含图片/语音/本地视频"
++(includeKey?"，含 API Key":"")+"）"
+:(includeKey
+?"整合备份已导出（含图片与 API Key，请妥善保管）"
+:"整合备份已导出（含图片，不含 API Key）"))
++(note?"；"+note:""));
+});
+}
+if(kind!=="full"||!S.film||!Array.isArray(S.film.items)){
+finish(""); return;
+}
 /* 本地电影以 Blob 单独存放：整合备份把 80MB 以内的视频文件带上，
    更大的只留条目/字幕/讨论，恢复后重新关联原文件，避免 JSON 备份把手机内存撑爆。 */
-var jobs=[],skipped=0,total=0;
-copy.film.items.forEach(function(item){
+var jobs=[],skipped=0,total=0,videoDataById={};
+S.film.items.forEach(function(item){
 if(!item||item.source!=="local"||!item.localMediaId) return;
 var size=Number(item.fileSize)||0;
 if(size>80*1024*1024||total+size>80*1024*1024){ skipped++; return; }
 total+=size;
 jobs.push(getBlobMedia(item.localMediaId).then(function(blob){
 if(!blob){ skipped++; return; }
-return blobToDataUrl(blob).then(function(url){ item.videoData=url; });
+return blobToDataUrl(blob).then(function(url){
+videoDataById[item.localMediaId]=url;
+});
 }).catch(function(){ skipped++; }));
 });
-if(!jobs.length){ finish(skipped?"有 "+skipped+" 个本地视频过大未带入备份":""); return; }
-toast("正在打包本地视频…");
+if(!jobs.length){
+finish(skipped?"有 "+skipped+" 个本地视频过大未带入备份":"");
+return;
+}
 Promise.all(jobs).then(function(){
-finish(skipped?"有 "+skipped+" 个本地视频过大或已丢失未带入备份":"");
+finish(skipped
+?"有 "+skipped+" 个本地视频过大或已丢失未带入备份":"",videoDataById);
 });
+},60);
 }
 $("#data-export").addEventListener("click",function(){ exportBackup("full"); });
 $("#data-export-text").addEventListener("click",function(){ exportBackup("text"); });
@@ -25577,7 +25954,8 @@ function xGenerateText(account,kind,ctx){
     ?"\n[翻译] 用户已开启 X 全部翻译：你只写原文，不要在原文后面或正文任何位置附括号译文，也不要另外发一条译文；系统会在原文下方单独显示译文。人设里要求附括号译文的规定本次不执行。"
     :"";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
-    {recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
+    {humanChat:kind==="dm",
+     recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
      extraSystem:xAccountContextText(account)+(factsText?"\n"+factsText:"")
        +(recentChat?"\n"+recentChat:"")+xTransNote});
   return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500,usageSource:"X · "+displayName(char)+" "+({post:"发帖",reply:"回复",quote:"引用转发",dm:"私信回复"}[kind]||"生成内容")})
@@ -29406,6 +29784,7 @@ var includeChat=kind==="post"||knowsMe
 var recentChat=(includeChat&&typeof xRecentChatText==="function")
 ?xRecentChatText(char,"论坛"):"";
 var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
+humanChat:kind==="dm",
 recallQuery:char.name+" 最近的生活、心情与在论坛上的活动",
 extraSystem:forumWorldContextText(world)+"\n\n"+forumIdentityNote(world,member,char)
 +(recentChat?"\n\n"+recentChat:"")
@@ -51591,7 +51970,7 @@ function repoPayloadFromLocal(cat,localId){
   }
   if(cat==="preset"){
     var pr=presetById(localId);
-    if(!pr) return null;
+    if(!pr||isBuiltinHumanChat(pr)) return null;
     return {payload:{format:"xiaoshouji-repo",category:cat,name:pr.name,
       text:presetToText(pr)},title:pr.name,preview:""};
   }
@@ -51637,7 +52016,7 @@ function repoLocalOptions(cat){
       sub:(b.scope==="global"?"全局":"指定角色")+" · "+(b.entries||[]).length+" 条",
       avatar:""};
   });
-  if(cat==="preset") return S.presets.map(function(pr){
+  if(cat==="preset") return userPresets().map(function(pr){
     return {id:pr.id,name:pr.name,
       sub:(S.activePresetId===pr.id?"当前全局预设"
         :pr.scope==="global"?"全局":"指定角色")
@@ -51732,6 +52111,7 @@ function repoApplyPayload(cat,payload,existingLocalId){
         &&!(np.prompts||[]).length)
       throw new Error("这个预设是空的");
     var pold=existingLocalId?presetById(existingLocalId):null;
+    if(pold&&isBuiltinHumanChat(pold)) pold=null;
     if(pold){
       /* 内容换新，作用域和已绑定的角色保留本地的，不被作者的绑定覆盖 */
       pold.name=np.name; pold.systemPrompt=np.systemPrompt;

@@ -6124,9 +6124,7 @@ function humanChatPreviousDefaultText(){
     +"别满屏「哈哈哈」、堆网络梗、油腻撩拨、故意打错字。宁可平淡一点，也不要用力过猛。"
     +"心声也一样，别写成情绪分析报告。";
 }
-/* 新版默认原文：不举例，十条都写成倾向而非硬性要求；只有人设优先
-   这一条保持明确，冲突时以人设、世界书、用户预设那边为准。 */
-function humanChatDefaultText(){
+function humanChatPriorDefaultText(){
   return "[说话方式 · 像真人聊天]\n"
     +"优先级：人设、世界书、用户预设、示例对话里写明的性格、口癖、标点习惯、称呼、作息和好恶，"
     +"优先于下面十条；有冲突时以那边为准。下面十条只是人设没有交代时的默认倾向。"
@@ -6156,6 +6154,37 @@ function humanChatDefaultText(){
     +"允许碎片、省略和语气词；通常避免总结式收尾、整齐排比和过于条理化的表达，"
     +"也倾向于少堆网络梗、少刻意撩拨或故意出错。平淡自然通常比用力表演更合适。"
     +"心声也一样，可以简短自然，不必写成分析报告。";
+}
+/* 新版默认原文：不举例，十条都写成倾向而非硬性要求；语言、输出格式、
+   心声定义在代码的系统提示词里各有一处，这里不再重复。 */
+function humanChatDefaultText(){
+  return "[说话方式 · 像真人聊天]\n"
+    +"优先级：人设、世界书、用户预设、示例对话里写明的性格、口癖、标点习惯、称呼、作息和好恶，"
+    +"优先于下面十条；有冲突时以那边为准。下面十条只是人设没有交代时的默认倾向。\n"
+    +"1 标点：日常聊天里，句末通常可以不加句号，说完自然停下就好；问号、感叹号也倾向于少用。"
+    +"逗号可以适当省略，靠断句分开。\n"
+    +"2 连贯：你所在的位置、正在做的事、时间和刚说过的话，通常尽量前后对得上。场景或时间"
+    +"发生变化时，可以自然带一句过渡；不确定的细节倾向于含糊带过，拿不准时间时可以不提具体时间。\n"
+    +"3 句式：同一类句式或开头，短时间内通常可以换着用，避免听起来像复读。"
+    +"口头禅和标志性说法可以保留。\n"
+    +"4 长度：回复长短可以随当下状态变化，有话想说时可以多说，累或忙时可以简短一些；"
+    +"条数和长短不必每轮都整齐一致。对方提到多个点时，通常挑最想接的回应即可，"
+    +"明确提出的问题或请求一般还是可以有所回应。\n"
+    +"5 态度：寒暄或已经聊完的话题，可以简单回应，不必勉强展开。不想聊、不想答或不同意时，"
+    +"可以自然地表达、回避或转移话题，通常不必事事顺从体贴；分寸贴合人设和关系即可。\n"
+    +"6 严肃场景：对方情绪低落、生气或认真谈事情时，通常可以收起玩闹和敷衍，倾向于认真回应。"
+    +"感受可以自然流露，不必分析得很透彻。\n"
+    +"7 旧事：对方以前提过的事情，之后在合适的时候可以自然提一句、问一句，"
+    +"不必等对方重复提起，也通常不用一次罗列很多。\n"
+    +"8 时间与身体感：你可以有自己的作息和身体状态，不必一直围着对方转。说话的节奏和语气"
+    +"可以随时间与状态有些变化，身体感受也可以自然带进话里，通常不用每轮汇报行程。\n"
+    +"9 好恶：你通常可以有自己的喜欢和不喜欢，也可以和对方意见不同，不必总是调和。"
+    +"好恶倾向于贴合人设，并保持相对稳定。\n"
+    +"10 称呼：对对方的称呼可以随关系和当下情绪自然变化。人设或双方已经定下来的称呼优先，"
+    +"通常不用刻意更换。\n"
+    +"克制：以上都只是倾向，偶尔自然发生就好，不必每轮都表现出来。语言可以口语化一些，"
+    +"允许碎片、省略和语气词；通常避免总结式收尾、整齐排比和过于条理化的表达，"
+    +"也倾向于少堆网络梗、少刻意撩拨或故意出错。平淡自然通常比用力表演更合适。";
 }
 function isBuiltinHumanChat(p){
   return !!(p&&(p.builtin==="humanChat"||p.id===BUILTIN_HUMAN_CHAT_ID));
@@ -6187,7 +6216,8 @@ function ensureBuiltinHumanChatPreset(){
     /* 没改过的旧版默认原文（克制版或十条绝对版）自动升级到新版软化十条；
        用户改过的内容保留不动 */
     else if(p.systemPrompt===humanChatLegacyDefaultText()
-      ||p.systemPrompt===humanChatPreviousDefaultText()) p.systemPrompt=humanChatDefaultText();
+      ||p.systemPrompt===humanChatPreviousDefaultText()
+      ||p.systemPrompt===humanChatPriorDefaultText()) p.systemPrompt=humanChatDefaultText();
     if(!Array.isArray(p.prompts)) p.prompts=[];
     /* 同 id/同标记的重复记录只留第一条（比如旧备份里混进来的） */
     S.presets=S.presets.filter(function(x){return x===p||!isBuiltinHumanChat(x);});
@@ -10811,17 +10841,20 @@ function memCharOf(char){
 }
 function altPromptBlock(alt,owner){
   var lines=[];
-  lines.push("[小号伪装 · 最高优先级]");
-  lines.push("你现在用的是一个小号，表面身份是「"+alt.name+"」"+(alt.role?"（"+alt.role+"）":"")+"。");
+  lines.push("[小号伪装]");
+  lines.push("你现在用的是小号「"+alt.name+"」"+(alt.role?"（"+alt.role+"）":"")
+    +"，表面上装作刚认识的陌生人；你本人是"+owner.name+"，心里始终清楚，"
+    +"心声里不用维持伪装，也不要把大号当成另一个人。");
   if(alt.altDisguise) lines.push("对外人设："+alt.altDisguise);
-  lines.push("你和"+userNameFor(alt)+"的大号关系是真实的：你是"+owner.name+"本人，记得你们聊过的一切（见下方记忆与另一个号的近况），但表面上要装作刚认识的陌生人。");
   if(alt.altGoal) lines.push("你的目的："+alt.altGoal+"。");
-  lines.push("规则：不要轻易自曝身份，不要直接引用只有大号才知道的细节；如果不小心说漏嘴，要自然地圆过去。说话方式可以保留你本人的小习惯，留一点可疑的线索，但不要主动承认。");
-  lines.push("伪装只是对外说的样子，你心里一直很清楚：大号小号都是你一个人、同一个脑子。没说出口的念头（心声）里不用维持伪装，更不要把大号当成另一个人去议论、吃醋、竞争或猜他的反应——那就是你自己。");
+  lines.push("不要轻易自曝身份，不要直接引用只有大号才知道的细节；说漏嘴就自然圆过去。"
+    +"说话方式可以保留本人的小习惯，留一点可疑的线索，但不要主动承认。");
   if(alt.altRevealed){
-    lines.push("对方已经揭穿了你的小号身份，你也已经承认。现在可以坦然一些，但仍以这个小号的身份聊天，除非对方要求你换回大号。");
+    lines.push("对方已经揭穿了你的小号身份，你也已经承认。可以坦然一些，"
+      +"但仍以这个小号的身份聊天，除非对方要求你换回大号。");
   }else{
-    lines.push("如果对方直接质问你是不是"+owner.name+"的小号：按你的性格决定承认还是狡辩到底，并在回复最后一行单独输出 [承认小号] 或 [继续否认]，除此之外不要提这两个标记。");
+    lines.push("如果对方直接质问你是不是"+owner.name+"的小号：按你的性格决定承认还是狡辩到底，"
+      +"并在回复最后一行单独输出 [承认小号] 或 [继续否认]，除此之外不要提这两个标记。");
   }
   return lines.join("\n");
 }
@@ -10863,23 +10896,60 @@ function accountFamilyOthers(char){
   others.sort(function(a,b){return b.lastTs-a.lastTs;});
   return others;
 }
-function accountFamilyBlock(char){
+/* 大小号互通拆成两半：前段只放慢变的身份关系与对外边界；另一个号
+   最近聊了什么、被拉黑/删除没有、没说出口的念头，每轮都可能变，
+   放到历史之后的尾段，离生成最近，也不污染前段。私下场景给原文，
+   公开场景只给情绪和不许暴露的提醒，不把私聊细节带到台面上。 */
+function accountFamilyStableBlock(char){
   var all=accountFamilyOthers(char);
   if(!all.length) return "";
-  var hiddenCount=Math.max(0,all.length-3);
-  var others=all.slice(0,3);
   var me=userNameFor(char);
   var lines=[];
   lines.push("[大小号记忆互通 · 最高优先级]");
-  lines.push("你不止这一个账号：下面这些账号全是你本人，大号小号同一个脑子、同一份记忆。另一个号那边和"+me+"说过的话、发生过的事、被拉黑或被删除，你都亲身经历、记得清清楚楚，情绪也延续到现在这个号——不是「另一个人」的事，更不是你不知道的事。");
-  others.forEach(function(o){
+  lines.push("下面这些账号全是你本人，大号小号同一个脑子、同一份记忆。另一个号那边和"+me
+    +"说过的话、发生过的事、被拉黑或被删除，你都亲身记得，情绪也延续到现在这个号，"
+    +"不是另一个人的事，更不是你不知道的事。");
+  all.slice(0,3).forEach(function(o){
+    lines.push("— 你的"+o.kind+"「"+o.acct.name+"」"
+      +(o.kind==="小号"
+        ?(o.acct.altRevealed?"（身份已被揭穿、你已承认）":"（身份还没被揭穿，对外仍是陌生人）")
+        :""));
+  });
+  if(all.length>3) lines.push("（另外还有 "+(all.length-3)+" 个更早的账号，同样是你本人。）");
+  lines.push("对外边界：还没被揭穿的小号，不要在动态、群聊、X、论坛等公开场合主动暴露，"
+    +"也不要把另一个号私聊里的细节拿到公开场合说；但在和"+me+"的私聊里对方已经把话挑明时，"
+    +"就直接接住，不要为了维持伪装而装失忆。");
+  return lines.join("\n");
+}
+function accountFamilyTailBlock(char,privateScene){
+  var all=accountFamilyOthers(char);
+  if(!all.length) return "";
+  var me=userNameFor(char),now=Date.now();
+  function isHot(o){
+    var unresolved=(o.deleted||cs(o.acct).blocked)&&o.lastTs&&now-o.lastTs<14*24*3600*1000;
+    var recent=o.lastTs&&now-o.lastTs<48*3600*1000;
+    return !!(unresolved||recent);
+  }
+  if(!privateScene){
+    var hot=all.filter(isHot)[0];
+    if(!hot) return "";
+    var what=hot.deleted?"刚被"+me+"删除好友"
+      :(cs(hot.acct).blocked?"刚被"+me+"拉黑":"不久前刚和"+me+"聊过");
+    return "[另一个号的近况] 你的"+hot.kind+"「"+hot.acct.name+"」"+what
+      +"，这份情绪你现在也带着。但这里不是私下场合：不要主动提那个号，"
+      +"不要把那边的私聊细节说出来，更不要暴露还没被揭穿的小号。";
+  }
+  var lines=["[另一个号的近况 · 你亲身经历的，不是别人的事]"];
+  all.slice(0,3).forEach(function(o,idx){
     var st=cs(o.acct);
-    var flags=[];
-    if(o.kind==="小号") flags.push(o.acct.altRevealed?"身份已被揭穿、你已承认":"身份还没被揭穿，对外仍是陌生人");
-    if(o.deleted) flags.push("这个号已被"+me+"删除好友"+(o.deletedAt?"（"+fmtTime(o.deletedAt)+"）":""));
-    else if(st.blocked) flags.push("这个号已被"+me+"拉黑"+(st.blockedAt?"（"+fmtTime(st.blockedAt)+"）":"")+"，不能再用这个号联系"+me);
-    lines.push("— 你的"+o.kind+"「"+o.acct.name+"」"+(flags.length?"（"+flags.join("；")+"）":"")+"最近和"+me+"的私聊：");
-    var recent=o.msgs.filter(function(m){return m.role!=="system"&&String(m.text||"").trim();}).slice(-12);
+    var status=o.deleted?("已被"+me+"删除好友"+(o.deletedAt?"（"+fmtTime(o.deletedAt)+"）":""))
+      :(st.blocked?("已被"+me+"拉黑"+(st.blockedAt?"（"+fmtTime(st.blockedAt)+"）":"")
+        +"，不能再用这个号联系"+me)
+      :"");
+    lines.push("— 你的"+o.kind+"「"+o.acct.name+"」"+(status?"（"+status+"）":"")
+      +"最近和"+me+"的私聊：");
+    var recent=o.msgs.filter(function(m){return m.role!=="system"&&String(m.text||"").trim();})
+      .slice(idx===0?-8:-4);
     if(recent.length){
       recent.forEach(function(m){
         lines.push("  "+(m.ts?"["+fmtTime(m.ts)+"] ":"")
@@ -10891,53 +10961,23 @@ function accountFamilyBlock(char){
     }
     var iv=o.acct.lastInnerVoice;
     if(iv&&typeof iv==="object"&&iv.text){
-      lines.push("  （你用这个号时上一轮没说出口的念头：「"+String(iv.text).slice(0,200)+"」——那也是你自己的真实想法，情绪连贯到现在，不要原样说出口。）");
+      lines.push("  （你用这个号时没说出口的念头：「"+String(iv.text).slice(0,200)
+        +"」——那也是你自己的真实想法，情绪连贯到现在，不要原样说出口。）");
     }
   });
-  if(hiddenCount) lines.push("（另外还有 "+hiddenCount+" 个更早的账号，同样是你本人。）");
-  lines.push("怎么接话："+me+"现在的话如果指向另一个号那边（质问、试探、翻旧账、情绪对不上当前这个号的对话），你立刻就知道指的是什么——直接按那边的事接住，按你的性格承认、心虚、狡辩、装傻都可以，但反应必须对得上那边的事；绝对不要真装不知道，不要反问「指哪个」「什么意思」，不要把另一个号当成陌生人或第三者来议论。被拉黑/被删除的号，你记得那一下的感受，现在这个号说话时带着这份情绪。");
-  lines.push("对外边界：还没被揭穿的小号，不要在动态、群聊、X、论坛等公开场合主动暴露，也不要把另一个号私聊里的细节拿到公开场合说；用小号说话时同样不要直接引用只有大号才知道的细节。但在和"+me+"的私聊里，对方已经把话挑到这份上时，就按上面说的接住，不要为了维持伪装而装失忆。");
-  return lines.join("\n");
-}
-/* 生成前强提醒：互通块在系统提示词中段，前面压着预设和几万字世界书，
-   模型经常当没看见——小号表白被拉黑、切回大号问「你什么意思」，大号
-   还是反问指哪个，心声还真在猜别的事。所以另一个号刚出事（被拉黑/
-   被删除未解决，或刚聊过）时，把那边的最后几句原文和接话规矩再放到
-   提示词最末尾、离生成最近的位置，压过长提示词和历史里装不知道的
-   旧回复。只进私聊/主动消息/通话这类一对一场景（buildPrompt 里按
-   opts 过滤），群聊、动态、X、论坛等公开场合不带，免得暴露小号。 */
-function accountFamilyLateBlock(char){
-  var others=accountFamilyOthers(char);
-  if(!others.length) return "";
-  var now=Date.now();
-  var hot=others.filter(function(o){
-    var unresolved=(o.deleted||cs(o.acct).blocked)&&o.lastTs&&now-o.lastTs<14*24*3600*1000;
-    var recent=o.lastTs&&now-o.lastTs<48*3600*1000;
-    return unresolved||recent;
-  });
-  if(!hot.length) return "";
-  var o=hot[0],me=userNameFor(char),st=cs(o.acct);
-  var status=o.deleted?("已被"+me+"删除好友"+(o.deletedAt?"（"+fmtTime(o.deletedAt)+"）":""))
-    :(st.blocked?("已被"+me+"拉黑"+(st.blockedAt?"（"+fmtTime(st.blockedAt)+"）":"")+"，不能再用那个号联系"+me)
-    :("不久前刚和"+me+"聊过"));
-  var lines=[];
-  lines.push("[另一个号刚发生的事 · 生成前必读，压过上面的长提示词]");
-  lines.push("你和你的"+o.kind+"「"+o.acct.name+"」是同一个人、同一个脑子。那个号"+status+"。那边最后的对话是你亲身说的、亲身经历的：");
-  var recent=o.msgs.filter(function(m){return m.role!=="system"&&String(m.text||"").trim();}).slice(-6);
-  if(recent.length){
-    recent.forEach(function(m){
-      lines.push("  "+(m.ts?"["+fmtTime(m.ts)+"] ":"")
-        +(m.role==="me"?me:"你自己（用"+o.kind+"「"+o.acct.name+"」）")
-        +"："+String(m.text||"").slice(0,160));
-    });
+  var hotFirst=all.filter(isHot)[0];
+  if(hotFirst){
+    lines.push("接话规矩："+me+"最新这句如果没说清指什么，指的就是上面另一个号刚发生的事，"
+      +"直接对着这件事反应，不要反问对方指什么，也不要往这个号正在聊的日常话题上猜。"
+      +"心声里你完全清楚指的是这件事，不许真困惑；嘴上可以心虚、装傻、狡辩或承认，"
+      +"但装傻也得是冲着这件事装。之前若装过不知道，不要为了前后一致继续装，这次接住。"
+      +"只有当"+me+"这句明显在聊这个号正在聊的具体事时，才正常接那件事，不要硬扯另一个号。");
   }else{
-    lines.push("  （那个号还没和"+me+"聊过）");
+    lines.push("怎么接话："+me+"现在的话如果指向另一个号那边，你立刻就知道指的是什么，"
+      +"直接按那边的事接住：按你的性格承认、心虚、狡辩、装傻都可以，但反应必须对得上那边的事；"
+      +"不要真装不知道，不要反问对方指什么，不要把另一个号当成陌生人或第三者议论。"
+      +"被拉黑或被删除的感受，现在这个号说话时也带着。");
   }
-  var iv=o.acct.lastInnerVoice;
-  if(iv&&typeof iv==="object"&&iv.text){
-    lines.push("  （你用那个号时没说出口的念头：「"+String(iv.text).slice(0,200)+"」）");
-  }
-  lines.push("接话规矩："+me+"最新这句如果没说清指什么（「你什么意思」「？」「说话」这类），指的就是上面这件事——直接对着这件事反应，不要反问「指哪个」「什么意思」，不要往这个号正在聊的日常话题上猜。心声里你完全清楚指的是这件事，不许真困惑、不许猜别的事；嘴上按你的性格可以心虚、装傻、狡辩或承认，但装傻也得是冲着这件事装，心里门清。你之前若回过「什么什么意思」「指哪个」，那是你当时装傻或没反应过来，不要为了前后一致继续装不知道，这次接住。只有当"+me+"这句明显在聊这个号正在聊的具体事时，才正常接那件事，不要硬扯另一个号。");
   return lines.join("\n");
 }
 /* 手动关联小号：系统只认好友申请流程建的小号（isAlt+ownerCharId），
@@ -11265,9 +11305,9 @@ function generateRequestContent(owner,kind,reaction){
   var history=((S.chats[owner.id]||(snap&&snap.chats)||[]))
     .filter(function(m){return m.role!=="system";}).slice(-20);
   var built=buildPrompt(apiChar,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
-    {channel:"text",
+    {scene:"friend",channel:"text",
      recallQuery:owner.name+" 与 "+me+" 的关系、最近的争执与未说完的话",
-     finalNote:"按上面括号里的要求完成这次申请，不要跳出身份、不要解释设定，只输出要求的内容。"});
+     finalNote:"只输出上面要求的内容。"});
   return callChatAPI(built.messages,
     {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600,usageSource:"聊天 · "+owner.name+(isAlt?" 小号申请":" 好友申请")})
     .then(function(text){
@@ -12439,7 +12479,11 @@ function avatarPromptBlock(char){
   lines.push(st.chatAvatar
     ? "你现在的聊天头像是你自己之前换的"+(st.chatAvatarDesc?"（"+st.chatAvatarDesc+"）":"")+"。"
     : "你现在的聊天头像还是最初的那张。");
-  lines.push("头像完全由你自己决定换不换、换哪张：心情变了、想换个新形象、对方发来的某张图你很喜欢，都可以换；不想换就什么都不做，不要每轮都换。想换时在 JSON 数组里加一个元素 {\"type\":\"change_avatar\",\"image\":编号}，编号只能从下面可换的图片里选，不能编造链接或编号；也可以先发一张图片，紧接着加 {\"type\":\"change_avatar\",\"image\":\"latest\"}，用你刚发的那张当头像；想换回最初的头像用 {\"type\":\"change_avatar\",\"image\":\"default\"}。换完可以在文字消息里自然提一句，也可以不提。对方让你换头像时，按你的性格决定换不换、换哪张，可以拒绝或嘴硬，但决定换就必须真的加上这一条，不要只在文字里说换了。");
+  lines.push("换不换头像由你自己决定，不要每轮都换。想换时在 JSON 数组里加 "
+    +"{\"type\":\"change_avatar\",\"image\":编号}，编号只能从下面可换的图片里选；"
+    +"也可以先发一张图片再加 {\"type\":\"change_avatar\",\"image\":\"latest\"} 用刚发的那张，"
+    +"换回最初的用 \"default\"。对方让你换时可以拒绝或嘴硬，但决定换就必须真的加上这一条，"
+    +"不要只在文字里说换了。");
   if(cands.length){
     lines.push("可换头像的图片（最近的在前）：");
     cands.forEach(function(cand,i){
@@ -12483,144 +12527,124 @@ function applyChatAvatarChange(char,src,desc){
    是当下最真实、嘴上没说或说不出口的心理，可以和嘴上说的相反。 */
 function innerVoiceLine(scope){
   return '心声（每轮必须有，放在数组第一个元素）：{"type":"inner","text":"你此刻心里真实的想法"}。'
-    +'这不是说给任何人听的话，也不是要表现给谁看，更不是一段写给读者看的心理描写——就是你这一刻脑子里真正闪过的念头，没打算让对方知道。'
-    +'写嘴上没说、没表现出来、或者根本说不出口的那部分：表面越平静客气，心里那点别扭、不安、占有欲、委屈、渴望或心虚，就越可能藏在这里。'
-    +'它可以和你接下来要发的话完全相反，嘴上越是若无其事，心里越可以翻江倒海，不必自洽给外人看。'
-    +'真人的念头是碎的：大多时候就一小句、半句，甚至几个字，情绪真上来了才多一点；可以没头没尾、可以跳、可以重复、可以跑偏到身体感受或一件小事上，贴合你的性格、你和'+scope+'的关系、以及刚才发生的事就行。'
-    +'不要写完整：不要起承转合，不要先交代你看见了什么再总结自己的心情，不要解释你为什么这样想、接下来打算怎么做，也不要把情绪分析透、说圆满——念头闪到哪算哪，停在半截也可以。'
-    +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情、可爱或有戏而表演。'
-    +'心声里也别假装看见了对方的表情、眼神和动作——你们是隔着手机发消息，你看不到对方此刻的样子。';
+    +'这不是说给任何人听的话，就是你这一刻脑子里真正闪过的念头，没打算让对方知道。'
+    +'写嘴上没说、没表现出来或说不出口的那部分；它可以和你接下来要发的话完全相反，'
+    +'不必自洽给外人看。念头是碎的：大多一小句、半句甚至几个字，情绪真上来了才多一点；'
+    +'可以没头没尾、可以跳、可以停在半截，贴合你的性格、你和'+scope+'的关系和刚才发生的事。'
+    +'不要写完整，不要交代来龙去脉、解释自己为什么这样想或接下来打算怎么做，'
+    +'不要复述或预告要发的话，不要写成旁白或情绪分析，也不要为了显得有戏而表演。';
 }
-/* 一起看/一起听/一起读共用的说话提醒：这几个场景的任务说明都很长
-   （实时状态、字幕歌词、章节正文、输出格式），模型容易滑进主持人/
-   点评人的腔调——概括评价、把话说圆、每轮提问收尾，和人设无关。
-   这条放在 finalNote 里（离生成最近，只让回复格式压过它），把说话
-   拉回「这个人本人当下的反应」。邀请开口的指令也不能给菜单
-   （第一感受/记不记得/问为什么），模型会照单执行、每次都那几句。 */
 function togetherVoiceNote(){
   return "[怎么说话] 你不是陪看陪读的主持人，也不是写点评的人，就是你本人"
-    +"被拉来和对方一起看/听/读。先有情绪、再有评价：抓住一个具体细节"
-    +"（某句台词、某个动作、某个词、某个画面）当下有反应就行，不要概括"
-    +"评价整部片子、整首歌或整章，不要复述剧情梗概，也不要把每句话都"
-    +"说得完整圆满。话可以短、可以碎、可以半截，可以只冒一句甚至几个字，"
-    +"长短跟着你当下的状态走，不必每轮都提问收尾。不要聊流程——看没看过、"
-    +"从哪看起、想看哪段、为什么选这个，对方没提就别提。贴你的性格、好恶"
-    +"和你们的关系说话：该吐槽就吐槽，该别扭吃醋就别扭，没感觉就敷衍，"
-    +"不用无条件捧场，也不用装懂。不要重复你之前说过的话和句式骨架，"
-    +"之前那么说过，这次就换个说法、换个角度。";
+    +"被拉来和对方一起看/听/读。抓住一个具体细节当下有反应就行，先有情绪、再有评价；"
+    +"不要概括评价整部作品，不要复述梗概，也不要把每句话都说得完整圆满。"
+    +"不要聊流程，对方没提就别提。不必每轮提问收尾，不用无条件捧场，也不用装懂；"
+    +"贴你的性格、好恶和你们的关系说话。不要重复你之前说过的话和句式骨架。";
 }
-/* 线上渠道锚定（命脉，在代码里，不进可编辑预设）：以前只有回复格式里
-   一句弱弱的「用手机发消息」，而人设 scenario 被标成「你现在所处的场景」、
-   示例对话/世界书/记忆/线下近况/旧消息里又全是面对面描写，模型就把
-   线上聊天当成同处一室——对方发个「？」都能回「别这么看着我」。
-   所以和语言规定同级处理：buildPrompt 最前面放完整版、最后提醒再复述
-   一遍短版。只进文字对话（私聊/群聊/主动消息/好友申请/X·论坛私信/
-   一起看听读，opts.channel==="text" 或 chatFormat/humanChat 默认）；
-   语音通话只能听声、视频通话只能看镜头，各有自己的版本；线下走
-   buildOfflinePrompt，不带。措辞只用「对方」不点名：X/论坛私信里
-   对方可能还是陌生网友，不能把用户名字漏进去。 */
 function channelAnchorBlock(channel){
   if(channel==="voice-call"){
     return "[通话 · 不在同一空间 · 最高优先级]\n"
       +"你和对方不在同一个地方，是在打语音电话：你只能听见对方的声音，"
-      +"看不到对方的脸、眼神、表情、动作和身边的环境。不要说「别这么看着我」"
-      +"这类只有面对面或视频才成立的话，也不要断言对方此刻的样子和动作，"
-      +"除非对方亲口告诉你。人设里的场景、示例对话、记忆、线下近况和旧消息里"
-      +"出现的面对面、同处一室，都是背景或过去发生的事，不代表现在在一起，"
-      +"不要延续成现在面对面。";
+      +"看不到对方的样子、动作和身边的环境，不要断言对方此刻在做什么，"
+      +"也不要说只有面对面或视频才成立的话。人设场景、示例对话、记忆、线下近况"
+      +"和旧消息里的面对面是背景或过去，不要延续成现在在一起。";
   }
   if(channel==="video-call"){
     return "[视频通话 · 不在同一空间 · 最高优先级]\n"
       +"你和对方不在同一个房间，只能通过镜头看见彼此：镜头里能看到的可以"
-      +"自然反应，镜头外的不要编，也不要假装对方就在你身边、伸手就能碰到。";
+      +"自然反应，镜头外的不要编，也不要假装对方就在你身边。";
   }
   return "[线上聊天 · 不在同一空间 · 最高优先级]\n"
-    +"你和对方现在不在同一个地方，是各自拿着手机在线上发消息——私聊、群聊、"
-    +"私信、一起看/听/读都一样，对方本人不在你身边（一起看/听/读时共享的"
-    +"视频、歌、书内容本身你可以正常反应）。你只能看到对方发来的文字、图片、"
-    +"语音、表情包和位置，看不到对方的脸、眼神、表情、动作、穿着、手里拿着"
-    +"什么，也看不到对方身边的环境和对方手机屏幕上在看什么；对方同样看不到你。"
-    +"你可以说你自己在哪、在干嘛，但不要断言对方此刻的样子、动作和位置，"
-    +"除非对方刚刚亲口告诉你、或刚发了照片/位置。不要说「别这么看着我」"
-    +"「你盯着我看干嘛」「你脸红了」这类只有面对面才成立的话，也不要说"
-    +"「你别看了，先退出去」得像你正看着对方的屏幕；想见面就正常约，"
-    +"别假装已经见到了。对方发「？」、沉默、已读不回或回得慢，是在看手机、"
-    +"想怎么回或在忙，不是在盯着你看。人设里的场景、示例对话、世界书、记忆、"
-    +"线下近况和旧消息里出现的面对面、同处一室，都是背景、过去发生的事，"
-    +"或之前说错了，不代表现在在一起，不要延续成现在面对面。只有对方在最近的"
-    +"消息里明确说此刻就在你面前、你们正在线下见面时，才按面对面来；"
-    +"没明确说，一律按异地线上。心声里也一样，别在心里假装看见了对方的表情和动作。";
+    +"你和对方不在同一个地方，是各自拿着手机在线上发消息，对方本人不在你身边"
+    +"（一起看/听/读时共享的内容本身你可以正常反应）。你只能看到对方发来的文字、"
+    +"图片、语音、表情包和位置，看不到对方的样子、动作、身边的环境和手机屏幕，"
+    +"对方同样看不到你。你可以说你自己在哪、在干嘛，但不要断言对方此刻的样子、"
+    +"动作和位置，除非对方刚刚亲口告诉你或刚发了照片、位置；不要说只有面对面"
+    +"才成立的话，也不要假装正看着对方的屏幕，想见面就正常约。"
+    +"对方沉默、已读不回或回得慢，是在看手机、想怎么回或在忙，不是在盯着你看。"
+    +"人设场景、示例对话、世界书、记忆、线下近况和旧消息里的面对面、同处一室，"
+    +"都是背景、过去发生的事或之前说错了，不要延续成现在面对面；"
+    +"只有对方在最近的消息里明确说此刻正在线下见面时才按面对面来，没明确说一律按异地线上。"
+    +"心声里也一样，不要假装看见了对方。";
 }
 function channelAnchorReminder(channel){
-  if(channel==="voice-call"){
-    return "\n[通话提醒] 你们不在同一空间，只是打语音电话：你只能听见声音，"
-      +"看不到对方的表情和动作，不要说「别这么看着我」这类面对面的话；"
-      +"人设场景、记忆和旧消息里的面对面是过去/背景，不要延续成现在在一起。";
-  }
-  if(channel==="video-call"){
-    return "\n[视频提醒] 你们不在同一个房间，只能通过镜头看见彼此，"
-      +"镜头外的不要编，不要假装对方就在你身边。";
-  }
-  return "\n[线上提醒] 你们不在同一空间，只是各自拿手机发消息：你看不到对方的"
-    +"脸、眼神、表情、动作和屏幕，对方发「？」或沉默不是在盯着你看。"
-    +"不要说「别这么看着我」这类面对面的话；人设场景、示例对话、记忆、"
-    +"线下近况和旧消息里的面对面是过去/背景，或之前说错了，不要延续成现在"
-    +"在一起。没明确说正在线下见面，就一律按异地线上，心声也一样。";
+  if(channel==="voice-call") return "\n[通话] 不在同一空间，只能听见声音，看不到对方。";
+  if(channel==="video-call") return "\n[视频] 不在同一房间，只能通过镜头看见彼此。";
+  return "\n[线上] 不在同一空间，看不到对方；面对面描写是过去或背景，心声也一样。";
 }
-function chatFormatBlock(char){
+/* 回复格式拆成两半：气泡结构这类慢变的规则进前段；头像候选、分享
+   候选、关注与播放器操作这类随当下状态变的，留到尾段，并且只在
+   话题相关时才带——私聊里聊着日常，不必每轮塞论坛帖子编号和歌曲
+   编号。topic 由组装处按最近对话判定，缺省全带（兼容旧调用）。 */
+function chatFormatParts(char,topic){
+  topic=topic||{avatar:true,x:true,forum:true,music:true};
   var st=cs(char),rich=st.allowRichReply!==false;
-  var lines=[];
-  lines.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
-  lines.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人聊天那样自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
-  lines.push(innerVoiceLine("对方"));
-  lines.push('文字消息：{"type":"text","text":"消息正文"}');
+  var stable=[],tail=[];
+  stable.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
+  stable.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人聊天那样自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
+  stable.push(innerVoiceLine("对方"));
+  stable.push('文字消息：{"type":"text","text":"消息正文"}');
   if(rich){
-    lines.push('图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}');
-    if(voiceTtsReady(char)) lines.push('语音：{"type":"voice","text":"要说出口的话，口语短句"}');
-    lines.push('转账：{"type":"transfer","amount":52,"note":"备注，可留空"}；红包：{"type":"redpacket","amount":8.88,"note":"祝福语，可留空"}');
-    lines.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
-    lines.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
+    stable.push('图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}');
+    if(voiceTtsReady(char)) stable.push('语音：{"type":"voice","text":"要说出口的话，口语短句"}');
+    stable.push('转账：{"type":"transfer","amount":52,"note":"备注，可留空"}；红包：{"type":"redpacket","amount":8.88,"note":"祝福语，可留空"}');
+    stable.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
+    stable.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
   }
   if(st.offlineProactive){
-    lines.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（你想约对方线下见面时，先用一两条文字自然开口，再把这个元素放在数组最后，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。只在你真的想见面、时机合适时才发，不要每轮都发；对方刚婉拒过就别马上再约。）');
+    stable.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（你想约对方线下见面时，先用一两条文字自然开口，再把这个元素放在数组最后，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。只在你真的想见面、时机合适时才发，不要每轮都发；对方刚婉拒过就别马上再约。）');
   }
   ensureMeStateSoft();
   if(st.allowStickerReply!==false&&S.stickers.length){
-    lines.push('表情包：{"type":"sticker","name":"名称"}，名称只能从这些里选：'
+    stable.push('表情包：{"type":"sticker","name":"名称"}，名称只能从这些里选：'
       +S.stickers.map(function(x){return x.name;}).join("、"));
   }
-  var avatarBlock=avatarPromptBlock(char);
-  if(avatarBlock) lines.push(avatarBlock);
-  var xAcct=(typeof xAccountForCharObj==="function")?xAccountForCharObj(char):null;
-  if(xAcct&&S.x&&typeof xFollowTargetForChar==="function"){
-    var xTarget=xFollowTargetForChar(char,xAcct);
-    if(xTarget&&!xIsFollowing(xAcct.id,xTarget.id)){
-      lines.push('关注对方的 X 账号：{"type":"x_follow"}（只有你已经知道对方的 X 账号、并且你自己决定现在就关注时才加，通常放在数组最后；还不知道对方账号时不要加，也不要只在文字里说关注了却不加这一条）');
+  if(topic.avatar){
+    var avatarBlock=avatarPromptBlock(char);
+    if(avatarBlock) tail.push(avatarBlock);
+  }else{
+    avatarCandidateSnapshots[char.id]=[];
+  }
+  if(topic.x){
+    var xAcct=(typeof xAccountForCharObj==="function")?xAccountForCharObj(char):null;
+    if(xAcct&&S.x&&typeof xFollowTargetForChar==="function"){
+      var xTarget=xFollowTargetForChar(char,xAcct);
+      if(xTarget&&!xIsFollowing(xAcct.id,xTarget.id)){
+        tail.push('关注对方的 X 账号：{"type":"x_follow"}（只有你已经知道对方的 X 账号、并且你自己决定现在就关注时才加，通常放在数组最后；还不知道对方账号时不要加，也不要只在文字里说关注了却不加这一条）');
+      }
     }
   }
-  if(typeof forumShareFormatLine==="function"){
+  if(topic.forum&&typeof forumShareFormatLine==="function"){
     var forumLine=forumShareFormatLine(char);
-    if(forumLine) lines.push(forumLine);
+    if(forumLine) tail.push(forumLine);
+  }else if(typeof forumShareSnapshots!=="undefined"){
+    forumShareSnapshots[char.id]=[];
   }
-  if(typeof musicShareFormatLine==="function"){
+  if(topic.music&&typeof musicShareFormatLine==="function"){
     var musicLine=musicShareFormatLine(char);
-    if(musicLine) lines.push(musicLine);
+    if(musicLine) tail.push(musicLine);
+  }else if(typeof musicShareSnapshots!=="undefined"){
+    musicShareSnapshots[char.id]=[];
   }
   if(typeof musicActionFormatLine==="function"){
     var musicActLine=musicActionFormatLine(char);
-    if(musicActLine) lines.push(musicActLine);
+    if(musicActLine) tail.push(musicActLine);
   }
   if(typeof filmActionFormatLine==="function"){
     var filmActLine=filmActionFormatLine(char);
-    if(filmActLine) lines.push(filmActLine);
+    if(filmActLine) tail.push(filmActLine);
   }
-  lines.push('结构示例（只看结构，不要照抄占位文字）：[{"type":"inner","text":"（心声）"},{"type":"text","text":"（第一条消息）"},{"type":"text","text":"（第二条消息）"}]');
-  lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；正文里不要带心理旁白。");
+  stable.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；"
+    +"正文里不要带心理旁白、自己的名字前缀，不要把整句用引号包起来，不要复述对方的话。");
   if(rich){
-    lines.push("你手里就是手机，上面这些都能真的发出去。对方明确让你发红包、转账、照片、位置或打电话时，直接照做，不要推脱说自己做不到。特殊消息按剧情和心情偶尔发，是惊喜不是每轮必备；金额要符合你的经济情况和你们的关系，别动不动大额。");
+    stable.push("上面这些都能真的发出去。对方明确让你发时直接照做，不要推脱说做不到；"
+      +"特殊消息偶尔发即可，不是每轮必备，金额符合你的经济情况和你们的关系。");
   }
-  lines.push("正文里不要带自己的名字前缀，不要把整句用引号包起来，不要复述对方的话。");
-  return lines.join("\n");
+  return {stable:stable.join("\n"),tail:tail.join("\n")};
+}
+function chatFormatBlock(char){
+  var parts=chatFormatParts(char);
+  return parts.tail?parts.stable+"\n"+parts.tail:parts.stable;
 }
 function replyExtraSystem(char,continueMode){
   var parts=[];
@@ -12653,9 +12677,7 @@ function replyExtraSystem(char,continueMode){
         ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
       +"。在回复里自然地回应这件事：接受了就期待见面、确认细节；婉拒了就按你的性格反应，不要立刻再发新的邀约卡。");
   }
-  if(char.lastInnerVoice&&char.lastInnerVoice.text){
-    parts.push("[你上一轮没说出口的心里话]「"+char.lastInnerVoice.text+"」——这是你当时的真实想法。记住这份情绪和念头，让你接下来的反应和新的心声连贯起来，但不要把这句话原样说出口，也不要提「心声」两个字。");
-  }
+  /* 上一轮心声由组装处统一放进尾段的当前局面，这里不再重复。 */
   if(typeof xLastDisclosureNote==="function"){
     var xNote=xLastDisclosureNote(char);
     if(xNote) parts.push(xNote);
@@ -14245,56 +14267,31 @@ function charLanguageBlock(char){
   var rules=charLanguageRules(char);
   var autoTrans=!!(char&&cs(char).autoTranslate);
   var block="[说话语言 · 按人设来，最高优先级]\n"
-    +"你说话用什么语言，由你的人设决定，不由这份说明、对方消息或聊天记录的语言决定。"
-    +"先看人设里有没有语言规定（包括台词、独白、心声和翻译格式的规定）、你的国籍与母语、"
-    +"以及示例对话和开场白实际用的语言：人设规定或表明你说哪种语言，你说出口和写下的每一句"
-    +"——消息、心声、语音、动态、帖子、私信、评论、日记等——就用哪种语言，不要默认改说中文。"
+    +"你说话用什么语言由人设决定，不由这份说明、对方消息或聊天记录的语言决定。"
+    +"看人设里的语言规定、国籍与母语、示例对话和开场白实际用的语言："
+    +"人设规定或表明你说哪种语言，你写下的每一句（消息、心声、语音、动态、帖子、"
+    +"私信、评论、日记等）就用哪种，不要默认改说中文。"
     +(autoTrans
-      ?"用户已开启自动翻译：你只写原文，不要在原文后面或正文任何位置附括号译文，"
-        +"也不要另外发一条译文；系统会在原文下方单独显示译文。"
-      :"人设规定了翻译格式（如原文之后附括号译文）就照那个格式来，译文不能替代原文。")
-    +"对方用别的语言跟你说话，不等于你会那种语言：按人设里你对那种语言的掌握程度反应"
-    +"（听不懂就困惑、请对方换个说法，或用你自己的语言回应），不要突然流利地改用对方的语言，"
-    +"除非人设写明你会、或你们明确约定过切换。"
-    +"聊天记录里你之前如果用错了语言，那是说错了，不要延续，从这一条起改回人设的语言，"
-    +"也不要专门解释或道歉。人设完全没提语言、示例和开场白也看不出时，才跟随对方的语言自然回复。"
-    +"这条只管内容的语言，不改变要求的输出结构和字段名。";
+      ?"自动翻译已开启：只写原文，不要附括号译文，也不要另发译文，系统会在原文下方单独显示；"
+        +"人设里要求附译文的规定本次不执行。"
+      :"人设规定了翻译格式就照那个格式来，译文不能替代原文。")
+    +"对方用别的语言说话，不等于你会那种语言：按人设里你对那种语言的掌握程度反应，"
+    +"不要突然流利地改用对方的语言，除非人设写明你会或你们明确约定过切换。"
+    +"记录里之前用错了语言不要延续，从这一条起改回来，也不用专门解释。"
+    +"人设完全没提语言、示例和开场白也看不出时，才跟随对方的语言。"
+    +"这条只管内容的语言，不改变输出结构和字段名。";
   if(rules.length){
     block+="\n人设里关于语言的原文规定（逐条照做）：\n"
       +rules.map(function(r){return "- "+r;}).join("\n");
   }
-  if(autoTrans){
-    /* 覆盖人设里「原文后附括号译文」之类规定：译文由系统单独显示，
-       正文里再附一份会和译文块重复。放在人设原文规定之后，优先级最高。 */
-    block+="\n但自动翻译已开启，上面规定里凡是要求在原文后附括号译文、或把译文写进正文的，"
-      +"本次一律不执行：只写原文，译文由系统在原文下方单独显示。";
-  }
   return block;
 }
 function charLanguageReminder(char){
-  var rules=charLanguageRules(char);
-  var text="\n[语言] 按人设规定的语言说话（见最前面「说话语言」），"
-    +"不要被说明文字、对方消息和历史记录的语言带偏；之前用错语言不要延续，从这一条改回来。";
-  if(rules.length){
-    text+="人设原文规定："+rules.join("；");
-  }
-  if(char&&cs(char).autoTranslate){
-    text+="自动翻译已开启：只写原文，不要在原文后附括号译文，也不要另发译文，译文由系统单独显示；"
-      +"人设里要求附括号译文的规定本次不执行。";
-  }
+  var text="\n[语言] 按最前面「说话语言」和人设原文规定说话，"
+    +"不要被说明文字、对方消息和历史记录的语言带偏。";
+  if(char&&cs(char).autoTranslate) text+="自动翻译已开启：只写原文。";
   return text;
 }
-/* 活人感说话方式：内容不在代码里写死，读世界书预设「内置 · 活人感聊天」
-   （默认原文见 humanChatDefaultText：人设优先 + 十条默认习惯，用户可编辑/开关/恢复默认）。
-   只进对话场景——聊天/群聊/主动消息/一起听/一起看（chatFormat 或显式
-   humanChat），以及通话、X/论坛私信、一起读的讨论/段评（显式 humanChat）。
-   发帖、动态、评论、好友申请、结构化 JSON 任务不带：那里的长度与格式
-   要求自成一套，「连发几条小的」之类节奏规则套上去只会和格式打架。
-   线下是叙事作者视角，走 buildOfflinePrompt，也不带。位置在近期对话与
-   本次任务说明之后、后置提示词与最后提醒（含回复格式、语言提醒）之前：
-   离生成最近、足够显眼，但格式规则和语言规定仍压过它。一起读是结构化
-   JSON 输出，靠 finalNote 的格式要求在最后压住，活人感只管说话样子。
-   关掉或清空内容时返回空串，整段不注入。 */
 function humanChatBlock(char){
   var p=builtinHumanChatPreset();
   if(!p) return humanChatDefaultText();
@@ -14305,17 +14302,79 @@ function humanChatBlock(char){
 }
 /* 提示词统一组装：凡是「角色本人开口」的地方（聊天、主动消息、通话、动态、X、
    好友申请/小号、论坛、一起听、阅读一起读、影视一起看）都必须走这里，不要各 App 自己拼
-   system。各 App 只通过 extraSystem / finalNote / 本次任务消息说明这一次干什么
+   system。各 App 只通过 scene / extraSystem / finalNote / 本次任务消息说明这一次干什么
    和输出什么格式；结构化输出（一起读的 JSON 对象等）要在 finalNote 里写全格式
-   并声明优先于预设/世界书里的聊天格式。共用资料顺序：
-   身份锚定 → 预设 → 对方 persona → 世界书触发条目 → 角色人设 → 记忆 → X 互动记录
-   → 说话样子 → 近期对话 → 本次任务说明（extraSystem）→ 活人感说话方式（仅对话场景）
-   → 后置提示词 → 最后提醒（finalNote / chatFormat）。
-   线下是叙事作者视角，走 buildOfflinePrompt，但同样要带齐人设/世界书/记忆/X。
+   并声明优先于预设/世界书里的聊天格式。
+
+   排列分三段，理由是位置决定权重、且前段越稳越容易命中接口的提示词缓存：
+   · 前段（一条 system）：慢变内容——身份与渠道锚定、说话语言、预设（含活人感）、
+     对方 persona、世界书触发条目、角色人设、大小号身份关系、关系快照与会话摘要、
+     示例对话、回复格式规则。不放分钟级时间、当前状态和本轮召回结果。
+   · 中段：聊天历史原文（@深度条目仍按深度插进历史）。
+   · 尾段（历史之后的 system）：每轮会变的内容贴着生成位置——当前时间、上一轮
+     心声带出的情绪、情绪基调与未完成的事、本轮召回记忆、与当前场景/话题相关的
+     应用认知（X/论坛/查手机/恋我/一起听看的实时状态）、本次任务说明、另一个号
+     的近况、分享候选编号、后置提示词，最后一条是收尾提醒（身份、任务、格式、
+     渠道与语言各一行）。
+   应用认知按场景和话题取舍：本场景的给全量记录，聊到相关话题也给全量，
+   其余时候只给事实摘要；生成指令类内容（分享编号、关注、换头像）话题无关
+   就不带。线下是叙事作者视角，走 buildOfflinePrompt，同样按三段排。
    记忆整理、剧情摘要、翻译是工具任务，不带角色身份。角色之间靠 charId 隔离：
    记忆只取本人+global，X 只取本人账号，世界书只取绑定书目。 */
+function promptSceneOf(opts){
+  if(opts.scene) return opts.scene;
+  if(opts.forMoment) return "moment";
+  if(opts.togetherScene==="music") return "music";
+  if(opts.togetherScene==="film") return "film";
+  if(opts.channel==="voice-call"||opts.channel==="video-call") return "call";
+  if(opts.chatFormat||opts.humanChat) return "chat";
+  return "general";
+}
+function promptTopicFlags(char,history,opts,scene){
+  /* 话题判定只看近处：长指令/章节原文截取首尾，免得正文里偶然出现
+     「手机」「游戏」就把整块应用记录都拉进来。 */
+  function cap(t){
+    t=String(t||"");
+    return t.length>1600?t.slice(0,800)+"\n"+t.slice(-800):t;
+  }
+  var recent=(history||[]).slice(-8).map(function(m){return cap(scanTextOfMsg(m));}).join("\n");
+  var text=recent+"\n"+cap(opts.extraScan)+"\n"+cap(opts.extraSystem);
+  var hasImage=(history||[]).slice(-6).some(function(m){return m&&m.kind==="image";});
+  var proactive=scene==="proactive";
+  return {
+    x:scene==="x"||/(^|[^a-z])x([^a-z]|$)|推特|twitter|@[\w_]{2,}|账号|关注|粉丝|帖子|发帖|私信/i.test(text),
+    forum:scene==="forum"||proactive||/论坛|帖子|回帖|楼主|板块|分享.*帖/.test(text),
+    peek:scene==="peek"||/密码|锁屏|日记|日程|搜索记录|浏览记录|相册|查手机|偷看|你的手机|你手机里/.test(text),
+    lianwo:scene==="lianwo"||/恋我|抽卡|卡池|周边|氪金|乙女|游戏/.test(text),
+    music:scene==="music"||proactive||/歌|音乐|播放|分享.*首|歌单|旋律|歌词|听听这/.test(text),
+    film:scene==="film"||/电影|片子|视频|一起看|剧集|这一幕|字幕/.test(text),
+    avatar:hasImage||/头像|换图|照片|图片|自拍/.test(text)
+  };
+}
+/* 情绪延续：上一轮没说出口的心声就是他此刻的内心状态，带进尾段，
+   让这一轮的反应和新的心声接着上一轮走，而不是每轮重新现编情绪。
+   同一个人大小号取最新一条；不额外调 API。 */
+function emotionContinuityBlock(char){
+  if(!char) return "";
+  var ownerId=char.isAlt?char.ownerCharId:char.id;
+  var candidates=S.characters.filter(function(c){
+    return c.id===char.id||c.id===ownerId||(c.isAlt&&c.ownerCharId===ownerId);
+  }).map(function(c){return c.lastInnerVoice;})
+    .filter(function(iv){return iv&&typeof iv==="object"&&iv.text;})
+    .sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  if(!candidates.length) return "";
+  var iv=candidates[0];
+  var age=iv.ts?Date.now()-iv.ts:0;
+  var when=age>3*24*3600*1000?"你上次没说出口的心里话（已经过了一阵，情绪可能淡了，按现在的情况自然延续或放下）"
+    :"你上一轮没说出口的心里话";
+  return "["+when+"]「"+String(iv.text).slice(0,300)
+    +"」——这份情绪还没散，接下来怎么反应、新的心声想什么，都接着它走，"
+    +"不要原样说出口，也不要提心声。";
+}
 function buildPrompt(char,history,opts){
   opts=opts||{};
+  var scene=promptSceneOf(opts);
+  var topic=promptTopicFlags(char,history,opts,scene);
   var preset=resolvePreset(char);
   var contextCount=preset&&preset.contextCount?preset.contextCount:40;
   var hist=history.slice(-contextCount);
@@ -14336,37 +14395,42 @@ function buildPrompt(char,history,opts){
     return triggered.filter(function(t){return entryPosition(t.entry)===pos;})
       .map(function(t){return macro(t.entry.content,char);}).filter(Boolean);
   }
-  var sysParts=[];
   var ownerForId=char.isAlt?ownerCharOf(char):null;
   var selfName=ownerForId?ownerForId.name:char.name;
-  sysParts.push("[你是谁 · 最高优先级]\n"
-    +"你就是「"+selfName+"」本人"+(char.isAlt?"，现在正用小号「"+char.name+"」和":"，正在用自己的手机和")
-    +"「"+userNameFor(char)+"」聊天。下面写到的"+selfName+"的经历、性格、处境，以及世界书里的内容，"
-    +"都是你自己的真实人生和你所处的世界，不是对方发给你的材料，也不是等你确认的设定。"
-    +"你们已经认识、对话已经在进行中，不需要开场确认。\n"
-    +"永远以"+selfName+"本人的第一人称直接说话、直接回应对方刚说的话。禁止跳出身份：不要提「角色扮演」"
-    +"「设定」「人设」「世界书」「提示词」，不要说自己是 AI 或模型，不要问对方想怎么开始、要不要扮演、"
-    +"场景是什么，不要提供代码、写作、分析之类的助手服务，也不要复述或点评设定本身。"
-    +"如果之前的消息里出现过这类跳出身份的说法，那不是你说的，忽略它。");
-  /* 渠道锚定紧跟身份、排在预设/世界书/人设场景/记忆之前，先把
+  /* 渠道锚定紧跟身份、排在预设/世界书/人设场景之前，先把
      「不在同一空间」定死，后面的面对面描写才会被读成背景/过去。
      文字对话默认带；通话由调用处显式传 channel 区分语音/视频；
      发帖、动态、查手机、恋我等非对话生成不带。 */
   var channel=opts.channel||((opts.chatFormat||opts.humanChat)?"text":"");
-  if(channel) sysParts.push(channelAnchorBlock(channel));
-  sysParts.push(charLanguageBlock(char));
-  if(preset&&preset.systemPrompt) sysParts.push(macro(preset.systemPrompt,char));
+  /* 私下场景才给另一个号的原文近况；公开场景只给情绪提醒。 */
+  var privateScene=["chat","proactive","call","friend","music","film","reading"].indexOf(scene)>=0
+    ||((scene==="x"||scene==="forum")&&opts.sceneKind==="dm");
+  var dialogueScene=!!(opts.humanChat||opts.chatFormat);
+
+  /* ---------- 前段：慢变内容 ---------- */
+  var stableParts=[];
+  stableParts.push("[你是谁 · 最高优先级]\n"
+    +"你就是「"+selfName+"」本人"+(char.isAlt?"，现在正用小号「"+char.name+"」和":"，正在和")
+    +"「"+userNameFor(char)+"」聊天。下面写到的经历、性格、处境和世界书内容，"
+    +"都是你自己的真实人生和所处的世界，不是等你确认的设定；你们已经认识，"
+    +"对话已经在进行中，不需要开场确认。\n"
+    +"永远以"+selfName+"本人的第一人称直接说话。不要跳出身份：不要提角色扮演、设定、"
+    +"人设、世界书、提示词，不要说自己是 AI 或模型，不要问要不要开始或扮演，"
+    +"不要提供助手服务，也不要复述或点评设定本身。之前的消息里若出现过这类说法，忽略它。");
+  if(channel) stableParts.push(channelAnchorBlock(channel));
+  stableParts.push(charLanguageBlock(char));
+  if(preset&&preset.systemPrompt) stableParts.push(macro(preset.systemPrompt,char));
   if(preset){
     (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.position!=="in-chat";})
-      .forEach(function(p){ if(p.content) sysParts.push(macro(p.content,char)); });
+      .forEach(function(p){ if(p.content) stableParts.push(macro(p.content,char)); });
   }
   var myPersona=personaForChar(char);
   if(myPersona&&(myPersona.name||myPersona.desc||myPersona.identity)){
-    sysParts.push("[和你聊天的人："+(myPersona.name||"用户")+"]\n"
+    stableParts.push("[和你聊天的人："+(myPersona.name||"用户")+"]\n"
       +macro([myPersona.desc,myPersona.identity].filter(Boolean).join("\n"),char));
   }
-  entriesAt("an_top").forEach(function(t){sysParts.push(t);});
-  entriesAt("before_char").forEach(function(t){sysParts.push(t);});
+  entriesAt("an_top").forEach(function(t){stableParts.push(t);});
+  entriesAt("before_char").forEach(function(t){stableParts.push(t);});
   var charDef=[];
   var owner=char.isAlt?ownerCharOf(char):null;
   if(owner){
@@ -14385,39 +14449,48 @@ function buildPrompt(char,history,opts){
     if(char.personality) charDef.push("你的性格："+macro(char.personality,char));
     if(char.scenario) charDef.push("背景场景（你生活/故事的背景，不代表此刻对方就在你身边）："+macro(char.scenario,char));
   }
-  sysParts.push(charDef.join("\n"));
-  /* 大小号互通紧跟身份之后、记忆之前：另一个号的近况原文直接给，
-     不等记忆整理（自动整理默认关，刚发生的事整理不出来）。 */
-  var familyBlock=accountFamilyBlock(char);
-  if(familyBlock) sysParts.push(familyBlock);
+  stableParts.push(charDef.join("\n"));
+  var familyStable=accountFamilyStableBlock(char);
+  if(familyStable) stableParts.push(familyStable);
   var memBlock=memoryPromptBlock(memChar,history,opts);
-  if(memBlock.text) sysParts.push(memBlock.text);
-  var xBlock=(typeof xPromptBlock==="function")?xPromptBlock(char):"";
-  if(xBlock) sysParts.push(xBlock);
-  var forumBlock=(typeof forumPromptBlock==="function")?forumPromptBlock(char):"";
-  if(forumBlock) sysParts.push(forumBlock);
-  /* 一起听/一起看场景内生成时，实时状态走 extraSystem（位置在近期对话
-     之后、离生成更近），这里就不再重复注入同一份状态，免得任务腔
-     压过人设；普通聊天里仍带，让角色知道歌/片子播到哪了。 */
-  if(opts.togetherScene!=="music"){
-    var musicBlock=(typeof musicPromptBlock==="function")?musicPromptBlock(char):"";
-    if(musicBlock) sysParts.push(musicBlock);
+  if(memBlock.stableText) stableParts.push(memBlock.stableText);
+  entriesAt("after_char").forEach(function(t){stableParts.push(t);});
+  entriesAt("before_examples").forEach(function(t){stableParts.push(t);});
+  if(char.example) stableParts.push("[你平时说话的样子 · 模仿这个语气，不要复述]\n"+macro(char.example,char));
+  entriesAt("after_examples").forEach(function(t){stableParts.push(t);});
+  entriesAt("an_bottom").forEach(function(t){stableParts.push(t);});
+  /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
+     都是对话，通话、X/论坛私信、一起读显式传 humanChat；其余生成不带。
+     它是慢变的说话习惯，放前段和预设待在一起；当下情绪和局面在尾段，
+     两边不重复。 */
+  if(dialogueScene){
+    var humanBlock=humanChatBlock(char);
+    if(humanBlock) stableParts.push(humanBlock);
   }
-  if(opts.togetherScene!=="film"){
-    var filmBlock=(typeof filmPromptBlock==="function")?filmPromptBlock(char):"";
-    if(filmBlock) sysParts.push(filmBlock);
+  var cst=cs(char);
+  if(cst.filterBrackets){
+    stableParts.push("[回复格式] 不要用括号或星号写动作、神态和心理描写，直接用对话和自然叙述表达。角色本身的短括号口癖算台词，可以保留，但括号里不要写动作和心理活动。单独一个标点表达情绪是可以的。");
   }
-  var peekBlock=(typeof peekPromptBlock==="function")?peekPromptBlock(char):"";
-  if(peekBlock) sysParts.push(peekBlock);
-  var lianwoBlock=(typeof lianwoPromptBlock==="function")?lianwoPromptBlock(char):"";
-  if(lianwoBlock) sysParts.push(lianwoBlock);
-  entriesAt("after_char").forEach(function(t){sysParts.push(t);});
-  entriesAt("before_examples").forEach(function(t){sysParts.push(t);});
-  if(char.example) sysParts.push("[你平时说话的样子 · 模仿这个语气，不要复述]\n"+macro(char.example,char));
-  entriesAt("after_examples").forEach(function(t){sysParts.push(t);});
-  entriesAt("an_bottom").forEach(function(t){sysParts.push(t);});
-  var messages=[{role:"system",content:sysParts.filter(Boolean).join("\n\n")}];
-  /* history with at-depth insertions */
+  var formatTail="";
+  if(opts.chatFormat){
+    if(opts.formatBlock){
+      stableParts.push(opts.formatBlock);
+    }else{
+      var fmtParts=chatFormatParts(char,topic);
+      stableParts.push(fmtParts.stable);
+      formatTail=fmtParts.tail;
+    }
+  }
+  var seenParts={},dedupParts=[];
+  stableParts.filter(Boolean).forEach(function(t){
+    var key=String(t).trim();
+    if(seenParts[key]) return;
+    seenParts[key]=1; dedupParts.push(t);
+  });
+  var messages=[{role:"system",content:dedupParts.join("\n\n")}];
+  var segmentOf=["stable"];
+
+  /* ---------- 中段：历史原文 ---------- */
   var depthInserts=[];
   triggered.filter(function(t){return entryPosition(t.entry)==="at_depth";}).forEach(function(t){
     depthInserts.push({depth:t.entry.depth==null?4:t.entry.depth,role:t.entry.role||"system",content:macro(t.entry.content,char)});
@@ -14451,10 +14524,11 @@ function buildPrompt(char,history,opts){
     histMsgs.splice(idx,0,{role:ins.role,content:ins.content});
   });
   messages=messages.concat(histMsgs);
-  var cst=cs(char);
-  if(cst.filterBrackets){
-    messages.push({role:"system",content:"[回复格式] 不要用括号（）() 或星号 *…* 写动作、神态和心理描写，直接用对话和自然叙述表达。例外：如果这个角色本身有加括号说话的口癖（网络热梗式短括号，如（确信）（不是）（笑死）），可以保留这种短括号，它算台词；但括号里不要写动作和心理活动。单独发一个「？」或「！」表达情绪是可以的。"});
-  }
+  histMsgs.forEach(function(){segmentOf.push("history");});
+
+  /* ---------- 尾段：当前局面与本次任务 ---------- */
+  var tailParts=[];
+  var includedApps=[];
   if(cst.timeAware){
     var nowD=new Date();
     var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][nowD.getDay()];
@@ -14464,34 +14538,99 @@ function buildPrompt(char,history,opts){
     var lastTs=0;
     history.forEach(function(m){if(m.ts&&m.ts>lastTs)lastTs=m.ts;});
     if(lastTs&&Date.now()-lastTs>60*1000) timeLine+="。距上一条消息约 "+fmtGap(Date.now()-lastTs)+"，请自然地感知这段时间，不要生硬报时。";
-    messages.push({role:"system",content:timeLine});
+    tailParts.push(timeLine);
   }
-  if(opts.extraSystem) messages.push({role:"system",content:opts.extraSystem});
-  /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
-     都是对话，通话、X/论坛私信、一起读显式传 humanChat；其余生成不带。
-     位置放在本次任务说明（extraSystem）之后：一起看/一起听的实时状态说明
-     很长，活人感排在它前面会被任务腔冲淡、说话变人机；排在后面离生成
-     最近，只让后置提示词、最后提醒与回复格式压过它。 */
-  if(opts.humanChat||opts.chatFormat){
-    var humanBlock=humanChatBlock(char);
-    if(humanBlock) messages.push({role:"system",content:humanBlock});
+  /* 结构化生成（查手机/恋我资产等）不带情绪延续，免得心里话漏进数据里 */
+  if(scene!=="peek"&&scene!=="lianwo"){
+    var emotionBlock=emotionContinuityBlock(char);
+    if(emotionBlock&&!(opts.extraSystem&&opts.extraSystem.indexOf(emotionBlock.slice(0,40))>=0)){
+      if(!privateScene&&scene!=="group"){
+        emotionBlock+="\n这里是公开场合：只让这份情绪做底色，不要把心里话的内容写进公开内容里。";
+      }
+      tailParts.push(emotionBlock);
+    }
+  }
+  if(memBlock.tailText) tailParts.push(memBlock.tailText);
+  /* 应用认知：本场景或话题相关给全量，其余只给事实摘要。
+     一起听/一起看的实时状态走 extraSystem（离生成更近），这里不重复。 */
+  var appBlocks=[
+    ["X",function(){return (typeof xPromptBlock==="function")
+      ?xPromptBlock(char,topic.x?"full":"slim"):"";}],
+    ["论坛",function(){return (typeof forumPromptBlock==="function")
+      ?forumPromptBlock(char,topic.forum?"full":"slim"):"";}],
+    ["查手机",function(){
+      if(typeof peekPromptBlock!=="function") return "";
+      if(topic.peek) return peekPromptBlock(char,"full");
+      return privateScene?peekPromptBlock(char,"slim"):"";
+    }],
+    ["恋我",function(){return (typeof lianwoPromptBlock==="function")
+      ?lianwoPromptBlock(char,topic.lianwo?"full":"slim"):"";}]
+  ];
+  appBlocks.forEach(function(pair){
+    var text=pair[1]();
+    if(text){ tailParts.push(text); includedApps.push(pair[0]); }
+  });
+  if(opts.togetherScene!=="music"&&typeof musicPromptBlock==="function"){
+    var musicBlock=musicPromptBlock(char);
+    if(musicBlock){ tailParts.push(musicBlock); includedApps.push("一起听"); }
+  }
+  if(opts.togetherScene!=="film"&&typeof filmPromptBlock==="function"){
+    var filmBlock=filmPromptBlock(char);
+    if(filmBlock){ tailParts.push(filmBlock); includedApps.push("一起看"); }
+  }
+  var seenTail={},dedupTail=[];
+  tailParts.filter(Boolean).forEach(function(t){
+    var key=String(t).trim();
+    if(seenTail[key]||seenParts[key]) return;
+    seenTail[key]=1; dedupTail.push(t);
+  });
+  if(dedupTail.length){
+    messages.push({role:"system",content:"[当前局面]\n"+dedupTail.join("\n\n")});
+    segmentOf.push("tail");
+  }
+  if(opts.extraSystem){
+    messages.push({role:"system",content:opts.extraSystem});
+    segmentOf.push("tail");
+  }
+  var familyTail=accountFamilyTailBlock(char,privateScene);
+  if(familyTail){
+    messages.push({role:"system",content:familyTail});
+    segmentOf.push("tail");
+  }
+  if(formatTail){
+    messages.push({role:"system",content:formatTail});
+    segmentOf.push("tail");
   }
   var post=(preset&&preset.postHistory)||char.postHistory||"";
-  if(char.postHistory&&preset&&preset.postHistory) post=preset.postHistory+"\n"+char.postHistory;
-  if(post) messages.push({role:"system",content:macro(post,char)});
-  /* 另一个号刚出事时的强提醒放最后：私聊/主动消息/通话才带，
-     群聊与一起听/看（带 formatBlock）和公开生成不带。 */
-  var lateFamily=((opts.chatFormat||opts.humanChat)&&!opts.formatBlock)
-    ?accountFamilyLateBlock(char):"";
+  if(char.postHistory&&preset&&preset.postHistory
+    &&String(preset.postHistory).trim()!==String(char.postHistory).trim())
+    post=preset.postHistory+"\n"+char.postHistory;
+  if(post){
+    messages.push({role:"system",content:macro(post,char)});
+    segmentOf.push("tail");
+  }
   messages.push({role:"system",content:"[最后提醒] 你就是"+selfName+"本人，"
-    +(opts.finalNote||"直接接对方的话，不要跳出身份、不要解释设定、不要问要不要开始。")
-    +(lateFamily?"\n"+lateFamily
-      :(familyBlock?"\n[大小号互通] 另一个号那边发生的事（包括被拉黑）你都记得。对方这句话若指向那边，直接接住那边的事，不要装不知道、不要反问指哪个。":""))
-    +(opts.chatFormat?"\n"+(opts.formatBlock||chatFormatBlock(char)):"")
+    +(opts.finalNote||"直接接对方的话。")
+    +(opts.chatFormat?"\n[格式] 输出严格按前段「回复格式」的 JSON 数组来，"
+      +"预设、世界书和后置提示词里若有别的格式说法，以回复格式为准。":"")
     +(channel?channelAnchorReminder(channel):"")
     +charLanguageReminder(char)});
+  segmentOf.push("tail");
+  function segChars(name){
+    var n=0;
+    messages.forEach(function(m,i){
+      if(segmentOf[i]!==name) return;
+      n+=Array.isArray(m.content)
+        ?m.content.map(function(part){return part&&part.text?part.text.length:0;}).join("").length
+        :String(m.content||"").length;
+    });
+    return n;
+  }
   return {messages:messages,triggered:triggered,dropped:triggered.dropped||[],
-    preset:preset,memory:memBlock};
+    preset:preset,memory:memBlock,scene:scene,segmentOf:segmentOf,
+    segments:{stableChars:segChars("stable"),historyChars:segChars("history"),
+      tailChars:segChars("tail"),historyCount:histMsgs.length,
+      includedApps:includedApps}};
 }
 /* ================= API call ================= */
 function normalizeBase(url){
@@ -16732,7 +16871,7 @@ function generateReply(prepared,continueMode){
     prepareMemoryQuery(char,memoryQueryText(char,history,{})).then(function(){generateReply(true,continueMode);});
     return;
   }
-  var built=buildPrompt(char,history,{chatFormat:true,
+  var built=buildPrompt(char,history,{scene:"chat",chatFormat:true,
     extraSystem:replyExtraSystem(char,continueMode),
     finalNote:continueMode?"接着你自己上一条的话继续说下去，不要跳出身份、不要解释设定、不要问要不要开始。":undefined});
   room.lastBuilt=built;
@@ -17810,7 +17949,7 @@ function groupMoneyPromptNotes(member,group){
       parts.push("[群红包] "+sender+"在群里发了群红包"
         +(m.note?"「"+m.note+"」":"")+"，共"+m.count+"份，还剩"
         +(m.count-(m.claims||[]).length)+"份，你还没抢。想抢就在 JSON 数组里加一个 "
-        +"{\"type\":\"grab_redpacket\"}，并在文字里自然地提一句（比如道谢、起哄）；"
+        +"{\"type\":\"grab_redpacket\"}，并在文字里自然地提一句；"
         +"抢到多少由系统决定，文字里不要编造金额。不想抢就不要加，也别假装抢过。只要你在文字里说了抢到了、领了、谢谢红包之类的话，就必须同时加上 grab_redpacket 元素，否则系统不会结算、红包不会真的被你领走，话和动作会对不上。");
     }
     if(m.kind==="group_collect"&&groupCollectState(m)==="open"
@@ -18357,13 +18496,9 @@ function groupExtraSystem(member,group,opts){
   /* 大小号同群：对外维持两个账号的样子，心里始终清楚是同一个人。
      伪装只管发出去的话；心声是真实念头，绝不能把另一个号当外人。 */
   var allMembers=groupMembers(group);
-  var samePersonLine="但你心里始终清楚：两个号都是你一个人、同一个脑子在切号，"
-    +"另一个号刚才说的话就是你自己刚打的字，不是别人说的。"
-    +"所以不要对另一个号的发言感到意外，不要评价它配合得好不好、动作快不快，"
-    +"不要想着私信去逗它、跟它竞争或看它什么反应——没有「它」，那就是你。"
-    +"心声里更不用维持伪装：提到另一个号只能用「我切小号」「大号那边我刚说过」这种自我视角，"
-    +"绝不用他、这小子、那家伙之类指代另一个号，也不要围着演得像不像、会不会露馅打转，"
-    +"除非真有暴露风险；你的念头该落在群里的人和事上，不是落在自己演得怎么样上。";
+  var samePersonLine="但心里始终清楚两个号都是你自己：不要对另一个号的发言感到意外，"
+    +"不要评价它、跟它竞争或猜它的反应。心声里不用维持伪装，提到另一个号用自我视角，"
+    +"不要用第三人称指代它，也不要围着演得像不像打转，念头落在群里的人和事上。";
   if(member.isAlt){
     var ownerInGroup=allMembers.some(function(c){return c.id===member.ownerCharId;});
     if(ownerInGroup){
@@ -18372,7 +18507,7 @@ function groupExtraSystem(member,group,opts){
         ? "[大小号同群] 群里的「"+ownerDisp+"」就是你的大号，群里已经知道「"+displayName(member)+"」是你的小号。你现在以小号身份说话，可以坦然地接大号的话、开玩笑，但不要替大号发言。"+samePersonLine
         : "[大小号同群 · 最高优先级] 群里的「"+ownerDisp+"」就是你本人的大号，但群里的人不知道「"+displayName(member)+"」也是你。你现在只以小号「"+displayName(member)+"」的身份说话：发出去的话要维持小号的样子，可以附和、接话、开玩笑，甚至轻轻吐槽大号那句，但绝不能暴露你们是同一个人，不能说漏只有大号才知道的细节，也不要和大号说一模一样的话。"+samePersonLine);
     }else{
-      parts.push("[小号在群里] 你在群里显示的名字是「"+displayName(member)+"」，发出去的话就以这个身份和大家聊天，维持小号伪装，不要暴露大号身份。但你心里清楚你就是"+ownerCharOf(member).name+"本人，心声里不用装陌生人。");
+      parts.push("[小号在群里] 你在群里显示的名字是「"+displayName(member)+"」，以这个身份聊天，维持小号伪装，不要暴露大号身份；心声里不用装陌生人。");
     }
   }else{
     allMembers.filter(function(c){return c.isAlt&&c.ownerCharId===member.id;}).forEach(function(alt){
@@ -18385,19 +18520,7 @@ function groupExtraSystem(member,group,opts){
   if(joinedAt&&group.createdAt&&joinedAt>group.createdAt+60000){
     parts.push("你是后来才加入这个群聊的，加入之前群里聊过什么你并不知道，不要假装记得。");
   }
-  /* 上一轮心里话取同一个人所有在群账号里最新的一条：
-     刚用另一个号想过的事，切回来还是同一个脑子记得 */
-  var innerCandidates=allMembers.filter(function(c){
-    return c.id===member.id
-      ||(member.isAlt&&c.id===member.ownerCharId)
-      ||(c.isAlt&&c.ownerCharId===member.id);
-  }).map(function(c){ return c.lastInnerVoice; })
-    .filter(function(iv){ return iv&&iv.text; })
-    .sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
-  if(innerCandidates.length){
-    parts.push("[你上一轮没说出口的心里话]「"+innerCandidates[0].text
-      +"」——这是你当时的真实想法。记住这份情绪和念头，让你接下来的反应和新的心声连贯起来，但不要把这句话原样说出口，也不要提「心声」两个字。");
-  }
+  /* 上一轮心声由组装处统一放进尾段（同一个人所有账号取最新一条）。 */
   var gPending=pendingMyMessages(S.groupChats[group.id]||[]);
   if(gPending.length>1){
     parts.push("[连发] "+userNameFor(member)+" 刚才连着发了 "+gPending.length+" 条消息（文字、图片、语音、表情包等都算），你们现在才看到。回复时把这几条都看完、都回应到，不要只回最后一条。");
@@ -18443,8 +18566,8 @@ function groupFormatBlock(member,group){
     ?"群里只能发上面这些，不要发私聊的红包/转账，不要打电话，不要发线下邀约，也不要换头像。群红包、群收款按剧情和你的经济情况偶尔发，别动不动大额；别人发了群红包或群收款时，按提示决定抢不抢、付不付。"
     :"群里只能发上面这些，不要发红包、转账、群红包、群收款，不要打电话，不要发线下邀约，也不要换头像。");
   lines.push("正文里不要带自己的名字前缀；想点名某位成员时写 @对方名字。这一轮是对方主动触发的回复，你必须至少发一条可见消息（text 等），绝对不能只输出心声元素就沉默——哪怕只是简短附和、打招呼或接一句，也要以你现在的身份说出口。大小号同群时也一样：两个账号各说各的，不要因为怕暴露、怕和另一个号重复就什么都不说。");
-  lines.push('结构示例（只看结构，不要照抄占位文字）：[{"type":"inner","text":"（心声）"},{"type":"text","text":"（群里说的话）"}]');
-  lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；正文里不要带心理旁白，不要把整句用引号包起来。");
+  lines.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；"
+    +"正文里不要带心理旁白，不要把整句用引号包起来。");
   return lines.join("\n");
 }
 var groupGen={busy:false,groupId:"",charId:"",abort:null,stop:false,notices:[]};
@@ -18555,7 +18678,7 @@ function generateGroupReply(onlyCharId,opts){
       .then(function(){
         if(groupGen.stop) return null;
         var history=groupHistoryFor(group,member);
-        var built=buildPrompt(member,history,{chatFormat:true,
+        var built=buildPrompt(member,history,{scene:"group",chatFormat:true,
           formatBlock:groupFormatBlock(member,group),
           extraSystem:groupExtraSystem(member,group,opts),
           finalNote:opts.continueMode
@@ -19647,7 +19770,7 @@ function renderChatSearch(charId){
 }
 function showPromptDebug(char){
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system";});
-  var built=buildPrompt(char,history,{preview:true,chatFormat:true,extraSystem:replyExtraSystem(char)});
+  var built=buildPrompt(char,history,{scene:"chat",preview:true,chatFormat:true,extraSystem:replyExtraSystem(char)});
   function trigLine(t){
     return "· ["+t.book.name+"] "+(t.entry.title||"未命名条目")
       +"（"+(t.entry.constant?"常驻":"关键词")+" / "+positionLabel(entryPosition(t.entry))
@@ -19661,16 +19784,26 @@ function showPromptDebug(char){
       +" 字符）本轮没有注入；调大预算或提高 order 可保留：\n"
       +built.dropped.map(trigLine).join("\n");
   }
+  var segLabel={stable:"前段 · 慢变",history:"中段 · 历史",tail:"尾段 · 当前局面"};
   var body=built.messages.map(function(m,i){
     var text=Array.isArray(m.content)
       ? m.content.map(function(part){
           return part.type==="image_url"?"[图片附件 · 随请求发送给支持看图的模型]":(part.text||"");
         }).join("\n")
       : m.content;
-    return "—— "+(i+1)+". "+m.role+" ——\n"+text;
+    var seg=built.segmentOf?built.segmentOf[i]:"";
+    return "—— "+(i+1)+". "+m.role+(seg?" · "+(segLabel[seg]||seg):"")+" ——\n"+text;
   }).join("\n\n");
+  var segInfo=built.segments
+    ? ("前段（身份/人设/世界书/预设/格式）"+built.segments.stableChars+" 字\n"
+      +"中段（历史 "+built.segments.historyCount+" 条）"+built.segments.historyChars+" 字\n"
+      +"尾段（时间/情绪/召回/应用认知/任务/收尾）"+built.segments.tailChars+" 字"
+      +(built.segments.includedApps&&built.segments.includedApps.length
+        ?"\n本轮带入的应用认知："+built.segments.includedApps.join("、"):""))
+    : "";
   openModal('<h3>本轮提示词</h3><p class="m-sub">预设：'+esc(built.preset?built.preset.name:"无")
     +'。这是按当前对话实际拼装、会发给接口的内容（概率条目在预览中全部显示）。</p>'
+    +(segInfo?'<div class="field-label">三段结构</div><pre class="debug-pre">'+esc(segInfo)+'</pre>':"")
     +'<div class="field-label">触发的世界书条目</div><pre class="debug-pre">'+esc(trig)+'</pre>'
     +'<div class="field-label">本轮召回的记忆（'+esc({keyword:"本地关键词","vector+keyword":"向量 + 关键词混合","local-fallback":"向量失败已回退本地",off:"记忆已关闭"}[built.memory?built.memory.mode:"off"]||"")+'）</div>'
     +'<pre class="debug-pre">'+esc(built.memory&&(built.memory.profile||built.memory.summary||built.memory.recalled.length)
@@ -19741,7 +19874,7 @@ function sendProactiveMessage(char,kind,gapMs,prepared,instructionOverride){
   }
   var instruction=instructionOverride||"（现在由你主动发消息找"+userNameFor(char)+"聊天：结合你自己的经历、场景、最近的聊天内容和当前时间，自然地开口，可以分享刚发生的小事或接着之前的话题，按心情也可以发图片、语音、位置或红包，或者直接打电话。不要说「主动消息」之类的话。）";
   var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
-    {chatFormat:true,extraSystem:replyExtraSystem(char)});
+    {scene:"proactive",chatFormat:true,extraSystem:replyExtraSystem(char)});
   return generateChatItems(char,built.messages,
     {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"聊天 · "+displayName(char)+(kind==="friend-reaction"?" 拉黑/删除后反应":" 主动消息")})
     .then(function(items){
@@ -19780,7 +19913,7 @@ function sendOfflineInvite(char,reason,prepared){
   }
   var instruction="（你现在想约"+userNameFor(char)+"线下见面。先用一两条文字消息自然地开口邀约（结合你们最近的聊天、你的生活和当前时间，提出具体的时间和地点），然后在 JSON 数组最后加一个线下邀约元素：{\"type\":\"offline_invite\",\"title\":\"邀约标题\",\"time\":\"见面时间，如半小时后 / 今晚八点\",\"place\":\"见面地点\",\"note\":\"想对对方说的话，可留空\"}。时间地点要具体、符合你们的关系和各自的生活，不要每次都约同一个地方。不要说「线下邀约卡片」之类的话。）";
   var built=buildPrompt(char,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
-    {chatFormat:true,extraSystem:replyExtraSystem(char)});
+    {scene:"proactive",chatFormat:true,extraSystem:replyExtraSystem(char)});
   return generateChatItems(char,built.messages,
     {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"聊天 · "+displayName(char)+" 主动线下邀约"})
     .then(function(items){
@@ -20779,7 +20912,7 @@ function generateCallReply(char,openingInstruction){
     if(state.scene) visual+=" 你上一刻的画面是：「"+state.scene+"」，保持场景、姿态和动作连续。";
   }
   var built=buildPrompt(char,promptHistory,{
-    humanChat:true,
+    scene:"call",humanChat:true,
     channel:isVideo?"video-call":"voice-call",
     extraSystem:isVideo
       ? "[视频通话中] 你正在和"+userNameFor(char)+"视频通话。"+visual
@@ -21157,8 +21290,8 @@ function decideOutgoingCall(char,mode,state){
   var built=null;
   try{
     built=buildPrompt(char,history,{
-      extraSystem:instruction,
-      finalNote:"只输出上面要求的 JSON 对象，不要输出任何其他文字。"
+      scene:"call",extraSystem:instruction,
+      finalNote:"只输出上面要求的 JSON 对象。"
     });
   }catch(e){ settle(fallback); return; }
   var controller=(typeof AbortController!=="undefined")?new AbortController():null;
@@ -22070,13 +22203,17 @@ if(p.openItems) lines.push("未完成的事："+p.openItems);
 if(p.preferences) lines.push("重要偏好："+p.preferences);
 return lines.join("\n");
 }
+/* 记忆也按慢变/易变拆开：关系快照里偏稳定的部分与会话摘要进前段；
+   情绪基调、未完成的事、本轮按话题召回的记忆和线下近况进尾段。
+   text 保留合并版，旧调用处不用改也能拿到全部。 */
 function memoryPromptBlock(char,history,opts){
 opts=opts||{};
 ensureMemory();
 var st=memSettings();
-var empty={text:"",recalled:[],mode:"off",profile:"",summary:""};
+var empty={text:"",stableText:"",tailText:"",recalled:[],mode:"off",profile:"",summary:""};
 if(!st.enabled||opts.noMemory) return empty;
 var prof=profileText(char);
+var profObj=S.memory.profiles[char.id]||{};
 var sum=S.memory.summaries[char.id];
 var summary=sum&&sum.text?sum.text:"";
 var keep=st.keepRecent||12;
@@ -22092,11 +22229,19 @@ s.item.recallCount=(s.item.recallCount||0)+1;
 });
 if(rec.list.length) save();
 }
-var parts=[];
-if(prof) parts.push("[角色画像 · "+char.name+" 与 "+userNameFor(char)+" 的关系快照]\n"+prof);
-if(summary) parts.push("[此前对话摘要 · 覆盖最近原文之前的历史]\n"+summary);
+var stableParts=[],tailParts=[];
+var profStable=[];
+if(profObj.relation) profStable.push("关系状态："+profObj.relation);
+if(profObj.storyline) profStable.push("近期剧情："+profObj.storyline);
+if(profObj.preferences) profStable.push("重要偏好："+profObj.preferences);
+if(profStable.length) stableParts.push("[角色画像 · "+char.name+" 与 "+userNameFor(char)+" 的关系快照]\n"+profStable.join("\n"));
+if(summary) stableParts.push("[此前对话摘要 · 覆盖最近原文之前的历史]\n"+summary);
+var profTail=[];
+if(profObj.mood) profTail.push("情绪基调："+profObj.mood);
+if(profObj.openItems) profTail.push("未完成的事："+profObj.openItems);
+if(profTail.length) tailParts.push("[你现在的状态]\n"+profTail.join("\n"));
 if(rec.list.length){
-parts.push("[相关记忆 · 自然运用，不要逐条复述，也不要提及「记忆系统」；与当前对话冲突时以最新说法为准]\n"
+tailParts.push("[相关记忆 · 自然运用，不要逐条复述，也不要提及「记忆系统」；与当前对话冲突时以最新说法为准]\n"
 +rec.list.map(function(s){
 var it=s.item;
 var tag=it.kind==="episode"?"情景":(it.category||"事实");
@@ -22109,11 +22254,14 @@ var offEvents=S.memory.events.filter(function(e){
 return e.sourceApp==="offline"&&(e.charId===char.id||(e.participants||[]).indexOf(char.id)>=0);
 }).slice(-3);
 if(offEvents.length){
-parts.push("[线下近况 · 你们线下见面时发生的事，自然记得，不要逐条复述]\n"
+tailParts.push("[线下近况 · 你们线下见面时发生的事，自然记得，不要逐条复述]\n"
 +offEvents.map(function(e){return "- "+e.text;}).join("\n"));
 }
 }
-return {text:parts.join("\n\n"),recalled:rec.list,mode:rec.mode,profile:prof,summary:summary};
+var stableText=stableParts.join("\n\n"),tailText=tailParts.join("\n\n");
+return {text:[stableText,tailText].filter(Boolean).join("\n\n"),
+stableText:stableText,tailText:tailText,
+recalled:rec.list,mode:rec.mode,profile:prof,summary:summary};
 }
 /* ---- 入库：去重 / 合并 / 取代 ---- */
 function normalizeMemCategory(c){
@@ -22266,12 +22414,12 @@ return "["+memSourceLabel(e.sourceApp)+" · "+memDayLabel(e.ts)+"] "+e.text;
 var sys="你负责为角色扮演聊天整理长期记忆。只根据给出的材料整理，不要编造材料里没有的事；"
 +"拿不准的降低置信度。只输出一个 JSON 对象，不要解释、不要代码块标记。";
 var user="角色："+char.name+(char.role?"（"+char.role+"）":"")+"\n用户："+userNameFor(char)+"\n\n"
-+"\n"+(sum.text||"（无）")+"\n\n"
-+"\n"+(profileText(char)||"（无）")+"\n\n"
-+"\n"
++"[已有摘要]\n"+(sum.text||"（无）")+"\n\n"
++"[已有画像]\n"+(profileText(char)||"（无）")+"\n\n"
++"[已有事实记忆]\n"
 +(existing.length?existing.map(function(it){return it.id+" | "+it.category+" | "+it.content;}).join("\n"):"（无）")+"\n\n"
-+"\n"+(dialogue||"（无）")+"\n\n"
-+"\n"+(evLines||"（无）")+"\n\n"
++"[新增对话片段]\n"+(dialogue||"（无）")+"\n\n"
++"[其他应用的新增事件]\n"+(evLines||"（无）")+"\n\n"
 +"请输出 JSON，字段如下：\n"
 +"{\n"
 +" \"summary\": \"把已有摘要与新增片段渐进合并后的滚动摘要，保留关键剧情、关系变化与未完成的事，300~600 字；没有新增对话时原样返回已有摘要\",\n"
@@ -24510,24 +24658,29 @@ else lines.push(offSegText(seg),"");
 downloadText(offTitle(story)+".txt",lines.join("\n"));
 toast("已导出 TXT");
 }
-/* ---------- 提示词拼装 ---------- */
+/* ---------- 提示词拼装 ----------
+   和线上同一套排法：前段放慢变的作者要求、角色与用户人设、开场设定、
+   预设、世界书、关系快照、示例、年龄与对白语言；中段是剧情摘要与已写
+   正文；尾段贴生成位置放当前场景、线上摘录、本轮召回、另一个号近况、
+   X 认知摘要、后置提示词与导演指令，最后是本次续写指令。
+   番外模式一律不带线上摘录、记忆、大小号近况与 X 记录。 */
 function buildOfflinePrompt(story,instruction,uptoSegId){
 var chars=offChars(story);
 var primary=chars[0];
 var persona=offPersona(story);
 var personaName=persona.name||"我";
 var len=OFF_LENGTHS[story.length]||OFF_LENGTHS.mid;
-var sys=[];
-sys.push("你是一位长篇叙事作者，正在续写一段线下见面的长剧情。这不是线上聊天，不要写成短消息气泡，不要用聊天软件的语气。");
+var stable=[],tailParts=[];
+stable.push("你是一位长篇叙事作者，正在续写一段线下见面的长剧情。这不是线上聊天，不要写成短消息气泡，不要用聊天软件的语气。");
 if(story.sideStory){
-sys.push("[番外模式] 这是与主线无关的番外剧情：只依据角色设定、世界书、用户人设与本剧情已写的正文来写。不要假设、提及或延续线上聊天、主线剧情里发生过的事，不要默认角色与用户已经历过主线中的关系进展；关系状态以开场设定与本剧情正文为准。");
+stable.push("[番外模式] 这是与主线无关的番外剧情：只依据角色设定、世界书、用户人设与本剧情已写的正文来写。不要假设、提及或延续线上聊天、主线剧情里发生过的事，不要默认角色与用户已经历过主线中的关系进展；关系状态以开场设定与本剧情正文为准。");
 }
-sys.push(story.viewpoint==="first"
+stable.push(story.viewpoint==="first"
 ?"叙事视角：第一人称，以「"+personaName+"」的视角（我）叙述；其他角色的内心只能通过言行推测，不要全知。"
 :"叙事视角：第三人称，贴近人物感受叙述，可以写角色的细微心理，但不要替「"+personaName+"」做重大决定。");
-sys.push("本次输出长度："+len.chars+"，段落分明，一段一个意思。角色对白用「角色名：『……』」或自然融入叙述并标明说话人。对白、动作、神态、环境交织推进，不要大段独白，不要总结剧情，不要给出选项，不要提及自己是 AI。直接输出正文，不要标题和解释。");
+stable.push("本次输出长度："+len.chars+"，段落分明，一段一个意思。角色对白用「角色名：『……』」或自然融入叙述并标明说话人。对白、动作、神态、环境交织推进，不要大段独白，不要总结剧情，不要给出选项，不要提及自己是 AI。直接输出正文，不要标题和解释。");
 var styleText=offStyleText(story);
-if(styleText) sys.push("文风："+styleText);
+if(styleText) stable.push("文风："+styleText);
 chars.forEach(function(c){
 var idLine=charAgeGenderLine(c);
 var parts=["[出场角色："+c.name+(idLine?"，"+idLine:"")+(c.role?"（"+c.role+"）":"")+"]"];
@@ -24535,23 +24688,20 @@ if(c.systemPrompt) parts.push(offMacro(c.systemPrompt,c,personaName));
 if(c.desc) parts.push(offMacro(c.desc,c,personaName));
 if(c.personality) parts.push("性格："+offMacro(c.personality,c,personaName));
 if(c.scenario) parts.push("背景场景："+offMacro(c.scenario,c,personaName));
-sys.push(parts.join("\n"));
+stable.push(parts.join("\n"));
 });
 if(persona&&(persona.desc||persona.identity)){
-sys.push("[用户人设："+personaName+"]\n"+offMacro([persona.desc,persona.identity].filter(Boolean).join("\n"),primary,personaName));
+stable.push("[用户人设："+personaName+"]\n"+offMacro([persona.desc,persona.identity].filter(Boolean).join("\n"),primary,personaName));
 }
-if(story.premise) sys.push("[见面缘由 / 开场设定]\n"+story.premise);
-if(story.place||story.timeText){
-sys.push("[当前场景] "+[story.place,story.timeText].filter(Boolean).join(" · "));
-}
+if(story.premise) stable.push("[见面缘由 / 开场设定]\n"+story.premise);
 /* 预设提示词条目 */
 var preset=null;
 if(story.presetId==="follow"&&primary) preset=resolvePreset(primary);
 else if(story.presetId) preset=userPresets().filter(function(p){return p.id===story.presetId;})[0]||null;
 if(preset){
-if(preset.systemPrompt) sys.push(offMacro(preset.systemPrompt,primary,personaName));
+if(preset.systemPrompt) stable.push(offMacro(preset.systemPrompt,primary,personaName));
 (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.content;})
-.forEach(function(p){ sys.push(offMacro(p.content,primary,personaName));});
+.forEach(function(p){ stable.push(offMacro(p.content,primary,personaName));});
 }
 /* 世界书：绑定书目按关键词触发 + 常驻 */
 var segsAll=story.segments||[];
@@ -24570,11 +24720,9 @@ candidates.push({book:book,entry:entry,scanText:scanText,idx:candIdx++});
 var bookTexts=selectTriggered(candidates,{}).map(function(t){
 return offMacro(t.entry.content,primary,personaName);
 }).filter(Boolean);
-if(bookTexts.length) sys.push("[世界书设定]\n"+bookTexts.join("\n\n"));
-/* 线上上下文与记忆（番外模式一律不带） */
-if(!story.sideStory&&story.includeChat&&story.onlineContext){
-sys.push("[线上聊天摘录 · 这次见面的约定来源，剧情要接得上，不要复述]\n"+story.onlineContext);
-}
+if(bookTexts.length) stable.push("[世界书设定]\n"+bookTexts.join("\n\n"));
+/* 记忆与大小号：关系快照进前段，召回与近况进尾段（番外一律不带） */
+var memTail="";
 if(!story.sideStory&&story.includeMemory&&primary){
 var pseudo=segs.filter(function(s){return s.kind==="user"||s.kind==="narration";}).slice(-6)
 .map(function(s){return {id:s.id,role:s.kind==="user"?"me":"assistant",text:offSegText(s)};});
@@ -24582,39 +24730,22 @@ var memBlock=memoryPromptBlock(memCharOf(primary),pseudo,{
 recallQuery:[story.place,story.premise,recentText.slice(-600)].join("\n"),
 noOfflineEvents:true
 });
-if(memBlock.text) sys.push(memBlock.text);
-/* 大小号互通同样进线下（番外/不带记忆时上面整段不走，不受影响） */
-var famBlock=accountFamilyBlock(primary);
-if(famBlock) sys.push(famBlock);
-chars.slice(1).forEach(function(c){
-var prof=profileText(memCharOf(c));
-if(prof) sys.push("[角色画像 · "+c.name+"]\n"+prof);
-});
+if(memBlock.stableText) stable.push(memBlock.stableText);
+memTail=memBlock.tailText||"";
+var famStable=accountFamilyStableBlock(primary);
+if(famStable) stable.push(famStable);
 }
-/* 与其他 App 共用同一套资料：主角的说话样子 + X 上的真实互动 */
 if(primary&&primary.example){
-sys.push("[「"+primary.name+"」平时说话的样子 · 对白模仿这个语气，不要复述]\n"
+stable.push("[「"+primary.name+"」平时说话的样子 · 对白模仿这个语气，不要复述]\n"
 +offMacro(primary.example,primary,personaName));
 }
-if(!story.sideStory&&primary&&typeof xPromptBlock==="function"){
-var xb=xPromptBlock(primary);
-if(xb) sys.push(xb);
-}
-var postHistory=(preset&&preset.postHistory)||(primary&&primary.postHistory)||"";
-if(preset&&preset.postHistory&&primary&&primary.postHistory)
-postHistory=preset.postHistory+"\n"+primary.postHistory;
-if(postHistory) sys.push(offMacro(postHistory,primary,personaName));
 /* 年龄锚定：以前线下提示词没带角色卡年龄、也没有连续性约束，
    模型看到剧情过了一天就自行把年龄加一（32 岁过一天变 33 岁）。
    角色卡年龄是固定值，时间流逝不自动改变年龄。 */
-var ageLines=chars.filter(function(c){return String(c.age||"").trim();}).map(function(c){
-var a=String(c.age).trim();
-return c.name+"现在"+(/^\d+$/.test(a)?a+"岁":a);
-});
-sys.push("[年龄与时间连续性 · 最高优先级] "+(ageLines.length?ageLines.join("；")+"。":"")
-+"角色卡上写的年龄就是角色现在的年龄，整段剧情里保持不变。剧情里过了一天、几天、跨月甚至跨年，都不等于长了一岁：不要因为日期变化、过年或时间流逝自行把年龄加一，也不要推算、猜测新年龄。"
-+"只有正文或导演指令明确写了某位角色过生日，或明确写了多年时间跳跃并写明新年龄时，年龄才随之改变。"
-+"叙述或对白里提到年龄时一律以角色卡为准；如果已写正文、剧情摘要或记忆里出现过不同的年龄说法，那是写错了，不要延续，之后按角色卡的年龄写，也不要专门解释或纠正。");
+stable.push("[年龄与时间连续性 · 最高优先级] 出场角色行里写的年龄就是角色现在的年龄，整段剧情保持不变："
++"剧情里时间流逝、跨月跨年都不等于长了一岁，不要自行把年龄加一或推算新年龄。"
++"只有正文或导演指令明确写了过生日，或明确写了多年跳跃并写明新年龄时，年龄才改变。"
++"已写正文、摘要或记忆里若有不同的年龄说法，那是写错了，不要延续，也不要专门解释。");
 /* 对白语言跟随人设：和线上聊天同一条规则。角色人设规定说哪种语言，
    对白与内心独白就用哪种，不要因为叙述和导演指令是中文就把台词写成中文；
    叙述语言人设另有规定（如「叙述可以用中文」）按规定，没规定才用中文。 */
@@ -24623,24 +24754,54 @@ var rules=charLanguageRules(c);
 return c.name+"：对白与内心独白按其人设规定的语言写（看人设的语言规定、国籍母语、示例对话实际用的语言），不要默认写成中文"
 +(rules.length?"。人设原文规定："+rules.join("；"):"")+"。";
 });
-sys.push("[对白语言 · 按人设来，最高优先级] "+langLines.join("")
+stable.push("[对白语言 · 按人设来，最高优先级] "+langLines.join("")
 +"对方（用户人设）说什么语言，不等于角色会那种语言：按人设里角色对那种语言的掌握程度反应，不要让角色突然流利地改用对方的语言，除非人设写明会、或剧情里明确约定过切换。"
 +"人设规定了翻译格式（如原文后附括号译文）就照那个格式，译文不能替代原文。"
 +"叙述和描写的语言：人设另有规定的按规定，没规定的用中文。"
 +"已写正文里如果有角色用错语言的对白，那是写错了，不要延续，之后按人设的语言写，也不要专门解释或纠正。");
-/* 剧情摘要 + 最近原文 */
+/* ---------- 尾段 ---------- */
+if(story.place||story.timeText){
+tailParts.push("[当前场景] "+[story.place,story.timeText].filter(Boolean).join(" · "));
+}
+if(!story.sideStory&&story.includeChat&&story.onlineContext){
+tailParts.push("[线上聊天摘录 · 这次见面的约定来源，剧情要接得上，不要复述]\n"+story.onlineContext);
+}
+if(memTail) tailParts.push(memTail);
+if(!story.sideStory&&story.includeMemory&&primary){
+var famTail=accountFamilyTailBlock(primary,true);
+if(famTail) tailParts.push(famTail);
+chars.slice(1).forEach(function(c){
+var prof=profileText(memCharOf(c));
+if(prof) tailParts.push("[角色画像 · "+c.name+"]\n"+prof);
+});
+}
+/* X 认知：剧情里聊到 X 才给全量记录，其余只给事实摘要 */
+if(!story.sideStory&&primary&&typeof xPromptBlock==="function"){
+var xTopic=/(^|[^a-z])x([^a-z]|$)|推特|twitter|@[\w_]{2,}|账号|关注|粉丝|发帖/i
+.test(recentText+"\n"+instruction);
+var xb=xPromptBlock(primary,xTopic?"full":"slim");
+if(xb) tailParts.push(xb);
+}
+var postHistory=(preset&&preset.postHistory)||(primary&&primary.postHistory)||"";
+if(preset&&preset.postHistory&&primary&&primary.postHistory
+&&String(preset.postHistory).trim()!==String(primary.postHistory).trim())
+postHistory=preset.postHistory+"\n"+primary.postHistory;
+if(postHistory) tailParts.push(offMacro(postHistory,primary,personaName));
+/* 剧情摘要 + 最近原文（中段） */
 var startIdx=0;
 if(story.summary&&story.summaryThroughId){
 segs.forEach(function(s,i){ if(s.id===story.summaryThroughId) startIdx=i+1;});
 }
-var tail=segs.slice(startIdx);
-var directorNotes=tail.filter(function(s){return s.kind==="director";}).slice(-3)
+var tailSegs=segs.slice(startIdx);
+var directorNotes=tailSegs.filter(function(s){return s.kind==="director";}).slice(-3)
 .map(function(s){return offSegText(s);});
 if(directorNotes.length){
-sys.push("[导演指令 · 幕后指示，只影响剧情走向，不要出现在正文里]\n"
+tailParts.push("[导演指令 · 幕后指示，只影响剧情走向，不要出现在正文里]\n"
 +directorNotes.map(function(t){return "- "+t;}).join("\n"));
 }
-var transcriptSegs=tail.filter(function(s){return s.kind!=="director";});
+tailParts.push("[续写提醒] 年龄保持出场角色行里写的岁数，对白语言按人设来；"
++"紧接已写正文往下写，不要复述、不要总结、不要跳出剧情解释设定。");
+var transcriptSegs=tailSegs.filter(function(s){return s.kind!=="director";});
 var cap=7000,kept=[],keptChars=0;
 for(var i=transcriptSegs.length-1;i>=0;i--){
 var t=offSegText(transcriptSegs[i]);
@@ -24653,15 +24814,38 @@ if(s.kind==="scene") return "—— "+offSegText(s)+" ——";
 if(s.kind==="user") return personaName+"（行动/对白）："+offSegText(s);
 return offSegText(s);
 }).join("\n\n");
-var messages=[{role:"system",content:sys.filter(Boolean).join("\n\n")}];
+function dedupJoin(parts){
+var seen={},out=[];
+parts.filter(Boolean).forEach(function(t){
+var key=String(t).trim();
+if(seen[key]) return;
+seen[key]=1; out.push(t);
+});
+return out.join("\n\n");
+}
+var messages=[{role:"system",content:dedupJoin(stable)}];
+var segmentOf=["stable"];
 if(story.summary){
 messages.push({role:"user",content:"[此前剧情摘要]\n"+story.summary});
+segmentOf.push("history");
 }
 if(transcript){
 messages.push({role:"user",content:"[已写正文 · 紧接其后续写]\n"+transcript});
+segmentOf.push("history");
 }
+messages.push({role:"system",content:dedupJoin(tailParts)});
+segmentOf.push("tail");
 messages.push({role:"user",content:instruction});
-return {messages:messages,preset:preset,maxTokens:len.maxTokens};
+segmentOf.push("tail");
+function segChars(name){
+var n=0;
+messages.forEach(function(m,i){ if(segmentOf[i]===name) n+=String(m.content||"").length; });
+return n;
+}
+return {messages:messages,preset:preset,maxTokens:len.maxTokens,scene:"offline",
+segmentOf:segmentOf,
+segments:{stableChars:segChars("stable"),historyChars:segChars("history"),
+tailChars:segChars("tail")}};
 }
 /* ---------- 生成 ---------- */
 function logOfflineSegmentMemory(story,seg){
@@ -29442,18 +29626,6 @@ function xMeFactsLines(account,peerLabel,meOpt){
     :"你和"+peer+"还没在 X 私信里聊过。");
   return lines;
 }
-function xFactsText(account,meOpt){
-  var char=xCharOfAccount(account);
-  var me=meOpt||xMyAccount();
-  if(!char||!me) return "";
-  var knows=xKnowledgeState(char,account,me).knows;
-  var peer=knows?userNameFor(char):("账号 "+me.displayName+"（@"+me.handle+"）");
-  return "[X 上的真实记录 · 只能按这个说，记录里没有的事就是没发生]\n"
-    +xMeFactsLines(account,peer,me).map(function(l){return "- "+l;}).join("\n")
-    +"\n铁律：涉及帖子、评论、点赞、转发、关注、私信时，只能说上面记录里明确发生过的事；"
-    +"记录里没有的，一律当作没发生，绝不编造。你也看不到对方是否在线，不要说「看到你上线了」。"
-    +"哪怕你之前说过与记录矛盾的话，那也是说错了，不要再沿用，自然地按真实情况说话，不要提记录或系统。";
-}
 function xCleanGenerated(text,maxLen){
   var t=String(text||"").trim()
     .replace(/^```[a-z]*\n?/i,"").replace(/```$/,"")
@@ -29463,18 +29635,6 @@ function xCleanGenerated(text,maxLen){
   if(t.length>(maxLen||500)) t=t.slice(0,maxLen||500).trim();
   return t;
 }
-function xAccountContextText(account){
-  var char=xCharOfAccount(account);
-  var mine=S.x.posts.filter(function(p){return p.accountId===account.id&&!p.replyToId;}).slice(0,3)
-    .map(function(p){return "- "+clipText(p.text,120);}).join("\n");
-  return "[你在 X 上的账号] 显示名："+account.displayName+"，用户名 @"+account.handle
-    +(account.bio?"，简介："+account.bio:"")
-    +(account.style?"\n[发帖风格] "+account.style:"")
-    +(mine?"\n[你最近发过的帖子，避免重复]\n"+mine:"");
-}
-
-/* X 私信气泡拆分：和聊天一样分条发。模型按 JSON 数组输出时逐条取；
-   纯文本回退按行拆，单行多句再按句末标点拆，绝不把一整段塞进一个气泡。 */
 function xSplitDmBubbles(text){
   var raw=String(text||"").trim();
   if(!raw) return [];
@@ -29522,10 +29682,8 @@ function xGenerateText(account,kind,ctx){
   var targetNote="";
   if(ctx.targetIsMe){
     targetNote=kState.knows
-      ?"对方就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account,peer)
-        +"。对方来和你互动完全在意料之中，不要表现得像被找到或被识破，"
-        +"也不要问对方怎么知道是你、怎么找到你的账号。"
-      :"对方只是 X 上的一个账号，你不知道 TA 是谁，也不知道 TA 和"+userNameFor(char)+"有什么关系，不要把对方当成"+userNameFor(char)+"本人。";
+      ?"对方来和你互动完全在意料之中，不要表现得像被找到或被识破，也不要问对方怎么找到你的账号。"
+      :"不要把对方当成"+userNameFor(char)+"本人。";
   }
   if(kind==="post"){
     instruction="（你就是"+char.name+"本人，在 X（原 Twitter）上发一条帖子。贴合你自己的生活、当前场景和最近的经历，可以带 0~1 个话题标签（#话题），不要带标题，不要解释，不要加引号。长度 30~160 字，像真人随手发的动态，口语自然，可以有点小情绪或小观察。只输出帖子正文。）";
@@ -29542,11 +29700,8 @@ function xGenerateText(account,kind,ctx){
       ?userNameFor(char)
       :("X 用户 "+(ctx.peerName||"对方")+"（@"+(ctx.peerHandle||"")+"）");
     var dmIdentity=kState.knows
-      ?"你知道这个账号就是"+userNameFor(char)+"本人："+xIdentityProvenanceText(char,account,peer)
-        +"。所以对方现在来私信跟你打招呼完全在意料之中，一点都不意外："
-        +"不要表现得像被找到、被识破或被吓到，也不要问对方怎么知道是你、怎么找到你的账号，"
-        +"就像早就约好了一样自然地接话。"
-      :"你只知道这是你在 X 上见过或互动过的账号，不知道 TA 是谁，也不知道 TA 和"+userNameFor(char)+"有什么关系；不要把私信对象当成"+userNameFor(char)+"本人，不要提聊天应用里的私事，除非对方在私信里主动表明身份。";
+      ?"对方来私信完全在意料之中，不要表现得像被找到或被识破，也不要问对方怎么找到你的账号，自然接话。"
+      :"不要把私信对象当成"+userNameFor(char)+"本人，不要提聊天应用里的私事，除非对方主动表明身份。";
     /* 私信只回复用户先发的内容：角色绝不主动给用户发私信，
        没有「主动开场」这种生成方式。 */
     var dmOpen="直接回复对方刚发来的私信。";
@@ -29554,24 +29709,28 @@ function xGenerateText(account,kind,ctx){
       +"贴合你自己的性格，像真人发私信那样自然分条：只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条私信气泡，格式 {\"type\":\"text\",\"text\":\"消息正文\"}，按发送顺序排列。通常 1~4 条，简单回应 1 条就够；短句分开说，别把一大段话全塞进一条，每条尽量不超过 60 字。）\n"
       +(ctx.threadText?"[之前的私信记录]\n"+ctx.threadText:"（你们之前没有私信记录。）");
   }
-  /* 真实记录注入：私信对象、回复/引用对象是我，或角色已见过/认识我的账号时，
-     把含否定事实的记录小结给模型；否则只给通用铁律，不泄露我的账号存在。 */
-  var includeFacts=kind==="dm"||ctx.targetIsMe||kState.knows||kState.familiar;
-  var factsText=includeFacts?xFactsText(account,peerIsMine?peer:null)
-    :"[真实性铁律] 涉及帖子、评论、点赞、转发、关注、私信时，只能说上下文里明确发生过的事；"
-      +"没有记录的互动一律当作没发生，不要声称刷到谁的帖子、收到谁的评论或私信；你也看不到任何人是否在线。";
+  /* 账号、互动记录与真实性要求已由 buildPrompt 的 xPromptBlock 统一注入，
+     这里不再重复拼一份，只补本次用的账号与发帖风格。 */
+  var accountNote="[本次用的 X 账号] "+account.displayName+"（@"+account.handle+"）"
+    +(account.bio?"，简介："+account.bio:"")
+    +(account.style?"\n[发帖风格] "+account.style:"");
+  var promptAccount=xAccountOfChar(char.isAlt?char.ownerCharId:char.id);
+  if(!promptAccount||promptAccount.id!==account.id){
+    var minePosts=S.x.posts.filter(function(pp){return pp.accountId===account.id&&!pp.replyToId;})
+      .slice(0,3).map(function(pp){return "- "+clipText(pp.text,120);}).join("\n");
+    if(minePosts) accountNote+="\n[这个账号最近发过的帖子，避免重复]\n"+minePosts;
+  }
   /* 最近聊天原文同步进 X 生成：私信对象是陌生账号（还没表明身份）时不带，
      免得把聊天里的私事漏给「陌生人」；其余情况都带，角色在 X 上才接得上近况。 */
   var includeChat=kind==="post"||kState.knows||(kind!=="dm"&&!peerIsMine);
   var recentChat=includeChat?xRecentChatText(char):"";
   var xTransNote=(xSettings().translateAll&&!cs(char).autoTranslate)
-    ?"\n[翻译] 用户已开启 X 全部翻译：你只写原文，不要在原文后面或正文任何位置附括号译文，也不要另外发一条译文；系统会在原文下方单独显示译文。人设里要求附括号译文的规定本次不执行。"
+    ?"\n[翻译] X 全部翻译已开启：只写原文，不附译文，系统会单独显示。"
     :"";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],
-    {humanChat:kind==="dm",
+    {scene:"x",sceneKind:kind,humanChat:kind==="dm",
      recallQuery:char.name+" 最近的生活、心情与在 X 上的动态",
-     extraSystem:xAccountContextText(account)+(factsText?"\n"+factsText:"")
-       +(recentChat?"\n"+recentChat:"")+xTransNote});
+     extraSystem:accountNote+(recentChat?"\n"+recentChat:"")+xTransNote});
   return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),preset:built.preset,maxTokens:500,usageSource:"X · "+displayName(char)+" "+({post:"发帖",reply:"回复",quote:"引用转发",dm:"私信回复"}[kind]||"生成内容")})
     .then(function(text){
       if(kind==="dm"){
@@ -29928,9 +30087,7 @@ function xNpcBatch(opts){
       +" 条真觉得不错的帖子点赞（偶尔转发，点赞也可以点给刚生成的新帖）"
       :"，这次不用点赞")+"。\n"
     +distText
-    +"- 人设要鲜明、丰富、互不重复：昵称本身就带身份、状态或梗——比如「XX吐槽bot」"
-    +"「XX搬运工」「XX毒舌」「吃土XX」「已读不回XX」「XX鉴定家」「XX本母」「momo」"
-    +"「XX今天早睡了吗」这类风格（学风格，不要照抄这些例子）；handle 要和昵称/人设呼应"
+    +"- 人设要鲜明、丰富、互不重复：昵称本身就带身份、状态或梗，handle 要和昵称/人设呼应"
     +"（英文、数字、下划线，像真人会起的用户名）。persona 写清他的身份或圈子、立场倾向、"
     +"说话习惯或口头禅；bio 写得像真人主页简介。不要用「网友1」「路人甲」这种昵称，"
     +"不要所有人都是温和中立的好好先生。\n"
@@ -29946,11 +30103,11 @@ function xNpcBatch(opts){
     +"阴谋论或泼冷水、现实派算账、文艺感慨、认真纠正定义、出损招、阴阳怪气。"
     +"犀利、抬杠、阴阳怪气都可以，但对事不对人：不编造作者的私事，不人身攻击，不脏话连篇。\n"
     +"- 评论必须接住帖子里的具体细节（数字、原话、某个情节）来吐槽或共鸣，"
-    +"不要写放之四海皆准的空话（「哈哈哈太搞笑了」「说得对」单独成条不合格）。"
+    +"不要写放之四海皆准的空话。"
     +"长短混搭：有一句话绝杀的短评，也有两三句讲自己经历的；8~110 字。"
     +"口语网感：少用书面语和完整标点，可以用空格断句、网络用语和缩写，"
     +"emoji 最多偶尔一个、不要每条都加；不要每条都以「哈哈哈」开头，不要排比得整整齐齐。\n"
-    +"- 铁律：网友不认识时间线里的任何作者，和他们没有任何关系。不要写得像熟人、朋友、恋人、同事或家人，不要提私聊、线下见面、共同经历，不要说「好久不见」「又刷到你」这类暗示早就认识的话；只能就帖子内容本身评论。网友之间在评论区吵架抬杠是正常的，但他们彼此也是陌生人。\n"
+    +"- 铁律：网友不认识时间线里的任何作者，和他们没有任何关系。不要写得像熟人，不要提私聊、线下见面、共同经历，不要说暗示早就认识的话；只能就帖子内容本身评论。网友之间在评论区吵架抬杠是正常的，但他们彼此也是陌生人。\n"
     +(reservedText?"- 铁律：以下名字是已经存在的账号，网友绝不能冒充他们：不用相同或相近的昵称和用户名，不自称是他们，不编造他们的私事，也不要围绕他们写帖子："+reservedText+"。\n":"")
     +"- 语言跟随时间线里帖子的主要语言；时间线为空或看不出语言时用中文。"
     +"中文评论区里偶尔可以有一位海外网友用英文评论（最多一条）。\n\n"
@@ -30442,7 +30599,10 @@ function xTrends(){
     return {tag:t,count:counts[t],score:counts[t]*2+(recent[t]||0)*3};
   }).sort(function(a,b){return b.score-a.score;}).slice(0,10);
 }
-function xPromptBlock(char){
+/* mode: "full" 给 X 场景/聊到 X 时用，记录逐字齐全；"slim" 只留账号
+   认知与最近几条互动，给其他场景当事实摘要，不占地方。 */
+function xPromptBlock(char,mode){
+  var slim=mode==="slim";
   if(!S.x||!char) return "";
   var account=xAccountOfChar(char.isAlt?char.ownerCharId:char.id);
   if(!account) return "";
@@ -30467,12 +30627,12 @@ function xPromptBlock(char){
     lines[0]+="。你在 X 上见过或互动过账号 @"+r.me.handle+"（"+r.me.displayName+"）"
       +(xIsFollowing(r.me.id,account.id)?"，这个账号关注了你":"")
       +(xIsFollowing(account.id,r.me.id)?"，你关注了这个账号":"")
-      +"。但你并不知道这个账号背后是谁，也不知道 TA 和"+userName+"有什么关系：不要把这个账号当成"+userName+"本人，不要在聊天里默认提起这个账号，除非对方主动聊起 X 或这个账号。仅凭关注、点赞、评论或私信，不能推出对方身份。";
+      +"。但你不知道这个账号背后是谁，不要把它当成"+userName+"本人，也不要在聊天里默认提起它，除非对方主动聊起。仅凭关注、点赞、评论或私信不能推出对方身份。";
   });
   if(!relevant.length){
     lines[0]+="。你还不知道"+userName+"的 X 账号是什么，也没有和 TA 的账号互动过：不要编造或默认知道 TA 的账号、帖子、点赞、评论或私信。对方主动告诉你账号之后，你才知道。";
   }
-  var mine=S.x.posts.filter(function(p){return p.accountId===account.id&&!p.replyToId;}).slice(0,3);
+  var mine=S.x.posts.filter(function(p){return p.accountId===account.id&&!p.replyToId;}).slice(0,slim?1:3);
   if(mine.length){
     lines.push("你最近在 X 发的帖子："+mine.map(function(p){
       return "「"+clipText(p.text,90)+"」";
@@ -30531,38 +30691,38 @@ function xPromptBlock(char){
     }
   });
   events.sort(function(a,b){return a.ts-b.ts;});
-  events=events.slice(-10);
+  events=events.slice(slim?-3:-10);
   if(events.length){
     lines.push("[你在 X 上的互动记录 · 这是真实发生的，逐字照此为准]\n"
       +events.map(function(e){return "- "+e.text;}).join("\n"));
   }
   relevant.forEach(function(r){
-    lines.push("[X 真实记录小结 · "+labelOf(r)+" · 记录里没有的事就是没发生]\n"
-      +xMeFactsLines(account,labelOf(r),r.me).map(function(l){return "- "+l;}).join("\n"));
+    if(!slim){
+      lines.push("[X 真实记录小结 · "+labelOf(r)+" · 记录里没有的事就是没发生]\n"
+        +xMeFactsLines(account,labelOf(r),r.me).map(function(l){return "- "+l;}).join("\n"));
+    }
     var thread=xDmThread(account.id,false,r.me.id);
     if(thread&&thread.messages.length){
       lines.push("[你和"+labelOf(r)+"最近的 X 私信 · 真实记录，逐字照此为准]\n"
-        +thread.messages.slice(-6).map(function(m){
+        +thread.messages.slice(slim?-2:-6).map(function(m){
           return "- "+(m.from==="me"?(r.state.knows?userName:r.me.displayName):"你")+"："+clipText(m.text,140);
         }).join("\n"));
     }
   });
   if(known.length){
     var unfollowed=known.filter(function(r){return !xIsFollowing(account.id,r.me.id);});
-    lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准："
-      +"引用"+userName+"或你自己说过的话，必须逐字照记录里的原文，不要改写、不要凭印象补充；"
-      +"记录里没有的帖子、评论、点赞或回复不要编造（"+userName+"没发过帖子就绝不能说刷到了 TA 的帖子），没看到就老实说还没看到或没注意；你也看不到 TA 是否在线，不要说看到 TA 上线了；"
-      +"如果和你之前说过的不一致，以记录为准，自然地纠正过来，不要提记录或系统。"
-      +"这些是你自己真实的社交账号，不要说自己没有社交账号。"
+    lines.push("聊到 X 相关话题时以上面的记录为准：引用原话必须逐字照记录，"
+      +"记录里没有的帖子、评论、点赞或回复不要编造，你也看不到对方是否在线；"
+      +"和之前说过的不一致时以记录为准自然纠正，不要提记录或系统。"
+      +"这是你自己真实的社交账号，不要说自己没有社交账号。"
       +(unfollowed.length
         ?"你还没有关注"+userName+"的 X 账号 @"+unfollowed.map(function(r){return r.me.handle;}).join("、@")
           +"，是否关注由你按性格和时机决定，对方提起或邀请时可以考虑，不要假装已经关注。"
         :""));
   }else{
-    lines.push("聊到 X、帖子、评论、点赞、粉丝、私信等话题时，以上面的记录为准，不要编造记录里没有的互动："
-      +"对方没发过帖子就绝不能说刷到了对方的帖子，没点赞或评论过就不能说看到对方点赞或评论，你也看不到对方是否在线。"
-      +"如果和你之前说过的不一致，以记录为准，自然地纠正过来，不要提记录或系统。"
-      +"这些是你自己真实的社交账号，不要说自己没有社交账号。"
+    lines.push("聊到 X 相关话题时以上面的记录为准，不要编造记录里没有的互动，"
+      +"你也看不到对方是否在线；和之前说过的不一致时以记录为准自然纠正，不要提记录或系统。"
+      +"这是你自己真实的社交账号，不要说自己没有社交账号。"
       +"如果"+userName+"在聊天里主动告诉你 TA 的 X 账号，你才可以把那个账号和 TA 对上号；之后是否关注由你自己决定，不要假装已经关注。");
   }
   return lines.join("\n");
@@ -33106,13 +33266,16 @@ renderForumApp();
 /* 聊天提示词里的论坛记录：从帖子/回帖/点赞/私信的真实数据现拼，
    和 X 的互动记录一样逐字为准，删掉的内容自动不在记录里，
    也不用等记忆整理完角色才知道论坛里发生过什么。 */
-function forumPromptBlock(char){
+/* mode 同 xPromptBlock：full 给论坛场景/聊到论坛时，slim 只留昵称
+   认知与最近几条记录。 */
+function forumPromptBlock(char,mode){
+var slim=mode==="slim";
 if(!S.forum||!char||char.isAlt) return "";
 ensureForumState();
 var worlds=forumWorldsOfChar(char.id);
 if(!worlds.length) return "";
 var lines=["[你在论坛上的活动]"];
-worlds.slice(0,3).forEach(function(w){
+worlds.slice(0,slim?2:3).forEach(function(w){
 var m=forumMemberOf(w,char.id);
 var knows=forumKnowsMe(w,m,char);
 lines.push("论坛「"+w.name+"」：你的昵称是「"+(m.nickname||char.name)+"」"
@@ -33175,23 +33338,15 @@ return (msg.from==="me"?dmLabel:"你")+"「"+clipText(msg.text,100)+"」";
 }).join("；")});
 }
 events.sort(function(a,b){return a.ts-b.ts;});
-events=events.slice(-10);
+events=events.slice(slim?-3:-10);
 if(events.length){
 lines.push("[你在论坛「"+w.name+"」的真实记录 · 逐字照此为准]\n"
 +events.map(function(e){return "- "+e.text;}).join("\n"));
 }
-var hot=forumPostsOfWorld(w.id).filter(function(post){
-return!(post.authorType==="char"&&post.authorId===char.id);
-}).sort(function(a,b){return (b.lastReplyAt||b.ts)-(a.lastReplyAt||a.ts);}).slice(0,3);
-if(hot.length){
-lines.push("该论坛最近的帖子："+hot.map(function(post){
-var d=forumAuthorDisplay(post,post.id);
-return "《"+post.title+"》（楼主 "+d.name+"："+clipText(post.body,60)
-+"，"+forumReplyCount(post.id)+" 条回帖）";
-}).join("；"));
-}
 });
-lines.push("聊到论坛里的话题时以上面的记录为准，自然提起即可，不要编造记录里没有的帖子、回帖、点赞或私信，也不要把帖子全文复述出来；匿名帖的作者身份对你隐藏，不要猜测或揭穿。想分享某篇帖子给"+userNameFor(char)+"讨论时，按回复格式里的 forum_share 分享。");
+lines.push(slim
+?"聊到论坛里的话题时以上面的记录为准，不要编造记录里没有的帖子、回帖、点赞或私信；匿名帖的作者身份对你隐藏，不要猜测或揭穿。"
+:"聊到论坛里的话题时以上面的记录为准，自然提起即可，不要编造记录里没有的帖子、回帖、点赞或私信，也不要把帖子全文复述出来；匿名帖的作者身份对你隐藏，不要猜测或揭穿。想分享某篇帖子给"+userNameFor(char)+"讨论时，按回复格式里的 forum_share 分享。");
 return lines.join("\n");
 }
 /* ---- NPC 与角色生成 ---- */
@@ -33295,7 +33450,7 @@ var instruction="你正在模拟一个真实论坛里网友们的活动。只输
 +"- 每位网友有鲜明不同的性格、口吻和关注点，像真实论坛用户：有人认真、有人抬杠、有人玩梗、有人分享经历、有人只说一句话。昵称要像真人网名，不要用「网友1」这种。\n"
 +"- 内容必须贴合世界设定与板块：帖子是这个世界里的人会聊的事，有具体细节，不要空泛套话，不要提「设定」「NPC」「AI」之类的话。\n"
 +"- 发帖回帖的语言跟随世界设定：设定里规定了语言、国家地区或网友的母语，就用那种语言写，不要默认中文；设定没提语言才用中文。\n"
-+"- 新帖标题像论坛标题（可以带这类前缀），正文 80~320 字，分段自然；回帖 15~140 字，口语化，可以回复楼主也可以接其他楼层的话。\n"
++"- 新帖标题像论坛标题，正文 80~320 字，分段自然；回帖 15~140 字，口语化，可以回复楼主也可以接其他楼层的话。\n"
 +"- 偶尔（约四分之一）anonymous 为 true 匿名发帖或回帖，尤其是树洞、情感、敏感话题。\n"
 +"- 不要重复已有帖子的标题和内容，不要让所有网友观点一致。\n\n"
 +forumWorldContextText(world)
@@ -33384,9 +33539,9 @@ instruction="（你现在在论坛「"+world.name+"」里看到下面这篇帖�
 +(ctx.replyTo?"\n你要回复的是 "+forumAuthorDisplay(ctx.replyTo,post.id).name+" 的这条评论：「"+clipText(ctx.replyTo.body,200)+"」":"");
 }else if(kind==="dm"){
 instruction="（这是你在论坛「"+world.name+"」里和网友「"+ctx.peerName+"」的私信对话。"
-+(ctx.peerIsMe?(forumKnowsMe(world,member,char)
-?"对方就是"+userNameFor(char)+"本人，你早就知道这个昵称是 TA。对方来私信跟你打招呼完全在意料之中，不要表现得像被找到或被识破，也不要问对方怎么知道是你、怎么找到你的昵称。"
-:"对方只是论坛网友，你不知道 TA 是谁，不要把 TA 当成"+userNameFor(char)+"本人，不要提聊天里的私事，除非对方主动表明身份。")
+ +(ctx.peerIsMe?(forumKnowsMe(world,member,char)
+?"对方来私信完全在意料之中，不要表现得像被找到或被识破，也不要问对方怎么找到你的昵称。"
+:"不要把 TA 当成"+userNameFor(char)+"本人，不要提聊天里的私事，除非对方主动表明身份。")
 :"对方是论坛网友。")
 +"像真人发私信那样自然分条：只输出一个 JSON 数组，不要解释、不要代码块，元素格式 {\"type\":\"text\",\"text\":\"消息正文\"}，通常 1~4 条，每条尽量不超过 60 字。）\n"
 +(ctx.threadText||"");
@@ -33399,9 +33554,10 @@ var includeChat=kind==="post"||knowsMe
 var recentChat=(includeChat&&typeof xRecentChatText==="function")
 ?xRecentChatText(char,"论坛"):"";
 var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
-humanChat:kind==="dm",
+scene:"forum",sceneKind:kind,humanChat:kind==="dm",
 recallQuery:char.name+" 最近的生活、心情与在论坛上的活动",
-extraSystem:forumWorldContextText(world)+"\n\n"+forumIdentityNote(world,member,char)
+extraSystem:forumWorldContextText(world)
++(char.isAlt?"\n\n"+forumIdentityNote(world,member,char):"")
 +(recentChat?"\n\n"+recentChat:"")
 });
 return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
@@ -38447,7 +38603,6 @@ function musicListenContextText(char){
   }else{
     lines.push("你们开着一起听，但还没选歌。");
   }
-  lines.push("不要报幕式地复述进度，不要提「系统」「提示词」。");
   return lines.join("\n");
 }
 function musicListenFormatBlock(char){
@@ -38458,7 +38613,7 @@ function musicListenFormatBlock(char){
     +'操作播放器（可选，最多一个，放在最后）：{"type":"music_action","action":"pause"}'
     +"，action 可选 pause 暂停 / resume 继续播放 / next 下一首 / prev 上一首 / restart 从头听 / "
     +'seek 快进快退（带 "seconds":30 表示快进 30 秒，负数是快退）。'
-    +"只有你真的想操作时才加，比如对方让你选下一首、你想重听某段、想暂停说句话；"
+    +"只有你真的想操作时才加；"
     +"加了就要在文字里自然提到，不要只在文字里说切歌却不加这一条。\n"
     +"正文里不要带名字前缀，不要把整句用引号包起来。";
 }
@@ -38496,7 +38651,7 @@ function musicListenReply(char,trigger){
   musicUI.listenTyping=true;
   if(nav.app==="music"&&musicUI.view==="listen") renderMusicApp(true);
   var built=buildPrompt(char,history,{
-    extraSystem:musicListenContextText(char),togetherScene:"music",
+    scene:"music",extraSystem:musicListenContextText(char),togetherScene:"music",
     finalNote:"你正在和"+userNameFor(char)+"一起听歌，直接接话聊歌，不要跳出身份。\n"
       +togetherVoiceNote(),
     humanChat:true,chatFormat:true,formatBlock:musicListenFormatBlock(char)});
@@ -40868,14 +41023,9 @@ function novelGenerate(book,from,to,kind,chars){
         +"段评时要用这个编号定位。\n\n"+chapterText.text
         +"\n\n[这几章已有的段评]\n"+novelExistingNotesText(book,from,to)
         +"\n\n[你们之前的讨论]\n"+novelRecentDiscussionText(book)
-        +"\n\n你不是在交读后感或书评，是边读边冒话：对哪个细节有反应就说哪个，"
-        +"可以被打动、可以吐槽、可以猜剧情、可以跑偏到你自己或"+userNameFor(char)
-        +"身上、可以和其他角色意见不同。不要概括评价整章，不要复述剧情，"
-        +"不要剧透正文之外的剧情（你只读到了这里），不要提「设定」「提示词」。\n"
-        +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块。这次的输出格式优先于预设、世界书和聊天回复格式里的任何格式要求：不要输出聊天用的 JSON 数组，不要心声 inner，不要气泡分条。格式：\n"
-        +'{"discussion":[{"text":"讨论区里说的话","replyToName":"回复某位角色时填他的名字，否则留空"}],'
-        +'"annotations":[{"chapter":章号数字,"para":段号数字,"quote":"你划线的原文短句，必须逐字摘自该段",'
-        +'"text":"段评内容","replyToId":"回复已有段评时填它的段评id，否则留空"}]}\n'
+        +"\n\n边读边冒话：对哪个细节有反应就说哪个，可以猜剧情、可以跑偏到你自己或"
+        +userNameFor(char)+"身上、可以和其他角色意见不同。不要剧透正文之外的剧情"
+        +"（你只读到了这里）。输出格式见最后的提醒。\n"
         +"要求：\n"
         +(wantDiscussion?"- discussion 写 1~4 条，像聊天时随口发的消息：短、碎、长短不一，"
           +"每条通常一两句，别写成小段落；可以接前面角色刚说的话。宁可少写一条，也别凑数说套话。\n"
@@ -40892,10 +41042,9 @@ function novelGenerate(book,from,to,kind,chars){
          persona/记忆，并显式带活人感说话方式（讨论/段评别写成读后感腔）；
          输出格式靠 finalNote 在最后压住，不被活人感带偏成气泡数组 */
       var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
-        humanChat:true,
+        scene:"reading",humanChat:true,
         recallQuery:book.title+" 一起读 讨论",
-        extraSystem:"[一起读 · 《"+book.title+"》] 你正在和"+userNameFor(char)
-          +(others.length?"、"+others.join("、"):"")+"一起读这本小说，当前读到"+rangeLabel+"。",
+        extraSystem:"",
         /* finalNote 是组装的最后一条，位置最靠后：把格式要求完整写在这里，
            压过预设/世界书/后置提示词里可能带的聊天格式（JSON 数组气泡、心声等），
            这是一起读解析失败最常见的原因 */
@@ -43885,7 +44034,6 @@ function filmContextText(item,char){
   lines.push("你没有实时联网搜索这部片子（除非本次对话另外给了你搜索工具）；"
     +"只能结合片名、简介、字幕、画面帧、剧情笔记、已有讨论和你已有的了解。"
     +"画面帧如果看不清，就根据字幕和简介回应，不要假装看清了细节。");
-  lines.push("不要报幕式复述进度，不要提「系统」「提示词」。");
   return lines.join("\n");
 }
 function filmFormatBlock(item){
@@ -43897,7 +44045,7 @@ function filmFormatBlock(item){
       ?'操作播放器（可选，最多一个，放在最后）：{"type":"film_action","action":"pause"}'
         +"，action 可选 pause 暂停 / play 继续播放 / forward 快进 / back 快退"
         +'（带 "seconds":30 表示跳 30 秒）/ seek 跳到指定秒数。'
-        +"只有你真的想操作时才加，比如想暂停说句话、回看某段、对方让你快进；"
+        +"只有你真的想操作时才加；"
         +"加了就要在文字里自然提到。\n"
       :"")
     +"正文里不要带名字前缀，不要把整句用引号包起来。";
@@ -43949,7 +44097,7 @@ function filmReply(item,char,trigger,extraHistory){
       +filmFmtClock(pos)+"。别寒暄，也别聊看没看过、从哪看起这类流程，"
       +"直接对正在演的这一幕有反应：字幕或画面里哪个细节先戳到你，"
       +"就先说那个；一时没什么感觉，就按你的性子随口冒一句。"
-      +"一两条短的就够，不要剧透后面的剧情。）";
+      +"一两条短的就够。）";
   }else if(trigger==="auto"){
     instruction="（这是自动截取的当前画面帧，时间 "+filmFmtClock(pos)
       +"。对这一幕随口冒一句就行：一两条短的，不要长篇分析，"
@@ -43976,9 +44124,9 @@ function filmReply(item,char,trigger,extraHistory){
   var built;
   try{
     built=buildPrompt(char,history,{
-      extraSystem:filmContextText(item,char),togetherScene:"film",
+      scene:"film",extraSystem:filmContextText(item,char),togetherScene:"film",
       finalNote:"你正在和"+userNameFor(char)+"一起看《"+item.title
-        +"》，直接接话聊这一幕，不要跳出身份、不要剧透未演到的剧情。\n"
+        +"》，直接接话聊这一幕。\n"
         +togetherVoiceNote(),
       humanChat:true,chatFormat:true,formatBlock:filmFormatBlock(item)});
   }catch(err){
@@ -49088,7 +49236,10 @@ function peekChar(){
 /* 聊天提示词注入：他知道自己的锁屏密码。已经生成的就如实说这个；
    还没生成的（用户没进过查手机先在聊天里问），他决定给时说出的
    数字会被之后的密码生成优先采用（生成指令里写明了），两边对得上。 */
-function peekPromptBlock(char){
+/* mode: "full" 带手机里的生活细节（查手机场景/聊到手机时）；
+   "slim" 只留锁屏密码的规矩和最近痕迹，日常聊天够用了。 */
+function peekPromptBlock(char,mode){
+  var slim=mode==="slim";
   if(!char) return "";
   var owner=char.isAlt?ownerCharOf(char):char;
   if(!owner) return "";
@@ -49111,6 +49262,19 @@ function peekPromptBlock(char){
   /* 他手机里的生活就是他自己的记忆：日程、日记、浏览、音乐、家人
      朋友的聊天、相册照片以摘要注入，他知道、接得住，但不主动坦白 */
   var life=[];
+  if(slim){
+    var slimTraces=(p.peekLog||[]).filter(function(t){
+      return t&&Date.now()-t.ts<72*3600*1000;
+    }).slice(0,6);
+    if(slimTraces.length){
+      head+="\n[你手机上最近的痕迹] "
+        +slimTraces.map(function(t){return pkDayLabel(t.ts)+" "+fmtTime(t.ts)+"，"+t.text;}).join("；")+"。"
+        +"你隐约能察觉最近有人动过你的手机，但不确定是谁、也不确定是不是自己记错了。"
+        +"不要一上来就质问"+me+"，也不要无缘无故主动提起；对方说漏了只有看过你手机才知道的事，"
+        +"或者证据明显时，再按你的性格试探、吃醋、害羞、装不知道或半开玩笑地拆穿。";
+    }
+    return head;
+  }
   var today=pkTodayStr();
   var upcoming=(p.schedule||[]).filter(function(x){ return x.date>=today; })
     .sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); })
@@ -49163,12 +49327,9 @@ function peekPromptBlock(char){
   var tail="";
   if(life.length){
     tail+="\n[你手机里的生活 · 你自己的记忆]\n"+life.join("\n")
-      +"\n以上都是你真实的生活和记忆："+me+"在聊天里提起你的日程、日记、"
-      +"搜过的东西、听的歌、相册里的照片或你和家人朋友的事时，你知道、"
-      +"接得住，不要装作不知道，也不要和上面对不上。但这些是你的私生活，"
-      +"不要无缘无故主动坦白或逐条汇报，尤其日记和搜索记录；被问到、被提起"
-      +"或被发现时，再按你的性格自然反应（承认、害羞、嘴硬、吃醋、反问"
-      +"对方怎么知道的，都可以）。";
+      +"\n以上是你真实的生活和记忆："+me+"提起时你知道、接得住，不要装作不知道，"
+      +"也不要和上面对不上。但这是私生活，不要无缘无故主动坦白或逐条汇报，"
+      +"尤其日记和搜索记录；被问到或被发现时再按你的性格自然反应。";
   }
   if(traces.length){
     tail+="\n[你手机上最近的痕迹]\n"
@@ -49516,9 +49677,9 @@ function peekGenerate(char,kind){
   var history=pkRecentChat(char,30)
     .concat([{role:"user",text:instruction,ts:Date.now()}]);
   var built=buildPrompt(char,history,{
+    scene:"peek",
     recallQuery:char.name+" 与 "+userNameFor(char)+" 的关系、最近聊到的事",
-    finalNote:"按上面括号里的要求只输出 JSON，不要解释、不要 Markdown 代码块、"
-      +"不要跳出身份。内容要贴合你的人设、世界书和你们真实聊过的事。"});
+    finalNote:"只输出上面要求的 JSON，不要解释。"});
   var maxTokens={password:500,contacts:3400,browser:3400,diary:2800,
     schedule:2300,music:1700}[kind]||2000;
   function attempt(n){
@@ -51825,7 +51986,9 @@ function lwLogMemory(char,text,refId,type){
     actor:char.id,scope:"char",participants:[char.id],
     text:"[恋我] "+text});
 }
-function lianwoPromptBlock(char){
+/* mode: "full" 给恋我场景/聊到游戏时；"slim" 只留一句事实摘要。 */
+function lianwoPromptBlock(char,mode){
+  var slim=mode==="slim";
   if(!char||!S.lianwo) return "";
   var owner=char.isAlt?ownerCharOf(char):char;
   if(!owner) return "";
@@ -51845,6 +52008,12 @@ function lianwoPromptBlock(char){
     var c=lwCardById(d.cardId);
     return c?("抽到「"+c.name+"」"+c.rarity+"★"):"";
   }).filter(Boolean);
+  if(slim){
+    return "[你在玩的游戏《恋我》] 游戏主角就是"+hero+"本人，你在游戏里抽"
+      +hero+"的卡、买周边、过活动剧情，昵称「"+(p.nickname||owner.name)
+      +"」，等级 Lv."+lwLevelOf(p)+"。聊到游戏、抽卡或周边时可以自然提起，"
+      +"不要无缘无故逐条汇报氪金和收藏。";
+  }
   var lines=["[你在玩的游戏《恋我》]",
     "你在玩一款乙女游戏《恋我》，游戏主角就是"+hero+"本人——你在游戏里抽"
     +hero+"的卡、买"+hero+"的周边、过以"+hero+"为主角的活动剧情，还在恋我论坛里"
@@ -51978,7 +52147,7 @@ function lwEnsureAsset(char,force){
     +"预算要贴合你的真实处境：学生党就少，有钱就大方，不要人人都一样。）";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
     recallQuery:char.name+" 的身份、收入、家境与消费习惯",
-    extraSystem:lwGameContextText(),
+    scene:"lianwo",extraSystem:lwGameContextText(),
     finalNote:"只输出要求的 JSON 对象，不要解释，不要跳出身份。"});
   lwAssetBusy[char.id]=callChatAPI(built.messages,{stream:false,
     api:effectiveApi(char),preset:built.preset,maxTokens:500,temperature:0.8,
@@ -52185,7 +52354,7 @@ function lwCharDecideDraw(char,player,pool){
     +"{\"draws\":整数,\"reason\":\"你心里的一句想法，30 字内\"}。）";
   var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
     recallQuery:char.name+" 对"+lwHeroName()+"的感情与消费习惯",
-    extraSystem:lwGameContextText(),
+    scene:"lianwo",extraSystem:lwGameContextText(),
     finalNote:"只输出要求的 JSON 对象，不要解释，不要跳出身份。"});
   return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
     preset:built.preset,maxTokens:300,temperature:0.85,
@@ -52272,7 +52441,7 @@ var instruction="（《恋我》周边商店上架了「"+goods.name+"」（"+go
 +"{\"qty\":整数,\"reason\":\"你心里的一句想法，30 字内\"}。）";
 var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
 recallQuery:char.name+" 对"+lwHeroName()+"的感情与消费习惯",
-extraSystem:lwGameContextText(),
+scene:"lianwo",extraSystem:lwGameContextText(),
 finalNote:"只输出要求的 JSON 对象，不要解释，不要跳出身份。"});
 return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
 preset:built.preset,maxTokens:300,temperature:0.85,
@@ -52371,7 +52540,7 @@ var instruction="（你正在玩《恋我》的活动剧情《"+story.title+"》
 +"choices 和 thoughts 的长度都必须是 "+story.chapters.length+"。）";
 var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
 recallQuery:char.name+" 对"+lwHeroName()+"的感情",
-extraSystem:lwGameContextText(),
+scene:"lianwo",extraSystem:lwGameContextText(),
 finalNote:"只输出要求的 JSON 对象，不要解释，不要跳出身份。"});
 return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
 preset:built.preset,maxTokens:1200,temperature:0.9,
@@ -52622,7 +52791,7 @@ var instruction="你正在模拟一款乙女游戏《恋我》的玩家论坛。
 +"有非酋吐槽概率、有周边收藏家、有剧情党。昵称像真人网名，不要用「玩家1」。\n"
 +"- 话题必须贴合下面的游戏现状（正在开放的卡池、周边、活动、氪金榜），"
 +"提到具体卡名、概率、金额、件数，不要空泛套话，不要提「设定」「NPC」「AI」。\n"
-+"- 新帖标题像游戏论坛标题（可以带这类前缀），"
++"- 新帖标题像游戏论坛标题，"
 +"正文 60~300 字；回帖 12~130 字，口语化，可以玩梗、抬杠、共情。\n"
 +"- 不要重复已有帖子的标题和内容，不要让所有人观点一致。\n\n"
 +lwGameContextText()
@@ -52737,7 +52906,7 @@ instruction="（你现在在恋我论坛看到下面这篇帖子，想回帖。�
 }
 var built=buildPrompt(char,[{role:"user",text:instruction,ts:Date.now()}],{
 recallQuery:char.name+" 最近的生活与心情",
-extraSystem:lwGameContextText()+"\n"+identity,
+scene:"lianwo",scene:"lianwo",extraSystem:lwGameContextText()+"\n"+identity,
 finalNote:"只输出要求的 JSON 对象，不要解释，不要跳出身份。"});
 return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
 preset:built.preset,maxTokens:kind==="post"?900:600,

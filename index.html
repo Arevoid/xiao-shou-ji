@@ -23263,7 +23263,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、工坊作品与它们的数据、仓库后端地址与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -49958,8 +49958,9 @@ function renderPeekLianwo(char,phone){
 /* ================= 仓库 app =================
    大家分享人设、世界书、桌面主题、聊天主题、应用、小组件的地方。
    后端默认预置公共 Cloudflare Worker，别的用户打开即可浏览导入，
-   无需填写或部署；仓库设置里可改成自建后端（代码在
-   assets/repo-backend/，设置里可复制/下载）。不编造假数据。
+   无需填写或部署；后端地址/小手机网址/自建部署说明对普通用户隐藏，
+   仓库设置页只显示账号登录，长按标题或连点 7 次打开高级设置
+   （代码在 assets/repo-backend/，高级设置里可复制/下载）。不编造假数据。
    登录走后端 GitHub OAuth，浏览和导入不用登录。
    分类与导入去向：人设→角色、世界书→世界书、桌面主题/聊天主题→美化
    对应主题库（两类严格区分）、应用/小组件→工坊（权限仍默认关）。
@@ -49993,6 +49994,7 @@ function ensureRepoState(){
     r.backend=REPO_DEFAULT_BACKEND;
   if(typeof r.appUrl!=="string"||!r.appUrl.trim())
     r.appUrl=REPO_DEFAULT_APP_URL;
+  if(typeof r.appUrlCustom!=="boolean") r.appUrlCustom=false;
   if(typeof r.token!=="string") r.token="";
   if(!r.user||typeof r.user!=="object") r.user=null;
   if(!r.imported||typeof r.imported!=="object"||Array.isArray(r.imported)) r.imported={};
@@ -50007,7 +50009,7 @@ function repoLoggedIn(){
   var r=ensureRepoState();
   return !!(r.token&&r.user);
 }
-var repoUI={view:"home",cat:"all",q:"",sort:"new",items:[],nextCursor:null,
+var repoUI={view:"home",cat:"all",q:"",sort:"new",items:[],nextCursor:null,advanced:false,
   loading:false,error:"",loadedOnce:false,detail:null,comments:[],
   commentsCursor:null,commentsLoading:false,mine:[],mineLoading:false,
   updates:[],updatesChecked:false,busy:false,
@@ -50015,7 +50017,7 @@ var repoUI={view:"home",cat:"all",q:"",sort:"new",items:[],nextCursor:null,
 function repoApi(path,opts){
   opts=opts||{};
   var base=repoBackend();
-  if(!base) return Promise.reject(new Error("还没配置后端地址"));
+  if(!base) return Promise.reject(new Error("仓库暂时连不上，稍后再试"));
   var headers={"Content-Type":"application/json"};
   var r=ensureRepoState();
   if(r.token) headers["Authorization"]="Bearer "+r.token;
@@ -50034,7 +50036,7 @@ function repoApi(path,opts){
         return data;
       });
     },function(){
-      throw new Error("连不上后端，检查地址填对没有、Worker 有没有部署成功");
+      throw new Error("仓库暂时连不上，稍后再试");
     });
 }
 function repoPreviewUrl(item){
@@ -50095,11 +50097,14 @@ function repoCaptureToken(){
 }
 function repoLogin(){
   var base=repoBackend();
-  if(!base){ toast("先在仓库设置里填后端地址"); return; }
-  var appUrl=ensureRepoState().appUrl;
+  if(!base){ toast("仓库暂时连不上，稍后再试"); return; }
+  var rs=ensureRepoState();
+  var appUrl=rs.appUrl;
+  if(!rs.appUrlCustom&&location.protocol==="https:")
+    appUrl=location.origin+location.pathname;
   var origin="";
   try{ origin=new URL(appUrl).origin; }catch(e){}
-  if(!origin){ toast("先在仓库设置里填小手机网址"); return; }
+  if(!origin){ toast("仓库暂时连不上，稍后再试"); return; }
   var popupUrl=base+"/auth/github?popup=1&origin="+encodeURIComponent(origin);
   var win=null;
   try{ win=window.open(popupUrl,"xsj-repo-login","width=520,height=680"); }
@@ -50357,6 +50362,42 @@ function repoHeadHTML(title,sub,rightHTML,backView){
     +(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div>'
     +(rightHTML||'<span class="head-spacer"></span>')+'</header>';
 }
+/* 高级设置隐藏入口：长按标题或连点 7 次打开，普通用户看不到后端相关项 */
+function repoOpenAdvanced(){
+  repoUI.advanced=true;
+  repoUI.view="settings";
+  renderRepoApp();
+  toast("高级设置已打开");
+  setTimeout(function(){
+    var el=$("#repo-advanced",screen);
+    if(el) el.scrollIntoView({behavior:"smooth"});
+  },60);
+}
+function repoBindTitleSecret(onTrigger){
+  var el=$(".head-title h2",screen);
+  if(!el) return;
+  el.style.userSelect="none";
+  el.style.webkitUserSelect="none";
+  el.style.webkitTouchCallout="none";
+  el.style.touchAction="manipulation";
+  var timer=null,taps=0,tapTimer=null,fired=false;
+  function clearTimer(){ if(timer){ clearTimeout(timer); timer=null; } }
+  el.addEventListener("pointerdown",function(){
+    fired=false; clearTimer();
+    timer=setTimeout(function(){ fired=true; taps=0; onTrigger(); },650);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+    el.addEventListener(ev,clearTimer);
+  });
+  el.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  el.addEventListener("click",function(){
+    if(fired){ fired=false; return; }
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer=setTimeout(function(){ taps=0; },3000);
+    if(taps>=7){ taps=0; onTrigger(); }
+  });
+}
 function repoBindBack(view){
   var el=$("#repo-back",screen);
   if(el) el.addEventListener("click",function(){
@@ -50396,12 +50437,12 @@ function repoCardHTML(item){
 function repoNoBackendHTML(){
   /* 正常情况下后端有预置默认值，走不到这里；留作兜底 */
   return '<div class="repo-empty"><div class="repo-empty-ico">'+ICONS.repo+'</div>'
-    +'仓库后端地址为空。<br>去仓库设置保存一次即可恢复预置的公共后端。'
-    +'<button class="btn-primary" id="repo-go-settings">去仓库设置</button>'
-    +'<button class="btn-ghost" id="repo-go-guide">自建后端说明</button></div>';
+    +'仓库暂时连不上，稍后再试。'
+    +'<button class="btn-primary" id="repo-go-settings">去仓库设置</button></div>';
 }
 function renderRepoApp(){
   ensureRepoState();
+  if(repoUI.view!=="settings") repoUI.advanced=false;
   if(repoUI.view==="detail"&&repoUI.detail) return renderRepoDetail();
   if(repoUI.view==="publish"&&repoUI.publish) return renderRepoPublish();
   if(repoUI.view==="mine") return renderRepoMine();
@@ -50434,8 +50475,7 @@ function renderRepoApp(){
       body+='<div class="repo-empty">正在加载…</div>';
     }else if(repoUI.error){
       body+='<div class="repo-empty">'+esc(repoUI.error)
-        +'<button class="btn-primary" id="repo-retry">重试</button>'
-        +'<button class="btn-ghost" id="repo-go-settings">检查后端设置</button></div>';
+        +'<button class="btn-primary" id="repo-retry">重试</button></div>';
     }else if(!repoUI.items.length){
       body+='<div class="repo-empty"><div class="repo-empty-ico">'+ICONS.repo+'</div>'
         +(repoUI.q?"没有搜到相关内容，换个关键词试试。"
@@ -50450,24 +50490,20 @@ function renderRepoApp(){
   screen.innerHTML=repoHeadHTML("仓库",
       repoBackend()?(repoLoggedIn()
         ?"已登录 · "+(r.user.name||r.user.login):"浏览导入不用登录")
-        :"还没接上后端",
+        :"暂时连不上",
       '<div class="repo-head-actions">'
       +'<button class="icon-btn" id="repo-mine" aria-label="我的分享与导入">'+ICONS.user+'</button>'
       +'<button class="icon-btn" id="repo-publish" aria-label="分享内容">'+ICONS.plus+'</button>'
-      +'<button class="icon-btn" id="repo-settings" aria-label="仓库设置">'+ICONS.gear+'</button>'
       +'</div>')
     +'<div class="scroll">'+body+'</div>'+homeBarHTML();
   bindNav(screen);
-  $("#repo-settings").addEventListener("click",function(){
-    repoUI.view="settings"; renderRepoApp();
-  });
+  repoBindTitleSecret(repoOpenAdvanced);
   $("#repo-mine").addEventListener("click",function(){
     repoUI.view="mine"; renderRepoApp(); repoLoadMine();
   });
   $("#repo-publish").addEventListener("click",function(){
     if(!repoBackend()){
-      repoUI.view="settings"; renderRepoApp();
-      toast("先填后端地址，部署说明在设置里");
+      toast("仓库暂时连不上，稍后再试");
       return;
     }
     if(!repoLoggedIn()){
@@ -50483,14 +50519,6 @@ function renderRepoApp(){
   var goSettings=$("#repo-go-settings",screen);
   if(goSettings) goSettings.addEventListener("click",function(){
     repoUI.view="settings"; renderRepoApp();
-  });
-  var goGuide=$("#repo-go-guide",screen);
-  if(goGuide) goGuide.addEventListener("click",function(){
-    repoUI.view="settings"; renderRepoApp();
-    setTimeout(function(){
-      var el=$("#repo-guide",screen);
-      if(el) el.scrollIntoView({behavior:"smooth"});
-    },60);
   });
   var banner=$("#repo-updates-banner",screen);
   if(banner) banner.addEventListener("click",function(){
@@ -51022,10 +51050,6 @@ function renderRepoMine(){
   if(goSettings) goSettings.addEventListener("click",function(){
     repoUI.view="settings"; renderRepoApp();
   });
-  var goGuide=$("#repo-go-guide",screen);
-  if(goGuide) goGuide.addEventListener("click",function(){
-    repoUI.view="settings"; renderRepoApp();
-  });
   $all("[data-repo-item]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       repoOpenDetail(el.getAttribute("data-repo-item"));
@@ -51043,15 +51067,26 @@ function renderRepoSettings(){
   var steps="1. Cloudflare 控制台建 D1 数据库，Console 里执行 schema.sql\n"
     +"2. 建 KV 命名空间\n"
     +"3. 建 Worker，贴入 worker.js 代码并部署，得到 workers.dev 地址\n"
-    +"4. Worker 的 Settings → Bindings：D1 绑定名 DB，KV 绑定名 FILES\n"
+    +"4. Worker 的 Settings \u2192 Bindings：D1 绑定名 DB，KV 绑定名 FILES\n"
     +"5. GitHub 建 OAuth App，回调地址填 Worker 地址 + /auth/callback\n"
     +"6. Worker 变量：GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET（Secret）、"
     +"SESSION_SECRET（Secret）、ALLOWED_ORIGINS（你的小手机域名）、"
     +"ADMIN_LOGINS（你的 GitHub 用户名）\n"
     +"7. 回到这里填 Worker 地址，保存并测试连接，再用 GitHub 登录";
-  screen.innerHTML=repoHeadHTML("仓库设置","后端地址与登录",
-      '<span class="head-spacer"></span>',"home")
-    +'<div class="scroll">'
+  /* 普通用户只看到账号登录；后端地址、小手机网址、自建部署说明
+     藏在高级设置里，长按本页标题或连点 7 次打开。 */
+  var account=repoLoggedIn()
+    ?'<div class="group"><div class="row"><div class="repo-me-row">'
+      +avatarHTML(r.user.name||r.user.login,r.user.avatar)
+      +'<div class="r-main"><div class="r-title">'
+      +esc(r.user.name||r.user.login)+'</div>'
+      +'<div class="r-sub">@'+esc(r.user.login)+' \u00b7 GitHub</div></div></div>'
+      +'<button class="btn-ghost" id="repo-logout" style="width:auto;min-height:40px;padding:0 18px">退出</button>'
+      +'</div></div>'
+    :'<button class="btn-ghost" id="repo-login">用 GitHub 登录</button>'
+      +'<p class="hint">浏览和导入不用登录；分享、点赞、评论需要。登录走 GitHub 授权，小手机不会拿到你的 GitHub 密码。</p>';
+  var advanced=!repoUI.advanced?""
+    :'<div class="repo-section-title" id="repo-advanced">高级设置</div>'
     +'<div class="field-label">后端地址（Cloudflare Worker）</div>'
     +'<input class="text-input" id="repo-backend" type="url" '
     +'placeholder="'+REPO_DEFAULT_BACKEND+'" value="'
@@ -51062,17 +51097,6 @@ function renderRepoSettings(){
     +esc(r.appUrl)+'">'
     +'<div style="height:12px"></div>'
     +'<button class="btn-primary" id="repo-backend-save">保存并测试连接</button>'
-    +'<div class="field-label">账号</div>'
-    +(repoLoggedIn()
-      ?'<div class="group"><div class="row"><div class="repo-me-row">'
-        +avatarHTML(r.user.name||r.user.login,r.user.avatar)
-        +'<div class="r-main"><div class="r-title">'
-        +esc(r.user.name||r.user.login)+'</div>'
-        +'<div class="r-sub">@'+esc(r.user.login)+' · GitHub</div></div></div>'
-        +'<button class="btn-ghost" id="repo-logout" style="width:auto;min-height:40px;padding:0 18px">退出</button>'
-        +'</div></div>'
-      :'<button class="btn-ghost" id="repo-login">用 GitHub 登录</button>'
-        +'<p class="hint">浏览和导入不用登录；分享、点赞、评论需要。登录在后端走 GitHub 授权，小手机不会拿到你的 GitHub 密码。</p>')
     +'<div class="repo-section-title" id="repo-guide">自建后端（可选）</div>'
     +'<p class="repo-steps">'+esc(steps)+'</p>'
     +'<div style="height:14px"></div>'
@@ -51082,10 +51106,41 @@ function renderRepoSettings(){
     +'<button class="btn-ghost" id="repo-dl-schema">下载建表 SQL</button>'
     +'<button class="btn-ghost" id="repo-dl-readme">下载完整说明</button>'
     +'</div>'
-    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。分享默认直接公开。</p>'
+    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。小手机网址保持默认时，登录后自动返回当前打开的网址；填了别的网址则返回那里。分享默认直接公开。</p>'
+    +'<div style="height:11px"></div>'
+    +'<button class="btn-ghost" id="repo-advanced-hide">收起高级设置</button>';
+  screen.innerHTML=repoHeadHTML("仓库设置","账号",
+      '<span class="head-spacer"></span>',"home")
+    +'<div class="scroll">'
+    +'<div class="field-label">账号</div>'
+    +account
+    +advanced
     +'</div>'+homeBarHTML();
   bindNav(screen);
   repoBindBack("home");
+  repoBindTitleSecret(function(){
+    if(repoUI.advanced){
+      repoUI.advanced=false;
+      renderRepoApp();
+      toast("高级设置已收起");
+    }else repoOpenAdvanced();
+  });
+  var loginBtn=$("#repo-login",screen);
+  if(loginBtn) loginBtn.addEventListener("click",function(){
+    var input=$("#repo-backend",screen);
+    if(input){
+      var v=input.value.trim().replace(/\/+$/,"")||REPO_DEFAULT_BACKEND;
+      if(v!==r.backend){ r.backend=v; save(); }
+    }
+    repoLogin();
+  });
+  var logoutBtn=$("#repo-logout",screen);
+  if(logoutBtn) logoutBtn.addEventListener("click",repoLogout);
+  if(!repoUI.advanced) return;
+  $("#repo-advanced-hide").addEventListener("click",function(){
+    repoUI.advanced=false;
+    renderRepoApp();
+  });
   $("#repo-backend-save").addEventListener("click",function(){
     /* 清空保存 = 恢复预置的公共后端/小手机网址 */
     var v=$("#repo-backend",screen).value.trim().replace(/\/+$/,"")
@@ -51101,12 +51156,13 @@ function renderRepoSettings(){
       return;
     }
     r.appUrl=appUrl;
+    r.appUrlCustom=appUrl!==REPO_DEFAULT_APP_URL;
     var changed=v!==r.backend;
     r.backend=v;
     if(changed){ r.token=""; r.user=null; repoUI.loadedOnce=false;
       repoUI.items=[]; repoUI.updatesChecked=false; }
     save();
-    toast("正在测试连接…");
+    toast("正在测试连接\u2026");
     repoApi("/api/health").then(function(data){
       if(data&&data.name==="xiaoshouji-repo"){
         toast("连接成功，这是小手机仓库后端");
@@ -51118,15 +51174,6 @@ function renderRepoSettings(){
       toast(err.message||"连接失败");
     });
   });
-  var loginBtn=$("#repo-login",screen);
-  if(loginBtn) loginBtn.addEventListener("click",function(){
-    var v=$("#repo-backend",screen).value.trim().replace(/\/+$/,"")
-      ||REPO_DEFAULT_BACKEND;
-    if(v!==r.backend){ r.backend=v; save(); }
-    repoLogin();
-  });
-  var logoutBtn=$("#repo-logout",screen);
-  if(logoutBtn) logoutBtn.addEventListener("click",repoLogout);
   $("#repo-copy-worker").addEventListener("click",function(){
     repoFetchAssetText("worker.js").then(function(text){
       workshopCopyText(text);

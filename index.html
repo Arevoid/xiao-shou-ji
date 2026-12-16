@@ -11265,7 +11265,8 @@ function generateRequestContent(owner,kind,reaction){
   var history=((S.chats[owner.id]||(snap&&snap.chats)||[]))
     .filter(function(m){return m.role!=="system";}).slice(-20);
   var built=buildPrompt(apiChar,history.concat([{role:"user",text:instruction,ts:Date.now()}]),
-    {recallQuery:owner.name+" 与 "+me+" 的关系、最近的争执与未说完的话",
+    {channel:"text",
+     recallQuery:owner.name+" 与 "+me+" 的关系、最近的争执与未说完的话",
      finalNote:"按上面括号里的要求完成这次申请，不要跳出身份、不要解释设定，只输出要求的内容。"});
   return callChatAPI(built.messages,
     {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600,usageSource:"聊天 · "+owner.name+(isAlt?" 小号申请":" 好友申请")})
@@ -12487,7 +12488,8 @@ function innerVoiceLine(scope){
     +'它可以和你接下来要发的话完全相反，嘴上越是若无其事，心里越可以翻江倒海，不必自洽给外人看。'
     +'真人的念头是碎的：大多时候就一小句、半句，甚至几个字，情绪真上来了才多一点；可以没头没尾、可以跳、可以重复、可以跑偏到身体感受或一件小事上，贴合你的性格、你和'+scope+'的关系、以及刚才发生的事就行。'
     +'不要写完整：不要起承转合，不要先交代你看见了什么再总结自己的心情，不要解释你为什么这样想、接下来打算怎么做，也不要把情绪分析透、说圆满——念头闪到哪算哪，停在半截也可以。'
-    +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情、可爱或有戏而表演。';
+    +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情、可爱或有戏而表演。'
+    +'心声里也别假装看见了对方的表情、眼神和动作——你们是隔着手机发消息，你看不到对方此刻的样子。';
 }
 /* 一起看/一起听/一起读共用的说话提醒：这几个场景的任务说明都很长
    （实时状态、字幕歌词、章节正文、输出格式），模型容易滑进主持人/
@@ -12506,6 +12508,64 @@ function togetherVoiceNote(){
     +"和你们的关系说话：该吐槽就吐槽，该别扭吃醋就别扭，没感觉就敷衍，"
     +"不用无条件捧场，也不用装懂。不要重复你之前说过的话和句式骨架，"
     +"之前那么说过，这次就换个说法、换个角度。";
+}
+/* 线上渠道锚定（命脉，在代码里，不进可编辑预设）：以前只有回复格式里
+   一句弱弱的「用手机发消息」，而人设 scenario 被标成「你现在所处的场景」、
+   示例对话/世界书/记忆/线下近况/旧消息里又全是面对面描写，模型就把
+   线上聊天当成同处一室——对方发个「？」都能回「别这么看着我」。
+   所以和语言规定同级处理：buildPrompt 最前面放完整版、最后提醒再复述
+   一遍短版。只进文字对话（私聊/群聊/主动消息/好友申请/X·论坛私信/
+   一起看听读，opts.channel==="text" 或 chatFormat/humanChat 默认）；
+   语音通话只能听声、视频通话只能看镜头，各有自己的版本；线下走
+   buildOfflinePrompt，不带。措辞只用「对方」不点名：X/论坛私信里
+   对方可能还是陌生网友，不能把用户名字漏进去。 */
+function channelAnchorBlock(channel){
+  if(channel==="voice-call"){
+    return "[通话 · 不在同一空间 · 最高优先级]\n"
+      +"你和对方不在同一个地方，是在打语音电话：你只能听见对方的声音，"
+      +"看不到对方的脸、眼神、表情、动作和身边的环境。不要说「别这么看着我」"
+      +"这类只有面对面或视频才成立的话，也不要断言对方此刻的样子和动作，"
+      +"除非对方亲口告诉你。人设里的场景、示例对话、记忆、线下近况和旧消息里"
+      +"出现的面对面、同处一室，都是背景或过去发生的事，不代表现在在一起，"
+      +"不要延续成现在面对面。";
+  }
+  if(channel==="video-call"){
+    return "[视频通话 · 不在同一空间 · 最高优先级]\n"
+      +"你和对方不在同一个房间，只能通过镜头看见彼此：镜头里能看到的可以"
+      +"自然反应，镜头外的不要编，也不要假装对方就在你身边、伸手就能碰到。";
+  }
+  return "[线上聊天 · 不在同一空间 · 最高优先级]\n"
+    +"你和对方现在不在同一个地方，是各自拿着手机在线上发消息——私聊、群聊、"
+    +"私信、一起看/听/读都一样，对方本人不在你身边（一起看/听/读时共享的"
+    +"视频、歌、书内容本身你可以正常反应）。你只能看到对方发来的文字、图片、"
+    +"语音、表情包和位置，看不到对方的脸、眼神、表情、动作、穿着、手里拿着"
+    +"什么，也看不到对方身边的环境和对方手机屏幕上在看什么；对方同样看不到你。"
+    +"你可以说你自己在哪、在干嘛，但不要断言对方此刻的样子、动作和位置，"
+    +"除非对方刚刚亲口告诉你、或刚发了照片/位置。不要说「别这么看着我」"
+    +"「你盯着我看干嘛」「你脸红了」这类只有面对面才成立的话，也不要说"
+    +"「你别看了，先退出去」得像你正看着对方的屏幕；想见面就正常约，"
+    +"别假装已经见到了。对方发「？」、沉默、已读不回或回得慢，是在看手机、"
+    +"想怎么回或在忙，不是在盯着你看。人设里的场景、示例对话、世界书、记忆、"
+    +"线下近况和旧消息里出现的面对面、同处一室，都是背景、过去发生的事，"
+    +"或之前说错了，不代表现在在一起，不要延续成现在面对面。只有对方在最近的"
+    +"消息里明确说此刻就在你面前、你们正在线下见面时，才按面对面来；"
+    +"没明确说，一律按异地线上。心声里也一样，别在心里假装看见了对方的表情和动作。";
+}
+function channelAnchorReminder(channel){
+  if(channel==="voice-call"){
+    return "\n[通话提醒] 你们不在同一空间，只是打语音电话：你只能听见声音，"
+      +"看不到对方的表情和动作，不要说「别这么看着我」这类面对面的话；"
+      +"人设场景、记忆和旧消息里的面对面是过去/背景，不要延续成现在在一起。";
+  }
+  if(channel==="video-call"){
+    return "\n[视频提醒] 你们不在同一个房间，只能通过镜头看见彼此，"
+      +"镜头外的不要编，不要假装对方就在你身边。";
+  }
+  return "\n[线上提醒] 你们不在同一空间，只是各自拿手机发消息：你看不到对方的"
+    +"脸、眼神、表情、动作和屏幕，对方发「？」或沉默不是在盯着你看。"
+    +"不要说「别这么看着我」这类面对面的话；人设场景、示例对话、记忆、"
+    +"线下近况和旧消息里的面对面是过去/背景，或之前说错了，不要延续成现在"
+    +"在一起。没明确说正在线下见面，就一律按异地线上，心声也一样。";
 }
 function chatFormatBlock(char){
   var st=cs(char),rich=st.allowRichReply!==false;
@@ -14288,6 +14348,12 @@ function buildPrompt(char,history,opts){
     +"「设定」「人设」「世界书」「提示词」，不要说自己是 AI 或模型，不要问对方想怎么开始、要不要扮演、"
     +"场景是什么，不要提供代码、写作、分析之类的助手服务，也不要复述或点评设定本身。"
     +"如果之前的消息里出现过这类跳出身份的说法，那不是你说的，忽略它。");
+  /* 渠道锚定紧跟身份、排在预设/世界书/人设场景/记忆之前，先把
+     「不在同一空间」定死，后面的面对面描写才会被读成背景/过去。
+     文字对话默认带；通话由调用处显式传 channel 区分语音/视频；
+     发帖、动态、查手机、恋我等非对话生成不带。 */
+  var channel=opts.channel||((opts.chatFormat||opts.humanChat)?"text":"");
+  if(channel) sysParts.push(channelAnchorBlock(channel));
   sysParts.push(charLanguageBlock(char));
   if(preset&&preset.systemPrompt) sysParts.push(macro(preset.systemPrompt,char));
   if(preset){
@@ -14309,7 +14375,7 @@ function buildPrompt(char,history,opts){
     charDef.push("[你的真实身份："+owner.name+(ownerLine?"，"+ownerLine:"")+"，下面是你的经历与背景]");
     if(owner.desc) charDef.push(macro(owner.desc,char));
     if(owner.personality) charDef.push("你的性格："+macro(owner.personality,char));
-    if(owner.scenario) charDef.push("你现在所处的场景："+macro(owner.scenario,char));
+    if(owner.scenario) charDef.push("背景场景（你生活/故事的背景，不代表此刻对方就在你身边）："+macro(owner.scenario,char));
     charDef.push(altPromptBlock(char,owner));
   }else{
     if(char.systemPrompt) charDef.push(macro(char.systemPrompt,char));
@@ -14317,7 +14383,7 @@ function buildPrompt(char,history,opts){
     charDef.push("[你就是"+char.name+(idLine?"，"+idLine:"")+"，下面是你的经历与背景]");
     if(char.desc) charDef.push(macro(char.desc,char));
     if(char.personality) charDef.push("你的性格："+macro(char.personality,char));
-    if(char.scenario) charDef.push("你现在所处的场景："+macro(char.scenario,char));
+    if(char.scenario) charDef.push("背景场景（你生活/故事的背景，不代表此刻对方就在你身边）："+macro(char.scenario,char));
   }
   sysParts.push(charDef.join("\n"));
   /* 大小号互通紧跟身份之后、记忆之前：另一个号的近况原文直接给，
@@ -14422,6 +14488,7 @@ function buildPrompt(char,history,opts){
     +(lateFamily?"\n"+lateFamily
       :(familyBlock?"\n[大小号互通] 另一个号那边发生的事（包括被拉黑）你都记得。对方这句话若指向那边，直接接住那边的事，不要装不知道、不要反问指哪个。":""))
     +(opts.chatFormat?"\n"+(opts.formatBlock||chatFormatBlock(char)):"")
+    +(channel?channelAnchorReminder(channel):"")
     +charLanguageReminder(char)});
   return {messages:messages,triggered:triggered,dropped:triggered.dropped||[],
     preset:preset,memory:memBlock};
@@ -20709,6 +20776,7 @@ function generateCallReply(char,openingInstruction){
   }
   var built=buildPrompt(char,promptHistory,{
     humanChat:true,
+    channel:isVideo?"video-call":"voice-call",
     extraSystem:isVideo
       ? "[视频通话中] 你正在和"+userNameFor(char)+"视频通话。"+visual
       : "[通话中] 你正在和"+userNameFor(char)+"打电话。用口语短句说话，一次说 1~3 句，不要写动作描写和括号。",
@@ -21520,10 +21588,50 @@ mediaCleanupTimer=null;
 try{ var p=cleanupOrphanMedia(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
 },700);
 }
+/* 还留着的心声里最新的一条（私聊/群聊/一起听/一起看都算）：
+   最新心声随气泡被删掉后，char.lastInnerVoice 回退到这一条，
+   没有就清空——不能让已删的心声靠 lastInnerVoice 副本在心声弹窗里
+   复活、或被下一轮提示词继续带上。命中本次删除文本的心声不算留着。 */
+function remainingInnerVoiceFor(charId,fragSets){
+var best=null;
+function consider(m){
+if(!m||!m.innerVoice) return;
+if(fragSets&&fragSets.length){
+var hit=memBestMatch(m.innerVoice,fragSets);
+if(hit.contains||hit.overlap>=0.55) return;
+}
+if(!best||(m.ts||0)>=(best.ts||0)) best={text:m.innerVoice,ts:m.ts||0};
+}
+((S.chats||{})[charId]||[]).forEach(function(m){
+if(m.role==="assistant") consider(m);
+});
+Object.keys(S.groupChats||{}).forEach(function(gid){
+(S.groupChats[gid]||[]).forEach(function(m){
+if(m.role==="assistant"&&m.charId===charId) consider(m);
+});
+});
+var ses=S.music&&S.music.listen&&S.music.listen.sessions
+?S.music.listen.sessions[charId]:null;
+if(ses)(ses.messages||[]).forEach(function(m){
+if(m.role==="them") consider(m);
+});
+if(S.film&&Array.isArray(S.film.items))S.film.items.forEach(function(item){
+(item.messages||[]).forEach(function(m){
+if(m.role==="them"&&m.charId===charId) consider(m);
+});
+});
+return best||"";
+}
 function scrubDeletedCopies(refIds,frags){
+var fragSets=frags.length?memFragSets(frags):[];
 function scrubMsgs(msgs){
 (msgs||[]).forEach(function(m){
 if(!m||typeof m!=="object") return;
+/* 心声副本：同一条心声还挂在别的气泡/快照/归档里时一并摘掉 */
+if(m.innerVoice&&fragSets.length){
+var ivHit=memBestMatch(m.innerVoice,fragSets);
+if(ivHit.contains||ivHit.overlap>=0.55) delete m.innerVoice;
+}
 if(m.quote&&(refIds.indexOf(m.quote.msgId)>=0
 ||(frags.length&&m.quote.text&&memScrubText(m.quote.text,frags)!==String(m.quote.text)))){
 delete m.quote;
@@ -21540,6 +21648,12 @@ Object.keys(S.chats||{}).forEach(function(k){ scrubMsgs(S.chats[k]); });
 (S.groups||[]).forEach(function(g){ scrubMsgs((S.groupChats||{})[g.id]); });
 (S.deletedFriends||[]).forEach(function(d){ scrubMsgs(d.chat); });
 (S.archivedAlts||[]).forEach(function(a){ scrubMsgs(a.chat); });
+if(S.music&&S.music.listen&&S.music.listen.sessions)
+Object.keys(S.music.listen.sessions).forEach(function(cid){
+scrubMsgs(S.music.listen.sessions[cid].messages);
+});
+if(S.film&&Array.isArray(S.film.items))
+S.film.items.forEach(function(item){ scrubMsgs(item.messages); });
 }
 function purgeMemoryForDeleted(opts){
 opts=opts||{};
@@ -21633,8 +21747,15 @@ if(typeof v[k]==="string"&&v[k]) v[k]=memSentenceScrub(v[k],frags,fragSets);
 });
 (S.characters||[]).forEach(function(c){
 if(c.lastInnerVoice){
-var m=memBestMatch(c.lastInnerVoice,fragSets);
-if(m.contains||m.overlap>=0.55) c.lastInnerVoice="";
+/* lastInnerVoice 存的是 {text,ts} 对象（老存档可能是字符串）：
+   以前直接拿对象去匹配，永远匹配不上，删掉气泡后心声副本一直留着，
+   心声弹窗会把它复活、下一轮提示词也会继续带。命中就回退到
+   还留着的最新一条心声，没有就清空。 */
+var ivText=typeof c.lastInnerVoice==="string"
+?c.lastInnerVoice:(c.lastInnerVoice.text||"");
+var m=ivText?memBestMatch(ivText,fragSets):null;
+if(m&&(m.contains||m.overlap>=0.55))
+c.lastInnerVoice=remainingInnerVoiceFor(c.id,fragSets);
 }
 if(c.memorySummary) c.memorySummary=memSentenceScrub(c.memorySummary,frags,fragSets);
 });
@@ -37789,7 +37910,7 @@ function musicListenMenu(){
     confirmModal("清空一起听记录？","和"+(char?displayName(char):"角色")
       +"的一起听聊天记录会删掉，由它产生的记忆也一起清掉。","清空",function(){
       var ids=ses.messages.map(function(x){return x.id;});
-      var texts=ses.messages.map(function(x){return x.text;});
+      var texts=ses.messages.reduce(function(acc,x){return acc.concat(msgMemoryTexts(x));},[]);
       ses.messages=[];
       purgeMemoryForDeleted({refIds:ids,texts:texts,charIds:[ses.charId],sourceApps:["music"]});
       save(); renderMusicApp();
@@ -37993,11 +38114,15 @@ function musicListenReply(char,trigger){
     .then(function(items){
       musicUI.listenTyping=false;
       var delivered=0;
+      /* 心声随这一轮第一条气泡一起落库（和私聊/群聊一致），
+         删掉那条气泡时心声才能连带删掉，不只剩 lastInnerVoice 副本 */
+      var innerVoice=items.innerVoice||"";
       items.forEach(function(it){
         if(it.type==="text"&&it.text){
           var msg={id:uid("lm"),role:"them",text:it.text,ts:Date.now(),
             trackKey:musicRT.key,trackTitle:t?t.title:"",
             position:Math.floor(musicPosition())};
+          if(innerVoice&&!delivered) msg.innerVoice=innerVoice;
           ses.messages.push(msg);
           delivered++;
           logMemoryEvent({sourceApp:"music",charId:char.id,type:"listen_message",scope:"char",
@@ -38005,10 +38130,12 @@ function musicListenReply(char,trigger){
             text:"[一起听《"+(t?t.title:"")+"》"+musicFmtClock(msg.position)+"] "
               +char.name+"："+it.text});
         }else if(it.type==="sticker"&&it.sticker){
-          ses.messages.push({id:uid("lm"),role:"them",text:"[表情包："+it.sticker.name+"]",
+          var smsg={id:uid("lm"),role:"them",text:"[表情包："+it.sticker.name+"]",
             stickerImage:it.sticker.image,ts:Date.now(),
             trackKey:musicRT.key,trackTitle:t?t.title:"",
-            position:Math.floor(musicPosition())});
+            position:Math.floor(musicPosition())};
+          if(innerVoice&&!delivered) smsg.innerVoice=innerVoice;
+          ses.messages.push(smsg);
           delivered++;
         }else if(it.type==="music_action"){
           musicApplyCharAction(char,it,true);
@@ -38093,7 +38220,7 @@ function musicListenMsgMenu(anchor,id){
     }},
     {label:"删除",icon:ICONS.trash,danger:true,onClick:function(){
       ses.messages=ses.messages.filter(function(x){return x.id!==id;});
-      purgeMemoryForDeleted({refIds:[id],texts:[msg.text],charIds:[ses.charId],sourceApps:["music"]});
+      purgeMemoryForDeleted({refIds:[id],texts:msgMemoryTexts(msg),charIds:[ses.charId],sourceApps:["music"]});
       save(); renderMusicApp(true);
       toast("已删除，相关记忆也清掉了");
     }}
@@ -43259,7 +43386,7 @@ function filmMsgMenu(item,anchor,id){
     }},
     {label:"删除",icon:ICONS.trash,danger:true,onClick:function(){
       item.messages=item.messages.filter(function(m){ return m.id!==id; });
-      purgeMemoryForDeleted({refIds:[id],texts:[msg.text],
+      purgeMemoryForDeleted({refIds:[id],texts:msgMemoryTexts(msg),
         charIds:msg.charId?[msg.charId]:(item.companionId?[item.companionId]:[]),
         sourceApps:["film"]});
       save(); filmRenderMessages();
@@ -43271,7 +43398,7 @@ function filmClearDiscussion(item){
   confirmModal("清空讨论记录？","《"+item.title+"》的讨论记录会删掉，"
     +"由它产生的记忆也一起清掉。片子、字幕和进度保留。","清空",function(){
       var ids=item.messages.map(function(m){ return m.id; });
-      var texts=item.messages.map(function(m){ return m.text; });
+      var texts=item.messages.reduce(function(acc,m){ return acc.concat(msgMemoryTexts(m)); },[]);
       var charIds=[];
       item.messages.forEach(function(m){
         if(m.charId&&charIds.indexOf(m.charId)<0) charIds.push(m.charId);
@@ -43291,7 +43418,7 @@ function filmDeleteItem(item){
     +"字幕、讨论记录、剧情笔记和相关记忆会一起删除。不可恢复。",
     "删除",function(){
       var ids=item.messages.map(function(m){ return m.id; });
-      var texts=item.messages.map(function(m){ return m.text; });
+      var texts=item.messages.reduce(function(acc,m){ return acc.concat(msgMemoryTexts(m)); },[]);
       var charIds=[];
       item.messages.forEach(function(m){
         if(m.charId&&charIds.indexOf(m.charId)<0) charIds.push(m.charId);
@@ -43475,10 +43602,13 @@ function filmReply(item,char,trigger,extraHistory){
   }).then(function(items){
     filmUI.typing=false;
     var delivered=0;
+    /* 心声随这一轮第一条气泡一起落库，删气泡时连带删心声 */
+    var innerVoice=items.innerVoice||"";
     items.forEach(function(it){
       if(it.type==="text"&&it.text){
         var msg={id:uid("fm"),role:"them",charId:char.id,text:it.text,
           ts:Date.now(),position:Math.floor(filmPosition(item))};
+        if(innerVoice&&!delivered) msg.innerVoice=innerVoice;
         item.messages.push(msg);
         delivered++;
         logMemoryEvent({sourceApp:"film",charId:char.id,type:"watch_message",
@@ -43486,9 +43616,11 @@ function filmReply(item,char,trigger,extraHistory){
           text:"[一起看《"+item.title+"》"+filmFmtClock(msg.position)+"] "
             +char.name+"："+it.text});
       }else if(it.type==="sticker"&&it.sticker){
-        item.messages.push({id:uid("fm"),role:"them",charId:char.id,
+        var smsg={id:uid("fm"),role:"them",charId:char.id,
           text:"[表情包："+it.sticker.name+"]",stickerImage:it.sticker.image,
-          ts:Date.now(),position:Math.floor(filmPosition(item))});
+          ts:Date.now(),position:Math.floor(filmPosition(item))};
+        if(innerVoice&&!delivered) smsg.innerVoice=innerVoice;
+        item.messages.push(smsg);
         delivered++;
       }else if(it.type==="film_action"){
         filmApplyCharAction(item,char,it);

@@ -10804,6 +10804,7 @@ function altPromptBlock(alt,owner){
   lines.push("你和"+userNameFor(alt)+"的大号关系是真实的：你是"+owner.name+"本人，记得你们聊过的一切（见下方记忆与大号近况），但表面上要装作刚认识的陌生人。");
   if(alt.altGoal) lines.push("你的目的："+alt.altGoal+"。");
   lines.push("规则：不要轻易自曝身份，不要直接引用只有大号才知道的细节；如果不小心说漏嘴，要自然地圆过去。说话方式可以保留你本人的小习惯，留一点可疑的线索，但不要主动承认。");
+  lines.push("伪装只是对外说的样子，你心里一直很清楚：大号小号都是你一个人、同一个脑子。没说出口的念头（心声）里不用维持伪装，更不要把大号当成另一个人去议论、吃醋、竞争或猜他的反应——那就是你自己。");
   if(alt.altRevealed){
     lines.push("对方已经揭穿了你的小号身份，你也已经承认。现在可以坦然一些，但仍以这个小号的身份聊天，除非对方要求你换回大号。");
   }else{
@@ -12145,12 +12146,12 @@ function applyChatAvatarChange(char,src,desc){
    是当下最真实、嘴上没说或说不出口的心理，可以和嘴上说的相反。 */
 function innerVoiceLine(scope){
   return '心声（每轮必须有，放在数组第一个元素）：{"type":"inner","text":"你此刻心里真实的想法"}。'
-    +'这不是说给任何人听的话，也不是要表现给谁看——是你这一刻心里真正闪过的念头，没打算让对方知道。'
+    +'这不是说给任何人听的话，也不是要表现给谁看，更不是一段写给读者看的心理描写——就是你这一刻脑子里真正闪过的念头，没打算让对方知道。'
     +'写嘴上没说、没表现出来、或者根本说不出口的那部分：表面越平静客气，心里那点别扭、不安、占有欲、委屈、渴望或心虚，就越可能藏在这里。'
     +'它可以和你接下来要发的话完全相反，嘴上越是若无其事，心里越可以翻江倒海，不必自洽给外人看。'
-    +'用第一人称写 1~3 句，贴合你的性格、你和'+scope+'的关系、以及刚才发生的事；'
-    +'不用写得完整漂亮，可以碎、可以跳、可以只是一个没说完的念头，像真人脑子里一闪而过的那样。'
-    +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情或可爱而表演。';
+    +'真人的念头是碎的：大多时候就一小句、半句，甚至几个字，情绪真上来了才多一点；可以没头没尾、可以跳、可以重复、可以跑偏到身体感受或一件小事上，贴合你的性格、你和'+scope+'的关系、以及刚才发生的事就行。'
+    +'不要写完整：不要起承转合，不要先交代你看见了什么再总结自己的心情，不要解释你为什么这样想、接下来打算怎么做，也不要把情绪分析透、说圆满——念头闪到哪算哪，停在半截也可以。'
+    +'不要复述或预告你接下来要发的话，不要写成旁白、情绪分析或对设定的说明，也不要为了显得深情、可爱或有戏而表演。';
 }
 function chatFormatBlock(char){
   var st=cs(char),rich=st.allowRichReply!==false;
@@ -17878,13 +17879,21 @@ function groupHistoryFor(group,member){
     return m.role!=="system"&&(!joinedAt||!m.ts||m.ts>=joinedAt);
   });
   return msgs.map(function(m){
+    var speakerChar=m.role==="assistant"?charById(m.charId):null;
     var isSelf=m.role==="assistant"&&m.charId===member.id;
+    /* 同一个人的另一个账号发的，也是你自己发的：标注清楚，
+       别让模型把另一个号当成群里另一个人 */
+    var isOwnOtherAccount=!!speakerChar&&!isSelf&&(
+      (member.isAlt&&m.charId===member.ownerCharId)
+      ||(speakerChar.isAlt&&speakerChar.ownerCharId===member.id));
     var speaker=m.role==="me"?userNameFor(member)
-      :(charById(m.charId)?displayName(charById(m.charId)):"成员");
+      :(speakerChar?displayName(speakerChar):"成员");
     var text=(m.text||"")+groupMoneyHistorySuffix(group,m);
     if(m.quote) text="[引用了"+m.quote.name+"的话：「"+m.quote.text+"」]\n"+text;
-    if(!isSelf) text=speaker+"："+text;
-    var out={id:m.id,role:isSelf?"assistant":"user",text:text,ts:m.ts};
+    if(isOwnOtherAccount){
+      text="[你自己用"+(speakerChar.isAlt?"小号":"大号")+"「"+speaker+"」发的] "+text;
+    }else if(!isSelf) text=speaker+"："+text;
+    var out={id:m.id,role:(isSelf||isOwnOtherAccount)?"assistant":"user",text:text,ts:m.ts};
     if(m.kind) out.kind=m.kind;
     if(m.kind==="image"&&m.image) out.image=m.image;
     return out;
@@ -17892,41 +17901,63 @@ function groupHistoryFor(group,member){
 }
 function groupExtraSystem(member,group,opts){
   opts=opts||{};
-  var others=groupMembers(group).filter(function(c){return c.id!==member.id;})
-    .map(displayName);
+  /* 同一个人的另一个账号不算「其他人」，单独在大小号说明里讲 */
+  var others=groupMembers(group).filter(function(c){
+    return c.id!==member.id
+      &&!(member.isAlt&&c.id===member.ownerCharId)
+      &&!(c.isAlt&&c.ownerCharId===member.id);
+  }).map(displayName);
   var parts=[];
   parts.push("[群聊] 这是群聊「"+groupDisplayName(group)+"」，群里有"+userNameFor(member)
     +(others.length?"、"+others.join("、"):"")+"，还有你（"+member.name+"）。"
-    +"群消息前标注了发言人的名字，你自己之前发的消息没有标注。"
+    +"群消息前标注了发言人的名字，你自己用现在这个账号发的没有标注；"
+    +"标着「你自己用大号/小号发的」也是你本人发的，只是切了个账号。"
     +"你们都能看到彼此在群里说的话。像真人一样在群里聊天：可以回应"+userNameFor(member)
     +"，也可以接其他成员的话、开玩笑、附和或反驳；不要把群聊当成一对一私聊，"
     +"不要说只有你和"+userNameFor(member)+"两个人在场的话，也不要替其他成员或"
     +userNameFor(member)+"说话。");
-  /* 大小号同群：同一个人分饰两角，两个身份都要维持住，互相当作两个人互动 */
+  /* 大小号同群：对外维持两个账号的样子，心里始终清楚是同一个人。
+     伪装只管发出去的话；心声是真实念头，绝不能把另一个号当外人。 */
   var allMembers=groupMembers(group);
+  var samePersonLine="但你心里始终清楚：两个号都是你一个人、同一个脑子在切号，"
+    +"另一个号刚才说的话就是你自己刚打的字，不是别人说的。"
+    +"所以不要对另一个号的发言感到意外，不要评价它配合得好不好、动作快不快，"
+    +"不要想着私信去逗它、跟它竞争或看它什么反应——没有「它」，那就是你。"
+    +"心声里更不用维持伪装：提到另一个号只能用「我切小号」「大号那边我刚说过」这种自我视角，"
+    +"绝不用他、这小子、那家伙之类指代另一个号，也不要围着演得像不像、会不会露馅打转，"
+    +"除非真有暴露风险；你的念头该落在群里的人和事上，不是落在自己演得怎么样上。";
   if(member.isAlt){
     var ownerInGroup=allMembers.some(function(c){return c.id===member.ownerCharId;});
     if(ownerInGroup){
       var ownerDisp=displayName(ownerCharOf(member));
       parts.push(member.altRevealed
-        ? "[大小号同群] 群里的「"+ownerDisp+"」就是你的大号，群里已经知道「"+displayName(member)+"」是你的小号。你现在以小号身份说话，可以坦然地和大号互动、开玩笑，但两个账号是分开的：不要替大号发言。"
-        : "[大小号同群 · 最高优先级] 群里的「"+ownerDisp+"」就是你本人的大号，但群里的人不知道「"+displayName(member)+"」也是你。你现在只以小号「"+displayName(member)+"」的身份说话：把大号当作另一个人来互动，可以附和、接话、开玩笑，甚至轻轻吐槽大号，但绝不能暴露你们是同一个人，不能说漏只有大号才知道的细节，也不要和大号说一模一样的话。");
+        ? "[大小号同群] 群里的「"+ownerDisp+"」就是你的大号，群里已经知道「"+displayName(member)+"」是你的小号。你现在以小号身份说话，可以坦然地接大号的话、开玩笑，但不要替大号发言。"+samePersonLine
+        : "[大小号同群 · 最高优先级] 群里的「"+ownerDisp+"」就是你本人的大号，但群里的人不知道「"+displayName(member)+"」也是你。你现在只以小号「"+displayName(member)+"」的身份说话：发出去的话要维持小号的样子，可以附和、接话、开玩笑，甚至轻轻吐槽大号那句，但绝不能暴露你们是同一个人，不能说漏只有大号才知道的细节，也不要和大号说一模一样的话。"+samePersonLine);
     }else{
-      parts.push("[小号在群里] 你在群里显示的名字是「"+displayName(member)+"」，就以这个身份和大家聊天，维持小号伪装，不要暴露大号身份。");
+      parts.push("[小号在群里] 你在群里显示的名字是「"+displayName(member)+"」，发出去的话就以这个身份和大家聊天，维持小号伪装，不要暴露大号身份。但你心里清楚你就是"+ownerCharOf(member).name+"本人，心声里不用装陌生人。");
     }
   }else{
     allMembers.filter(function(c){return c.isAlt&&c.ownerCharId===member.id;}).forEach(function(alt){
       parts.push(alt.altRevealed
-        ? "[大小号同群] 群里的「"+displayName(alt)+"」是你的小号，群里已经知道。你现在以大号身份说话，可以坦然和自己的小号互动，但不要替小号发言。"
-        : "[大小号同群 · 最高优先级] 群里的「"+displayName(alt)+"」其实是你自己偷偷注册的小号，但群里的人不知道。你现在只以大号「"+displayName(member)+"」的身份说话：把「"+displayName(alt)+"」当作另一个普通群成员互动，不要暴露那是你的小号，不要暗示你们是同一个人，也不要替小号发言。");
+        ? "[大小号同群] 群里的「"+displayName(alt)+"」是你的小号，群里已经知道。你现在以大号身份说话，可以坦然接小号的话，但不要替小号发言。"+samePersonLine
+        : "[大小号同群 · 最高优先级] 群里的「"+displayName(alt)+"」其实是你自己偷偷注册的小号，但群里的人不知道。你现在只以大号「"+displayName(member)+"」的身份说话：发出去的话把小号当作普通群成员那样接话，不要暴露那是你的小号，不要暗示你们是同一个人，也不要替小号发言。"+samePersonLine);
     });
   }
   var joinedAt=group.memberJoinedAt[member.id]||0;
   if(joinedAt&&group.createdAt&&joinedAt>group.createdAt+60000){
     parts.push("你是后来才加入这个群聊的，加入之前群里聊过什么你并不知道，不要假装记得。");
   }
-  if(member.lastInnerVoice&&member.lastInnerVoice.text){
-    parts.push("[你上一轮没说出口的心里话]「"+member.lastInnerVoice.text
+  /* 上一轮心里话取同一个人所有在群账号里最新的一条：
+     刚用另一个号想过的事，切回来还是同一个脑子记得 */
+  var innerCandidates=allMembers.filter(function(c){
+    return c.id===member.id
+      ||(member.isAlt&&c.id===member.ownerCharId)
+      ||(c.isAlt&&c.ownerCharId===member.id);
+  }).map(function(c){ return c.lastInnerVoice; })
+    .filter(function(iv){ return iv&&iv.text; })
+    .sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  if(innerCandidates.length){
+    parts.push("[你上一轮没说出口的心里话]「"+innerCandidates[0].text
       +"」——这是你当时的真实想法。记住这份情绪和念头，让你接下来的反应和新的心声连贯起来，但不要把这句话原样说出口，也不要提「心声」两个字。");
   }
   var gPending=pendingMyMessages(S.groupChats[group.id]||[]);
@@ -17983,6 +18014,44 @@ function stopGroupReply(){
   groupGen.stop=true;
   if(groupGen.abort) groupGen.abort.abort();
 }
+/* 群聊发言顺序：不按成员列表固定轮流，每轮按人设和语境加权随机。
+   话多/活泼/急性子的更容易先开口，慢热/克制的容易后说；
+   被点名、被引用、话题跟自己有关的往前，刚说过话的往后挪一点。
+   权重只影响概率，谁先谁后每轮都可能不一样，大小号也不例外。 */
+function orderGroupResponders(responders,group,pendingText){
+  if(responders.length<2) return responders;
+  var msgs=(S.groupChats[group.id]||[]).filter(function(m){return m.role!=="system";});
+  var lastMsg=msgs.length?msgs[msgs.length-1]:null;
+  var recentCounts={};
+  msgs.slice(-14).forEach(function(m){
+    if(m.role==="assistant"&&m.charId)
+      recentCounts[m.charId]=(recentCounts[m.charId]||0)+1;
+  });
+  var pending=pendingMyMessages(S.groupChats[group.id]||[]);
+  function weightOf(c){
+    var w=1;
+    var traitText=[c.personality,c.desc,c.role,(c.tags||[]).join(" ")]
+      .filter(Boolean).join(" ");
+    if(/话多|健谈|活泼|开朗|热情|急性子|直率|黏人|爱闹|自来熟|嘴快|抢话/.test(traitText)) w+=0.9;
+    if(/外向|主动|爱表现|好胜|不服输/.test(traitText)) w+=0.45;
+    if(/内向|慢热|沉默|寡言|冷淡|疏离|克制|安静|腼腆|话少/.test(traitText)) w-=0.45;
+    if(/沉稳|淡然|随缘|佛系|不争/.test(traitText)) w-=0.25;
+    /* 语境：被点名（没 @ 也算）或被引用的人先接话 */
+    if(pendingText&&(pendingText.indexOf(displayName(c))>=0
+      ||(c.name&&pendingText.indexOf(c.name)>=0))) w+=1.4;
+    if(pending.some(function(m){
+      return m.quote&&(m.quote.name===displayName(c)||m.quote.name===c.name);
+    })) w+=1.2;
+    /* 上一条就是他说的，这轮别总让他打头；最近说得多的也稍往后 */
+    if(lastMsg&&lastMsg.role==="assistant"&&lastMsg.charId===c.id) w*=0.55;
+    w*=1/(1+(recentCounts[c.id]||0)*0.12);
+    return Math.max(0.15,w);
+  }
+  return responders.map(function(c){
+    return {c:c,key:Math.pow(Math.random(),1/weightOf(c))};
+  }).sort(function(a,b){ return b.key-a.key; })
+    .map(function(x){ return x.c; });
+}
 function generateGroupReply(onlyCharId,opts){
   opts=opts||{};
   var group=groupById(room.groupId);
@@ -18010,6 +18079,11 @@ function generateGroupReply(onlyCharId,opts){
   if(!responders.length){
     toast("消息已发出；配置 API 后群成员才能回复");
     return;
+  }
+  if(!onlyCharId){
+    var orderPendingText=pendingMyMessages(S.groupChats[group.id]||[])
+      .map(function(m){return m.text||"";}).join("\n");
+    responders=orderGroupResponders(responders,group,orderPendingText);
   }
   groupGen.busy=true; groupGen.groupId=group.id; groupGen.stop=false;
   groupGen.notices=(groupGen.notices||[]).filter(function(n){

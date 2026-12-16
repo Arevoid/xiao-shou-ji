@@ -3252,12 +3252,51 @@
      分享/导入人设、世界书、桌面主题、聊天主题、应用、小组件。
      数据来自预置的公共 Cloudflare Worker 后端，打开即可浏览导入；
      地址在仓库设置里可改成自建后端，不编造任何假内容。 */
-  .repo-head-actions{display:flex;gap:8px;justify-content:flex-end}
-  .repo-cats{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
-  .repo-cat{min-height:40px;padding:0 16px;border-radius:999px;background:var(--card);
-    color:var(--ink2);font-size:14px;font-weight:600;box-shadow:var(--card-shadow)}
-  .repo-cat.on{background:var(--accent);color:var(--on-accent)}
-  .repo-cat:active{opacity:.75}
+  /* 右上角人像与加号合一：一个 48px 圆钮，与左侧返回同宽，标题真正居中；
+     加号缩成右下角小角标，点开弹窗选分享或我的 */
+  .repo-me-btn{position:relative}
+  .repo-me-plus{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;
+    border-radius:50%;background:var(--blue);color:#fff;display:flex;
+    align-items:center;justify-content:center;border:2px solid var(--phone)}
+  .repo-me-plus svg{width:11px;height:11px}
+  /* 分类筛选：搜索框右边一个图标，点开弹窗勾选要看的分类（可多选，
+     不勾=全部）；以后加再多分类也只在弹窗里多一行。已选数量挂角标 */
+  .repo-search-row{display:flex;gap:10px;align-items:stretch;margin:8px 0 14px}
+  .repo-search-row .search{flex:1;min-width:0;margin:0}
+  /* 搜索框与下面排序栏同高（38+上下4内边距=46），筛选圆钮同步缩小 */
+  .repo-search-row .search input{height:46px}
+  .repo-filter-btn{position:relative;flex:none;width:46px;border-radius:50%;
+    background:var(--card);box-shadow:var(--card-shadow);display:flex;
+    align-items:center;justify-content:center;color:var(--ink2)}
+  .repo-filter-btn svg{width:22px;height:22px}
+  /* 已选时只用浅灰底+深色图标弱提示，数量靠角标，不用整块黑底抢眼 */
+  .repo-filter-btn.on{background:var(--seg-on);color:var(--ink)}
+  .repo-filter-btn:active{opacity:.75}
+  .repo-filter-badge{position:absolute;top:-3px;right:-3px;min-width:20px;
+    height:20px;padding:0 5px;border-radius:999px;background:var(--blue);
+    color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;
+    justify-content:center;border:2px solid var(--phone)}
+  /* 分类弹窗行：浏览多选方框、发布单选圆圈，共用一行版式 */
+  .repo-cat-sheet .check-box svg{width:14px;height:14px}
+  .repo-cat-row{display:flex;align-items:center;gap:11px;width:100%;
+    text-align:left;padding:13px 2px;font-size:15px;color:var(--ink)}
+  .repo-cat-row+.repo-cat-row{border-top:1px solid var(--line)}
+  .repo-cat-row:active{opacity:.7}
+  .repo-cat-row .repo-cat-name{flex:1;min-width:0}
+  .repo-radio{flex:none;width:24px;height:24px;border-radius:50%;
+    border:1.5px solid var(--dashed);display:flex;align-items:center;
+    justify-content:center;color:#fff}
+  .repo-radio svg{width:13px;height:13px}
+  .repo-cat-row.on .repo-radio{background:var(--blue);border-color:var(--blue)}
+  /* 发布页分类单选：一行显示当前分类，点开弹窗单选 */
+  .repo-pub-cat{display:flex;align-items:center;gap:10px;width:100%;
+    text-align:left;background:var(--card);border-radius:999px;
+    box-shadow:var(--card-shadow);min-height:54px;padding:0 20px;
+    font-size:15px;font-weight:600;color:var(--ink);margin:0 0 6px}
+  .repo-pub-cat .chev{margin-left:auto;color:var(--ink3);display:flex;flex:none}
+  .repo-pub-cat .chev svg{width:17px;height:17px}
+  .repo-pub-cat:active{opacity:.75}
+  .repo-pub-cat:disabled{opacity:.55}
   .repo-sort{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;
     box-shadow:var(--card-shadow);margin:0 0 16px}
   .repo-sort button{flex:1;min-height:38px;border-radius:999px;font-size:13.5px;
@@ -3376,6 +3415,20 @@
     color:var(--ink2);font-size:14px;font-weight:600;box-shadow:var(--card-shadow);
     margin-top:14px}
   .repo-load-more:active{opacity:.75}
+  .repo-auth{margin-top:6px}
+  .repo-auth .repo-src-tabs{margin-bottom:4px}
+  .repo-auth-avatar{display:flex;flex-direction:column;align-items:center;gap:8px;
+    margin:14px auto 2px;color:var(--ink3);font-size:12.5px}
+  .repo-auth-avatar .avatar{width:76px;height:76px;font-size:28px;border-radius:50%}
+  .repo-auth-avatar .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+  .repo-auth-avatar .repo-auth-cam{width:76px;height:76px;border-radius:50%;
+    background:var(--card);color:var(--ink3);display:flex;align-items:center;
+    justify-content:center;box-shadow:var(--card-shadow)}
+  .repo-auth-cam svg{width:28px;height:28px}
+  .repo-auth-or{display:flex;align-items:center;gap:12px;color:var(--ink3);
+    font-size:12.5px;margin:16px 2px}
+  .repo-auth-or::before,.repo-auth-or::after{content:"";flex:1;height:1px;
+    background:var(--line)}
   /* ================= 恋我 app =================
      乙女游戏风：深紫星空底、粉金点缀、玻璃拟态面板、稀有度光效。
      与小手机其他应用的浅色极简风刻意拉开——打开它就像打开一款游戏。
@@ -49961,7 +50014,8 @@ function renderPeekLianwo(char,phone){
    无需填写或部署；后端地址/小手机网址/自建部署说明对普通用户隐藏，
    仓库设置页只显示账号登录，长按标题或连点 7 次打开高级设置
    （代码在 assets/repo-backend/，高级设置里可复制/下载）。不编造假数据。
-   登录走后端 GitHub OAuth，浏览和导入不用登录。
+   登录两种并存：昵称+头像+密码注册/登录（分享显示自设昵称头像），
+   或后端 GitHub OAuth；浏览和导入不用登录。
    分类与导入去向：人设→角色、世界书→世界书、桌面主题/聊天主题→美化
    对应主题库（两类严格区分）、应用/小组件→工坊（权限仍默认关）。
    导入记录存在本机，作者更新后打开仓库能看到提醒并一键更新。 */
@@ -50009,10 +50063,30 @@ function repoLoggedIn(){
   var r=ensureRepoState();
   return !!(r.token&&r.user);
 }
-var repoUI={view:"home",cat:"all",q:"",sort:"new",items:[],nextCursor:null,advanced:false,
+/* 昵称账号头像存在后端，地址是相对路径，显示时拼上后端域名；
+   GitHub 头像是完整 https 地址，原样用。 */
+function repoAvatarUrl(avatar){
+  var a=String(avatar||"");
+  if(a.charAt(0)==="/") return repoBackend()+a;
+  return a;
+}
+function repoUserSub(user){
+  if(!user) return "";
+  if(user.provider==="local"||!user.login) return "仓库账号";
+  return "@"+user.login+" \u00b7 GitHub";
+}
+/* 需要登录时统一引导到「我的」里的登录/注册表单（昵称密码或 GitHub） */
+function repoRequireLogin(action){
+  confirmModal("先登录",action+"需要登录，浏览和导入不用。"
+    +"可以用昵称密码登录，也可以用 GitHub。","去登录",function(){
+    repoUI.view="mine"; renderRepoApp();
+  });
+}
+var repoUI={view:"home",cats:[],catCursors:{},q:"",sort:"new",items:[],nextCursor:null,advanced:false,
   loading:false,error:"",loadedOnce:false,detail:null,comments:[],
   commentsCursor:null,commentsLoading:false,mine:[],mineLoading:false,
   updates:[],updatesChecked:false,busy:false,
+  auth:{mode:"login",nickname:"",avatar:"",busy:false},
   publish:null};
 function repoApi(path,opts){
   opts=opts||{};
@@ -50135,6 +50209,133 @@ function repoLogout(){
   r.token=""; r.user=null; save();
   toast("已退出仓库登录");
   renderRepoApp();
+}
+/* ---- 昵称 + 头像 + 密码注册/登录（与 GitHub 登录并存） ----
+   注册时设昵称、上传头像（可跳过）、设密码；后端密码加盐哈希存储，
+   分享/评论显示自设昵称头像。表单在「我的」和仓库设置里共用。 */
+function repoAuthHTML(){
+  var a=repoUI.auth, reg=a.mode==="register";
+  var tabs=[["login","登录"],["register","注册"]].map(function(t){
+    return '<button class="'+(a.mode===t[0]?"on":"")
+      +'" data-repo-auth-mode="'+t[0]+'">'+t[1]+'</button>';
+  }).join("");
+  var avatarPick=!reg?""
+    :'<button class="repo-auth-avatar" id="repo-auth-avatar-btn" type="button">'
+      +(a.avatar?avatarHTML(a.nickname||"昵",a.avatar)
+        :'<span class="repo-auth-cam">'+ICONS.camera+'</span>')
+      +'<span>'+(a.avatar?"换头像":"上传头像（可选）")+'</span></button>'
+      +'<input type="file" id="repo-auth-avatar-file" accept="image/*" hidden>';
+  return '<div class="repo-auth">'
+    +'<div class="repo-src-tabs">'+tabs+'</div>'
+    +avatarPick
+    +'<div class="field-label">昵称</div>'
+    +'<input class="text-input" id="repo-auth-nick" type="text" maxlength="20" '
+    +'autocomplete="username" placeholder="'
+    +(reg?"2–20 个字，分享时显示这个名字":"注册时设的昵称")+'" value="'
+    +esc(a.nickname)+'">'
+    +'<div class="field-label">密码</div>'
+    +'<input class="text-input" id="repo-auth-pass" type="password" maxlength="72" '
+    +'autocomplete="'+(reg?"new-password":"current-password")+'" placeholder="'
+    +(reg?"6–72 位，记好，忘密码找不回":"输入密码")+'">'
+    +(reg?'<div class="field-label">再输一次密码</div>'
+      +'<input class="text-input" id="repo-auth-pass2" type="password" maxlength="72" '
+      +'autocomplete="new-password" placeholder="确认密码">':"")
+    +'<div style="height:16px"></div>'
+    +'<button class="btn-primary" id="repo-auth-submit"'
+    +(a.busy?" disabled":"")+'>'
+    +(a.busy?"处理中\u2026":reg?"注册并登录":"登录")+'</button>'
+    +'<div class="repo-auth-or">或</div>'
+    +'<button class="btn-ghost" id="repo-auth-github">用 GitHub 登录</button>'
+    +'<p class="hint">浏览和导入不用登录；分享、点赞、评论需要。</p>'
+    +'</div>';
+}
+function repoAuthReadNickname(){
+  var input=$("#repo-auth-nick",screen);
+  if(input) repoUI.auth.nickname=input.value.trim();
+}
+function repoBindAuth(){
+  var a=repoUI.auth;
+  $all("[data-repo-auth-mode]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      repoAuthReadNickname();
+      a.mode=el.getAttribute("data-repo-auth-mode");
+      renderRepoApp();
+    });
+  });
+  var avatarBtn=$("#repo-auth-avatar-btn",screen);
+  var avatarFile=$("#repo-auth-avatar-file",screen);
+  if(avatarBtn&&avatarFile){
+    avatarBtn.addEventListener("click",function(){ avatarFile.click(); });
+    avatarFile.addEventListener("change",function(){
+      var file=avatarFile.files&&avatarFile.files[0];
+      if(!file) return;
+      repoAuthReadNickname();
+      compressImage(file,function(dataUrl){
+        a.avatar=dataUrl;
+        if(nav.app==="repo") renderRepoApp();
+      },256,0.85);
+    });
+  }
+  var submit=$("#repo-auth-submit",screen);
+  if(submit) submit.addEventListener("click",repoAuthSubmit);
+  ["#repo-auth-nick","#repo-auth-pass","#repo-auth-pass2"].forEach(function(sel){
+    var input=$(sel,screen);
+    if(input) input.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"){ ev.preventDefault(); repoAuthSubmit(); }
+    });
+  });
+  var gh=$("#repo-auth-github",screen);
+  if(gh) gh.addEventListener("click",function(){
+    /* 高级设置里改了后端地址还没保存时，先保存再走 GitHub 登录 */
+    var input=$("#repo-backend",screen);
+    if(input){
+      var r=ensureRepoState();
+      var v=input.value.trim().replace(/\/+$/,"")||REPO_DEFAULT_BACKEND;
+      if(v!==r.backend){ r.backend=v; save(); }
+    }
+    repoLogin();
+  });
+}
+function repoAuthSubmit(){
+  var a=repoUI.auth;
+  if(a.busy) return;
+  var reg=a.mode==="register";
+  var nickname=($("#repo-auth-nick",screen)||{}).value||"";
+  nickname=nickname.trim();
+  var password=($("#repo-auth-pass",screen)||{}).value||"";
+  a.nickname=nickname;
+  if(!nickname){ toast("先填昵称"); return; }
+  if(reg){
+    if(Array.from(nickname).length<2||Array.from(nickname).length>20){
+      toast("昵称要 2–20 个字"); return;
+    }
+    if(password.length<6){ toast("密码至少 6 位"); return; }
+    var pass2=($("#repo-auth-pass2",screen)||{}).value||"";
+    if(password!==pass2){ toast("两次密码不一样"); return; }
+  }else if(!password){ toast("先填密码"); return; }
+  a.busy=true;
+  var submit=$("#repo-auth-submit",screen);
+  if(submit){ submit.disabled=true; submit.textContent="处理中\u2026"; }
+  var body={nickname:nickname,password:password};
+  if(reg&&a.avatar) body.avatarDataUrl=a.avatar;
+  repoApi(reg?"/api/auth/register":"/api/auth/login",
+    {method:"POST",body:body}).then(function(data){
+    a.busy=false; a.avatar="";
+    var r=ensureRepoState();
+    r.token=data.token; r.user=data.user; save();
+    toast((reg?"注册成功，已登录：":"已登录：")
+      +((data.user&&data.user.name)||nickname));
+    renderRepoApp();
+    if(repoUI.view==="mine") repoLoadMine();
+  }).catch(function(err){
+    a.busy=false;
+    var msg=(err&&err.message)||"";
+    if(/接口不存在/.test(msg))
+      msg="后端还没更新到新版，昵称登录暂不可用，先用 GitHub 登录";
+    toast(msg||(reg?"注册没成功，再试一次":"登录没成功，再试一次"));
+    var btn=$("#repo-auth-submit",screen);
+    if(btn){ btn.disabled=false; btn.textContent=reg?"注册并登录":"登录"; }
+  });
 }
 /* ---- 分享内容包：与各模块现有导入/导出格式一致 ----
    人设/世界书是 TXT 文本（和文件导入同一套解析），主题是美化主题
@@ -50356,11 +50557,70 @@ function repoHeadHTML(title,sub,rightHTML,backView){
   var back=backView
     ?'<button class="icon-btn back-btn" id="repo-back" aria-label="返回">'+ICONS.back+'</button>'
     :'<button class="icon-btn back-btn" data-nav="desktop" aria-label="返回桌面">'+ICONS.back+'</button>';
-  var wide=rightHTML&&rightHTML.indexOf("repo-head-actions")>=0;
-  return '<header class="head"'+(wide?' style="grid-template-columns:48px minmax(0,1fr) auto"':"")+'>'+back
+  return '<header class="head">'+back
     +'<div class="head-title"><h2>'+esc(title)+'</h2>'
     +(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div>'
     +(rightHTML||'<span class="head-spacer"></span>')+'</header>';
+}
+/* 分类弹窗：浏览时多选勾选（不勾或全勾=全部，点「完成」生效），
+   发布/上传时单选（点一个就选好关弹窗）。分类再多也只在弹窗里加行 */
+function repoOpenCatSheet(){
+  var draft=repoUI.cats.slice();
+  var realCats=REPO_CATS.filter(function(c){return c.id!=="all";});
+  function rowHTML(id,name,on){
+    return '<button class="repo-cat-row check-row'+(on?" on":"")
+      +'" data-repo-sheet-cat="'+id+'"><span class="check-box">'
+      +(on?ICONS.check:"")+'</span><span class="repo-cat-name">'+name
+      +'</span></button>';
+  }
+  function draw(){
+    openModal('<h3>选择分类</h3>'
+      +'<div class="menu-list repo-cat-sheet">'
+      +rowHTML("all","全部",!draft.length)
+      +realCats.map(function(c){
+        return rowHTML(c.id,c.name,draft.indexOf(c.id)>=0);
+      }).join("")
+      +'</div>'
+      +'<button class="btn-primary" id="repo-cat-done">完成</button>');
+    $all("[data-repo-sheet-cat]").forEach(function(el){
+      el.addEventListener("click",function(){
+        var id=el.getAttribute("data-repo-sheet-cat");
+        if(id==="all") draft=[];
+        else{
+          var i=draft.indexOf(id);
+          if(i>=0) draft.splice(i,1); else draft.push(id);
+          if(draft.length>=realCats.length) draft=[];
+        }
+        draw();
+      });
+    });
+    $("#repo-cat-done").addEventListener("click",function(){
+      closeModal();
+      var same=draft.length===repoUI.cats.length&&draft.every(function(id){
+        return repoUI.cats.indexOf(id)>=0;
+      });
+      if(same) return;
+      repoUI.cats=draft;
+      renderRepoApp(); repoLoadItems(true);
+    });
+  }
+  draw();
+}
+function repoOpenPubCatSheet(p,onPick){
+  var rows=REPO_CATS.filter(function(c){return c.id!=="all";}).map(function(c){
+    var on=p.cat===c.id;
+    return '<button class="repo-cat-row'+(on?" on":"")
+      +'" data-repo-sheet-pub="'+c.id+'"><span class="repo-cat-name">'
+      +c.name+'</span><span class="repo-radio">'
+      +(on?ICONS.check:"")+'</span></button>';
+  }).join("");
+  openModal('<h3>选择分类</h3><div class="menu-list">'+rows+'</div>');
+  $all("[data-repo-sheet-pub]").forEach(function(el){
+    el.addEventListener("click",function(){
+      closeModal();
+      onPick(el.getAttribute("data-repo-sheet-pub"));
+    });
+  });
 }
 /* 高级设置隐藏入口：长按标题或连点 7 次打开，普通用户看不到后端相关项 */
 function repoOpenAdvanced(){
@@ -50410,7 +50670,7 @@ function repoAuthorHTML(item){
   var rec=repoImportedRec(item.id);
   var upd=repoHasUpdate(item);
   return '<div class="repo-author">'
-    +avatarHTML(a.name||a.login,a.avatar)
+    +avatarHTML(a.name||a.login,repoAvatarUrl(a.avatar))
     +'<b>'+esc(a.name||a.login||"未知作者")+'</b>'
     +(rec?'<span class="repo-chip '+(upd?"upd":"done")+'">'
       +(upd?"有更新":"已导入")+'</span>':"")
@@ -50440,6 +50700,40 @@ function repoNoBackendHTML(){
     +'仓库暂时连不上，稍后再试。'
     +'<button class="btn-primary" id="repo-go-settings">去仓库设置</button></div>';
 }
+function repoStartPublish(){
+  if(!repoBackend()){
+    toast("仓库暂时连不上，稍后再试");
+    return;
+  }
+  if(!repoLoggedIn()){
+    repoRequireLogin("分享");
+    return;
+  }
+  repoUI.publish={mode:"create",itemId:"",
+    cat:repoUI.cats.length===1?repoUI.cats[0]:"character",
+    src:"local",localId:"",filePayload:null,fileName:"",title:"",desc:"",
+    preview:"",previewTouched:false};
+  repoUI.view="publish"; renderRepoApp();
+}
+/* 右上角合一按钮的弹窗：分享与我的收进同一个入口 */
+function repoOpenMeSheet(){
+  openModal('<div class="menu-list">'
+    +'<button class="row" id="repo-sheet-publish"><div class="r-main">'
+    +'<div class="r-title">分享内容</div></div>'
+    +'<span class="chev">'+ICONS.chev+'</span></button>'
+    +'<button class="row" id="repo-sheet-mine"><div class="r-main">'
+    +'<div class="r-title">'+(repoLoggedIn()?"我的分享与导入":"登录")+'</div></div>'
+    +'<span class="chev">'+ICONS.chev+'</span></button>'
+    +'</div><button class="btn-ghost" id="repo-sheet-cancel">取消</button>');
+  $("#repo-sheet-cancel").addEventListener("click",closeModal);
+  $("#repo-sheet-publish").addEventListener("click",function(){
+    closeModal(); repoStartPublish();
+  });
+  $("#repo-sheet-mine").addEventListener("click",function(){
+    closeModal();
+    repoUI.view="mine"; renderRepoApp(); repoLoadMine();
+  });
+}
 function renderRepoApp(){
   ensureRepoState();
   if(repoUI.view!=="settings") repoUI.advanced=false;
@@ -50450,10 +50744,6 @@ function renderRepoApp(){
   if(repoUI.view==="updates") return renderRepoUpdates();
   repoUI.view="home";
   var r=ensureRepoState();
-  var cats=REPO_CATS.map(function(c){
-    return '<button class="repo-cat'+(repoUI.cat===c.id?" on":"")
-      +'" data-repo-cat="'+c.id+'">'+c.name+'</button>';
-  }).join("");
   var sorts=[["new","最新"],["hot","最热"],["likes","点赞最多"]].map(function(s){
     return '<button class="'+(repoUI.sort===s[0]?"on":"")
       +'" data-repo-sort="'+s[0]+'">'+s[1]+'</button>';
@@ -50466,10 +50756,14 @@ function renderRepoApp(){
       body+='<button class="repo-update-banner" id="repo-updates-banner">'
         +ICONS.refresh+'<span>你导入的 '+repoUI.updates.length
         +' 个内容有更新，点这里一键更新</span></button>';
-    body+='<div class="search">'+ICONS.search
+    body+='<div class="repo-search-row"><div class="search">'+ICONS.search
       +'<input id="repo-search" type="text" placeholder="搜索名字、简介或作者" value="'
       +esc(repoUI.q)+'"></div>'
-      +'<div class="repo-cats">'+cats+'</div>'
+      +'<button class="repo-filter-btn'+(repoUI.cats.length?" on":"")
+      +'" id="repo-filter" aria-label="选择分类">'+ICONS.sliders
+      +(repoUI.cats.length
+        ?'<span class="repo-filter-badge">'+repoUI.cats.length+'</span>':"")
+      +'</button></div>'
       +'<div class="repo-sort">'+sorts+'</div>';
     if(repoUI.loading&&!repoUI.items.length){
       body+='<div class="repo-empty">正在加载…</div>';
@@ -50479,7 +50773,7 @@ function renderRepoApp(){
     }else if(!repoUI.items.length){
       body+='<div class="repo-empty"><div class="repo-empty-ico">'+ICONS.repo+'</div>'
         +(repoUI.q?"没有搜到相关内容，换个关键词试试。"
-          :"这里还空着，点右上角 + 分享第一个吧。")+'</div>';
+          :"这里还空着，点右上角按钮分享第一个吧。")+'</div>';
     }else{
       body+='<div class="repo-list">'+repoUI.items.map(repoCardHTML).join("")+'</div>';
       if(repoUI.nextCursor!=null)
@@ -50491,31 +50785,12 @@ function renderRepoApp(){
       repoBackend()?(repoLoggedIn()
         ?"已登录 · "+(r.user.name||r.user.login):"浏览导入不用登录")
         :"暂时连不上",
-      '<div class="repo-head-actions">'
-      +'<button class="icon-btn" id="repo-mine" aria-label="我的分享与导入">'+ICONS.user+'</button>'
-      +'<button class="icon-btn" id="repo-publish" aria-label="分享内容">'+ICONS.plus+'</button>'
-      +'</div>')
+      '<button class="icon-btn repo-me-btn" id="repo-me" aria-label="分享与我的">'
+      +ICONS.user+'<span class="repo-me-plus">'+ICONS.plus+'</span></button>')
     +'<div class="scroll">'+body+'</div>'+homeBarHTML();
   bindNav(screen);
   repoBindTitleSecret(repoOpenAdvanced);
-  $("#repo-mine").addEventListener("click",function(){
-    repoUI.view="mine"; renderRepoApp(); repoLoadMine();
-  });
-  $("#repo-publish").addEventListener("click",function(){
-    if(!repoBackend()){
-      toast("仓库暂时连不上，稍后再试");
-      return;
-    }
-    if(!repoLoggedIn()){
-      confirmModal("先用 GitHub 登录","分享、点赞、评论都需要登录，浏览和导入不用。",
-        "用 GitHub 登录",repoLogin);
-      return;
-    }
-    repoUI.publish={mode:"create",itemId:"",cat:repoUI.cat==="all"?"character":repoUI.cat,
-      src:"local",localId:"",filePayload:null,fileName:"",title:"",desc:"",
-      preview:"",previewTouched:false};
-    repoUI.view="publish"; renderRepoApp();
-  });
+  $("#repo-me").addEventListener("click",repoOpenMeSheet);
   var goSettings=$("#repo-go-settings",screen);
   if(goSettings) goSettings.addEventListener("click",function(){
     repoUI.view="settings"; renderRepoApp();
@@ -50535,12 +50810,8 @@ function renderRepoApp(){
       searchTimer=setTimeout(function(){ repoLoadItems(true); },450);
     });
   }
-  $all("[data-repo-cat]",screen).forEach(function(el){
-    el.addEventListener("click",function(){
-      repoUI.cat=el.getAttribute("data-repo-cat");
-      renderRepoApp(); repoLoadItems(true);
-    });
-  });
+  var filterBtn=$("#repo-filter",screen);
+  if(filterBtn) filterBtn.addEventListener("click",repoOpenCatSheet);
   $all("[data-repo-sort]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       repoUI.sort=el.getAttribute("data-repo-sort");
@@ -50564,15 +50835,42 @@ function renderRepoApp(){
 function repoLoadItems(reset){
   if(!repoBackend()||repoUI.loading) return;
   repoUI.loading=true;
-  if(reset){ repoUI.error=""; }
-  var cursor=reset?0:(repoUI.nextCursor||0);
-  var params="?sort="+encodeURIComponent(repoUI.sort)
-    +"&cursor="+cursor+"&limit=30";
-  if(repoUI.cat!=="all") params+="&category="+encodeURIComponent(repoUI.cat);
-  if(repoUI.q) params+="&q="+encodeURIComponent(repoUI.q);
-  repoApi("/api/items"+params).then(function(data){
-    repoUI.items=reset?data.items:repoUI.items.concat(data.items);
-    repoUI.nextCursor=data.nextCursor;
+  if(reset){ repoUI.error=""; repoUI.catCursors={}; }
+  var cats=repoUI.cats.length?repoUI.cats.slice():[""];
+  var todo=cats.filter(function(c){
+    return reset||repoUI.catCursors[c]!==null;
+  });
+  var reqs=todo.map(function(c){
+    var cursor=reset?0:(repoUI.catCursors[c]||0);
+    var params="?sort="+encodeURIComponent(repoUI.sort)
+      +"&cursor="+cursor+"&limit=30";
+    if(c) params+="&category="+encodeURIComponent(c);
+    if(repoUI.q) params+="&q="+encodeURIComponent(repoUI.q);
+    return repoApi("/api/items"+params).then(function(data){
+      repoUI.catCursors[c]=data.nextCursor;
+      return data.items;
+    });
+  });
+  Promise.all(reqs).then(function(pages){
+    var seen={},merged=reset?[]:repoUI.items.slice();
+    merged.forEach(function(it){ seen[it.id]=true; });
+    pages.forEach(function(items){
+      items.forEach(function(it){
+        if(!seen[it.id]){ seen[it.id]=true; merged.push(it); }
+      });
+    });
+    merged.sort(function(a,b){
+      var d=0;
+      if(repoUI.sort==="hot")
+        d=(b.importCount*2+b.likeCount*3+b.commentCount)
+          -(a.importCount*2+a.likeCount*3+a.commentCount);
+      else if(repoUI.sort==="likes") d=b.likeCount-a.likeCount;
+      return d||(b.createdAt-a.createdAt);
+    });
+    repoUI.items=merged;
+    repoUI.nextCursor=cats.some(function(c){
+      return repoUI.catCursors[c]!=null;
+    })?1:null;
     repoUI.error=""; repoUI.loadedOnce=true;
   }).catch(function(err){
     repoUI.error=err.message||"加载失败";
@@ -50627,7 +50925,7 @@ function renderRepoDetail(){
   var comments=repoUI.comments.map(function(c){
     var own=repoLoggedIn()&&String(c.author.id)===String(r.user.id);
     return '<div class="repo-comment">'
-      +avatarHTML(c.author.name||c.author.login,c.author.avatar)
+      +avatarHTML(c.author.name||c.author.login,repoAvatarUrl(c.author.avatar))
       +'<div class="repo-comment-main"><div class="repo-comment-head"><b>'
       +esc(c.author.name||c.author.login)+'</b><span>'+esc(fmtTime(c.createdAt))
       +'</span></div><div class="repo-comment-text">'+esc(c.text)+'</div>'
@@ -50670,8 +50968,7 @@ function renderRepoDetail(){
   repoBindBack("home");
   $("#repo-like").addEventListener("click",function(){
     if(!repoLoggedIn()){
-      confirmModal("先用 GitHub 登录","点赞和评论都需要登录，浏览和导入不用。",
-        "用 GitHub 登录",repoLogin);
+      repoRequireLogin("点赞和评论");
       return;
     }
     repoApi("/api/items/"+encodeURIComponent(item.id)+"/like",
@@ -50721,8 +51018,7 @@ function renderRepoDetail(){
   var input=$("#repo-comment-input",screen);
   $("#repo-comment-send").addEventListener("click",function(){
     if(!repoLoggedIn()){
-      confirmModal("先用 GitHub 登录","点赞和评论都需要登录，浏览和导入不用。",
-        "用 GitHub 登录",repoLogin);
+      repoRequireLogin("点赞和评论");
       return;
     }
     var text=input.value.trim();
@@ -50774,12 +51070,12 @@ function repoPublishAccept(cat){
   return ".json,application/json";
 }
 function repoPublishFileHint(cat){
-  if(cat==="character") return "选择人设文件（TXT / docx，和角色导入同一格式）";
-  if(cat==="world") return "选择世界书文件（TXT / docx，和世界书导入同一格式）";
-  if(cat==="desktop-theme") return "选择桌面主题文件（美化里导出的桌面主题 JSON）";
-  if(cat==="chat-theme") return "选择聊天主题文件（美化里导出的聊天主题 JSON）";
-  if(cat==="app") return "选择工坊应用包文件（工坊里导出的 JSON）";
-  return "选择工坊小组件包文件（工坊里导出的 JSON）";
+  if(cat==="character") return "选择人设文件（TXT / docx）";
+  if(cat==="world") return "选择世界书文件（TXT / docx）";
+  if(cat==="desktop-theme") return "选择桌面主题文件（JSON）";
+  if(cat==="chat-theme") return "选择聊天主题文件（JSON）";
+  if(cat==="app") return "选择应用包文件（JSON）";
+  return "选择小组件包文件（JSON）";
 }
 function repoReadPublishFile(cat,file){
   if(cat==="character"||cat==="world"){
@@ -50827,10 +51123,6 @@ function repoReadPublishFile(cat,file){
 function renderRepoPublish(){
   var p=repoUI.publish;
   var isUpdate=p.mode==="update";
-  var cats=REPO_CATS.filter(function(c){return c.id!=="all";}).map(function(c){
-    return '<button class="repo-cat'+(p.cat===c.id?" on":"")+'" data-repo-pub-cat="'
-      +c.id+'"'+(isUpdate?" disabled":"")+'>'+c.name+'</button>';
-  }).join("");
   var options=repoLocalOptions(p.cat);
   var pickList=options.length?options.map(function(o){
     return '<button class="repo-pick'+(p.localId===o.id?" on":"")
@@ -50842,11 +51134,13 @@ function renderRepoPublish(){
   }).join("")
     :'<p class="hint" style="margin:4px 2px">本地还没有可分享的'
       +repoCatName(p.cat)+'，可以改用上传文件。</p>';
-  screen.innerHTML=repoHeadHTML(isUpdate?"更新分享":"分享到仓库",
-      isUpdate?"更新后导入过的人会收到提醒":"分享后直接公开，所有人都能看到和导入",
+  screen.innerHTML=repoHeadHTML(isUpdate?"更新分享":"分享到仓库","",
       '<span class="head-spacer"></span>',isUpdate?"detail":"home")
     +'<div class="scroll">'
-    +'<div class="field-label">分类</div><div class="repo-cats">'+cats+'</div>'
+    +'<div class="field-label">分类</div>'
+    +'<button class="repo-pub-cat" id="repo-pub-cat"'
+    +(isUpdate?" disabled":"")+'>'+esc(repoCatName(p.cat))
+    +'<span class="chev">'+ICONS.chev+'</span></button>'
     +'<div class="field-label">内容来源</div>'
     +'<div class="repo-src-tabs">'
     +'<button class="'+(p.src==="local"?"on":"")+'" data-repo-src="local">从已有内容选择</button>'
@@ -50883,10 +51177,12 @@ function renderRepoPublish(){
     if(t) p.title=t.value;
     if(d) p.desc=d.value;
   }
-  $all("[data-repo-pub-cat]",screen).forEach(function(el){
-    el.addEventListener("click",function(){
-      syncForm();
-      p.cat=el.getAttribute("data-repo-pub-cat");
+  var pubCatBtn=$("#repo-pub-cat",screen);
+  if(pubCatBtn) pubCatBtn.addEventListener("click",function(){
+    syncForm();
+    repoOpenPubCatSheet(p,function(id){
+      if(id===p.cat) return;
+      p.cat=id;
       p.localId=""; p.filePayload=null; p.fileName="";
       renderRepoApp();
     });
@@ -51004,22 +51300,20 @@ function renderRepoMine(){
   if(!repoBackend()){
     body=repoNoBackendHTML();
   }else if(!repoLoggedIn()){
-    body='<div class="repo-empty"><div class="repo-empty-ico">'+ICONS.user+'</div>'
-      +'登录后这里能看到你分享的内容，也能更新它们。'
-      +'<button class="btn-primary" id="repo-login">用 GitHub 登录</button></div>';
+    body=repoAuthHTML();
   }else{
     body='<div class="group" style="margin-top:6px"><div class="row">'
-      +'<div class="repo-me-row">'+avatarHTML(r.user.name||r.user.login,r.user.avatar)
+      +'<div class="repo-me-row">'+avatarHTML(r.user.name||r.user.login,repoAvatarUrl(r.user.avatar))
       +'<div class="r-main"><div class="r-title">'
       +esc(r.user.name||r.user.login)+'</div>'
-      +'<div class="r-sub">@'+esc(r.user.login)+' · GitHub</div></div></div>'
+      +'<div class="r-sub">'+esc(repoUserSub(r.user))+'</div></div></div>'
       +'<button class="btn-ghost" id="repo-logout" style="width:auto;min-height:40px;padding:0 18px">退出</button>'
       +'</div></div>';
     body+='<div class="repo-section-title">我分享的</div>';
     if(repoUI.mineLoading&&!repoUI.mine.length)
       body+='<p class="hint">正在加载…</p>';
     else if(!repoUI.mine.length)
-      body+='<p class="hint">还没有分享过，点仓库右上角 + 分享第一个。</p>';
+      body+='<p class="hint">还没有分享过，回仓库点右上角按钮分享第一个。</p>';
     else body+='<div class="repo-list">'+repoUI.mine.map(repoCardHTML).join("")+'</div>';
   }
   var importedIds=Object.keys(r.imported);
@@ -51042,8 +51336,7 @@ function renderRepoMine(){
     +'<div class="scroll">'+body+'</div>'+homeBarHTML();
   bindNav(screen);
   repoBindBack("home");
-  var loginBtn=$("#repo-login",screen);
-  if(loginBtn) loginBtn.addEventListener("click",repoLogin);
+  if(!repoLoggedIn()&&repoBackend()) repoBindAuth();
   var logoutBtn=$("#repo-logout",screen);
   if(logoutBtn) logoutBtn.addEventListener("click",repoLogout);
   var goSettings=$("#repo-go-settings",screen);
@@ -51070,21 +51363,24 @@ function renderRepoSettings(){
     +"4. Worker 的 Settings \u2192 Bindings：D1 绑定名 DB，KV 绑定名 FILES\n"
     +"5. GitHub 建 OAuth App，回调地址填 Worker 地址 + /auth/callback\n"
     +"6. Worker 变量：GITHUB_CLIENT_ID、GITHUB_CLIENT_SECRET（Secret）、"
-    +"SESSION_SECRET（Secret）、ALLOWED_ORIGINS（你的小手机域名）、"
-    +"ADMIN_LOGINS（你的 GitHub 用户名）\n"
-    +"7. 回到这里填 Worker 地址，保存并测试连接，再用 GitHub 登录";
+    +"SESSION_SECRET（Secret）、ALLOWED_ORIGINS（你的小手机域名，"
+    +"多个网址逗号分隔）、ADMIN_LOGINS（你的 GitHub 用户名）\n"
+    +"7. 回到这里填 Worker 地址，保存并测试连接；用户注册昵称账号"
+    +"或用 GitHub 登录都能分享\n"
+    +"8. 已部署的旧后端：把 Worker 代码更新为新版重新部署后，"
+    +"昵称+头像+密码登录才可用（缺的表列会自动补，不用手动改表）；"
+    +"更新前昵称登录会提示后端还没更新，GitHub 登录不受影响";
   /* 普通用户只看到账号登录；后端地址、小手机网址、自建部署说明
      藏在高级设置里，长按本页标题或连点 7 次打开。 */
   var account=repoLoggedIn()
     ?'<div class="group"><div class="row"><div class="repo-me-row">'
-      +avatarHTML(r.user.name||r.user.login,r.user.avatar)
+      +avatarHTML(r.user.name||r.user.login,repoAvatarUrl(r.user.avatar))
       +'<div class="r-main"><div class="r-title">'
       +esc(r.user.name||r.user.login)+'</div>'
-      +'<div class="r-sub">@'+esc(r.user.login)+' \u00b7 GitHub</div></div></div>'
+      +'<div class="r-sub">'+esc(repoUserSub(r.user))+'</div></div></div>'
       +'<button class="btn-ghost" id="repo-logout" style="width:auto;min-height:40px;padding:0 18px">退出</button>'
       +'</div></div>'
-    :'<button class="btn-ghost" id="repo-login">用 GitHub 登录</button>'
-      +'<p class="hint">浏览和导入不用登录；分享、点赞、评论需要。登录走 GitHub 授权，小手机不会拿到你的 GitHub 密码。</p>';
+    :repoAuthHTML();
   var advanced=!repoUI.advanced?""
     :'<div class="repo-section-title" id="repo-advanced">高级设置</div>'
     +'<div class="field-label">后端地址（Cloudflare Worker）</div>'
@@ -51106,7 +51402,7 @@ function renderRepoSettings(){
     +'<button class="btn-ghost" id="repo-dl-schema">下载建表 SQL</button>'
     +'<button class="btn-ghost" id="repo-dl-readme">下载完整说明</button>'
     +'</div>'
-    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。小手机网址保持默认时，登录后自动返回当前打开的网址；填了别的网址则返回那里。分享默认直接公开。</p>'
+    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。小手机网址保持默认时，GitHub 登录后自动返回当前打开的网址；填了别的网址则返回那里。分享默认直接公开。已部署的后端需要把 Worker 代码更新为新版后，昵称+头像+密码登录才可用。</p>'
     +'<div style="height:11px"></div>'
     +'<button class="btn-ghost" id="repo-advanced-hide">收起高级设置</button>';
   screen.innerHTML=repoHeadHTML("仓库设置","账号",
@@ -51125,15 +51421,7 @@ function renderRepoSettings(){
       toast("高级设置已收起");
     }else repoOpenAdvanced();
   });
-  var loginBtn=$("#repo-login",screen);
-  if(loginBtn) loginBtn.addEventListener("click",function(){
-    var input=$("#repo-backend",screen);
-    if(input){
-      var v=input.value.trim().replace(/\/+$/,"")||REPO_DEFAULT_BACKEND;
-      if(v!==r.backend){ r.backend=v; save(); }
-    }
-    repoLogin();
-  });
+  if(!repoLoggedIn()) repoBindAuth();
   var logoutBtn=$("#repo-logout",screen);
   if(logoutBtn) logoutBtn.addEventListener("click",repoLogout);
   if(!repoUI.advanced) return;

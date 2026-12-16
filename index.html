@@ -39405,6 +39405,21 @@ function ensureWorkshopState(){
       if(!pkg||seen[pkg.id]) return false;
       seen[pkg.id]=true; return true;
     }).slice(0,200);
+  /* 一次性迁移：以前导入的作品「保存数据」默认关，换头像这类
+     修改存不进去、刷新就清掉，还没有任何提示（作品代码常把
+     保存失败的 catch 吞掉）。已导入且代码里确实用了
+     MiniApp.storage 的，补开一次；之后用户在作品设置或导入时
+     亲自关掉的，不再被这里改回去。保存数据只存作品自己的
+     记录在本机（上限约 512 KB、沙盒隔离），调用 AI / 读取角色
+     不在此列，仍默认关。 */
+  if(S.settings&&!S.settings.workshopStorageMigrated){
+    S.settings.workshopStorageMigrated=true;
+    S.workshop.packages.forEach(function(pkg){
+      if(pkg.source==="imported"&&!pkg.permissions.storage
+        &&/MiniApp\.storage\b/.test(pkg.js))
+        pkg.permissions.storage=true;
+    });
+  }
   return S.workshop;
 }
 function workshopPackages(){
@@ -39876,7 +39891,22 @@ function workshopBridgeHandle(entry,method,params){
   }
   if(method.indexOf("storage.")===0){
     var denied=needPerm("storage","保存数据");
-    if(denied) return denied;
+    if(denied){
+      /* 写入被拒必须让用户看见：作品代码常 .catch(()=>{}) 吞掉
+         失败，界面上看着换好了、刷新就清掉。读取不提示，
+         免得桌面小组件每次挂载都弹。 */
+      if(method==="storage.set"||method==="storage.remove"
+        ||method==="storage.clear"){
+        var nowD=Date.now();
+        if(!entry.lastStorageDenyAt
+          ||nowD-entry.lastStorageDenyAt>30000){
+          entry.lastStorageDenyAt=nowD;
+          toast("「"+pkg.name+"」没保存上，去工坊的作品设置里"
+            +"打开「保存数据」");
+        }
+      }
+      return denied;
+    }
     if(!pkg.data||typeof pkg.data!=="object") pkg.data={};
     var key=workshopStr(params.key,120);
     if(method==="storage.keys") return Promise.resolve(Object.keys(pkg.data));
@@ -39903,8 +39933,18 @@ function workshopBridgeHandle(entry,method,params){
       catch(e){ return workshopBridgeError("这个值没法保存，换成普通数据试试。"); }
       var next=workshopClone(pkg.data)||{};
       next[key]=cloned;
-      if(JSON.stringify(next).length>512*1024)
+      if(JSON.stringify(next).length>512*1024){
+        /* 同上：超上限（多半是没压缩的原图）也要明说，
+           不能让修改静默丢失 */
+        var nowQ=Date.now();
+        if(!entry.lastStorageDenyAt
+          ||nowQ-entry.lastStorageDenyAt>30000){
+          entry.lastStorageDenyAt=nowQ;
+          toast("「"+pkg.name+"」没保存上：数据太大了，"
+            +"换张小一点的图试试");
+        }
         return workshopBridgeError("这个作品保存的数据太多了（上限约 512 KB）。");
+      }
       pkg.data=next;
       /* 草稿预览时先记在草稿里，保存作品时一起落库 */
       if(workshopPackageById(pkg.id)){
@@ -40062,9 +40102,11 @@ function workshopImportFromText(text,trustStorage){
     if(!pkg||!workshopHasCode(pkg)) return;
     pkg.id=uid("workshop");
     pkg.source="imported";
-    /* 导入的作品不自带权限：保存数据 / 调用 AI / 读取角色
-       默认全关。导入时用户勾了信任才给保存数据，其余两个
-       要在作品设置里亲自打开才算数 */
+    /* 保存数据只存作品自己的记录在本机（沙盒隔离、上限约
+       512 KB），导入时默认开，用户在导入弹窗里关掉才关；
+       以前默认关，自己导出的头像组件到另一台设备上换头像
+       存不进去、刷新就清。调用 AI / 读取角色仍默认全关，
+       要在作品设置里亲自打开才算数。 */
     if(!trustStorage) pkg.permissions.storage=false;
     pkg.permissions.ai=false;
     pkg.permissions.characters=false;
@@ -40085,12 +40127,12 @@ function workshopImportFromText(text,trustStorage){
   return added.length;
 }
 function workshopImportModal(){
-  var trustStorage=false;
+  var trustStorage=true;
   openModal("<h3>导入作品</h3>"
     +'<div class="menu-list"><div class="row"><div class="r-main">'
     +'<div class="r-title">允许作品保存数据</div>'
-    +'<div class="r-sub">只对你信任的作品打开；调用 AI 和读取角色导入后默认关</div></div>'
-    +'<button class="switch" id="ws-import-trust" aria-label="允许作品保存数据开关"></button>'
+    +'<div class="r-sub">只存作品自己的记录在本机；调用 AI 和读取角色导入后默认关</div></div>'
+    +'<button class="switch on" id="ws-import-trust" aria-label="允许作品保存数据开关"></button>'
     +"</div></div>"
     +'<button class="btn-primary" id="ws-import-file" style="margin-bottom:14px">选择包文件</button>'
     +'<div class="field-label">或粘贴包 JSON</div>'
@@ -40163,7 +40205,7 @@ function workshopSystemPrompt(draft,simple){
     "规则：",
     "- html 只写片段，不要 html/head/body 标签；不引用外部资源、图片和 CDN，图标用 emoji 或内联 SVG。",
     "- 不要 localStorage、alert、onclick；事件一律 addEventListener，初始渲染调用一次。",
-    "- 需要保存数据时用 MiniApp.storage.get(键) / MiniApp.storage.set(键,值)（返回 Promise），打开时先读回来再渲染；弹提示用 MiniApp.toast(文字)。",
+    "- 需要保存数据时用 MiniApp.storage.get(键) / MiniApp.storage.set(键,值)（返回 Promise），打开时先读回来再渲染；弹提示用 MiniApp.toast(文字)。保存图片前先用 canvas 缩小压缩（最长边不超过 512、转 JPEG）再存，原图 data URL 会超上限存不进去；set 失败要 catch 并 toast 提示，不要静默吞掉。",
     simple?""
       :"- 需要调用 AI 时用 MiniApp.ai.chat(提示词)（返回 Promise，只在用户点按时调用，要有加载和失败重试）；需要角色名单时用 MiniApp.characters.list()。用不到就别写。",
     isWidget

@@ -19071,7 +19071,7 @@ function renderChatSettings(charId,keepScroll){
       ? navRowChat("cs-unblock","解除拉黑","恢复发送与主动联系")
         +navRowChat("cs-sim-reapply","模拟重新申请","让角色立刻申请加回好友，或换小号来")
       : navRowChat("cs-block","拉黑好友","不能发送；它发现后可能用其他账号来找你或重新申请",true))
-    +navRowChat("cs-clear-memory","清空全部记忆","删聊天记录与记忆，保留角色本身",true)
+    +navRowChat("cs-clear-memory","清空全部记忆","连小号、查手机与各应用记录一起删，保留角色卡",true)
     +navRowChat("cs-delete-friend","删除好友",char.isAlt?"删除这个小号，大号发现后可能来找你":"移入已删除快照，它发现后可能用其他账号来找你或重新申请",true)
     +'</div>'
     +'</div>'+homeBarHTML();
@@ -19273,9 +19273,13 @@ function renderChatSettings(charId,keepScroll){
     st.blocked=false; st.nextReapplyAt=0; save(); renderChatSettings(char.id,true); toast("已解除拉黑");
   });
   $("#cs-clear-memory").addEventListener("click",function(){
-    confirmModal("清空「"+displayName(char)+"」的全部记忆？","与它的聊天记录、翻译，以及记忆应用里的事件、摘要、情景、事实、画像与归档都会被删除，角色卡、备注和设置保留。此操作不可恢复。","清空记忆",function(){
-      clearCharChatAndMemory(char.id);
-      save(); openChatRoom(char.id); toast("已清空全部记忆");
+    confirmModal("清空「"+displayName(char)+"」的全部记忆？",fullClearMemoryText(char),"清空记忆",function(){
+      var cleared=clearCharChatAndMemory(char.id);
+      if(cleared===null){ toast("正在生成回复，先等这一轮结束再清空"); return; }
+      save();
+      if(cleared) openChatRoom(cleared);
+      else{ nav.chatTab="contacts"; goApp("chat"); }
+      toast("已完全清空全部记忆");
     },true);
   });
   $("#cs-delete-friend").addEventListener("click",function(){
@@ -22410,14 +22414,35 @@ return n;
 }
 function clearCharMemory(charId){
 ensureMemory();
-S.memory.items=S.memory.items.filter(function(it){return it.charId!==charId;});
-S.memory.items.forEach(function(it){
-it.participants=(it.participants||[]).filter(function(id){return id!==charId;});
+var removedItemIds={};
+S.memory.items=S.memory.items.filter(function(it){
+var parts=it.participants||[];
+var involved=it.charId===charId||parts.indexOf(charId)>=0;
+/* 全局共享的记忆所有角色都能召回：只要是这个角色参与的就整条删，
+   不能只摘掉参与者、还留在提示词里；仅该角色可见的共享条目则保留给其他人 */
+if(it.charId===charId||(involved&&it.scope==="global")){
+removedItemIds[it.id]=true; return false;
+}
+if(involved) it.participants=parts.filter(function(id){return id!==charId;});
+return true;
 });
 S.memory.events=S.memory.events.filter(function(e){
-return e.charId!==charId&&e.actor!==charId;
+var parts=e.participants||[];
+var involved=e.charId===charId||e.actor===charId||e.altId===charId
+||parts.indexOf(charId)>=0;
+if(!involved) return true;
+/* 全局事件会被整理进每个角色的记忆，涉及这个角色的整条删；
+   其他角色名下的事件只摘掉它的参与者，避免之后又整理回它名下 */
+if(e.charId===charId||e.actor===charId||e.altId===charId||e.scope==="global")
+return false;
+e.participants=parts.filter(function(id){return id!==charId;});
+return true;
 });
-S.memory.archives=S.memory.archives.filter(function(a){return a.charId!==charId;});
+S.memory.archives=S.memory.archives.filter(function(a){
+if(a.charId===charId) return false;
+a.itemIds=(a.itemIds||[]).filter(function(id){return !removedItemIds[id];});
+return true;
+});
 if(Array.isArray(S.offlineStories)){
 S.offlineStories=S.offlineStories.filter(function(st){
 if((st.charIds||[]).indexOf(charId)<0) return true;
@@ -22432,13 +22457,378 @@ var c=charById(charId);
 if(c){ delete c.memorySummary; delete c.lastInnerVoice; }
 save();
 }
-/* 清空好友记忆 = 连聊天记录一起清，消息列表不再显示它之前发的内容 */
+function fullClearMemoryText(char){
+return (char&&char.isAlt?"小号和大号是同一个人，会按大号一起完全清空。":"")
++"会删除：与它的全部聊天记录和心声、记忆应用里的事件/摘要/情景/事实/画像/归档、"
++"它的小号账号与已删小号留档、好友申请与待处理的拉黑/删除反应、动态与评论、"
++"群聊里它的发言（清空前的群聊它也不再记得，仍留在群里）、线下剧情、"
++"查手机的全部内容（含密码和相册）、X 账号绑定与帖子私信、论坛身份与帖子回帖私信、"
++"恋我玩家记录与帖子、一起听/一起看/一起读的讨论记录、收藏与钱包流水里与它有关的部分，"
++"以及角色卡里的示例对话。"
++"保留：角色本身的人设、世界书、预设、备注、聊天设置（含拉黑状态）和好友关系。"
++"此操作不可恢复。";
+}
+/* 完全清空一个角色的全部记忆：以前只删主号聊天记录和记忆库，小号关联与
+   已删小号留档、查手机生成的生活、X/论坛/恋我等跨应用记录都还在，
+   buildPrompt 每轮又把它们现拼进提示词，看起来像没清干净。现在按
+   「同一个人」整户清：大号+全部小号（活的、已删留档的、合并归档的），
+   聊天/群聊发言/动态/线下/查手机/X/论坛/恋我/一起听看读/收藏/钱包
+   里与它有关的内容全部删掉，引用与通知里的副本靠 purgeMemoryForDeleted
+   一并抹掉。只保留角色卡人设、世界书、预设、备注与聊天设置；
+   示例对话是角色卡里写死的旧对话，也一并删，免得提示词里还带着。
+   返回大号 id；正在生成时返回 null（先等这一轮结束，免得回复在清空后
+   又落回来）；大号已不在联系人里时返回 ""。 */
 function clearCharChatAndMemory(charId){
+var target=charById(charId);
+if(!target) return "";
+var ownerId=target.isAlt?target.ownerCharId:target.id;
+var owner=charById(ownerId);
+var busy=false;
+try{
+busy=!!((typeof room!=="undefined"&&room.generating
+&&(room.charId===ownerId||room.charId===charId))
+||(typeof groupGen!=="undefined"&&groupGen.busy)
+||(typeof callState!=="undefined"&&callState)
+||(typeof offGen!=="undefined"&&offGen.storyId)
+||(typeof memBusy!=="undefined"&&memBusy[ownerId])
+||(typeof proactiveBusy!=="undefined"
+&&(proactiveBusy[ownerId]||proactiveBusy[charId])));
+}catch(e){}
+if(busy) return null;
+ensureMeStateSoft(); ensureMemory();
 if(!S.chats) S.chats={};
 if(!S.unread) S.unread={};
 if(!S.chatStarted) S.chatStarted={};
-S.chats[charId]=[]; S.unread[charId]=0; S.chatStarted[charId]=true;
-clearCharMemory(charId);
+var familyIds=[ownerId],familyNames=[];
+function addId(id){ if(id&&familyIds.indexOf(id)<0) familyIds.push(id); }
+function addName(n){ if(n&&familyNames.indexOf(n)<0) familyNames.push(n); }
+S.characters.forEach(function(c){
+if(c.id===ownerId||(c.isAlt&&c.ownerCharId===ownerId)){
+addId(c.id); addName(c.name); addName(displayName(c));
+}
+});
+(S.archivedAlts||[]).forEach(function(a){
+if(a&&a.alt&&(a.alt.id===ownerId||a.alt.ownerCharId===ownerId)){
+addId(a.alt.id); addName(a.alt.name);
+}
+});
+var snap=typeof deletedSnapshotOf==="function"?deletedSnapshotOf(ownerId):null;
+if(snap&&snap.char) addName(snap.char.name);
+function inFamily(id){ return familyIds.indexOf(id)>=0; }
+var refIds=[],texts=[];
+function collectText(t){ if(t) texts.push(t); }
+function collectMsg(m){
+if(!m) return;
+if(m.id) refIds.push(m.id);
+(typeof msgMemoryTexts==="function"?msgMemoryTexts(m):[m.text])
+.forEach(collectText);
+}
+/* 先收集要删内容的 id 与原文，最后统一抹掉引用/收藏/通知里的副本 */
+familyIds.forEach(function(id){ (S.chats[id]||[]).forEach(collectMsg); });
+(S.archivedAlts||[]).forEach(function(a){
+if(a&&a.alt&&inFamily(a.alt.id)) (a.chats||[]).forEach(collectMsg);
+});
+if(snap){
+(snap.chats||[]).forEach(collectMsg);
+(snap.moments||[]).forEach(function(m){
+refIds.push(m.id); collectText(m.title); collectText(m.text);
+(m.comments||[]).forEach(function(cm){ refIds.push(cm.id); collectText(cm.text); });
+});
+}
+/* 好友申请与待处理的拉黑/删除反应：不清掉的话清空后还会来找你 */
+S.friendRequests=(S.friendRequests||[]).filter(function(r){
+if(inFamily(r.ownerCharId)||inFamily(r.altId)){
+refIds.push(r.id); collectText(r.message); return false;
+}
+return true;
+});
+S.friendReactions=(S.friendReactions||[]).filter(function(r){
+return !inFamily(r.ownerId)&&!inFamily(r.fromId);
+});
+/* 群聊：删它的发言，成员身份保留；入群时间挪到现在，
+   清空前的群聊原文不再进它的提示词 */
+ensureGroups();
+S.groups.forEach(function(g){
+var msgs=S.groupChats[g.id]||[];
+msgs.forEach(function(m){
+if(m.role==="assistant"&&inFamily(m.charId)) collectMsg(m);
+});
+S.groupChats[g.id]=msgs.filter(function(m){
+if(m.role==="assistant"&&inFamily(m.charId)) return false;
+if(m.role==="system"&&familyNames.some(function(n){
+return String(m.text||"").indexOf(n)>=0;
+})) return false;
+return true;
+});
+S.groupChats[g.id].forEach(function(m){
+if(Array.isArray(m.claims))
+m.claims=m.claims.filter(function(c){return !inFamily(c.charId);});
+if(Array.isArray(m.payments))
+m.payments=m.payments.filter(function(p){return !inFamily(p.charId);});
+if(Array.isArray(m.targets))
+m.targets=m.targets.filter(function(id){return !inFamily(id);});
+});
+g.memberIds=(g.memberIds||[]).filter(function(id){
+return id===ownerId||!inFamily(id);
+});
+if(!g.memberJoinedAt||typeof g.memberJoinedAt!=="object") g.memberJoinedAt={};
+familyIds.forEach(function(id){
+if(id!==ownerId) delete g.memberJoinedAt[id];
+});
+if(g.memberIds.indexOf(ownerId)>=0) g.memberJoinedAt[ownerId]=Date.now();
+else delete g.memberJoinedAt[ownerId];
+});
+/* 动态与评论 */
+S.moments=(S.moments||[]).filter(function(m){
+if(m.authorType==="char"&&inFamily(m.authorId)){
+refIds.push(m.id); collectText(m.title); collectText(m.text);
+(m.comments||[]).forEach(function(cm){
+refIds.push(cm.id); collectText(cm.text);
+});
+return false;
+}
+m.comments=(m.comments||[]).filter(function(cm){
+if(cm.authorType==="char"&&inFamily(cm.authorId)){
+refIds.push(cm.id); collectText(cm.text); return false;
+}
+return true;
+});
+return true;
+});
+/* 线下剧情整段删（含线上聊天摘录与剧情摘要） */
+if(Array.isArray(S.offlineStories)){
+S.offlineStories=S.offlineStories.filter(function(st){
+if(!(st.charIds||[]).some(inFamily)) return true;
+collectText(st.premise); collectText(st.onlineContext); collectText(st.summary);
+(st.segments||[]).forEach(function(seg){
+refIds.push(seg.id);
+(seg.variants||[]).forEach(collectText);
+collectText(seg.text);
+});
+return false;
+});
+}
+/* X：解绑账号，帖子/私信/关注/通知与身份认知一起删 */
+if(S.x&&typeof xAccountOfChar==="function"&&typeof xUnbindAccount==="function"){
+var xAcct=xAccountOfChar(ownerId);
+if(xAcct) xUnbindAccount(xAcct);
+}
+/* 论坛：身份、帖子、回帖、私信、点赞收藏一起删 */
+if(S.forum&&typeof ensureForumState==="function"){
+ensureForumState();
+var memberNames={};
+S.forum.worlds.forEach(function(w){
+(w.members||[]).forEach(function(m){
+if(inFamily(m.charId)&&m.nickname) memberNames[m.nickname]=true;
+});
+});
+var doomedPosts={};
+S.forum.posts.forEach(function(p){
+if(p.authorType==="char"&&inFamily(p.authorId)) doomedPosts[p.id]=true;
+});
+var doomedReplies={};
+var changed=true;
+while(changed){
+changed=false;
+S.forum.replies.forEach(function(r){
+if(doomedReplies[r.id]) return;
+if(doomedPosts[r.postId]||(r.replyToId&&doomedReplies[r.replyToId])
+||(r.authorType==="char"&&inFamily(r.authorId))){
+doomedReplies[r.id]=true; changed=true;
+}
+});
+}
+S.forum.posts.forEach(function(p){
+if(doomedPosts[p.id]){
+refIds.push(p.id); collectText(p.title); collectText(p.body);
+collectText(p.translation);
+}
+});
+S.forum.replies.forEach(function(r){
+if(doomedReplies[r.id]){
+refIds.push(r.id); collectText(r.body); collectText(r.translation);
+}
+});
+S.forum.posts=S.forum.posts.filter(function(p){return !doomedPosts[p.id];});
+S.forum.replies=S.forum.replies.filter(function(r){return !doomedReplies[r.id];});
+var doomedDms={};
+S.forum.dms=S.forum.dms.filter(function(t){
+if(t.peerType==="char"&&inFamily(t.peerId)){
+doomedDms[t.id]=true;
+(t.messages||[]).forEach(function(m){
+refIds.push(m.id); collectText(m.text);
+});
+return false;
+}
+return true;
+});
+S.forum.notifications=S.forum.notifications.filter(function(n){
+return !doomedPosts[n.postId]&&!doomedDms[n.dmId]&&!memberNames[n.fromName];
+});
+function scrubForumLikes(item){
+["likes","favorites"].forEach(function(k){
+if(Array.isArray(item[k])) item[k]=item[k].filter(function(key){
+return !familyIds.some(function(id){return key==="char:"+id;});
+});
+});
+}
+S.forum.posts.forEach(scrubForumLikes);
+S.forum.replies.forEach(scrubForumLikes);
+S.forum.worlds.forEach(function(w){
+w.members=(w.members||[]).filter(function(m){return !inFamily(m.charId);});
+});
+}
+/* 恋我：玩家记录、帖子回帖与点赞一起删 */
+if(S.lianwo&&typeof ensureLianwoState==="function"){
+ensureLianwoState();
+var lwDoomedPosts={};
+S.lianwo.posts.forEach(function(p){
+if(p.authorType==="char"&&inFamily(p.authorId)) lwDoomedPosts[p.id]=true;
+});
+S.lianwo.posts.forEach(function(p){
+if(lwDoomedPosts[p.id]){
+refIds.push(p.id); collectText(p.title); collectText(p.body);
+}
+});
+S.lianwo.replies.forEach(function(r){
+if(lwDoomedPosts[r.postId]
+||(r.authorType==="char"&&inFamily(r.authorId))){
+refIds.push(r.id); collectText(r.body);
+}
+});
+if(typeof lianwoRemoveChar==="function") lianwoRemoveChar(ownerId);
+S.lianwo.posts.forEach(function(p){
+if(Array.isArray(p.likes)) p.likes=p.likes.filter(function(key){
+return !familyIds.some(function(id){return key==="char:"+id;});
+});
+});
+S.lianwo.replies.forEach(function(r){
+if(Array.isArray(r.likes)) r.likes=r.likes.filter(function(key){
+return !familyIds.some(function(id){return key==="char:"+id;});
+});
+});
+}
+/* 查手机整部删：密码、日记、搜索、日程、相册与痕迹都不再进提示词 */
+if(typeof peekRemoveChar==="function") peekRemoveChar(ownerId);
+/* 一起听会话 */
+if(S.music&&S.music.listen&&S.music.listen.sessions){
+familyIds.forEach(function(id){
+var ses=S.music.listen.sessions[id];
+if(ses){
+(ses.messages||[]).forEach(collectMsg);
+delete S.music.listen.sessions[id];
+}
+});
+if(inFamily(S.music.listen.activeCharId)) S.music.listen.activeCharId="";
+}
+/* 一起读：它陪读过的书，讨论整段删、它的段评删、陪读身份解除 */
+if(S.reading&&Array.isArray(S.reading.books)){
+S.reading.books.forEach(function(book){
+var wasCompanion=(book.companions||[]).some(inFamily);
+if(wasCompanion){
+(book.discussion||[]).forEach(function(m){
+refIds.push(m.id); collectText(m.text);
+});
+book.discussion=[];
+}else{
+book.discussion=(book.discussion||[]).filter(function(m){
+if(m.role==="char"&&inFamily(m.charId)){
+refIds.push(m.id); collectText(m.text); return false;
+}
+return true;
+});
+}
+book.annotations=(book.annotations||[]).filter(function(a){
+return !(a.authorType==="char"&&inFamily(a.charId));
+});
+book.companions=(book.companions||[]).filter(function(id){return !inFamily(id);});
+if(book.memoryOptIn) familyIds.forEach(function(id){
+delete book.memoryOptIn[id];
+});
+});
+}
+/* 一起看：它陪看过的片子，讨论整段删、剧情笔记删、陪看身份解除 */
+if(S.film&&Array.isArray(S.film.items)){
+S.film.items.forEach(function(item){
+if(inFamily(item.companionId)){
+(item.messages||[]).forEach(collectMsg);
+item.messages=[];
+item.companionId="";
+item.plotNotes=""; item.plotNotesAt=0;
+if(S.film.activeItemId===item.id) S.film.activeItemId="";
+}else{
+item.messages=(item.messages||[]).filter(function(m){
+if(inFamily(m.charId)&&(m.role==="them"||m.role==="sys")){
+collectMsg(m); return false;
+}
+return true;
+});
+}
+});
+}
+/* 收藏与钱包流水里与它有关的部分 */
+if(Array.isArray(S.favorites)){
+S.favorites=S.favorites.filter(function(f){
+return !inFamily(f.charId)&&refIds.indexOf(f.msgId)<0
+&&refIds.indexOf(f.momentId)<0;
+});
+}
+if(S.wallet&&Array.isArray(S.wallet.txns)){
+S.wallet.txns=S.wallet.txns.filter(function(t){return !inFamily(t.charId);});
+}
+/* 记忆库按整户清（含小号名下与全局共享里它参与的） */
+familyIds.forEach(function(id){ clearCharMemory(id); });
+/* 聊天记录：大号留空会话，小号账号本身删掉 */
+if(owner){
+S.chats[ownerId]=[]; S.unread[ownerId]=0; S.chatStarted[ownerId]=true;
+}
+S.characters.filter(function(c){
+return c.isAlt&&c.ownerCharId===ownerId;
+}).forEach(function(alt){
+if(typeof deleteCharacter==="function") deleteCharacter(alt.id);
+else{
+S.characters=S.characters.filter(function(x){return x.id!==alt.id;});
+delete S.chats[alt.id]; delete S.unread[alt.id];
+delete S.chatStarted[alt.id];
+}
+});
+S.archivedAlts=(S.archivedAlts||[]).filter(function(a){
+return !(a.alt&&inFamily(a.alt.id));
+});
+S.deletedFriends=(S.deletedFriends||[]).filter(function(d){
+return !(d.char&&d.char.id===ownerId);
+});
+/* 角色卡上的旧对话与关系痕迹：示例对话删掉，心声/摘要副本删掉，
+   待处理的主动联系/小号/重新申请排期清零；备注与聊天设置保留 */
+if(owner){
+owner.example="";
+delete owner.lastInnerVoice;
+delete owner.memorySummary;
+owner.altRevealPending=false;
+var ost=cs(owner);
+ost.chatAvatarDesc="";
+ost.rejectCount=0; ost.nextReapplyAt=0; ost.lastReapplyAt=0;
+ost.altRejectCount=0; ost.nextAltAt=0;
+ost.nextProactiveAt=0; ost.nextInviteAt=0; ost.nextCallAt=0;
+}
+/* 内存里的分享候选快照也别留，免得下一轮格式说明里还带着旧帖子/歌曲 */
+try{
+familyIds.forEach(function(id){
+if(typeof forumShareSnapshots!=="undefined") delete forumShareSnapshots[id];
+if(typeof musicShareSnapshots!=="undefined") delete musicShareSnapshots[id];
+if(typeof avatarCandidateSnapshots!=="undefined")
+delete avatarCandidateSnapshots[id];
+});
+memQueryCache={key:"",vec:null,mode:"local"};
+}catch(e){}
+/* 引用块、收藏、通知里摘录的旧内容一并抹掉 */
+if(typeof purgeMemoryForDeleted==="function"){
+purgeMemoryForDeleted({refIds:refIds.filter(Boolean),
+texts:texts.filter(Boolean),charIds:familyIds.slice()});
+}
+if(typeof armFriendReactionTimer==="function") armFriendReactionTimer();
+save();
+return owner?ownerId:"";
 }
 function memoryStats(charId){
 ensureMemory();
@@ -23090,7 +23480,7 @@ return '<option value="'+o[0]+'"'+(st.defaultScope===o[0]?" selected":"")+'>'+o[
 +'<div class="label">清空记忆</div><div class="group">'
 +(mainCharacters().length?mainCharacters().map(function(c){
 return '<div class="row"><div class="r-main"><div class="r-title">'+esc(displayName(c))+'</div>'
-+'<div class="r-sub">'+memoryStats(c.id).total+' 条记忆 · 清聊天记录、事件、摘要、情景、事实、画像与归档</div></div>'
++'<div class="r-sub">'+memoryStats(c.id).total+' 条记忆 · 连小号、查手机与各应用记录一起清</div></div>'
 +'<button class="link-text" data-mem-clear="'+c.id+'" style="color:var(--danger);font-size:14px">清空</button></div>';
 }).join(""):'<div class="row"><div class="r-main"><div class="r-sub">还没有角色</div></div></div>')
 +'</div>'
@@ -23147,11 +23537,12 @@ el.addEventListener("click",function(){
 var c=charById(el.getAttribute("data-mem-clear"));
 if(!c) return;
 confirmModal("清空「"+displayName(c)+"」的全部记忆？",
-"与它的聊天记录，以及事件日志、会话摘要、情景、事实、画像与归档都会删除，角色本身保留；消息列表里也不会再显示它之前发的内容。此操作不可恢复。",
+fullClearMemoryText(c),
 "清空记忆",function(){
-clearCharChatAndMemory(c.id);
+var cleared=clearCharChatAndMemory(c.id);
+if(cleared===null){ toast("正在生成回复，先等这一轮结束再清空"); return; }
 renderMemorySettings();
-toast("已清空"+displayName(c)+"的记忆");
+toast("已完全清空"+displayName(c)+"的全部记忆");
 },true);
 });
 });

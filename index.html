@@ -21966,61 +21966,138 @@ if(/^(是|true|yes|常驻|1|开|启用)$/.test(t)) return true;
 if(/^(否|false|no|关键词|0|关|禁用)$/.test(t)) return false;
 return fallback;
 }
+/* 世界书/条目导入解析规则：每个文件默认只导入一条，标题用文件名、正文
+   整篇原样保留，正文里的小标题、列表行、--- 分隔线都不会被拆成条目，
+   也不会被当字段吞掉。只有文件本身是明确的多条目结构（每段都有
+   【条目名】+【内容】/【关键词】/【常驻】，段间用 --- 分隔或重复出现
+   【条目名】）时才拆分；单段写明条目字段的按一条结构化条目导入。
+   结构化条目里【内容】之后的行全部原样保留进正文，不再认字段。 */
 function parseBookText(text,fileName){
 var base=fileBaseName(fileName);
-var chunks=String(text||"").split(/^\s*-{3,}\s*$/m)
-.filter(function(ch){return ch.trim();});
-if(!chunks.length) chunks=[String(text||"")];
-var headFields={},entryChunks=chunks;
-var first=parseFieldSections(chunks[0],BOOK_FIELD_ALIASES);
-var entryKeys=["title","keys","secondary","constant","content","position"];
-var firstHasEntry=entryKeys.some(function(k){return first.fields[k]!=null;});
-if(chunks.length>1&&!firstHasEntry){
-headFields=first.fields;
-entryChunks=chunks.slice(1);
+var raw=String(text||"");
+function hasBracketField(chunk,label){
+return new RegExp("^\\s*(?:#{1,3}\\s*)?\\u3010\\s*"+label+"\\s*\\u3011","m").test(chunk);
+}
+function hasColonField(chunk,label){
+return new RegExp("^\\s*(?:#{1,3}\\s*)?"+label+"\\s*[：:]","m").test(chunk);
+}
+function isExplicitEntry(chunk){
+if(hasBracketField(chunk,"条目名")){
+return hasBracketField(chunk,"内容")||hasBracketField(chunk,"关键词")||
+hasBracketField(chunk,"常驻")||hasColonField(chunk,"内容");
+}
+if(hasColonField(chunk,"条目名")){
+return hasColonField(chunk,"内容")||hasBracketField(chunk,"内容")||
+hasColonField(chunk,"关键词")||hasColonField(chunk,"常驻");
+}
+return false;
+}
+function isBookHead(chunk){
+if(isExplicitEntry(chunk)) return false;
+if(hasBracketField(chunk,"书名")||hasBracketField(chunk,"世界书名")) return true;
+return (hasColonField(chunk,"书名")||hasColonField(chunk,"世界书名"))&&
+(hasColonField(chunk,"作用域")||hasColonField(chunk,"绑定角色")||hasBracketField(chunk,"作用域"));
+}
+/* 冒号写法只认这些明确的字段名；「名称：」「位置：」这类正文里常见
+   的行不算字段，避免把正文吞进元数据。括号写法【字段】才认全表。 */
+var COLON_FIELD_LABELS={"书名":1,"世界书名":1,"作用域":1,"绑定角色":1,"条目名":1,
+"关键词":1,"主关键词":1,"次要关键词":1,"常驻":1,"注入位置":1,"内容":1};
+function parseExplicitChunk(chunk){
+var sections={},preamble=[],current=null,seenContent=false;
+String(chunk).split(/\r\n|\r|\n/).forEach(function(line){
+if(seenContent){sections.content.push(line);return;}
+if(/^\s*-{3,}\s*$/.test(line)) return;
+var m=line.match(/^\s*(?:#{1,3}\s*)?\u3010\s*([^\u3011]{1,20})\s*\u3011\s*(.*)$/);
+var bracket=!!m;
+if(!m){
+var cm=line.match(/^\s*(?:#{1,3}\s*)?([^：:\s\u3010\u3011]{1,20})\s*[：:]\s*(.*)$/);
+if(cm&&COLON_FIELD_LABELS[cm[1].trim()]) m=cm;
+}
+var key=m?BOOK_FIELD_ALIASES[m[1].trim()]:null;
+if(key){
+current=key;
+if(!sections[key]) sections[key]=[];
+if(m[2]) sections[key].push(m[2]);
+if(key==="content") seenContent=true;
+}else if(bracket){
+/* 未知【小标题】是正文的一部分，原样保留，并从这里起都算正文 */
+current="content";seenContent=true;
+if(!sections.content) sections.content=[];
+sections.content.push(line);
+}else if(current){
+sections[current].push(line);
 }else{
-headFields=first.fields;
+preamble.push(line);
 }
-var structured=first.structured||entryChunks.some(function(ch){
-return parseFieldSections(ch,BOOK_FIELD_ALIASES).structured;
 });
-var entries=entryChunks.map(function(ch){
-var parsed=parseFieldSections(ch,BOOK_FIELD_ALIASES);
-var f=parsed.fields;
-if(!parsed.structured){
-var content=ch.trim();
-return {id:uid("e"),title:firstLine(content).slice(0,24)||"未命名条目",
-content:content,enabled:true,constant:true,keys:[],secondary:[],
-selectiveLogic:0,position:"after_char",depth:4,role:"system",
-order:100,probability:100,scanDepth:null,caseSensitive:false,matchWholeWords:false};
-}
-var keys=splitList(f.keys);
-/* 散文式世界书里偶然出现「名称：」「位置：」这类行会被认成字段，
-   若又没有【内容】/【关键词】/【常驻】，它其实不是结构化条目：
-   整段原文按常驻条目保留，不能只剩标题、正文被当字段丢掉。 */
-if(f.content==null&&!keys.length&&f.constant==null){
-var prose=ch.trim();
-return {id:uid("e"),title:firstLine(f.title)||firstLine(prose).slice(0,24)||"未命名条目",
-content:prose,enabled:parseYes(f.enabled,true),constant:true,keys:[],secondary:[],
-selectiveLogic:0,position:"after_char",depth:4,role:"system",
-order:100,probability:100,scanDepth:null,caseSensitive:false,matchWholeWords:false};
-}
-var pos=parsePosition(f.position,f.depth);
-var order=parseInt(f.order,10);
-var prob=parseInt(f.probability,10);
-return {id:uid("e"),
-title:firstLine(f.title)||"未命名条目",
-content:[parsed.preamble,f.content].filter(Boolean).join("\n\n"),
-enabled:parseYes(f.enabled,true),
-constant:parseYes(f.constant,keys.length===0),
-keys:keys,secondary:splitList(f.secondary),
+var fields={};
+Object.keys(sections).forEach(function(k){fields[k]=sections[k].join("\n").trim();});
+var titleLines=String(fields.title||"").split("\n")
+.map(function(l){return l.trim();}).filter(Boolean);
+var content=[preamble.join("\n").trim(),titleLines.slice(1).join("\n"),fields.content]
+.filter(Boolean).join("\n\n");
+var keys=splitList(fields.keys);
+var pos=parsePosition(fields.position,fields.depth);
+var order=parseInt(fields.order,10);
+var prob=parseInt(fields.probability,10);
+var entry={id:uid("e"),title:titleLines[0]||base,content:content,
+enabled:parseYes(fields.enabled,true),
+constant:parseYes(fields.constant,keys.length===0),
+keys:keys,secondary:splitList(fields.secondary),
 selectiveLogic:0,position:pos.position,depth:pos.depth,role:"system",
 order:isNaN(order)?100:order,
 probability:isNaN(prob)?100:Math.min(100,Math.max(0,prob)),
 scanDepth:null,caseSensitive:false,matchWholeWords:false};
-}).filter(function(e){return e.content.trim()||e.title!=="未命名条目";});
-if(!entries.length){
-entries=[{id:uid("e"),title:base,content:String(text||"").trim(),enabled:true,
+return {entry:entry,fields:fields};
+}
+var chunks=raw.split(/^\s*-{3,}\s*$/m).filter(function(ch){return ch.trim();});
+var headFields={},entryChunks=null;
+if(chunks.length>1){
+var rest=chunks,head=null;
+if(isBookHead(chunks[0])){head=chunks[0];rest=chunks.slice(1);}
+if(rest.length&&rest.every(isExplicitEntry)){
+entryChunks=rest;
+if(head) headFields=parseExplicitChunk(head).fields;
+}
+}
+if(!entryChunks){
+/* 没有 --- 分隔、但【条目名】出现且每段都写明内容/关键词/常驻，
+   同样是明确的条目结构；条目之前的文字只能是书名头，否则不拆、
+   整篇一条，避免正文里偶然提到字段名就被误拆。 */
+var starts=[],lineRe=/^\s*(?:#{1,3}\s*)?(?:\u3010\s*条目名\s*\u3011|条目名\s*[：:])/gm,lm;
+while((lm=lineRe.exec(raw))!==null) starts.push(lm.index);
+if(starts.length>1){
+var prefix=raw.slice(0,starts[0]);
+var segments=starts.map(function(s,i){
+var seg=raw.slice(s,i+1<starts.length?starts[i+1]:raw.length);
+/* 段尾紧贴下一条的 --- 是分隔线，不是正文，去掉这一行 */
+if(i+1<starts.length) seg=seg.replace(/\n[ \t]*-{3,}[ \t]*\s*$/,"\n");
+return seg;
+});
+if((!prefix.trim()||isBookHead(prefix))&&segments.every(isExplicitEntry)){
+entryChunks=segments;
+if(prefix.trim()) headFields=parseExplicitChunk(prefix).fields;
+}
+}
+if(!entryChunks&&starts.length===1&&isExplicitEntry(raw)){
+var prefix1=raw.slice(0,starts[0]);
+if(!prefix1.trim()||isBookHead(prefix1)){
+entryChunks=[raw.slice(starts[0])];
+if(prefix1.trim()) headFields=parseExplicitChunk(prefix1).fields;
+}
+}
+}
+var entries,structured=false;
+if(entryChunks){
+structured=true;
+var parsedChunks=entryChunks.map(parseExplicitChunk);
+entries=parsedChunks.map(function(p){return p.entry;});
+if(!headFields.bookName&&parsedChunks[0]&&parsedChunks[0].fields.bookName){
+headFields=parsedChunks[0].fields;
+}
+}else{
+/* 默认：一个文件一条，标题用文件名（不重命名），正文整篇保留 */
+entries=[{id:uid("e"),title:base,content:raw.trim(),enabled:true,
 constant:true,keys:[],secondary:[],selectiveLogic:0,position:"after_char",
 depth:4,role:"system",order:100,probability:100,scanDepth:null,
 caseSensitive:false,matchWholeWords:false}];
@@ -22036,6 +22113,10 @@ if(charIds.length) scope="chars";
 var book={id:uid("b"),name:firstLine(headFields.bookName)||base,
 scope:scope,charIds:charIds,entries:entries};
 return {book:book,structured:structured,unmatched:unmatched};
+}
+function entryCharCount(e){return String((e&&e.content)||"").length;}
+function bookCharCount(b){
+return (b.entries||[]).reduce(function(n,e){return n+entryCharCount(e);},0);
 }
 function characterToText(c){
 var sections=[
@@ -22249,8 +22330,8 @@ var note="";
 if(existingNames[b.name]||seenNames[b.name]) note+="\n   与已有世界书同名，将作为新的一本导入";
 seenNames[b.name]=true;
 if(it.result.unmatched.length) note+="\n   未找到的绑定角色："+it.result.unmatched.join("，")+"（导入后可在世界书里重新绑定）";
-return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目 · "
-+(b.scope==="global"?"全局 · 所有角色":"指定角色")+note;
+return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目 · 共 "
++bookCharCount(b)+" 字 · "+(b.scope==="global"?"全局 · 所有角色":"指定角色")+note;
 });
 failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
 openModal('<h3>批量导入预览</h3>'
@@ -22321,7 +22402,7 @@ function previewImportBook(text,fileName){
 var result=parseBookText(text,fileName);
 var b=result.book;
 var lines=b.entries.map(function(e,i){
-return (i+1)+". "+e.title+"（"+(e.constant?"常驻":"关键词："+(e.keys.join("，")||"无"))
+return (i+1)+". "+e.title+" · "+entryCharCount(e)+" 字（"+(e.constant?"常驻":"关键词："+(e.keys.join("，")||"无"))
 +" · "+positionLabel(e.position)+" · 顺序 "+(e.order||0)+"）";
 });
 var summary="书名："+b.name
@@ -22420,7 +22501,7 @@ var failed=items.filter(function(it){return it.error;});
 var totalEntries=valid.reduce(function(n,it){return n+(it.result.book.entries||[]).length;},0);
 var lines=valid.map(function(it,i){
 var b=it.result.book;
-return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目";
+return (i+1)+". 「"+b.name+"」（"+it.fileName+"）· "+(b.entries||[]).length+" 条条目 · 共 "+bookCharCount(b)+" 字";
 });
 failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
 openModal('<h3>导入世界书预览</h3>'
@@ -22460,13 +22541,13 @@ var failed=items.filter(function(it){return it.error;});
 var entries=[];
 valid.forEach(function(it){entries=entries.concat(it.result.book.entries||[]);});
 var lines=entries.map(function(e,i){
-return (i+1)+". "+e.title+"（"+(e.constant?"常驻":"关键词："+((e.keys||[]).join("，")||"无"))
+return (i+1)+". "+e.title+" · "+entryCharCount(e)+" 字（"+(e.constant?"常驻":"关键词："+((e.keys||[]).join("，")||"无"))
 +" · "+positionLabel(e.position)+" · 顺序 "+(e.order||0)+"）";
 });
 failed.forEach(function(it){lines.push("✕ "+it.fileName+"："+it.error);});
 openModal('<h3>导入条目预览</h3>'
 +'<p class="m-sub">'+(entries.length
-?"确认后把 "+entries.length+" 条条目追加到「"+esc(book.name)+"」；只导入条目，不改当前世界书的名称、作用域和绑定。没有字段结构的文件会整篇作为一条常驻条目。"
+?"确认后把 "+entries.length+" 条条目追加到「"+esc(book.name)+"」；只导入条目，不改当前世界书的名称、作用域和绑定。每个文件默认整篇一条、标题用文件名，只有写明【条目名】+【内容】的多条目文件才拆分。"
 :"没有可导入的条目。")
 +(failed.length?" "+failed.length+" 个文件会被跳过。":"")+'</p>'
 +'<div class="format-pre">'+esc(lines.join("\n"))+'</div>'

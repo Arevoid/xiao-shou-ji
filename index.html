@@ -684,7 +684,7 @@
   .off-seg-actions button.danger{color:var(--danger)}
   .off-variant{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
   .off-variant button{font-size:17px;line-height:1;padding:2px 5px}
-  .off-tools{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 0;background:var(--feed)}
+  .off-tools{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 7px;background:var(--feed)}
   .off-chip{flex:none;background:var(--card2);color:var(--ink);font-size:13px;font-weight:600;border-radius:999px;padding:8px 14px;min-height:36px}
   .off-chip.on{background:var(--blue-soft);color:var(--blue)}
   .off-chip:disabled{opacity:.38}
@@ -3052,6 +3052,19 @@
     border:1px solid var(--btn-border)}
   .bt-theme-thumb .bt-mini-bubble.them{left:7px;top:9px;width:27px}
   .bt-theme-thumb .bt-mini-bubble.me{right:7px;bottom:9px;width:23px}
+  /* 线下主题缩略图：正文横线 */
+  .bt-mini-line{position:absolute;left:9px;height:5px;border-radius:3px;
+    background:color-mix(in srgb,var(--ink) 52%,transparent)}
+  .bt-mini-line.l1{top:11px;width:25px}
+  .bt-mini-line.l2{top:21px;width:34px;opacity:.62}
+  .bt-mini-line.l3{top:31px;width:19px;opacity:.42}
+  /* 线下预览：和真实剧情页同一套结构，正文区限高内滚动 */
+  .bt-preview .off-scroll{flex:none;max-height:218px;padding:2px 18px 8px}
+  .bt-preview .off-meta{padding:4px 0 8px;margin-bottom:8px}
+  .bt-preview .off-chapter{margin:10px 0 8px}
+  .bt-preview .off-scene{margin:8px 0 8px}
+  .bt-preview .off-tools{padding:6px 12px 6px}
+  .bt-preview .off-chip{min-height:30px;padding:5px 11px;font-size:12px}
   .bt-theme-actions{flex:none;display:flex;align-items:center;gap:2px}
   .bt-theme-use{flex:none;min-height:36px;padding:0 14px;border-radius:999px;
     background:var(--blue-soft);color:var(--blue);font-size:13.5px;font-weight:600}
@@ -3108,9 +3121,7 @@
   .ws-edit-top{flex:none;padding:4px 18px 0}
   .ws-edit-top .seg{margin-bottom:6px}
   .ws-preview.compact.app iframe{height:min(320px,40dvh)}
-  .ws-preview.compact.widget-2x2{max-width:228px}
-  .ws-preview.compact.widget-4x2,.ws-preview.compact.widget-2x1{max-width:308px}
-  .ws-preview.compact .ws-preview-empty{min-height:118px}
+  .ws-preview.compact.widget .ws-preview-empty{min-height:0}
   .ws-create-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:2px 0 18px}
   .ws-create-card{background:var(--accent);color:var(--on-accent);border-radius:26px;
     padding:18px;text-align:left;min-height:118px;display:flex;flex-direction:column;
@@ -3158,15 +3169,16 @@
   .ws-preview iframe{display:block;width:100%;border:none;background:transparent}
   .ws-preview.app iframe{height:min(460px,58dvh)}
   /* 小组件预览同样不垫卡片底，所见即桌面上的样子（透明底）；
-     应用预览仍是白卡。overflow 放开让作品自己的投影不被裁掉 */
-  .ws-preview.widget-2x2,.ws-preview.widget-4x2,.ws-preview.widget-4x1,
-  .ws-preview.widget-2x1{background:transparent;box-shadow:none;overflow:visible}
-  .ws-preview.widget-2x2{max-width:280px;margin:0 auto}
-  .ws-preview.widget-2x2 iframe{aspect-ratio:1}
-  .ws-preview.widget-2x1{max-width:280px;margin:0 auto}
-  .ws-preview.widget-4x2 iframe{aspect-ratio:2.05/1}
-  .ws-preview.widget-4x1 iframe{aspect-ratio:4.2/1}
-  .ws-preview.widget-2x1 iframe{aspect-ratio:2.05/1}
+     应用预览仍是白卡。overflow 放开让作品自己的投影不被裁掉。
+     宽高比由 workshopPreviewHTML 按尺寸内联（宽 1–4、高 1–6），
+     高个子小组件在预览里等比缩小，不占满整屏 */
+  .ws-preview.widget{background:transparent;box-shadow:none;overflow:visible;
+    margin:0 auto}
+  .ws-preview.widget iframe{height:100%}
+  .ws-preview.widget .ws-preview-empty{height:100%;min-height:0;
+    background:var(--card);border-radius:28px;box-shadow:var(--card-shadow);
+    padding:12px}
+  .ws-preview.widget .ws-preview-empty svg{width:28px;height:28px}
   .ws-preview-empty{min-height:220px;display:flex;flex-direction:column;gap:10px;
     align-items:center;justify-content:center;color:var(--ink3);font-size:13.5px;padding:24px}
   .ws-preview-empty svg{width:34px;height:34px}
@@ -3224,6 +3236,29 @@
   .ws-swatch.on{border-color:var(--ink);transform:scale(1.08)}
   .ws-color-input{width:38px;height:38px;border:none;border-radius:50%;padding:0;
     background:none;cursor:pointer}
+  /* 小组件尺寸：常用尺寸一排四个按钮 + 宽/高步进器自己填 */
+  .ws-size-label{display:flex;justify-content:space-between;align-items:baseline}
+  .ws-size-label span{font-size:12px;color:var(--ink3);font-weight:500;
+    font-variant-numeric:tabular-nums}
+  .ws-size-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:4px;background:var(--card);border-radius:26px;padding:5px;
+    box-shadow:var(--card-shadow)}
+  .ws-size-presets button{min-height:44px;border-radius:999px;font-size:14.5px;
+    color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+  .ws-size-presets button.on{background:var(--seg-on);font-weight:600}
+  .ws-size-custom{display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--card);border-radius:999px;box-shadow:var(--card-shadow);
+    padding:6px 10px;margin-top:10px}
+  .ws-size-custom .lab{font-size:13px;color:var(--ink2);font-weight:600}
+  .ws-stepper{display:flex;align-items:center;gap:2px}
+  .ws-stepper button{width:36px;height:36px;border-radius:50%;
+    background:var(--card2);color:var(--ink);font-size:18px;line-height:1;
+    display:flex;align-items:center;justify-content:center}
+  .ws-stepper button:active{background:var(--line)}
+  .ws-stepper button:disabled{opacity:.3}
+  .ws-stepper b{min-width:22px;text-align:center;font-size:16px;
+    font-variant-numeric:tabular-nums}
+  .ws-size-x{color:var(--ink3);font-weight:600}
   .ws-run{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
   .ws-run iframe{flex:1;width:100%;border:none;display:block;background:var(--phone);min-height:0}
   .ws-import-area{min-height:150px}
@@ -5768,6 +5803,7 @@ function goApp(app,opts){
   /* 聊天主题只作用于聊天房间：离开聊天应用就摘掉作用域类，
      进房间时由 renderChatRoom / renderGroupRoom 重新加上 */
   screen.classList.remove("chat-scope");
+  screen.classList.remove("offline-scope");
   if(app!=="desktop"&&typeof deskEdit!=="undefined") deskEdit=false;
   if(typeof musicSyncMini==="function") setTimeout(musicSyncMini,0);
   if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
@@ -5849,7 +5885,8 @@ function totalUnread(){
 }
 /* ---- 桌面布局存档：pages 是分页数组，每页 4 列正方形格子（状态栏
    开时 6 行、关时 7 行，见 deskRows），
-   应用与小组件混排（时间小组件 4×2，其余小组件 2×2）；dock 最多 4 个应用。
+   应用与小组件混排（时间小组件 4×2，内置小组件 2×2，
+   工坊小组件宽 1–4、高 1–6 自定）；dock 最多 4 个应用。
    每项带显式位置 r/c（行/列，0 起）：拖到哪个格子就落在哪个格子，
    可以留空位，不会依次挤满；拖到别的图标/小组件上时，被压到的会
    自动避让到腾出的格子或就近空位（图标对图标就是交换位置）。
@@ -5868,6 +5905,23 @@ function deskRows(){
 }
 var DESK_COLS=4;
 var DESK_GAP=10;
+/* 工坊小组件尺寸：宽 1–4 列、高 1–6 行。最大 4×6 正好占满
+   状态栏开启时的一页桌面（4 列 × 6 行），不会超出单页；
+   关状态栏时多一行，4×6 也放得下。所有入口（设置、导入、
+   AI 生成、仓库分享、老存档）都走这里钳制。 */
+var WIDGET_MAX_W=DESK_COLS;
+var WIDGET_MAX_H=DESK_ROWS_ON;
+function widgetSizeParts(v){
+  var m=String(v==null?"":v).trim().toLowerCase().replace(/×/g,"x")
+    .match(/^(\d+)\s*x\s*(\d+)$/);
+  if(!m) return null;
+  return {w:Math.max(1,Math.min(WIDGET_MAX_W,parseInt(m[1],10)||1)),
+    h:Math.max(1,Math.min(WIDGET_MAX_H,parseInt(m[2],10)||1))};
+}
+function normalizeWidgetSize(v,fallback){
+  var p=widgetSizeParts(v)||widgetSizeParts(fallback)||{w:2,h:2};
+  return p.w+"x"+p.h;
+}
 var WIDGET_KINDS={
   clock:{name:"时间",desc:"日期与时间，可设置显示方式",size:"4×2"},
   album:{name:"相册",desc:"轮播你选的照片，点按切换下一张",size:"2×2"},
@@ -5894,12 +5948,8 @@ function defaultDesktop(){
 function deskItemSize(it){
   if(!it||it.t==="a") return {w:1,h:1};
   if(it.kind==="clock") return {w:4,h:2};
-  if(it.kind==="custom"){
-    var p=String(it.size||"2x2").split("x");
-    var w=Math.max(1,Math.min(4,parseInt(p[0],10)||2));
-    var h=Math.max(1,Math.min(4,parseInt(p[1],10)||2));
-    return {w:w,h:h};
-  }
+  if(it.kind==="custom")
+    return widgetSizeParts(it.size)||{w:2,h:2};
   return {w:2,h:2};
 }
 function deskElSize(el){
@@ -5967,7 +6017,7 @@ function ensureDesktopState(){
         var pkg=(typeof workshopPackageById==="function")
           ?workshopPackageById(it.packageId):null;
         if(!pkg||pkg.kind!=="widget") return false;
-        if(["2x2","4x2","4x1","2x1"].indexOf(it.size)<0) it.size=pkg.size||"2x2";
+        it.size=normalizeWidgetSize(it.size,pkg.size);
       }
       return true;
     }
@@ -7359,13 +7409,18 @@ function openWidgetPicker(){
     }).join("")
     +(typeof workshopPackages==="function"
       ?workshopPackages().filter(function(pkg){return pkg.kind==="widget";}).map(function(pkg){
-        var wide=pkg.size==="4x2"||pkg.size==="4x1";
-        var stage=pkg.size==="4x2"?"wp-stage-wide":(pkg.size==="4x1"?"wp-stage-bar":"wp-stage-square");
+        var sz=widgetSizeParts(pkg.size)||{w:2,h:2};
+        var wide=sz.w>=3;
+        /* 按真实宽高比展示：占位宽度按列数比例，高个子等比缩小到
+           300px 高以内，免得 4×6 在画廊里占满一屏 */
+        var stageStyle=' style="width:min('+(wide?sz.w/4*100:sz.w/2*100)
+          +'%,'+Math.round(300*sz.w/sz.h)+'px);aspect-ratio:'+sz.w+'/'+sz.h
+          +';margin:0 auto"';
         var searchText=(pkg.name+" "+(pkg.description||"")+" 工坊 "+pkg.size.replace("x","×")).toLowerCase();
         return '<div class="wp-item'+(wide?" wp-wide":"")+'" data-pick-custom="'+esc(pkg.id)+'"'
           +' data-search="'+esc(searchText)+'" role="button" tabindex="0"'
           +' aria-label="添加'+esc(pkg.name)+'小组件，'+esc(pkg.size.replace("x","×"))+'">'
-          +'<div class="wp-stage '+stage+'" inert aria-hidden="true">'
+          +'<div class="wp-stage"'+stageStyle+' inert aria-hidden="true">'
           +'<div class="widget-card wp-card widget-custom">'
           +'<iframe data-ws-picker-frame data-ws-pkg="'+esc(pkg.id)
           +'" sandbox="allow-scripts" title="'+esc(pkg.name)+'"></iframe></div></div>'
@@ -19778,6 +19833,9 @@ premise:"我们在线上约好了线下见面，现在到了见面的时候。"
 });
 }
 function renderOffline(){
+/* 线下主题作用域：整个线下应用（列表/新建/剧情页）都在
+   .offline-scope 内，美化里的线下 CSS 只作用于这里 */
+screen.classList.add("offline-scope");
 ensureOfflineStories();
 if(offUI.view==="new") renderOfflineNew();
 else if(offUI.view==="story"&&offStoryById(offUI.storyId)) renderOfflineStory();
@@ -20145,7 +20203,8 @@ actions='<div class="off-seg-actions">'
 +'<button data-seg-act="delete" class="danger">删除</button>'
 +'</div>';
 }
-return '<div class="off-seg'+(selected?" selected":"")+'" data-seg="'+seg.id+'">'+body+actions+'</div>';
+return '<div class="off-seg off-seg-'+seg.kind+(selected?" selected":"")+'" data-seg="'+seg.id
++'" data-kind="'+seg.kind+'">'+body+actions+'</div>';
 }
 function renderOfflineStory(keepScroll){
 var story=offStoryById(offUI.storyId);
@@ -20211,7 +20270,8 @@ $("#off-menu").addEventListener("click",function(){openOfflineMenu(story);});
 var gs=$("#off-go-settings");
 if(gs) gs.addEventListener("click",function(){goApp("settings");});
 var ga=$("#off-go-char-api");
-if(ga) ga.addEventListener("click",function(){renderCharApiSettings(primary.id);});
+if(ga) ga.addEventListener("click",function(){
+screen.classList.remove("offline-scope");renderCharApiSettings(primary.id);});
 var go=$("#off-gen-opening");
 if(go) go.addEventListener("click",function(){
 generateOffline(story,"请从见面这一刻开始写开场剧情：交代场景氛围、角色登场与第一句对白或互动，自然承接线上约定，不要复述聊天记录。",{opening:true});
@@ -20415,11 +20475,14 @@ function openOfflineMenu(story){
 openModal('<h3>'+esc(offTitle(story))+'</h3>'
 +'<p class="m-sub">'+offWordCount(story)+' 字 · '+story.segments.length+' 段</p>'
 +'<button class="btn-ghost" id="om-settings" style="margin-bottom:11px">剧情设置</button>'
++'<button class="btn-ghost" id="om-beauty" style="margin-bottom:11px">线下美化</button>'
 +'<button class="btn-ghost" id="om-memory" style="margin-bottom:11px">整理进记忆</button>'
 +'<button class="btn-ghost" id="om-export" style="margin-bottom:11px">导出 TXT</button>'
 +'<button class="btn-ghost" id="om-archive" style="margin-bottom:11px">'+(story.archived?"取消归档":"归档剧情")+'</button>'
 +'<button class="btn-danger" id="om-delete">删除剧情</button>');
 $("#om-settings").addEventListener("click",function(){closeModal();openOfflineSettings(story);});
+$("#om-beauty").addEventListener("click",function(){
+closeModal();beautyUI.tab="offline";goApp("beauty");});
 $("#om-memory").addEventListener("click",function(){
 closeModal();
 var primary=offPrimary(story);
@@ -39577,11 +39640,14 @@ function filmPromptBlock(char){
 }
 
 /* ================= 美化 app =================
-   桌面主题与聊天主题：快捷调节（背景、图标材质/图案、主题色、透明度、
-   大小、圆角、字体、气泡颜色/图片、头像框等）+ 自定义 CSS + 导入导出。
+   桌面主题、聊天主题与线下主题：快捷调节（背景、图标材质/图案、主题色、
+   透明度、大小、圆角、字体、气泡颜色/图片、头像框、线下正文排版等）
+   + 自定义 CSS + 导入导出。
    快捷调节生成的样式写进动态 <style id="beauty-style">；用户填写的全局
    CSS 原样注入，聊天 CSS 的选择器会被自动加上 .chat-scope 前缀，只作用
-   于聊天房间（单聊/群聊/通话界面）和本页的实时预览，不串到其他应用。
+   于聊天房间（单聊/群聊/通话界面）和本页的实时预览；线下 CSS 同理加上
+   .offline-scope 前缀，只作用于线下应用（列表/新建/剧情页）和线下预览，
+   都不串到其他应用。
    气泡图片用九宫格（border-image）拉伸：四角不变形、边缘与中心拉伸，
    这一调节思路参考了开源项目 bubble-tuner（作者 Lydia），
    本应用为独立实现，未使用其代码，页内有小字标注。 */
@@ -39603,6 +39669,24 @@ function beautyDefaultChat(){
     avatarFrame:"",avatarFrameScale:128,
     bgColor:"",bgImage:"",
     css:""};
+}
+function beautyDefaultOffline(){
+  return {fontStyle:"default",fontSize:16.5,lineHeight:195,paraGap:15,
+    letterSpacing:0,indent:true,
+    textColor:"",dialogueColor:"",bgColor:"",bgImage:"",
+    userBg:"",userInk:"",userRadius:18,
+    chapterColor:"",sceneBg:"",sceneInk:"",directorColor:"",
+    avatarSize:54,avatarRadius:50,hideMeta:false,
+    chipBg:"",chipInk:"",composerBg:"",accentColor:"",
+    cardBg:"",cardRadius:28,
+    css:""};
+}
+function btKindName(kind){
+  return kind==="desktop"?"桌面":kind==="offline"?"线下":"聊天";
+}
+function btDefaultTheme(kind){
+  return kind==="desktop"?beautyDefaultDesktop()
+    :kind==="offline"?beautyDefaultOffline():beautyDefaultChat();
 }
 function btClampNum(v,min,max,def){
   v=parseFloat(v);
@@ -39690,12 +39774,53 @@ function btSanitizeChat(raw){
   c.css=btCssText(raw.css);
   return c;
 }
+function btSanitizeOffline(raw){
+  var o=beautyDefaultOffline();
+  if(!raw||typeof raw!=="object") return o;
+  if(btFontPresets().some(function(p){return p[0]===raw.fontStyle;}))
+    o.fontStyle=raw.fontStyle;
+  o.fontSize=btClampNum(raw.fontSize,13,22,16.5);
+  o.lineHeight=btClampNum(raw.lineHeight,140,260,195);
+  o.paraGap=btClampNum(raw.paraGap,0,40,15);
+  o.letterSpacing=btClampNum(raw.letterSpacing,0,3,0);
+  o.indent=raw.indent!==false;
+  o.textColor=btColor(raw.textColor);
+  o.dialogueColor=btColor(raw.dialogueColor);
+  o.bgColor=btColor(raw.bgColor);
+  o.bgImage=btImage(raw.bgImage);
+  o.userBg=btColor(raw.userBg);
+  o.userInk=btColor(raw.userInk);
+  o.userRadius=btClampNum(raw.userRadius,0,36,18);
+  o.chapterColor=btColor(raw.chapterColor);
+  o.sceneBg=btColor(raw.sceneBg);
+  o.sceneInk=btColor(raw.sceneInk);
+  o.directorColor=btColor(raw.directorColor);
+  o.avatarSize=btClampNum(raw.avatarSize,34,72,54);
+  o.avatarRadius=btClampNum(raw.avatarRadius,0,50,50);
+  o.hideMeta=!!raw.hideMeta;
+  o.chipBg=btColor(raw.chipBg);
+  o.chipInk=btColor(raw.chipInk);
+  o.composerBg=btColor(raw.composerBg);
+  o.accentColor=btColor(raw.accentColor);
+  o.cardBg=btColor(raw.cardBg);
+  o.cardRadius=btClampNum(raw.cardRadius,0,44,28);
+  o.css=btCssText(raw.css);
+  return o;
+}
+function btSanitizeTheme(kind,raw){
+  return kind==="desktop"?btSanitizeDesktop(raw)
+    :kind==="offline"?btSanitizeOffline(raw):btSanitizeChat(raw);
+}
 /* 清洗结果按对象引用缓存：滑杆/取色器每次 input 都会走到这里，
    若每次都重新清洗，壁纸、气泡图、字体文件那几 MB 的 data URL
    会被正则反复全扫，页面直接卡住。界面调节是原地改字段（引用不变），
    跳过重复清洗；导入/恢复默认/读档换了新对象时才重新清洗。 */
-var btSanitizedRefs={desktop:null,chat:null,savedDesktop:null,savedChat:null};
-function btSavedKey(kind){ return kind==="desktop"?"savedDesktop":"savedChat"; }
+var btSanitizedRefs={desktop:null,chat:null,offline:null,
+  savedDesktop:null,savedChat:null,savedOffline:null};
+function btSavedKey(kind){
+  return kind==="desktop"?"savedDesktop"
+    :kind==="offline"?"savedOffline":"savedChat";
+}
 function btSanitizeSavedList(kind,raw){
   if(!Array.isArray(raw)) return [];
   var seen={},out=[];
@@ -39709,11 +39834,11 @@ function btSanitizeSavedList(kind,raw){
     out.push({
       id:id,
       name:String(item.name||"").trim().slice(0,40)
-        ||(kind==="desktop"?"未命名桌面主题":"未命名聊天主题"),
+        ||("未命名"+btKindName(kind)+"主题"),
       source:item.source==="imported"?"imported":"created",
       createdAt:isFinite(createdAt)&&createdAt>0?createdAt:Date.now(),
       updatedAt:isFinite(updatedAt)&&updatedAt>0?updatedAt:Date.now(),
-      theme:kind==="desktop"?btSanitizeDesktop(item.theme):btSanitizeChat(item.theme)
+      theme:btSanitizeTheme(kind,item.theme)
     });
   });
   return out;
@@ -39728,8 +39853,12 @@ function ensureBeautyState(){
     S.beauty.chat=btSanitizeChat(S.beauty.chat);
     btSanitizedRefs.chat=S.beauty.chat;
   }
+  if(btSanitizedRefs.offline!==S.beauty.offline){
+    S.beauty.offline=btSanitizeOffline(S.beauty.offline);
+    btSanitizedRefs.offline=S.beauty.offline;
+  }
   /* 已保存主题同样按引用缓存清洗，避免滑杆调节时反复扫大图 */
-  ["desktop","chat"].forEach(function(kind){
+  ["desktop","chat","offline"].forEach(function(kind){
     var key=btSavedKey(kind);
     if(btSanitizedRefs[key]!==S.beauty[key]){
       S.beauty[key]=btSanitizeSavedList(kind,S.beauty[key]);
@@ -39763,6 +39892,10 @@ function beautyChat(){
   if(!S.beauty||!S.beauty.chat) ensureBeautyState();
   return S.beauty.chat;
 }
+function beautyOffline(){
+  if(!S.beauty||!S.beauty.offline) ensureBeautyState();
+  return S.beauty.offline;
+}
 /* ---- 已保存主题库 ----
    自己调好的主题点「保存当前主题」入库，导入别人的主题文件也自动入库；
    之后随时点「选用」切换、点「删除」移除。库里存的是主题的副本，
@@ -39795,10 +39928,11 @@ function btSetSavedThemes(kind,list){
   btSanitizedRefs[key]=list;
 }
 function btCloneTheme(kind,theme){
-  return kind==="desktop"?btSanitizeDesktop(theme):btSanitizeChat(theme);
+  return btSanitizeTheme(kind,theme);
 }
 function btCurrentTheme(kind){
-  return kind==="desktop"?beautyDesktop():beautyChat();
+  return kind==="desktop"?beautyDesktop()
+    :kind==="offline"?beautyOffline():beautyChat();
 }
 function btDeepEqual(a,b){
   if(a===b) return true;
@@ -39817,8 +39951,7 @@ function btMatchingSavedTheme(kind){
   })[0]||null;
 }
 function btCurrentThemeIsDefault(kind){
-  return btDeepEqual(btCurrentTheme(kind),
-    kind==="desktop"?beautyDefaultDesktop():beautyDefaultChat());
+  return btDeepEqual(btCurrentTheme(kind),btDefaultTheme(kind));
 }
 function btUniqueThemeName(kind,name){
   var taken={};
@@ -39847,8 +39980,7 @@ function btAddSavedTheme(kind,name,theme,source){
 }
 function btApplySavedTheme(kind,item){
   var theme=btCloneTheme(kind,item.theme);
-  if(kind==="desktop") S.beauty.desktop=theme;
-  else S.beauty.chat=theme;
+  S.beauty[kind]=theme;
   btCommit();
   renderBeautyApp(true);
   toast("已选用「"+item.name+"」");
@@ -39864,7 +39996,7 @@ function btChooseSavedTheme(kind,id){
   /* 当前调整还没保存就切换会被替换，先提醒一句 */
   if(!btMatchingSavedTheme(kind)&&!btCurrentThemeIsDefault(kind)){
     confirmModal("选用「"+item.name+"」？",
-      "当前"+(kind==="desktop"?"桌面":"聊天")+"主题的调整还没保存，选用后会被替换。"
+      "当前"+btKindName(kind)+"主题的调整还没保存，选用后会被替换。"
       +"想留着的话先取消，点「保存当前主题」存进主题库。",
       "直接选用",function(){ btApplySavedTheme(kind,item); });
     return;
@@ -39886,11 +40018,10 @@ function btDeleteSavedTheme(kind,id){
     },true);
 }
 function btSaveCurrentTheme(kind){
-  var isDesk=kind==="desktop";
   var matching=btMatchingSavedTheme(kind);
   var suggested=matching?matching.name
-    :btUniqueThemeName(kind,isDesk?"我的桌面主题":"我的聊天主题");
-  openModal('<h3>保存当前'+(isDesk?"桌面":"聊天")+'主题</h3>'
+    :btUniqueThemeName(kind,"我的"+btKindName(kind)+"主题");
+  openModal('<h3>保存当前'+btKindName(kind)+'主题</h3>'
     +'<p class="m-sub">保存后随时可以在主题库里选用或删除。'
     +'和已有主题同名时会覆盖更新那一份。</p>'
     +'<input class="text-input" id="bt-save-name" value="'+esc(suggested)
@@ -39901,7 +40032,7 @@ function btSaveCurrentTheme(kind){
   var input=$("#bt-save-name");
   function doSave(){
     var name=input.value.trim().slice(0,40)
-      ||(isDesk?"我的桌面主题":"我的聊天主题");
+      ||("我的"+btKindName(kind)+"主题");
     var theme=btCloneTheme(kind,btCurrentTheme(kind));
     var list=btSavedThemes(kind);
     var sameName=list.filter(function(x){ return x.name===name; })[0];
@@ -39947,6 +40078,17 @@ function btThemeThumbHTML(kind,theme){
     return '<span class="bt-theme-thumb"'
       +(bg?' style="background:'+esc(bg)+'"':"")+' aria-hidden="true"></span>';
   }
+  if(kind==="offline"){
+    var obg=theme.bgImage
+      ?'background:url("'+safeImgSrc(theme.bgImage)+'") center/cover no-repeat'
+      :(theme.bgColor?"background:"+theme.bgColor:"");
+    var lineCol=theme.textColor?' style="background:'+theme.textColor+'"':"";
+    return '<span class="bt-theme-thumb"'
+      +(obg?' style="'+obg+'"':"")+' aria-hidden="true">'
+      +'<span class="bt-mini-line l1"'+lineCol+'></span>'
+      +'<span class="bt-mini-line l2"'+lineCol+'></span>'
+      +'<span class="bt-mini-line l3"'+lineCol+'></span></span>';
+  }
   var bgCss=theme.bgImage
     ?'background:url("'+safeImgSrc(theme.bgImage)+'") center/cover no-repeat'
     :(theme.bgColor?"background:"+theme.bgColor:"");
@@ -39958,7 +40100,6 @@ function btThemeThumbHTML(kind,theme){
     +(theme.bubbleMe||"#111114")+'"></span></span>';
 }
 function btThemeLibraryHTML(kind){
-  var isDesk=kind==="desktop";
   var list=btSavedThemes(kind);
   var matching=btMatchingSavedTheme(kind);
   var rows=list.map(function(item){
@@ -39980,14 +40121,14 @@ function btThemeLibraryHTML(kind){
       +'">删除</button>'
       +'</div></div>';
   }).join("");
-  return '<div class="label">我的'+(isDesk?"桌面":"聊天")+'主题</div>'
+  return '<div class="label">我的'+btKindName(kind)+'主题</div>'
     +'<div class="group">'
     +'<button class="bt-save-theme-btn" data-bt-save-theme="'+kind
     +'">保存当前主题</button>'
     +(list.length?rows
       :'<p class="bt-theme-empty">还没有保存的主题。调好后点上面保存，'
-        +(isDesk?'或者在上面的「桌面美化文件」里导入别人的主题，'
-          :'或者在上面的「聊天主题文件」里导入别人的主题，')
+        +'或者在上面的「'+(kind==="desktop"?"桌面美化":btKindName(kind)+"主题")
+        +'文件」里导入别人的主题，'
         +'都会存到这里，之后随时选用、删除。</p>')
     +'</div>';
 }
@@ -40047,11 +40188,13 @@ function btFontFormatFromUrl(url){
   if(/\.otf(\?|$)/i.test(url)) return "opentype";
   return "";
 }
-/* 把用户填写的聊天 CSS 限定在聊天作用域内：给每条规则的选择器加上
-   .chat-scope 前缀（@media / @supports 内部递归处理，@keyframes、
-   @font-face 原样保留；:root / html / body 换成 .chat-scope 本身）。
-   这样聊天主题里写 .bubble{...} 只影响聊天页和预览，不串到其他应用。 */
-function btScopeChatCss(css){
+/* 把用户填写的 CSS 限定在作用域内：给每条规则的选择器加上作用域
+   前缀（聊天 .chat-scope / 线下 .offline-scope；@media / @supports
+   内部递归处理，@keyframes、@font-face 原样保留；:root / html / body
+   换成作用域本身）。这样写 .bubble{...} 只影响聊天页和预览，
+   写 .off-para{...} 只影响线下页和预览，不串到其他应用。 */
+function btScopeCss(css,scope){
+  var prefix="."+scope;
   css=String(css||"");
   if(!css.trim()) return "";
   function scopeSelectors(prelude){
@@ -40073,11 +40216,11 @@ function btScopeChatCss(css){
     return parts.map(function(sel){
       sel=sel.trim();
       if(!sel) return sel;
-      if(sel.indexOf(".chat-scope")===0) return sel;
-      if(sel===":root"||sel==="html"||sel==="body") return ".chat-scope";
-      sel=sel.replace(/^(:root|html|body)(?=[\s>+~.:#\[])/,".chat-scope");
-      if(sel.indexOf(".chat-scope")===0) return sel;
-      return ".chat-scope "+sel;
+      if(sel.indexOf(prefix)===0) return sel;
+      if(sel===":root"||sel==="html"||sel==="body") return prefix;
+      sel=sel.replace(/^(:root|html|body)(?=[\s>+~.:#\[])/,prefix);
+      if(sel.indexOf(prefix)===0) return sel;
+      return prefix+" "+sel;
     }).join(",");
   }
   function process(text){
@@ -40138,9 +40281,11 @@ function btScopeChatCss(css){
   }
   try{ return process(css); }catch(e){ return ""; }
 }
+function btScopeChatCss(css){ return btScopeCss(css,"chat-scope"); }
 /* 快捷调节 -> 生成样式。桌面部分作用于全局（主题色、字体）与桌面元素；
-   聊天部分全部挂在 .chat-scope 下，预览与真实聊天共用同一套。 */
-function beautyGeneratedCSS(d,c){
+   聊天部分全部挂在 .chat-scope 下、线下部分挂在 .offline-scope 下，
+   预览与真实页面共用同一套。 */
+function beautyGeneratedCSS(d,c,o){
   var lines=[];
   /* 全局主题色：链接、开关、选中态、焦点圈都跟随 */
   if(d.themeColor){
@@ -40266,13 +40411,88 @@ function beautyGeneratedCSS(d,c){
   /* 气泡图片与聊天背景图在资源表里（大 data URL 不进这张高频重写的小表） */
   if(!c.bgImage&&c.bgColor)
     lines.push(".chat-scope .msgs{background:"+c.bgColor+"}");
+  /* ---- 线下主题（.offline-scope 内） ---- */
+  if(o){
+    if(o.fontStyle&&o.fontStyle!=="default"){
+      var offPreset=btFontPresets().filter(function(p){
+        return p[0]===o.fontStyle; })[0];
+      if(offPreset)
+        lines.push(".offline-scope .off-para,.offline-scope .off-chapter"
+          +",.offline-scope .off-premise{font-family:"+offPreset[2]+"}");
+    }
+    lines.push(".offline-scope .off-para{font-size:"+o.fontSize+"px"
+      +";line-height:"+(o.lineHeight/100).toFixed(2)
+      +";margin-bottom:"+o.paraGap+"px"
+      +";letter-spacing:"+o.letterSpacing+"px"
+      +";text-indent:"+(o.indent?"2em":"0")+"}");
+    /* 对白与我的段落不缩进（盖住上一条的通用缩进） */
+    lines.push(".offline-scope .off-para.dialogue"
+      +",.offline-scope .off-user .off-para{text-indent:0}");
+    if(o.textColor)
+      lines.push(".offline-scope .off-para{color:"+o.textColor+"}");
+    if(o.dialogueColor)
+      lines.push(".offline-scope .off-para.dialogue{color:"
+        +o.dialogueColor+"}");
+    if(!o.bgImage&&o.bgColor){
+      lines.push(".offline-scope{background:"+o.bgColor+"}");
+      lines.push(".offline-scope .off-scroll,.offline-scope .off-tools"
+        +"{background:"+o.bgColor+"}");
+    }
+    lines.push(".offline-scope .off-user{border-radius:"+o.userRadius+"px"
+      +(o.userBg?";background:"+o.userBg:"")+"}");
+    if(o.userInk){
+      lines.push(".offline-scope .off-user .off-para{color:"+o.userInk+"}");
+      lines.push(".offline-scope .off-user-name{color:"+o.userInk+"}");
+    }
+    if(o.chapterColor){
+      lines.push(".offline-scope .off-chapter{color:"+o.chapterColor+"}");
+      lines.push(".offline-scope .off-chapter::before"
+        +",.offline-scope .off-chapter::after{background:color-mix(in srgb,"
+        +o.chapterColor+" 38%,transparent)}");
+    }
+    if(o.sceneBg||o.sceneInk)
+      lines.push(".offline-scope .off-scene span{"
+        +(o.sceneBg?"background:"+o.sceneBg+";":"")
+        +(o.sceneInk?"color:"+o.sceneInk:"")+"}");
+    if(o.directorColor){
+      lines.push(".offline-scope .off-director{color:"+o.directorColor
+        +";border-color:color-mix(in srgb,"+o.directorColor
+        +" 45%,transparent)}");
+      lines.push(".offline-scope .off-director-tag{color:"+o.directorColor
+        +";background:color-mix(in srgb,"+o.directorColor
+        +" 14%,transparent)}");
+    }
+    lines.push(".offline-scope .off-avatars.lg .avatar{width:"
+      +o.avatarSize+"px;height:"+o.avatarSize+"px;border-radius:"
+      +o.avatarRadius+"%}");
+    if(o.hideMeta) lines.push(".offline-scope .off-meta{display:none}");
+    if(o.chipBg||o.chipInk){
+      lines.push(".offline-scope .off-chip{"
+        +(o.chipBg?"background:"+o.chipBg+";":"")
+        +(o.chipInk?"color:"+o.chipInk:"")+"}");
+      lines.push(".offline-scope .off-chip.on{background:var(--blue-soft)"
+        +";color:var(--blue)}");
+    }
+    if(o.composerBg)
+      lines.push(".offline-scope .composer .box{background:"
+        +o.composerBg+"}");
+    if(o.accentColor){
+      lines.push(".offline-scope .send-btn{background:"+o.accentColor+"}");
+      lines.push(".offline-scope .off-seg-actions button{color:"
+        +o.accentColor+"}");
+      if(!o.userInk)
+        lines.push(".offline-scope .off-user-name{color:"+o.accentColor+"}");
+    }
+    lines.push(".offline-scope .off-card{border-radius:"+o.cardRadius+"px"
+      +(o.cardBg?";background:"+o.cardBg:"")+"}");
+  }
   return lines.join("\n");
 }
 /* 资源样式：字体文件、桌面背景图、气泡图、聊天背景图。
    内容只在换图/换字体/调九宫格切分时才变，applyBeauty 会比对后
    才写入，滑杆调节不会反复重解析这几 MB。排在动态表之后，
    气泡图才能盖住气泡颜色；用户 CSS 仍在它之后，优先级最高。 */
-function beautyAssetCSS(d,c){
+function beautyAssetCSS(d,c,o){
   var lines=[];
   var font=d.font||{};
   if(font.mode==="upload"&&font.dataUrl){
@@ -40301,6 +40521,9 @@ function beautyAssetCSS(d,c){
   /* 聊天背景图（单个聊天的壁纸设置优先于这里） */
   if(c.bgImage)
     lines.push('.chat-scope .msgs{background:url("'+c.bgImage+'") center/cover no-repeat}');
+  /* 线下背景图：铺满剧情正文区，工具栏与输入栏保持原底色可读 */
+  if(o&&o.bgImage)
+    lines.push('.offline-scope .off-scroll{background:url("'+o.bgImage+'") center/cover no-repeat}');
   return lines.join("\n");
 }
 function btStyleEl(id){
@@ -40336,16 +40559,18 @@ function btApplyFontLink(font){
   if(link.parentNode!==document.head) document.head.appendChild(link);
 }
 var btScopedCssCache={raw:null,out:""};
+var btScopedOffCssCache={raw:null,out:""};
 /* 资源表按依赖字段缓存：拼那张含几 MB data URL 的字符串本身就贵，
    字段没变时连拼都不要拼（字符串 === 比对是引用/哈希级，不扫全文）。 */
 var btAssetCache={key:null,out:""};
-function btAssetCSSCached(d,c){
+function btAssetCSSCached(d,c,o){
   var font=d.font||{};
   var key=[font.mode,font.dataUrl,font.url,font.format,d.wallpaper,
-    c.bubbleImgThem,c.bubbleImgMe,c.bubbleImgSlice,c.bubbleImgRepeat,c.bgImage];
+    c.bubbleImgThem,c.bubbleImgMe,c.bubbleImgSlice,c.bubbleImgRepeat,c.bgImage,
+    o?o.bgImage:""];
   var hit=btAssetCache.key&&btAssetCache.key.length===key.length
     &&key.every(function(v,i){ return btAssetCache.key[i]===v; });
-  if(!hit) btAssetCache={key:key,out:beautyAssetCSS(d,c)};
+  if(!hit) btAssetCache={key:key,out:beautyAssetCSS(d,c,o)};
   return btAssetCache.out;
 }
 function applyBeauty(){
@@ -40353,14 +40578,22 @@ function applyBeauty(){
   /* 聊天部分按当前房间生效的主题生成：单独选了主题的聊天用那一套，
      离开房间后 btRoomCharId 清空，这里自动恢复全局聊天主题 */
   var chatTheme=btEffectiveChatTheme();
-  btSetStyle("beauty-style",beautyGeneratedCSS(beauty.desktop,chatTheme));
-  btSetStyle("beauty-assets",btAssetCSSCached(beauty.desktop,chatTheme));
+  var offTheme=beautyOffline();
+  btSetStyle("beauty-style",
+    beautyGeneratedCSS(beauty.desktop,chatTheme,offTheme));
+  btSetStyle("beauty-assets",
+    btAssetCSSCached(beauty.desktop,chatTheme,offTheme));
   btSetStyle("beauty-user-css",beauty.desktop.css||"");
   var chatCss=chatTheme.css||"";
   if(btScopedCssCache.raw!==chatCss){
-    btScopedCssCache={raw:chatCss,out:btScopeChatCss(chatCss)};
+    btScopedCssCache={raw:chatCss,out:btScopeCss(chatCss,"chat-scope")};
   }
   btSetStyle("beauty-chat-css",btScopedCssCache.out);
+  var offCss=offTheme.css||"";
+  if(btScopedOffCssCache.raw!==offCss){
+    btScopedOffCssCache={raw:offCss,out:btScopeCss(offCss,"offline-scope")};
+  }
+  btSetStyle("beauty-offline-css",btScopedOffCssCache.out);
   btApplyFontLink(beauty.desktop.font);
   /* 通话界面也在聊天主题作用域内（语音/视频通话样式可由聊天 CSS 修改） */
   var callWrap=$("#call-wrap");
@@ -40382,11 +40615,12 @@ function btCommit(){
   btSaveTimer=setTimeout(function(){ btSaveTimer=null; save(); },700);
 }
 /* ---- 美化页界面 ---- */
-var beautyUI={tab:"desktop",pinDesktop:false,pinChat:false};
+var beautyUI={tab:"desktop",pinDesktop:false,pinChat:false,pinOffline:false};
 /* 预览窗右上角的置顶图钉：未选中时预览随页面滚动，
    选中后预览固定在顶部、只滑动下方内容 */
 function btPinBtnHTML(kind){
-  var on=kind==="desktop"?beautyUI.pinDesktop:beautyUI.pinChat;
+  var on=kind==="desktop"?beautyUI.pinDesktop
+    :kind==="offline"?beautyUI.pinOffline:beautyUI.pinChat;
   var label=on?"取消置顶预览":"置顶预览";
   return '<button type="button" class="bt-pin-btn'+(on?" on":"")
     +'" data-bt-pin="'+kind+'" aria-pressed="'+on
@@ -40737,19 +40971,174 @@ function btChatTabHTML(){
     +'rel="noopener noreferrer">bubble-tuner</a>（作者 Lydia）；'
     +'本页为独立实现，未使用其代码。</p>';
 }
+function btOfflinePreviewHTML(){
+  var head='<div class="head" aria-hidden="true">'
+    +'<span class="icon-btn back-btn">'+ICONS.back+'</span>'
+    +'<div class="head-title"><h2>咖啡馆的午后</h2>'
+    +'<div class="sub">1,280 字</div></div>'
+    +'<span class="icon-btn">'+ICONS.more+'</span></div>';
+  var body='<div class="off-meta"><span class="off-avatars lg">'
+    +avatarHTML("角色","")+'</span>'
+    +'<div class="off-meta-main"><div class="off-meta-names">角色'
+    +' <span class="off-meta-with">与 我</span></div>'
+    +'<div class="off-chips"><span class="tag">街角咖啡馆</span>'
+    +'<span class="tag">午后三点</span></div>'
+    +'</div></div>'
+    +'<div class="off-seg off-seg-chapter" data-kind="chapter">'
+    +'<div class="off-chapter"><span>第一章 · 重逢</span></div></div>'
+    +'<div class="off-seg off-seg-scene" data-kind="scene">'
+    +'<div class="off-scene"><span>场景切换 · 街角咖啡馆 · 午后三点</span></div></div>'
+    +'<div class="off-seg off-seg-narration" data-kind="narration">'
+    +'<div class="off-narration">'
+    +'<p class="off-para">推开门的瞬间，风铃轻轻响了一声。'
+    +'靠窗的位置上，他正低头搅着咖啡，听见动静抬起头来。</p>'
+    +'<p class="off-para dialogue">「你来了。」他站起身，'
+    +'把对面的椅子往外拉了拉，「路上堵吗？」</p>'
+    +'</div></div>'
+    +'<div class="off-seg off-seg-user" data-kind="user">'
+    +'<div class="off-user"><div class="off-user-name">我</div>'
+    +'<p class="off-para">我把外套搭在椅背上，在他对面坐下。</p>'
+    +'</div></div>'
+    +'<div class="off-seg off-seg-director" data-kind="director">'
+    +'<div class="off-director"><span class="off-director-tag">导演指令</span>'
+    +'让气氛慢慢升温，多写一点小动作。</div></div>'
+    +'<div class="off-seg off-seg-narration" data-kind="narration">'
+    +'<div class="off-narration">'
+    +'<p class="off-para">阳光从玻璃窗斜斜地落进来，'
+    +'正好停在两个人中间的桌面上，像一条谁都不急着跨过的线。</p>'
+    +'</div></div>';
+  return '<div class="bt-preview offline-scope">'+head
+    +'<div class="off-scroll">'+body+'</div>'
+    +'<div class="off-tools"><span class="off-chip">继续生成章节</span>'
+    +'<span class="off-chip">场景切换</span>'
+    +'<span class="off-chip on">导演指令</span></div>'
+    +'<div class="composer"><div class="box">'
+    +'<span class="composer-placeholder" style="flex:1;color:var(--ink3);'
+    +'font-size:13px;padding:5px 2px">写你的行动或对白，剧情接着往下走…</span>'
+    +'<span class="send-btn" aria-hidden="true">'+ICONS.send+'</span>'
+    +'</div></div></div>';
+}
+function btRefreshOfflinePreview(){
+  var slot=$("#bt-offline-preview-slot",screen);
+  if(slot) slot.innerHTML=btOfflinePreviewHTML();
+}
+function btOfflineTabHTML(){
+  var o=beautyOffline();
+  return '<div class="bt-preview-card'+(beautyUI.pinOffline?" pinned":"")+'">'
+    +'<div id="bt-offline-preview-slot">'+btOfflinePreviewHTML()+'</div>'
+    +btPinBtnHTML("offline")+'</div>'
+    +'<div class="label">正文排版</div><div class="group">'
+    +'<div class="field-label" style="margin-top:10px">正文字体</div>'
+    +btSegHTML("offline.fontStyle",
+      [["default","默认"]].concat(btFontPresets()
+        .filter(function(p){ return p[0]!=="sans"; })
+        .map(function(p){ return [p[0],p[1]]; })))
+    +btRangeHTML("offline.fontSize","正文字号",13,22,0.5,"px")
+    +btRangeHTML("offline.lineHeight","行高",140,260,5,"%")
+    +btRangeHTML("offline.paraGap","段落间距",0,40,1,"px")
+    +btRangeHTML("offline.letterSpacing","字间距",0,3,0.1,"px")
+    +btSwitchHTML("offline.indent","首行缩进","关掉后段落顶格排版")
+    +btColorHTML("offline.textColor","正文颜色","#111114")
+    +btColorHTML("offline.dialogueColor","对白颜色","#7c5cff",
+      "不选时对白和正文同色")
+    +'</div>'
+    +'<div class="label">背景</div><div class="group">'
+    +btColorHTML("offline.bgColor","背景色","#f2f2f4")
+    +btImageRowHTML("offlineBgImage","背景图",
+      o.bgImage?"已上传，铺满剧情正文区":"还没上传",o.bgImage,false)
+    +'</div>'
+    +'<div class="label">我的段落</div><div class="group">'
+    +btColorHTML("offline.userBg","段落底色","#e8efff")
+    +btColorHTML("offline.userInk","段落文字","#111114")
+    +btRangeHTML("offline.userRadius","段落圆角",0,36,1,"px")
+    +'</div>'
+    +'<div class="label">章节与场景</div><div class="group">'
+    +btColorHTML("offline.chapterColor","章节标题","#111114")
+    +btColorHTML("offline.sceneBg","场景标记底色","#ececf1")
+    +btColorHTML("offline.sceneInk","场景标记文字","#55555f")
+    +btColorHTML("offline.directorColor","导演指令","#2f6bff")
+    +'</div>'
+    +'<div class="label">顶部与底部</div><div class="group">'
+    +btRangeHTML("offline.avatarSize","头像大小",34,72,1,"px")
+    +btRangeHTML("offline.avatarRadius","头像圆角",0,50,1,"%")
+    +btSwitchHTML("offline.hideMeta","隐藏剧情信息",
+      "剧情页顶部不再显示头像、地点和见面缘由")
+    +btColorHTML("offline.chipBg","工具按钮底色","#ececf1")
+    +btColorHTML("offline.chipInk","工具按钮文字","#111114")
+    +btColorHTML("offline.composerBg","输入框底色","#ffffff")
+    +btColorHTML("offline.accentColor","强调色","#111114",
+      "发送按钮、段落操作和名字会跟随这个颜色")
+    +'</div>'
+    +'<div class="label">剧情列表</div><div class="group">'
+    +btColorHTML("offline.cardBg","卡片底色","#ffffff")
+    +btRangeHTML("offline.cardRadius","卡片圆角",0,44,1,"px")
+    +'</div>'
+    +'<div class="label">线下 CSS</div><div class="group" style="padding-bottom:18px">'
+    +'<p class="hint" style="margin:10px 2px 12px">自由填写 CSS，只作用于线下应用'
+    +'（剧情页、列表、新建页）和上方预览，不影响其他应用。直接写普通选择器即可，'
+    +'不用加前缀；正文、对白、章节、场景、我的段落、导演指令、顶部栏、'
+    +'工具按钮、输入栏、列表卡片都能改。写错了清空即可恢复。</p>'
+    +'<textarea class="bt-css" id="bt-offline-css" spellcheck="false" '
+    +'placeholder="/* 例如：正文首字放大，章节加字距 */&#10;'
+    +'.off-narration .off-para:first-child::first-letter{font-size:1.6em}&#10;'
+    +'.off-chapter{letter-spacing:.35em}">'
+    +esc(o.css)+'</textarea>'
+    +'<div style="height:12px"></div><div class="btn-row">'
+    +'<button class="btn-ghost" id="bt-offline-css-clear">清空 CSS</button>'
+    +'<button class="btn-primary" id="bt-offline-css-apply">应用 CSS</button></div>'
+    +'<details class="bt-ref"><summary>线下页选择器参考</summary>'
+    +'<div class="bt-ref-list">'
+    +'正文区 <code>.off-scroll</code>、段落 <code>.off-para</code>、'
+    +'对白段 <code>.off-para.dialogue</code>、旁白段 <code>.off-narration</code>、'
+    +'一段剧情 <code>.off-seg</code>（<code>data-kind</code> 为 narration / user / '
+    +'director / chapter / scene）、选中段 <code>.off-seg.selected</code>、'
+    +'段操作 <code>.off-seg-actions button</code><br>'
+    +'我的段落 <code>.off-user</code>、我的名字 <code>.off-user-name</code>、'
+    +'导演指令 <code>.off-director</code>、指令标签 <code>.off-director-tag</code>、'
+    +'章节 <code>.off-chapter</code>、场景标记 <code>.off-scene span</code><br>'
+    +'剧情信息 <code>.off-meta</code>、名字行 <code>.off-meta-names</code>、'
+    +'见面缘由 <code>.off-premise</code>、信息标签 <code>.tag</code>、'
+    +'头像 <code>.off-avatars .avatar</code><br>'
+    +'顶部栏 <code>.head</code>、圆形按钮 <code>.icon-btn</code>、'
+    +'工具栏 <code>.off-tools</code>、工具按钮 <code>.off-chip</code> / '
+    +'<code>.off-chip.on</code>、输入栏 <code>.composer</code>、'
+    +'输入框 <code>.composer .box</code>、发送按钮 <code>.send-btn</code><br>'
+    +'列表卡片 <code>.off-card</code>、卡片标题 <code>.off-card-title</code>、'
+    +'卡片预览 <code>.off-card-preview</code>、搜索框 <code>.search</code>、'
+    +'分段选择 <code>.seg</code><br>'
+    +'主题变量可直接改：<code>:root{--ink:#2b1a22;--card:#fff7fa;'
+    +'--feed:#fdf2f6;--blue:#e5488c}</code>'
+    +'</div></details>'
+    +'</div>'
+    +'<div class="label">线下主题文件</div>'
+    +'<div class="btn-row">'
+    +'<button class="btn-ghost" id="bt-off-export">导出线下主题</button>'
+    +'<button class="btn-ghost" id="bt-off-import">导入线下主题</button></div>'
+    +'<div style="height:11px"></div>'
+    +'<button class="btn-danger" id="bt-off-reset">恢复线下默认主题</button>'
+    +'<p class="hint">导出的文件包含背景图、排版调节和 CSS，'
+    +'换设备或分享给别人时导入即可。导入别人的主题后会自动保存到下面的'
+    +'「我的线下主题」并立即选用，之后随时切换或删除。导入时 CSS 里的外部链接'
+    +'引用会被自动去掉，外部图片会先列明域名让你确认。</p>'
+    +btThemeLibraryHTML("offline");
+}
 function renderBeautyApp(keepScroll){
   ensureBeautyState();
   screen.classList.remove("chat-scope");
+  screen.classList.remove("offline-scope");
   var prevScrollEl=$("#bt-scroll",screen);
   var prevScrollTop=(keepScroll&&prevScrollEl)?prevScrollEl.scrollTop:0;
   var tab=beautyUI.tab;
-  screen.innerHTML=headHTML("美化",tab==="desktop"?"桌面主题":"聊天主题")
+  screen.innerHTML=headHTML("美化",
+      tab==="desktop"?"桌面主题":tab==="offline"?"线下主题":"聊天主题")
     +'<div style="padding:0 20px"><div class="seg" style="margin:2px 0 8px">'
     +'<button data-bt-tab="desktop" class="'+(tab==="desktop"?"on":"")+'">桌面主题</button>'
     +'<button data-bt-tab="chat" class="'+(tab==="chat"?"on":"")+'">聊天主题</button>'
+    +'<button data-bt-tab="offline" class="'+(tab==="offline"?"on":"")+'">线下主题</button>'
     +'</div></div>'
     +'<div class="scroll" id="bt-scroll" style="padding-top:2px">'
-    +(tab==="desktop"?btDesktopTabHTML():btChatTabHTML())
+    +(tab==="desktop"?btDesktopTabHTML()
+      :tab==="offline"?btOfflineTabHTML():btChatTabHTML())
     +'</div>'+homeBarHTML();
   bindNav(screen);
   bindBeauty();
@@ -40785,17 +41174,18 @@ function btPickImage(maxDim,keepAlpha,cb){
   });
 }
 function btExportTheme(kind){
-  var isDesk=kind==="desktop";
   var matching=btMatchingSavedTheme(kind);
-  downloadJSON(isDesk?"小手机-桌面美化.json":"小手机-聊天主题.json",{
+  var fileName=kind==="desktop"?"小手机-桌面美化.json"
+    :"小手机-"+btKindName(kind)+"主题.json";
+  downloadJSON(fileName,{
     app:"xiaoshouji",
-    type:isDesk?"desktop-theme":"chat-theme",
+    type:kind+"-theme",
     version:1,
-    name:matching?matching.name:(isDesk?"桌面主题":"聊天主题"),
+    name:matching?matching.name:btKindName(kind)+"主题",
     exportedAt:new Date().toISOString(),
-    theme:isDesk?beautyDesktop():beautyChat()
+    theme:btCurrentTheme(kind)
   });
-  toast(isDesk?"桌面主题已导出":"聊天主题已导出");
+  toast(btKindName(kind)+"主题已导出");
 }
 /* 导入的主题文件可能来自别人：CSS 里的外部引用（@import、url(https://…)）
    能用属性选择器把本机存的 API Key、聊天内容逐字探到主题作者的服务器，
@@ -40831,6 +41221,8 @@ function btExternalHostsOf(kind,theme){
       note(theme.iconImages[id]);
     });
     if(theme.font) note(theme.font.url);
+  }else if(kind==="offline"){
+    note(theme.bgImage);
   }else{
     note(theme.bubbleImgMe);
     note(theme.bubbleImgThem);
@@ -40849,6 +41241,8 @@ function btStripExternalTheme(kind,theme){
       theme.font.url="";
       if(theme.font.mode==="url") theme.font.mode="default";
     }
+  }else if(kind==="offline"){
+    if(/^https:/i.test(theme.bgImage||"")) theme.bgImage="";
   }else{
     ["bubbleImgMe","bubbleImgThem","avatarFrame","bgImage"].forEach(function(k){
       if(/^https:/i.test(theme[k]||"")) theme[k]="";
@@ -40856,20 +41250,19 @@ function btStripExternalTheme(kind,theme){
   }
 }
 function btImportTheme(kind){
-  var isDesk=kind==="desktop";
   pickFile(".json,application/json",function(file){
     file.text().then(function(text){
       var obj;
       try{ obj=JSON.parse(text); }
       catch(e){ toast("主题文件解析失败"); return; }
       var rawTheme=obj&&obj.theme&&typeof obj.theme==="object"?obj.theme:obj;
-      var typeOk=!obj||!obj.type
-        ||obj.type===(isDesk?"desktop-theme":"chat-theme");
+      var typeOk=!obj||!obj.type||obj.type===kind+"-theme";
       if(!rawTheme||typeof rawTheme!=="object"||Array.isArray(rawTheme)||!typeOk){
-        toast(isDesk?"这不像桌面美化文件":"这不像聊天主题文件");
+        toast(kind==="desktop"?"这不像桌面美化文件"
+          :"这不像"+btKindName(kind)+"主题文件");
         return;
       }
-      var theme=isDesk?btSanitizeDesktop(rawTheme):btSanitizeChat(rawTheme);
+      var theme=btSanitizeTheme(kind,rawTheme);
       var stripped=btStripExternalCss(theme.css);
       theme.css=stripped.css;
       var hosts=btExternalHostsOf(kind,theme);
@@ -40877,9 +41270,10 @@ function btImportTheme(kind){
       var fileBase=String(file.name||"").replace(/\.json$/i,"").trim();
       var importName=String((obj&&obj.name)||"").trim().slice(0,40);
       if(!importName&&fileBase
-        &&["小手机-桌面美化","小手机-聊天主题"].indexOf(fileBase)<0)
+        &&["小手机-桌面美化","小手机-聊天主题","小手机-线下主题"]
+          .indexOf(fileBase)<0)
         importName=fileBase.slice(0,40);
-      if(!importName) importName=isDesk?"导入的桌面主题":"导入的聊天主题";
+      if(!importName) importName="导入的"+btKindName(kind)+"主题";
       function doImport(keepExternal){
         if(!keepExternal) btStripExternalTheme(kind,theme);
         /* 导入即入库：保存到主题库并立即选用，之后随时切换、删除 */
@@ -40889,26 +41283,25 @@ function btImportTheme(kind){
           return;
         }
         var applied=btCloneTheme(kind,added.item.theme);
-        if(isDesk) S.beauty.desktop=applied;
-        else S.beauty.chat=applied;
+        S.beauty[kind]=applied;
         btCommit();
         renderBeautyApp(true);
         toast(added.existed
           ?"这个主题已在主题库里，已选用「"+added.item.name+"」"
           :"已保存到主题库并选用「"+added.item.name+"」");
       }
-      var note="导入后会保存到「我的"+(isDesk?"桌面":"聊天")+"主题」并立即选用，"
+      var note="导入后会保存到「我的"+btKindName(kind)+"主题」并立即选用，"
         +"之后随时可以切换或删除。当前主题的调整如果还没保存，会被替换；"
         +"想留着先取消，点「保存当前主题」存进主题库。";
       if(stripped.removed)
         note+="文件 CSS 里有 "+stripped.removed
           +" 处外部链接引用，导入时已自动去掉（内嵌图片保留）。";
       if(!hosts.length){
-        confirmModal(isDesk?"导入桌面主题？":"导入聊天主题？",note,
+        confirmModal("导入"+btKindName(kind)+"主题？",note,
           "保存并选用",function(){ doImport(false); });
         return;
       }
-      openModal('<h3>'+(isDesk?"导入桌面主题？":"导入聊天主题？")+'</h3>'
+      openModal('<h3>导入'+btKindName(kind)+'主题？</h3>'
         +'<p class="m-sub">'+esc(note)
         +'这个主题还会从外部网站加载字体或图片：'
         +esc(hosts.join("、"))
@@ -40956,8 +41349,10 @@ function bindBeauty(){
   $all("[data-bt-pin]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       var kind=el.getAttribute("data-bt-pin");
-      var on=kind==="desktop"?!beautyUI.pinDesktop:!beautyUI.pinChat;
+      var on=kind==="desktop"?!beautyUI.pinDesktop
+        :kind==="offline"?!beautyUI.pinOffline:!beautyUI.pinChat;
       if(kind==="desktop") beautyUI.pinDesktop=on;
+      else if(kind==="offline") beautyUI.pinOffline=on;
       else beautyUI.pinChat=on;
       var card=el.closest(".bt-preview-card");
       if(card) card.classList.toggle("pinned",on);
@@ -41010,6 +41405,7 @@ function bindBeauty(){
       el.setAttribute("aria-pressed",String(on));
       btCommit();
       if(path.indexOf("chat.")===0) btRefreshChatPreview();
+      if(path.indexOf("offline.")===0) btRefreshOfflinePreview();
     });
   });
   $all("[data-bt-seg]",screen).forEach(function(el){
@@ -41070,7 +41466,10 @@ function bindBeauty(){
       beautyChat().bubbleImgMe=""; }},
     chatBgImage:{max:1440,alpha:false,apply:function(data){
       beautyChat().bgImage=data; },clear:function(){
-      beautyChat().bgImage=""; }}
+      beautyChat().bgImage=""; }},
+    offlineBgImage:{max:1440,alpha:false,apply:function(data){
+      beautyOffline().bgImage=data; },clear:function(){
+      beautyOffline().bgImage=""; }}
   };
   $all("[data-bt-img-upload]",screen).forEach(function(el){
     el.addEventListener("click",function(){
@@ -41160,6 +41559,8 @@ function bindBeauty(){
     "desktop.css");
   bindCss(["#bt-chat-css-apply","#bt-chat-css-clear","#bt-chat-css"],
     "chat.css");
+  bindCss(["#bt-offline-css-apply","#bt-offline-css-clear","#bt-offline-css"],
+    "offline.css");
   var deskExport=$("#bt-desk-export",screen);
   if(deskExport) deskExport.addEventListener("click",function(){
     btExportTheme("desktop");
@@ -41175,6 +41576,14 @@ function bindBeauty(){
   var chatImport=$("#bt-chat-import",screen);
   if(chatImport) chatImport.addEventListener("click",function(){
     btImportTheme("chat");
+  });
+  var offExport=$("#bt-off-export",screen);
+  if(offExport) offExport.addEventListener("click",function(){
+    btExportTheme("offline");
+  });
+  var offImport=$("#bt-off-import",screen);
+  if(offImport) offImport.addEventListener("click",function(){
+    btImportTheme("offline");
   });
   var deskReset=$("#bt-desk-reset",screen);
   if(deskReset) deskReset.addEventListener("click",function(){
@@ -41200,6 +41609,18 @@ function bindBeauty(){
         toast("聊天主题已恢复默认");
       },true);
   });
+  var offReset=$("#bt-off-reset",screen);
+  if(offReset) offReset.addEventListener("click",function(){
+    confirmModal("恢复线下默认主题？",
+      "正文排版、背景、段落与章节颜色和线下 CSS 都会回到默认，"
+      +"主题库里保存的主题不受影响。想留底的话先保存当前主题。",
+      "恢复默认",function(){
+        S.beauty.offline=beautyDefaultOffline();
+        btCommit();
+        renderBeautyApp(true);
+        toast("线下主题已恢复默认");
+      },true);
+  });
 }
 
 
@@ -41213,7 +41634,9 @@ function bindBeauty(){
    读写自己的数据、（用户授权后）调用 AI、读取角色名单、
    弹提示、关闭自己或打开内置应用。权限逐项由用户开关，
    宿主逐次校验，作品自己改不了。 */
-var WORKSHOP_SIZES=["2x2","4x2","4x1","2x1"];
+/* 常用尺寸快捷按钮；也可以在设置里用宽/高步进器自己填
+   （宽 1–4、高 1–6，最大 4×6 不超出单页） */
+var WORKSHOP_SIZES=["2x2","3x2","4x2","4x4"];
 var WORKSHOP_COLORS=["#2f6bff","#7d58ec","#e5484d","#f0762b","#1d9e57",
   "#0e9bb5","#e5488c","#5b5bd6","#8a6d3b","#111114"];
 var workshopUI={view:"home",tab:"all",q:"",searchOpen:false,
@@ -41277,8 +41700,7 @@ function sanitizeWorkshopPackage(raw){
     description:workshopStr(raw.description,160).trim(),
     icon:{glyph:workshopStr(icon.glyph,8).trim()||"◆",
       color:workshopColor(icon.color,name),img:workshopIconImg(icon.img)},
-    size:kind==="widget"
-      ?(WORKSHOP_SIZES.indexOf(raw.size)>=0?raw.size:"2x2"):"",
+    size:kind==="widget"?normalizeWidgetSize(raw.size):"",
     permissions:{storage:perm.storage!==false,ai:!!perm.ai,
       characters:!!perm.characters},
     html:workshopStripActiveHtml(workshopStr(raw.html,160000)),
@@ -41342,6 +41764,18 @@ function workshopSaveDraft(){
   else list.unshift(clean);
   workshopUI.draft=workshopClone(clean);
   workshopUI.savedId=clean.id;
+  /* 改了尺寸，已在桌面上的这个小组件跟着变大小；变大后和别的
+     图标重叠或越界的，由落位规范化挪到本页空位或下一页 */
+  if(clean.kind==="widget"&&S.desktop&&Array.isArray(S.desktop.pages)){
+    var resized=false;
+    S.desktop.pages.forEach(function(page){
+      (Array.isArray(page)?page:[]).forEach(function(it){
+        if(it.t==="w"&&it.kind==="custom"&&it.packageId===clean.id
+          &&it.size!==clean.size){ it.size=clean.size; resized=true; }
+      });
+    });
+    if(resized) ensureDesktopState();
+  }
   save();
   return clean;
 }
@@ -41650,7 +42084,9 @@ function workshopFrameDoc(pkg,context,token){
     "})();"
   ].join("\n");
   var baseCss="*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}"
-    +"html,body{margin:0;padding:0;min-height:100%}"
+    /* height:100%（不是 min-height）：作品根元素写 height:100%
+       才能真正撑满小组件的格子，高个子尺寸也不会塌成一条 */
+    +"html,body{margin:0;padding:0;height:100%}"
     +"body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;"
     +"color:#111114;background:transparent}"
     +"button,input,select,textarea{font:inherit}";
@@ -42102,7 +42538,8 @@ function workshopSystemPrompt(draft,simple){
     "说明：（一句话）",
     "图标：（一个 emoji，后面跟一个颜色，如 💧 #2f6bff）",
   ];
-  if(isWidget) lines.push("尺寸：（2x2 / 4x2 / 4x1 / 2x1，按内容选）");
+  if(isWidget) lines.push("尺寸：（保持 "+normalizeWidgetSize(draft.size)
+    +"，除非用户明确要求改大小；宽 1–4、高 1–6，最大 4x6，如 3x2 / 4x4）");
   lines=lines.concat([
     "回复：（一两句话，告诉用户做好了什么）",
     "```html",
@@ -42122,7 +42559,8 @@ function workshopSystemPrompt(draft,simple){
     simple?""
       :"- 需要调用 AI 时用 MiniApp.ai.chat(提示词)（返回 Promise，只在用户点按时调用，要有加载和失败重试）；需要角色名单时用 MiniApp.characters.list()。用不到就别写。",
     isWidget
-      ?"- 小组件尺寸有限：一眼看清核心，点按区域够大，尽量不滚动；用 height:100% 撑满。桌面不给小组件加背景，默认透明直接落在壁纸上，不要默认整块白底；需要卡片底时自己在根元素上加背景色、圆角（约 24px）和内边距，文字要能在壁纸上看清。"
+      ?"- 小组件尺寸是 "+normalizeWidgetSize(draft.size).replace("x","×")
+        +" 格（宽×高）：一眼看清核心，点按区域够大，尽量不滚动；用 height:100% 撑满。桌面不给小组件加背景，默认透明直接落在壁纸上，不要默认整块白底；需要卡片底时自己在根元素上加背景色、圆角（约 24px）和内边距，文字要能在壁纸上看清。"
       :"- 全屏应用：手机竖屏优先，内容区可滚动，宽度 100% 不要写死像素，底部操作别贴死边缘。",
     "- 界面简体中文，配色克制，正文不小于 13px；每个按钮点了都要有反应，空状态/加载/失败都要有反馈，不要 TODO 和假数据。",
     "- 代码精简完整，html+css+js 合计不超过"+(isWidget?" 6000 ":" 12000 ")
@@ -42344,7 +42782,7 @@ function workshopPackageFromFences(raw,draft){
     name:name||(draft&&draft.name)||"",
     description:description||(draft&&draft.description)||"",
     icon:icon||(draft&&draft.icon)||undefined,
-    size:/^[24]x[12]$/.test(size)?size:((draft&&draft.size)||"2x2"),
+    size:normalizeWidgetSize(size,draft&&draft.size),
     html:sp.html,css:blocks.css||sp.css,js:js,
     permissions:{
       storage:/MiniApp\.storage\b/.test(js),
@@ -42622,13 +43060,28 @@ function workshopKindLabel(pkg){
 }
 function workshopPreviewHTML(pkg,compact){
   var extra=compact?" compact":"";
+  if(pkg.kind==="widget"){
+    /* 按真实宽高比预览（空预览也一样，改尺寸立刻看得见）；
+       宽度随列数走，高个子等比缩小到高度上限内 */
+    var sz=widgetSizeParts(pkg.size)||{w:2,h:2};
+    var maxW=compact?308:560,maxH=compact?252:520;
+    var cellW=compact?104:132;
+    var wpx=Math.min(maxW,sz.w*cellW+(sz.w-1)*10,
+      Math.round(maxH*sz.w/sz.h));
+    var style=' style="width:min(100%,'+wpx+'px);aspect-ratio:'
+      +sz.w+'/'+sz.h+'"';
+    if(!workshopHasCode(pkg))
+      return '<div class="ws-preview widget'+extra+'"'+style
+        +'><div class="ws-preview-empty">'
+        +ICONS.workshop+"<span>预览</span></div></div>";
+    return '<div class="ws-preview widget'+extra+'"'+style
+      +'><iframe id="ws-preview-frame" '
+      +'sandbox="allow-scripts" title="'+esc(pkg.name)+'预览"></iframe></div>';
+  }
   if(!workshopHasCode(pkg))
     return '<div class="ws-preview'+extra+'"><div class="ws-preview-empty">'
       +ICONS.workshop+"<span>预览</span></div></div>";
-  var cls=(pkg.kind==="widget"
-    ?"ws-preview widget-"+String(pkg.size||"2x2")
-    :"ws-preview app")+extra;
-  return '<div class="'+cls+'"><iframe id="ws-preview-frame" '
+  return '<div class="ws-preview app'+extra+'"><iframe id="ws-preview-frame" '
     +'sandbox="allow-scripts" title="'+esc(pkg.name)+'预览"></iframe></div>';
 }
 function workshopMountPreview(pkg,context){
@@ -42959,6 +43412,33 @@ function workshopEditorChatHTML(){
       +ICONS.refresh+"<span>继续生成</span></button>":"")
     +"</div>";
 }
+/* 尺寸设置：常用尺寸快捷按钮 + 宽/高步进器自己填，
+   宽最多 4 列、高最多 6 行（最大 4×6，不超出单页） */
+function workshopSizeSettingsHTML(draft){
+  var sz=widgetSizeParts(draft.size)||{w:2,h:2};
+  function stepper(axis,value,max,label){
+    return '<span class="lab">'+label+'</span><span class="ws-stepper">'
+      +'<button data-ws-size-step="'+axis+':-1"'
+      +(value<=1?" disabled":"")+' aria-label="'+label+'减一">−</button>'
+      +"<b>"+value+"</b>"
+      +'<button data-ws-size-step="'+axis+':1"'
+      +(value>=max?" disabled":"")+' aria-label="'+label+'加一">+</button>'
+      +"</span>";
+  }
+  return '<div class="field-label ws-size-label">尺寸'
+    +"<span>最大 "+WIDGET_MAX_W+"×"+WIDGET_MAX_H+"</span></div>"
+    +'<div class="ws-size-presets" id="ws-set-size">'
+    +WORKSHOP_SIZES.map(function(preset){
+      return '<button data-ws-size="'+preset+'"'
+        +(draft.size===preset?' class="on"':"")+">"
+        +preset.replace("x","×")+"</button>";
+    }).join("")+"</div>"
+    +'<div class="ws-size-custom">'
+    +stepper("w",sz.w,WIDGET_MAX_W,"宽")
+    +'<span class="ws-size-x">×</span>'
+    +stepper("h",sz.h,WIDGET_MAX_H,"高")
+    +"</div>";
+}
 function workshopEditorSettingsHTML(draft){
   function permRow(key,title,sub){
     return '<div class="row"><div class="r-main"><div class="r-title">'
@@ -42996,14 +43476,7 @@ function workshopEditorSettingsHTML(draft){
     +esc(/^#[0-9a-fA-F]{6}$/.test(draft.icon.color)?draft.icon.color:"#2f6bff")
     +'" aria-label="自定义图标颜色">'
     +"</div>"
-    +(draft.kind==="widget"
-      ?'<div class="field-label">尺寸</div><div class="seg" id="ws-set-size">'
-        +WORKSHOP_SIZES.map(function(sz){
-          return '<button data-ws-size="'+sz+'"'
-            +(draft.size===sz?' class="on"':"")+">"
-            +sz.replace("x","×")+"</button>";
-        }).join("")+"</div>"
-      :"")
+    +(draft.kind==="widget"?workshopSizeSettingsHTML(draft):"")
     +'<div class="field-label">权限</div>'
     +'<div class="group" style="padding-top:2px;padding-bottom:2px">'
     +permRow("storage","保存数据","作品自己的记录，存在本机")
@@ -43201,11 +43674,28 @@ function bindWorkshopSettings(){
     var tile=$(".ws-tile",screen);
     if(tile) tile.style.background=colorInput.value;
   });
+  /* 改尺寸要重渲染预览和选中态，但设置页滚动位置别跳回顶部 */
+  function rerenderKeepScroll(){
+    var sc=$("#ws-edit-scroll",screen),y=sc?sc.scrollTop:0;
+    renderWorkshopEditor(false);
+    var sc2=$("#ws-edit-scroll",screen);
+    if(sc2) sc2.scrollTop=y;
+  }
   $all("[data-ws-size]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       workshopSyncEditorInputs();
-      draft.size=el.getAttribute("data-ws-size");
-      renderWorkshopEditor(false);
+      draft.size=normalizeWidgetSize(el.getAttribute("data-ws-size"));
+      rerenderKeepScroll();
+    });
+  });
+  $all("[data-ws-size-step]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      workshopSyncEditorInputs();
+      var parts=el.getAttribute("data-ws-size-step").split(":");
+      var cur=widgetSizeParts(draft.size)||{w:2,h:2};
+      cur[parts[0]]+=Number(parts[1])||0;
+      draft.size=normalizeWidgetSize(cur.w+"x"+cur.h);
+      rerenderKeepScroll();
     });
   });
   $all("[data-ws-perm]",screen).forEach(function(el){
@@ -50014,7 +50504,8 @@ function renderPeekLianwo(char,phone){
 }
 
 /* ================= 仓库 app =================
-   大家分享人设、世界书、表情包、桌面主题、聊天主题、应用、小组件的地方。
+   大家分享人设、世界书、预设、表情包、桌面主题、聊天主题、
+   线下主题、应用、小组件的地方。
    后端默认预置公共 Cloudflare Worker，别的用户打开即可浏览导入，
    无需填写或部署；后端地址/小手机网址/自建部署说明对普通用户隐藏，
    仓库设置页只显示账号登录，长按标题或连点 7 次打开高级设置
@@ -50022,17 +50513,20 @@ function renderPeekLianwo(char,phone){
    不依赖外部文件）。不编造假数据。
    登录两种并存：昵称+头像+密码注册/登录（分享显示自设昵称头像），
    或后端 GitHub OAuth；浏览和导入不用登录。
-   分类与导入去向：人设→角色、世界书→世界书、表情包→聊天表情包管理
-   （按图片去重，进以包名为名的分组）、桌面主题/聊天主题→美化
-   对应主题库（两类严格区分）、应用/小组件→工坊（权限仍默认关）。
+   分类与导入去向：人设→角色、世界书→世界书、预设→世界书的预设
+   列表、表情包→聊天表情包管理（按图片去重，进以包名为名的分组）、
+   桌面主题/聊天主题/线下主题→美化对应主题库（三类严格区分）、
+   应用/小组件→工坊（权限仍默认关）。
    导入记录存在本机，作者更新后打开仓库能看到提醒并一键更新。 */
 var REPO_CATS=[
   {id:"all",name:"全部"},
   {id:"character",name:"人设",target:"角色"},
   {id:"world",name:"世界书",target:"世界书"},
+  {id:"preset",name:"预设",target:"世界书 · 预设"},
   {id:"sticker",name:"表情包",target:"表情包管理"},
   {id:"desktop-theme",name:"桌面主题",target:"美化 · 桌面主题库"},
   {id:"chat-theme",name:"聊天主题",target:"美化 · 聊天主题库"},
+  {id:"offline-theme",name:"线下主题",target:"美化 · 线下主题库"},
   {id:"app",name:"应用",target:"工坊"},
   {id:"widget",name:"小组件",target:"工坊"}
 ];
@@ -50043,6 +50537,12 @@ function repoCatName(id){
 function repoCatTarget(id){
   var hit=REPO_CATS.filter(function(c){return c.id===id;})[0];
   return hit&&hit.target?hit.target:"对应模块";
+}
+/* 三类主题分类对应美化里的 kind；不是主题分类返回空串 */
+function repoThemeKind(cat){
+  return cat==="desktop-theme"?"desktop"
+    :cat==="chat-theme"?"chat"
+    :cat==="offline-theme"?"offline":"";
 }
 /* 预置的公共仓库：新用户（和以前没填过地址的老存档）打开仓库就能
    浏览导入，不用填地址、不用自己部署。仓库设置里改过的地址不覆盖；
@@ -50411,6 +50911,12 @@ function repoPayloadFromLocal(cat,localId){
     return {payload:{format:"xiaoshouji-repo",category:cat,name:b.name,
       text:bookToText(b)},title:b.name,preview:""};
   }
+  if(cat==="preset"){
+    var pr=presetById(localId);
+    if(!pr) return null;
+    return {payload:{format:"xiaoshouji-repo",category:cat,name:pr.name,
+      text:presetToText(pr)},title:pr.name,preview:""};
+  }
   if(cat==="sticker"){
     /* localId 就是表情包分组名；整组分享，本地上传的 data 图也带上 */
     ensureMeStateSoft();
@@ -50421,13 +50927,13 @@ function repoPayloadFromLocal(cat,localId){
     if(!items.length) return null;
     return repoStickerBuilt(group==="默认"?"我的表情包":group,group,items);
   }
-  if(cat==="desktop-theme"||cat==="chat-theme"){
-    var kind=cat==="desktop-theme"?"desktop":"chat";
+  if(repoThemeKind(cat)){
+    var kind=repoThemeKind(cat);
     if(localId==="__current__"){
       return {payload:{format:"xiaoshouji-repo",category:cat,
-        name:kind==="desktop"?"我的桌面主题":"我的聊天主题",
+        name:"我的"+btKindName(kind)+"主题",
         theme:btCloneTheme(kind,btCurrentTheme(kind))},
-        title:kind==="desktop"?"我的桌面主题":"我的聊天主题",preview:""};
+        title:"我的"+btKindName(kind)+"主题",preview:""};
     }
     var item=btSavedThemes(kind).filter(function(x){return x.id===localId;})[0];
     if(!item) return null;
@@ -50453,6 +50959,14 @@ function repoLocalOptions(cat){
       sub:(b.scope==="global"?"全局":"指定角色")+" · "+(b.entries||[]).length+" 条",
       avatar:""};
   });
+  if(cat==="preset") return S.presets.map(function(pr){
+    return {id:pr.id,name:pr.name,
+      sub:(S.activePresetId===pr.id?"当前全局预设"
+        :pr.scope==="global"?"全局":"指定角色")
+        +((pr.prompts||[]).length
+          ?" · "+pr.prompts.length+" 个提示词条目":""),
+      avatar:""};
+  });
   if(cat==="sticker"){
     ensureMeStateSoft();
     return stickerGroups().map(function(g){
@@ -50462,10 +50976,10 @@ function repoLocalOptions(cat){
         avatar:first?first.image:""};
     });
   }
-  if(cat==="desktop-theme"||cat==="chat-theme"){
-    var kind=cat==="desktop-theme"?"desktop":"chat";
+  if(repoThemeKind(cat)){
+    var kind=repoThemeKind(cat);
     var opts=[{id:"__current__",
-      name:kind==="desktop"?"当前桌面主题":"当前聊天主题",
+      name:"当前"+btKindName(kind)+"主题",
       sub:"正在用的这一套",avatar:""}];
     btSavedThemes(kind).forEach(function(item){
       opts.push({id:item.id,name:item.name,
@@ -50529,6 +51043,30 @@ function repoApplyPayload(cat,payload,existingLocalId){
     save();
     return {localId:nb.id,updated:false};
   }
+  if(cat==="preset"){
+    var ptext=String(payload.text||"");
+    if(!ptext.trim()) throw new Error("这个预设是空的");
+    var pparsed=parsePresetText(ptext,(payload.name||"未命名预设")+".txt");
+    var np=pparsed.preset;
+    if(payload.name) np.name=String(payload.name).slice(0,60);
+    if(!String(np.systemPrompt||"").trim()
+        &&!String(np.postHistory||"").trim()
+        &&!(np.prompts||[]).length)
+      throw new Error("这个预设是空的");
+    var pold=existingLocalId?presetById(existingLocalId):null;
+    if(pold){
+      /* 内容换新，作用域和已绑定的角色保留本地的，不被作者的绑定覆盖 */
+      pold.name=np.name; pold.systemPrompt=np.systemPrompt;
+      pold.postHistory=np.postHistory; pold.prompts=np.prompts;
+      pold.temperature=np.temperature; pold.top_p=np.top_p;
+      pold.maxTokens=np.maxTokens; pold.contextCount=np.contextCount;
+      save();
+      return {localId:pold.id,updated:true};
+    }
+    S.presets.push(np);
+    save();
+    return {localId:np.id,updated:false};
+  }
   if(cat==="sticker"){
     /* 直接进聊天表情包管理：以包名为分组，按图片去重（已有和包内
        重复都跳过），同名不同图自动加后缀。作者更新后再次导入，
@@ -50560,8 +51098,8 @@ function repoApplyPayload(cat,payload,existingLocalId){
     return {localId:group,updated:!!existingLocalId,
       added:added,dup:dup,total:items.length};
   }
-  if(cat==="desktop-theme"||cat==="chat-theme"){
-    var kind=cat==="desktop-theme"?"desktop":"chat";
+  if(repoThemeKind(cat)){
+    var kind=repoThemeKind(cat);
     var rawTheme=payload.theme;
     if(!rawTheme||typeof rawTheme!=="object"||Array.isArray(rawTheme))
       throw new Error("主题内容格式不对");
@@ -50572,7 +51110,7 @@ function repoApplyPayload(cat,payload,existingLocalId){
     theme.css=stripped.css;
     btStripExternalTheme(kind,theme);
     var tname=String(payload.name||"").trim().slice(0,40)
-      ||(kind==="desktop"?"导入的桌面主题":"导入的聊天主题");
+      ||("导入的"+btKindName(kind)+"主题");
     var told=existingLocalId
       ?btSavedThemes(kind).filter(function(x){return x.id===existingLocalId;})[0]
       :null;
@@ -50581,8 +51119,7 @@ function repoApplyPayload(cat,payload,existingLocalId){
       told.name=tname; told.theme=theme; told.updatedAt=Date.now();
       btSetSavedThemes(kind,btSavedThemes(kind));
       if(wasCurrent){
-        if(kind==="desktop") S.beauty.desktop=btCloneTheme(kind,theme);
-        else S.beauty.chat=btCloneTheme(kind,theme);
+        S.beauty[kind]=btCloneTheme(kind,theme);
         btCommit();
       }else save();
       return {localId:told.id,updated:true};
@@ -51110,8 +51647,8 @@ function renderRepoDetail(){
     +(repoUI.busy?" disabled":"")+'>'+esc(importLabel)+'</button></div>'
     +(item.category==="app"||item.category==="widget"
       ?'<p class="hint">导入到工坊后，保存数据、调用 AI、读取角色三个权限默认关，需要时自己在工坊里打开。</p>':"")
-    +(item.category==="desktop-theme"||item.category==="chat-theme"
-      ?'<p class="hint">导入后进美化的'+(item.category==="desktop-theme"?"桌面":"聊天")
+    +(repoThemeKind(item.category)
+      ?'<p class="hint">导入后进美化的'+btKindName(repoThemeKind(item.category))
         +'主题库，在美化里选用；不会立刻换掉你正在用的主题。</p>':"")
     +stickerPreview
     +(mine?'<div class="btn-row" style="margin-top:14px">'
@@ -51229,25 +51766,30 @@ function renderRepoUpdates(){
   });
 }
 function repoPublishAccept(cat){
-  if(cat==="character"||cat==="world") return TEXT_ACCEPT;
+  if(cat==="character"||cat==="world"||cat==="preset") return TEXT_ACCEPT;
   if(cat==="sticker") return TEXT_ACCEPT+",.json,application/json";
   return ".json,application/json";
 }
 function repoPublishFileHint(cat){
   if(cat==="character") return "选择人设文件（TXT / docx）";
   if(cat==="world") return "选择世界书文件（TXT / docx）";
+  if(cat==="preset") return "选择预设文件（TXT / docx）";
   if(cat==="sticker") return "选择表情包文档（TXT / docx）";
   if(cat==="desktop-theme") return "选择桌面主题文件（JSON）";
   if(cat==="chat-theme") return "选择聊天主题文件（JSON）";
+  if(cat==="offline-theme") return "选择线下主题文件（JSON）";
   if(cat==="app") return "选择应用包文件（JSON）";
   return "选择小组件包文件（JSON）";
 }
 function repoReadPublishFile(cat,file){
-  if(cat==="character"||cat==="world"){
+  if(cat==="character"||cat==="world"||cat==="preset"){
     return readImportText(file).then(function(text){
       var parsed=cat==="character"
-        ?parseCharacterText(text,file.name):parseBookText(text,file.name);
-      var name=cat==="character"?parsed.character.name:parsed.book.name;
+        ?parseCharacterText(text,file.name)
+        :cat==="preset"?parsePresetText(text,file.name)
+        :parseBookText(text,file.name);
+      var name=cat==="character"?parsed.character.name
+        :cat==="preset"?parsed.preset.name:parsed.book.name;
       return {payload:{format:"xiaoshouji-repo",category:cat,
         name:name||fileBaseName(file.name),text:text},
         title:name||fileBaseName(file.name),preview:""};
@@ -51287,13 +51829,15 @@ function repoReadPublishFile(cat,file){
     var obj;
     try{ obj=JSON.parse(text); }
     catch(e){ throw new Error("文件解析失败，这不像 JSON 文件"); }
-    if(cat==="desktop-theme"||cat==="chat-theme"){
-      var want=cat==="desktop-theme"?"desktop-theme":"chat-theme";
+    if(repoThemeKind(cat)){
       var rawTheme=obj&&obj.theme&&typeof obj.theme==="object"?obj.theme:obj;
-      if(obj&&obj.type&&obj.type!==want)
-        throw new Error(obj.type==="desktop-theme"
-          ?"这是桌面主题文件，分类要选「桌面主题」"
-          :"这是聊天主题文件，分类要选「聊天主题」");
+      if(obj&&obj.type&&obj.type!==cat){
+        var fileKind=repoThemeKind(obj.type);
+        throw new Error(fileKind
+          ?"这是"+btKindName(fileKind)+"主题文件，分类要选「"
+            +btKindName(fileKind)+"主题」"
+          :"这不像"+btKindName(repoThemeKind(cat))+"主题文件");
+      }
       if(!rawTheme||typeof rawTheme!=="object"||Array.isArray(rawTheme))
         throw new Error("这不像主题文件");
       var name=String((obj&&obj.name)||file.name.replace(/\.json$/i,"")).slice(0,40);
@@ -51509,8 +52053,9 @@ function renderRepoPublish(){
     }).catch(function(err){
       repoUI.busy=false;
       var msg=(err&&err.message)||"";
-      if(p.cat==="sticker"&&/分类不对/.test(msg))
-        msg="后端还没更新到新版，表情包分类暂不能分享";
+      if((p.cat==="sticker"||p.cat==="preset"
+          ||p.cat==="offline-theme")&&/分类不对/.test(msg))
+        msg="后端还没更新到新版，"+repoCatName(p.cat)+"分类暂不能分享";
       toast(msg||"发布失败");
       renderRepoApp();
     });
@@ -51589,9 +52134,9 @@ function renderRepoMine(){
    不读外部 assets 文件：导出为单个 HTML、或部署时没带上 assets，
    高级设置里的复制/下载也照样可用。内容与 assets/repo-backend/
    下的同名文件保持一致，改后端时两边一起改。 */
-var REPO_WORKER_CODE="/* ============================================================\n   小手机「仓库」后端 · Cloudflare Worker\n   ------------------------------------------------------------\n   功能：两种登录并存——昵称+头像+密码注册/登录（密码 PBKDF2\n   加盐哈希存储，不存明文；昵称唯一；分享显示自设昵称头像）与\n   GitHub 登录；分享/浏览/搜索、点赞、评论、导入计数、\n   内容更新（版本号递增，导入过的人能收到更新提醒）。\n   已部署的旧后端把本文件整段换成新版重新部署，昵称登录和\n   表情包分类即可用：users 表缺的 nickname/password_hash 列会\n   在首次注册/登录时自动补上，不用手动改表（手动 SQL 见\n   schema.sql 注释）；表情包分类不用改表，category 是文本列。\n   分类：character 人设 / world 世界书 / sticker 表情包 /\n         desktop-theme 桌面主题 / chat-theme 聊天主题 /\n         app 应用 / widget 小组件\n\n   需要的绑定（在 Cloudflare 控制台或 wrangler.toml 里配）：\n     D1 数据库绑定名：DB        （表结构见 schema.sql）\n     KV 命名空间绑定名：FILES   （存内容包与预览图）\n   需要的环境变量 / 密钥：\n     GITHUB_CLIENT_ID      GitHub OAuth App 的 Client ID\n     GITHUB_CLIENT_SECRET  GitHub OAuth App 的 Client Secret（密钥）\n     SESSION_SECRET        任意一长串随机字符（密钥），用来签登录令牌\n   可选变量：\n     ALLOWED_ORIGINS  允许调用接口的小手机网址，逗号分隔，\n                      如 https://arevoid.github.io\n                      必填：不填时除本机调试外一律拒绝登录与接口调用\n     ADMIN_LOGINS     管理员 GitHub 用户名，逗号分隔，可删任意内容/评论\n   ============================================================ */\n\nconst CATEGORIES = [\"character\", \"world\", \"sticker\", \"desktop-theme\", \"chat-theme\", \"app\", \"widget\"];\nconst MAX_PAYLOAD_BYTES = 6 * 1024 * 1024;   // 内容包上限 6MB\nconst MAX_PREVIEW_BYTES = 1536 * 1024;       // 预览图上限 1.5MB\nconst MAX_AVATAR_BYTES = 512 * 1024;         // 头像上限 512KB（前端会先压缩）\nconst TOKEN_TTL = 30 * 24 * 3600;            // 登录令牌 30 天\nconst PBKDF2_ITERATIONS = 100000;            // 密码哈希迭代次数（存进哈希串，可调）\n\n/* ---------- 基础工具 ---------- */\nfunction b64urlEncode(bytes) {\n  let s = \"\";\n  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);\n  for (let i = 0; i \u003c arr.length; i++) s += String.fromCharCode(arr[i]);\n  return btoa(s).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\");\n}\nfunction b64urlDecode(str) {\n  str = String(str).replace(/-/g, \"+\").replace(/_/g, \"/\");\n  while (str.length % 4) str += \"=\";\n  const bin = atob(str);\n  const out = new Uint8Array(bin.length);\n  for (let i = 0; i \u003c bin.length; i++) out[i] = bin.charCodeAt(i);\n  return out;\n}\nfunction textBytes(s) { return new TextEncoder().encode(s); }\nfunction bytesText(b) { return new TextDecoder().decode(b); }\n\nasync function hmac(secret, data) {\n  const key = await crypto.subtle.importKey(\n    \"raw\", textBytes(secret), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"]);\n  const sig = await crypto.subtle.sign(\"HMAC\", key, textBytes(data));\n  return b64urlEncode(new Uint8Array(sig));\n}\nasync function signToken(env, payload) {\n  const body = b64urlEncode(textBytes(JSON.stringify(payload)));\n  const sig = await hmac(env.SESSION_SECRET, body);\n  return body + \".\" + sig;\n}\nasync function verifyToken(env, token) {\n  if (!token || typeof token !== \"string\") return null;\n  const dot = token.lastIndexOf(\".\");\n  if (dot \u003c 1) return null;\n  const body = token.slice(0, dot), sig = token.slice(dot + 1);\n  const expect = await hmac(env.SESSION_SECRET, body);\n  if (expect.length !== sig.length) return null;\n  let diff = 0;\n  for (let i = 0; i \u003c sig.length; i++) diff |= sig.charCodeAt(i) ^ expect.charCodeAt(i);\n  if (diff !== 0) return null;\n  try {\n    const payload = JSON.parse(bytesText(b64urlDecode(body)));\n    if (!payload.exp || payload.exp \u003c Math.floor(Date.now() / 1000)) return null;\n    return payload;\n  } catch (e) { return null; }\n}\nfunction uid(prefix) {\n  return prefix + \"_\" + Date.now().toString(36) +\n    b64urlEncode(crypto.getRandomValues(new Uint8Array(9))).slice(0, 12);\n}\nfunction nowSec() { return Math.floor(Date.now() / 1000); }\nfunction clampStr(v, n) { return String(v == null ? \"\" : v).slice(0, n); }\n\n/* ---------- CORS ---------- */\nfunction allowedOrigins(env) {\n  return String(env.ALLOWED_ORIGINS || \"\").split(\",\")\n    .map(s => s.trim().replace(/\\/$/, \"\")).filter(Boolean);\n}\nfunction isLocalOrigin(origin) {\n  return /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin || \"\");\n}\nfunction corsHeaders(env, request) {\n  const origin = request.headers.get(\"Origin\") || \"\";\n  const list = allowedOrigins(env);\n  let allow = \"\";\n  if (list.indexOf(origin) >= 0 || isLocalOrigin(origin)) allow = origin;\n  const h = {\n    \"Access-Control-Allow-Methods\": \"GET,POST,PUT,DELETE,OPTIONS\",\n    \"Access-Control-Allow-Headers\": \"Content-Type, Authorization\",\n    \"Access-Control-Max-Age\": \"86400\",\n    \"Vary\": \"Origin\"\n  };\n  if (allow) h[\"Access-Control-Allow-Origin\"] = allow;\n  return h;\n}\nfunction originAllowed(env, origin) {\n  /* 默认拒绝：ALLOWED_ORIGINS 没配时只放行本机调试来源。\n     登录令牌会发回这个来源，放行任意网站等于谁都能骗走令牌。 */\n  const list = allowedOrigins(env);\n  const clean = String(origin || \"\").replace(/\\/$/, \"\");\n  return list.indexOf(clean) >= 0 || isLocalOrigin(clean);\n}\nfunction json(env, request, data, status) {\n  return new Response(JSON.stringify(data), {\n    status: status || 200,\n    headers: Object.assign({ \"Content-Type\": \"application/json; charset=utf-8\" },\n      corsHeaders(env, request))\n  });\n}\nfunction fail(env, request, status, message) {\n  return json(env, request, { error: message }, status);\n}\n\nasync function currentUser(env, request) {\n  const auth = request.headers.get(\"Authorization\") || \"\";\n  const m = /^Bearer\\s+(.+)$/.exec(auth);\n  if (!m) return null;\n  const payload = await verifyToken(env, m[1]);\n  if (!payload || !payload.sub) return null;\n  return {\n    id: payload.sub, login: payload.login || \"\",\n    name: payload.name || payload.login || \"\",\n    avatar: payload.avatar || \"\",\n    provider: payload.provider || \"github\"\n  };\n}\nfunction isAdmin(env, user) {\n  /* 管理员只认 GitHub 账号：昵称账号 login 为空、provider 为 local，\n     就算昵称和管理员 GitHub 用户名一样也拿不到管理权限。 */\n  if (!user || user.provider === \"local\" || !user.login) return false;\n  return String(env.ADMIN_LOGINS || \"\").split(\",\")\n    .map(s => s.trim().toLowerCase()).filter(Boolean)\n    .indexOf(String(user.login).toLowerCase()) >= 0;\n}\n\n/* ---------- 数据整形 ---------- */\nfunction itemRow(r, liked) {\n  return {\n    id: r.id, category: r.category, title: r.title, desc: r.desc,\n    version: r.version, likeCount: r.like_count, importCount: r.import_count,\n    commentCount: r.comment_count, hasPreview: !!r.has_preview,\n    createdAt: r.created_at * 1000, updatedAt: r.updated_at * 1000,\n    author: { id: r.author_id, login: r.author_login || \"\",\n      name: r.author_name || r.author_login || \"\", avatar: r.author_avatar || \"\" },\n    liked: !!liked\n  };\n}\nconst ITEM_SELECT =\n  \"SELECT i.*, u.login AS author_login, u.name AS author_name, \" +\n  \"u.avatar AS author_avatar FROM items i LEFT JOIN users u ON u.id = i.author_id \";\n\n/* ---------- GitHub 登录 ---------- */\nasync function authStart(env, request, url) {\n  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET)\n    return new Response(\"后端还没配好：缺 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / SESSION_SECRET。\",\n      { status: 500, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const popup = url.searchParams.get(\"popup\") === \"1\";\n  const origin = (url.searchParams.get(\"origin\") || \"\").replace(/\\/$/, \"\");\n  const ret = url.searchParams.get(\"return\") || \"\";\n  if (popup && !originAllowed(env, origin))\n    return new Response(\"这个来源不在允许列表里（检查 ALLOWED_ORIGINS）。\",\n      { status: 403, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  if (!popup) {\n    let retOrigin = \"\";\n    try { retOrigin = new URL(ret).origin; } catch (e) { /* 下面统一拒绝 */ }\n    if (!retOrigin || !originAllowed(env, retOrigin))\n      return new Response(\"返回地址不在允许列表里（检查 ALLOWED_ORIGINS）。\",\n        { status: 403, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  }\n  const state = await signToken(env, {\n    popup: popup, origin: origin, ret: ret,\n    nonce: uid(\"n\"), exp: nowSec() + 600\n  });\n  const cb = url.origin + \"/auth/callback\";\n  const gh = \"https://github.com/login/oauth/authorize?client_id=\" +\n    encodeURIComponent(env.GITHUB_CLIENT_ID) +\n    \"&redirect_uri=\" + encodeURIComponent(cb) +\n    \"&scope=\" + encodeURIComponent(\"read:user\") +\n    \"&state=\" + encodeURIComponent(state);\n  return Response.redirect(gh, 302);\n}\n\nasync function authCallback(env, request, url) {\n  const code = url.searchParams.get(\"code\") || \"\";\n  const state = await verifyToken(env, url.searchParams.get(\"state\") || \"\");\n  if (!code || !state)\n    return new Response(\"登录链接已失效，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const tokenRes = await fetch(\"https://github.com/login/oauth/access_token\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\", \"Accept\": \"application/json\" },\n    body: JSON.stringify({\n      client_id: env.GITHUB_CLIENT_ID,\n      client_secret: env.GITHUB_CLIENT_SECRET,\n      code: code,\n      redirect_uri: url.origin + \"/auth/callback\"\n    })\n  });\n  const tokenData = await tokenRes.json().catch(() => ({}));\n  if (!tokenData.access_token)\n    return new Response(\"GitHub 授权失败，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const userRes = await fetch(\"https://api.github.com/user\", {\n    headers: {\n      \"Authorization\": \"Bearer \" + tokenData.access_token,\n      \"Accept\": \"application/vnd.github+json\",\n      \"User-Agent\": \"xiaoshouji-repo\"\n    }\n  });\n  const gh = await userRes.json().catch(() => null);\n  if (!gh || !gh.id)\n    return new Response(\"没读到 GitHub 账号信息，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const user = {\n    id: gh.id, login: gh.login || \"\",\n    name: gh.name || gh.login || \"\", avatar: gh.avatar_url || \"\",\n    provider: \"github\"\n  };\n  await env.DB.prepare(\n    \"INSERT INTO users (id, login, name, avatar, created_at) VALUES (?, ?, ?, ?, ?) \" +\n    \"ON CONFLICT(id) DO UPDATE SET login = excluded.login, name = excluded.name, avatar = excluded.avatar\"\n  ).bind(user.id, user.login, user.name, user.avatar, nowSec()).run();\n  const token = await signToken(env, {\n    sub: user.id, login: user.login, name: user.name, avatar: user.avatar,\n    provider: \"github\", exp: nowSec() + TOKEN_TTL\n  });\n  if (state.popup) {\n    const msg = JSON.stringify({ type: \"xsj-repo-auth\", token: token, user: user });\n    const html = \"\u003c!doctype html>\u003cmeta charset=\\\"utf-8\\\">\" +\n      \"\u003ctitle>登录成功\u003c/title>\u003cbody style=\\\"font-family:sans-serif;padding:32px;text-align:center\\\">\" +\n      \"\u003cp>登录成功，正在回到小手机…\u003c/p>\u003cscript>\" +\n      \"try{window.opener&&window.opener.postMessage(\" + msg + \",\" +\n      JSON.stringify(state.origin) + \");}catch(e){}\" +\n      \"setTimeout(function(){window.close();},300);\" +\n      \"\u003c/script>\u003c/body>\";\n    return new Response(html, { headers: { \"Content-Type\": \"text/html; charset=utf-8\" } });\n  }\n  const sep = state.ret.indexOf(\"#\") >= 0 ? \"&\" : \"#\";\n  return Response.redirect(state.ret + sep + \"repo_token=\" + encodeURIComponent(token), 302);\n}\n\n/* ---------- 昵称 + 头像 + 密码注册/登录 ----------\n   与 GitHub 登录并存，写同一张 users 表：name=昵称、avatar=头像地址，\n   分享/评论的作者显示直接用这两列，所以显示的是自设昵称头像。\n   密码只存 PBKDF2 加盐哈希串 pbkdf2$迭代次数$盐$哈希，不存明文。\n   昵称账号 id 用时间戳量级的大整数，和 GitHub 用户 id 不会撞。 */\nlet authSchemaReady = null;\nfunction ensureAuthSchema(env) {\n  /* 旧后端升级：users 表可能还没有这两列，首次注册/登录时自动补，\n     站长只需更新 Worker 代码，不用手动改表。新装的表已有列，\n     ALTER 会报错，忽略即可。 */\n  if (!authSchemaReady) {\n    authSchemaReady = (async () => {\n      for (const col of [\"nickname TEXT\", \"password_hash TEXT\"]) {\n        try {\n          await env.DB.prepare(\"ALTER TABLE users ADD COLUMN \" + col).run();\n        } catch (e) { /* 列已存在 */ }\n      }\n      try {\n        await env.DB.prepare(\n          \"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname \" +\n          \"ON users(lower(nickname)) WHERE nickname IS NOT NULL\").run();\n      } catch (e) { /* 已存在或有重复昵称时靠注册前查重兜底 */ }\n    })().catch(err => { authSchemaReady = null; throw err; });\n  }\n  return authSchemaReady;\n}\nasync function pbkdf2(password, saltBytes, iterations) {\n  const key = await crypto.subtle.importKey(\n    \"raw\", textBytes(password), \"PBKDF2\", false, [\"deriveBits\"]);\n  const bits = await crypto.subtle.deriveBits(\n    { name: \"PBKDF2\", hash: \"SHA-256\", salt: saltBytes, iterations: iterations },\n    key, 256);\n  return new Uint8Array(bits);\n}\nasync function hashPassword(password) {\n  const salt = crypto.getRandomValues(new Uint8Array(16));\n  const hash = await pbkdf2(password, salt, PBKDF2_ITERATIONS);\n  return \"pbkdf2$\" + PBKDF2_ITERATIONS + \"$\" +\n    b64urlEncode(salt) + \"$\" + b64urlEncode(hash);\n}\nasync function verifyPassword(password, stored) {\n  const parts = String(stored || \"\").split(\"$\");\n  if (parts.length !== 4 || parts[0] !== \"pbkdf2\") return false;\n  const iterations = parseInt(parts[1], 10);\n  if (!iterations || iterations \u003c 1000 || iterations > 1000000) return false;\n  let salt, expect;\n  try { salt = b64urlDecode(parts[2]); expect = b64urlDecode(parts[3]); }\n  catch (e) { return false; }\n  const hash = await pbkdf2(password, salt, iterations);\n  if (hash.length !== expect.length) return false;\n  let diff = 0;\n  for (let i = 0; i \u003c hash.length; i++) diff |= hash[i] ^ expect[i];\n  return diff === 0;\n}\n/* 昵称不存在时也跑一遍哈希校验，免得靠响应快慢猜出昵称存不存在 */\nconst DUMMY_PASSWORD_HASH = \"pbkdf2$\" + PBKDF2_ITERATIONS +\n  \"$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\";\nconst RESERVED_NICKNAMES = [\"admin\", \"administrator\", \"official\",\n  \"官方\", \"小手机\", \"系统\", \"管理员\", \"站长\"];\nfunction validNickname(nickname) {\n  const n = String(nickname || \"\").trim();\n  const len = Array.from(n).length;\n  if (len \u003c 2 || len > 20) return \"\";\n  if (!/^[\\p{L}\\p{N}_\\-·]+$/u.test(n)) return \"\";\n  if (RESERVED_NICKNAMES.indexOf(n.toLowerCase()) >= 0) return \"\";\n  return n;\n}\nfunction clientIp(request) {\n  return request.headers.get(\"CF-Connecting-IP\") || \"unknown\";\n}\n/* KV 计数限流：防批量注册和撞密码。KV 读写失败不挡正常登录。 */\nasync function rateCount(env, key) {\n  try { return parseInt(await env.FILES.get(key), 10) || 0; }\n  catch (e) { return 0; }\n}\nasync function rateBump(env, key, ttlSec) {\n  try {\n    const n = (parseInt(await env.FILES.get(key), 10) || 0) + 1;\n    await env.FILES.put(key, String(n), { expirationTtl: ttlSec });\n  } catch (e) { /* 忽略 */ }\n}\nasync function rateClear(env, key) {\n  try { await env.FILES.delete(key); } catch (e) { /* 忽略 */ }\n}\nasync function issueLocalToken(env, user) {\n  return await signToken(env, {\n    sub: user.id, login: \"\", name: user.name, avatar: user.avatar,\n    provider: \"local\", exp: nowSec() + TOKEN_TTL\n  });\n}\nasync function authRegister(env, request) {\n  if (!env.SESSION_SECRET)\n    return fail(env, request, 500, \"后端还没配好：缺 SESSION_SECRET\");\n  await ensureAuthSchema(env);\n  const regKey = \"ratelimit:register:\" + clientIp(request);\n  if (await rateCount(env, regKey) >= 10)\n    return fail(env, request, 429, \"注册太频繁了，稍后再试\");\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const nickname = validNickname(body.nickname);\n  if (!nickname)\n    return fail(env, request, 400, \"昵称要 2–20 个字，只能用文字、数字、_、-、·\");\n  const password = String(body.password || \"\");\n  if (password.length \u003c 6 || password.length > 72)\n    return fail(env, request, 400, \"密码要 6–72 位\");\n  /* 昵称唯一（不分大小写）；也不能和已有 GitHub 用户名重名，\n     免得冒充站长或别人。GitHub 显示名重名不管。 */\n  const taken = await env.DB.prepare(\n    \"SELECT id FROM users WHERE lower(nickname) = lower(?) \" +\n    \"OR (login \u003c> '' AND lower(login) = lower(?)) LIMIT 1\"\n  ).bind(nickname, nickname).first();\n  if (taken) return fail(env, request, 409, \"这个昵称已经被用了，换一个\");\n  let avatar = null;\n  if (body.avatarDataUrl) {\n    avatar = decodePreview(body.avatarDataUrl);\n    if (!avatar) return fail(env, request, 400, \"头像格式不对\");\n    if (avatar.tooBig || avatar.bytes.length > MAX_AVATAR_BYTES)\n      return fail(env, request, 413, \"头像太大了（上限 512KB）\");\n  }\n  const passwordHash = await hashPassword(password);\n  let user = null;\n  for (let attempt = 0; attempt \u003c 3 && !user; attempt++) {\n    const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);\n    const avatarPath = avatar ? \"/api/users/\" + id + \"/avatar?v=1\" : \"\";\n    try {\n      if (avatar) await env.FILES.put(\"avatar:\" + id, avatar.bytes,\n        { metadata: { type: avatar.type } });\n      await env.DB.prepare(\n        \"INSERT INTO users (id, login, name, avatar, nickname, password_hash, created_at) \" +\n        \"VALUES (?, '', ?, ?, ?, ?, ?)\"\n      ).bind(id, nickname, avatarPath, nickname, passwordHash, nowSec()).run();\n      user = { id: id, login: \"\", name: nickname, avatar: avatarPath,\n        provider: \"local\" };\n    } catch (e) {\n      if (avatar) await rateClear(env, \"avatar:\" + id);\n      if (/unique|constraint/i.test(String(e && e.message || e))) {\n        /* 昵称唯一索引或 id 撞了：先确认是不是昵称被抢注 */\n        const again = await env.DB.prepare(\n          \"SELECT id FROM users WHERE lower(nickname) = lower(?) LIMIT 1\"\n        ).bind(nickname).first();\n        if (again) return fail(env, request, 409, \"这个昵称已经被用了，换一个\");\n        continue;\n      }\n      throw e;\n    }\n  }\n  if (!user) return fail(env, request, 500, \"注册没成功，再试一次\");\n  await rateBump(env, regKey, 3600);\n  const token = await issueLocalToken(env, user);\n  return json(env, request, { token: token, user: user }, 201);\n}\nasync function authPasswordLogin(env, request) {\n  if (!env.SESSION_SECRET)\n    return fail(env, request, 500, \"后端还没配好：缺 SESSION_SECRET\");\n  await ensureAuthSchema(env);\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const nickname = String(body.nickname || \"\").trim().slice(0, 20);\n  const password = String(body.password || \"\");\n  if (!nickname || !password)\n    return fail(env, request, 400, \"先填昵称和密码\");\n  const failKey = \"ratelimit:login:\" + nickname.toLowerCase() +\n    \":\" + clientIp(request);\n  if (await rateCount(env, failKey) >= 10)\n    return fail(env, request, 429, \"试太多次了，10 分钟后再来\");\n  const row = await env.DB.prepare(\n    \"SELECT id, name, avatar, password_hash FROM users \" +\n    \"WHERE lower(nickname) = lower(?) AND password_hash IS NOT NULL LIMIT 1\"\n  ).bind(nickname).first();\n  const ok = await verifyPassword(password,\n    row ? row.password_hash : DUMMY_PASSWORD_HASH);\n  if (!row || !ok) {\n    await rateBump(env, failKey, 600);\n    return fail(env, request, 401, \"昵称或密码不对\");\n  }\n  await rateClear(env, failKey);\n  const user = { id: row.id, login: \"\", name: row.name,\n    avatar: row.avatar || \"\", provider: \"local\" };\n  const token = await issueLocalToken(env, user);\n  return json(env, request, { token: token, user: user });\n}\nasync function userAvatar(env, request, id) {\n  const got = await env.FILES.getWithMetadata(\"avatar:\" + id,\n    { type: \"arrayBuffer\" });\n  if (!got || !got.value) return fail(env, request, 404, \"没有头像\");\n  return new Response(got.value, {\n    headers: Object.assign({\n      \"Content-Type\": (got.metadata && got.metadata.type) || \"image/jpeg\",\n      \"Cache-Control\": \"public, max-age=86400\"\n    }, corsHeaders(env, request))\n  });\n}\n\n/* ---------- 内容接口 ---------- */\nasync function listItems(env, request, url, user) {\n  const category = url.searchParams.get(\"category\") || \"\";\n  const q = clampStr(url.searchParams.get(\"q\") || \"\", 60).trim();\n  const sort = url.searchParams.get(\"sort\") || \"new\";\n  const limit = Math.min(60, Math.max(1, parseInt(url.searchParams.get(\"limit\"), 10) || 30));\n  const cursor = parseInt(url.searchParams.get(\"cursor\"), 10) || 0;\n  const where = [], binds = [];\n  if (CATEGORIES.indexOf(category) >= 0) { where.push(\"i.category = ?\"); binds.push(category); }\n  if (q) {\n    where.push(\"(i.title LIKE ? OR i.desc LIKE ? OR u.login LIKE ? OR u.name LIKE ?)\");\n    const like = \"%\" + q.replace(/[%_]/g, \"\") + \"%\";\n    binds.push(like, like, like, like);\n  }\n  let order = \"i.created_at DESC\";\n  if (sort === \"hot\") order = \"(i.import_count * 2 + i.like_count * 3 + i.comment_count) DESC, i.created_at DESC\";\n  if (sort === \"likes\") order = \"i.like_count DESC, i.created_at DESC\";\n  const sql = ITEM_SELECT +\n    (where.length ? \"WHERE \" + where.join(\" AND \") + \" \" : \"\") +\n    \"ORDER BY \" + order + \" LIMIT ? OFFSET ?\";\n  const rows = (await env.DB.prepare(sql).bind(...binds, limit + 1, cursor).all()).results || [];\n  const hasMore = rows.length > limit;\n  const page = rows.slice(0, limit);\n  let likedSet = {};\n  if (user && page.length) {\n    const marks = page.map(() => \"?\").join(\",\");\n    const liked = (await env.DB.prepare(\n      \"SELECT item_id FROM likes WHERE user_id = ? AND item_id IN (\" + marks + \")\"\n    ).bind(user.id, ...page.map(r => r.id)).all()).results || [];\n    liked.forEach(r => { likedSet[r.item_id] = true; });\n  }\n  return json(env, request, {\n    items: page.map(r => itemRow(r, likedSet[r.id])),\n    nextCursor: hasMore ? cursor + limit : null\n  });\n}\n\nasync function getItem(env, id) {\n  return await env.DB.prepare(ITEM_SELECT + \"WHERE i.id = ?\").bind(id).first();\n}\n\nfunction decodePreview(dataUrl) {\n  const m = /^data:image\\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\\s]+)$/\n    .exec(String(dataUrl || \"\"));\n  if (!m) return null;\n  const bytes = b64urlDecode(m[2].replace(/\\s/g, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\"));\n  if (bytes.length > MAX_PREVIEW_BYTES) return { tooBig: true };\n  return { bytes: bytes, type: \"image/\" + (m[1] === \"jpg\" ? \"jpeg\" : m[1]) };\n}\n\nasync function createItem(env, request, user) {\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const category = String(body.category || \"\");\n  if (CATEGORIES.indexOf(category) \u003c 0) return fail(env, request, 400, \"分类不对\");\n  const title = clampStr(body.title, 60).trim();\n  if (!title) return fail(env, request, 400, \"先给它起个名字\");\n  const desc = clampStr(body.desc, 1000).trim();\n  const payload = typeof body.payload === \"string\" ? body.payload\n    : JSON.stringify(body.payload || null);\n  if (!payload || payload === \"null\") return fail(env, request, 400, \"没有可分享的内容\");\n  if (textBytes(payload).length > MAX_PAYLOAD_BYTES)\n    return fail(env, request, 413, \"内容太大了（上限 6MB），大图先压缩一下再分享\");\n  const recent = await env.DB.prepare(\n    \"SELECT COUNT(*) AS n FROM items WHERE author_id = ? AND created_at > ?\"\n  ).bind(user.id, nowSec() - 3600).first();\n  if (recent && recent.n >= 30) return fail(env, request, 429, \"一小时内分享太多了，稍后再来\");\n  let preview = null;\n  if (body.previewDataUrl) {\n    preview = decodePreview(body.previewDataUrl);\n    if (!preview) return fail(env, request, 400, \"预览图格式不对\");\n    if (preview.tooBig) return fail(env, request, 413, \"预览图太大了（上限 1.5MB）\");\n  }\n  const id = uid(\"item\");\n  const t = nowSec();\n  await env.FILES.put(\"payload:\" + id, payload);\n  if (preview) await env.FILES.put(\"preview:\" + id, preview.bytes,\n    { metadata: { type: preview.type } });\n  await env.DB.prepare(\n    \"INSERT INTO items (id, author_id, category, title, desc, version, \" +\n    \"like_count, import_count, comment_count, has_preview, created_at, updated_at) \" +\n    \"VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, ?, ?, ?)\"\n  ).bind(id, user.id, category, title, desc, preview ? 1 : 0, t, t).run();\n  const row = await getItem(env, id);\n  return json(env, request, { item: itemRow(row, false) }, 201);\n}\n\nasync function updateItem(env, request, user, id) {\n  const row = await env.DB.prepare(\"SELECT * FROM items WHERE id = ?\").bind(id).first();\n  if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n  if (row.author_id !== user.id) return fail(env, request, 403, \"只能更新自己分享的内容\");\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const title = clampStr(body.title != null ? body.title : row.title, 60).trim() || row.title;\n  const desc = clampStr(body.desc != null ? body.desc : row.desc, 1000).trim();\n  let version = row.version;\n  if (body.payload != null) {\n    const payload = typeof body.payload === \"string\" ? body.payload\n      : JSON.stringify(body.payload);\n    if (!payload || payload === \"null\") return fail(env, request, 400, \"没有可分享的内容\");\n    if (textBytes(payload).length > MAX_PAYLOAD_BYTES)\n      return fail(env, request, 413, \"内容太大了（上限 6MB）\");\n    await env.FILES.put(\"payload:\" + id, payload);\n    version = row.version + 1;\n  }\n  let hasPreview = row.has_preview;\n  if (body.previewDataUrl) {\n    const preview = decodePreview(body.previewDataUrl);\n    if (!preview) return fail(env, request, 400, \"预览图格式不对\");\n    if (preview.tooBig) return fail(env, request, 413, \"预览图太大了（上限 1.5MB）\");\n    await env.FILES.put(\"preview:\" + id, preview.bytes,\n      { metadata: { type: preview.type } });\n    hasPreview = 1;\n  } else if (body.clearPreview) {\n    await env.FILES.delete(\"preview:\" + id);\n    hasPreview = 0;\n  }\n  await env.DB.prepare(\n    \"UPDATE items SET title = ?, desc = ?, version = ?, has_preview = ?, updated_at = ? WHERE id = ?\"\n  ).bind(title, desc, version, hasPreview, nowSec(), id).run();\n  const fresh = await getItem(env, id);\n  return json(env, request, { item: itemRow(fresh, false) });\n}\n\nasync function deleteItem(env, request, user, id) {\n  const row = await env.DB.prepare(\"SELECT * FROM items WHERE id = ?\").bind(id).first();\n  if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n  if (row.author_id !== user.id && !isAdmin(env, user))\n    return fail(env, request, 403, \"只能删除自己分享的内容\");\n  await env.DB.batch([\n    env.DB.prepare(\"DELETE FROM likes WHERE item_id = ?\").bind(id),\n    env.DB.prepare(\"DELETE FROM comments WHERE item_id = ?\").bind(id),\n    env.DB.prepare(\"DELETE FROM items WHERE id = ?\").bind(id)\n  ]);\n  await env.FILES.delete(\"payload:\" + id);\n  await env.FILES.delete(\"preview:\" + id);\n  return json(env, request, { ok: true });\n}\n\n/* ---------- 路由 ---------- */\nexport default {\n  async fetch(request, env) {\n    const url = new URL(request.url);\n    const path = url.pathname.replace(/\\/+$/, \"\") || \"/\";\n    if (request.method === \"OPTIONS\")\n      return new Response(null, { status: 204, headers: corsHeaders(env, request) });\n    try {\n      if (path === \"/\" || path === \"/api/health\")\n        return json(env, request, { ok: true, name: \"xiaoshouji-repo\",\n          version: 3,\n          features: [\"github-login\", \"password-login\", \"sticker-category\"] });\n      if (path === \"/auth/github\") return await authStart(env, request, url);\n      if (path === \"/auth/callback\") return await authCallback(env, request, url);\n      if (path === \"/api/auth/register\" && request.method === \"POST\")\n        return await authRegister(env, request);\n      if (path === \"/api/auth/login\" && request.method === \"POST\")\n        return await authPasswordLogin(env, request);\n      const av = /^\\/api\\/users\\/([^/]+)\\/avatar$/.exec(path);\n      if (av && request.method === \"GET\")\n        return await userAvatar(env, request, decodeURIComponent(av[1]));\n\n      const user = await currentUser(env, request);\n      if (path === \"/api/me\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        return json(env, request, { user: user, admin: isAdmin(env, user) });\n      }\n      if (path === \"/api/items\" && request.method === \"GET\")\n        return await listItems(env, request, url, user);\n      if (path === \"/api/items\" && request.method === \"POST\") {\n        if (!user) return fail(env, request, 401, \"登录后才能分享\");\n        return await createItem(env, request, user);\n      }\n      if (path === \"/api/my/items\" && request.method === \"GET\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        const rows = (await env.DB.prepare(\n          ITEM_SELECT + \"WHERE i.author_id = ? ORDER BY i.updated_at DESC LIMIT 200\"\n        ).bind(user.id).all()).results || [];\n        return json(env, request, { items: rows.map(r => itemRow(r, false)) });\n      }\n      if (path === \"/api/updates/check\" && request.method === \"POST\") {\n        const body = await request.json().catch(() => ({}));\n        const list = Array.isArray(body.items) ? body.items.slice(0, 200) : [];\n        const out = [];\n        for (const entry of list) {\n          const id = clampStr(entry && entry.id, 80);\n          if (!id) continue;\n          const row = await env.DB.prepare(\n            \"SELECT id, version, updated_at, title, category FROM items WHERE id = ?\"\n          ).bind(id).first();\n          out.push(row\n            ? { id: id, exists: true, version: row.version,\n                updatedAt: row.updated_at * 1000, title: row.title,\n                category: row.category,\n                hasUpdate: row.version > (parseInt(entry.version, 10) || 0) }\n            : { id: id, exists: false, hasUpdate: false });\n        }\n        return json(env, request, { updates: out });\n      }\n\n      const m = /^\\/api\\/items\\/([^/]+)(\\/(payload|preview|like|import|comments))?$/.exec(path);\n      if (m) {\n        const id = decodeURIComponent(m[1]);\n        const sub = m[3] || \"\";\n        if (!sub && request.method === \"GET\") {\n          const row = await getItem(env, id);\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          let liked = false;\n          if (user) {\n            const like = await env.DB.prepare(\n              \"SELECT 1 AS x FROM likes WHERE item_id = ? AND user_id = ?\"\n            ).bind(id, user.id).first();\n            liked = !!like;\n          }\n          return json(env, request, { item: itemRow(row, liked) });\n        }\n        if (!sub && request.method === \"PUT\") {\n          if (!user) return fail(env, request, 401, \"还没登录\");\n          return await updateItem(env, request, user, id);\n        }\n        if (!sub && request.method === \"DELETE\") {\n          if (!user) return fail(env, request, 401, \"还没登录\");\n          return await deleteItem(env, request, user, id);\n        }\n        if (sub === \"payload\" && request.method === \"GET\") {\n          const payload = await env.FILES.get(\"payload:\" + id);\n          if (payload == null) return fail(env, request, 404, \"这个内容不存在了\");\n          return new Response(payload, {\n            headers: Object.assign(\n              { \"Content-Type\": \"application/json; charset=utf-8\" },\n              corsHeaders(env, request))\n          });\n        }\n        if (sub === \"preview\" && request.method === \"GET\") {\n          const got = await env.FILES.getWithMetadata(\"preview:\" + id,\n            { type: \"arrayBuffer\" });\n          if (!got || !got.value) return fail(env, request, 404, \"没有预览图\");\n          return new Response(got.value, {\n            headers: Object.assign({\n              \"Content-Type\": (got.metadata && got.metadata.type) || \"image/jpeg\",\n              \"Cache-Control\": \"public, max-age=300\"\n            }, corsHeaders(env, request))\n          });\n        }\n        if (sub === \"like\" && request.method === \"POST\") {\n          if (!user) return fail(env, request, 401, \"登录后才能点赞\");\n          const row = await env.DB.prepare(\"SELECT id FROM items WHERE id = ?\")\n            .bind(id).first();\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          const existing = await env.DB.prepare(\n            \"SELECT 1 AS x FROM likes WHERE item_id = ? AND user_id = ?\"\n          ).bind(id, user.id).first();\n          if (existing) {\n            await env.DB.batch([\n              env.DB.prepare(\"DELETE FROM likes WHERE item_id = ? AND user_id = ?\")\n                .bind(id, user.id),\n              env.DB.prepare(\"UPDATE items SET like_count = MAX(0, like_count - 1) WHERE id = ?\")\n                .bind(id)\n            ]);\n          } else {\n            await env.DB.batch([\n              env.DB.prepare(\"INSERT INTO likes (item_id, user_id, created_at) VALUES (?, ?, ?)\")\n                .bind(id, user.id, nowSec()),\n              env.DB.prepare(\"UPDATE items SET like_count = like_count + 1 WHERE id = ?\")\n                .bind(id)\n            ]);\n          }\n          const fresh = await env.DB.prepare(\n            \"SELECT like_count FROM items WHERE id = ?\").bind(id).first();\n          return json(env, request,\n            { liked: !existing, likeCount: fresh ? fresh.like_count : 0 });\n        }\n        if (sub === \"import\" && request.method === \"POST\") {\n          await env.DB.prepare(\n            \"UPDATE items SET import_count = import_count + 1 WHERE id = ?\"\n          ).bind(id).run();\n          const fresh = await env.DB.prepare(\n            \"SELECT import_count FROM items WHERE id = ?\").bind(id).first();\n          if (!fresh) return fail(env, request, 404, \"这个内容不存在了\");\n          return json(env, request, { importCount: fresh.import_count });\n        }\n        if (sub === \"comments\" && request.method === \"GET\") {\n          const limit = Math.min(100, Math.max(1,\n            parseInt(url.searchParams.get(\"limit\"), 10) || 50));\n          const cursor = parseInt(url.searchParams.get(\"cursor\"), 10) || 0;\n          const rows = (await env.DB.prepare(\n            \"SELECT c.*, u.login AS author_login, u.name AS author_name, \" +\n            \"u.avatar AS author_avatar FROM comments c \" +\n            \"LEFT JOIN users u ON u.id = c.author_id WHERE c.item_id = ? \" +\n            \"ORDER BY c.created_at DESC LIMIT ? OFFSET ?\"\n          ).bind(id, limit + 1, cursor).all()).results || [];\n          const hasMore = rows.length > limit;\n          return json(env, request, {\n            comments: rows.slice(0, limit).map(r => ({\n              id: r.id, text: r.text, createdAt: r.created_at * 1000,\n              author: { id: r.author_id, login: r.author_login || \"\",\n                name: r.author_name || r.author_login || \"\",\n                avatar: r.author_avatar || \"\" }\n            })),\n            nextCursor: hasMore ? cursor + limit : null\n          });\n        }\n        if (sub === \"comments\" && request.method === \"POST\") {\n          if (!user) return fail(env, request, 401, \"登录后才能评论\");\n          const body = await request.json().catch(() => ({}));\n          const text = clampStr(body.text, 500).trim();\n          if (!text) return fail(env, request, 400, \"先写点什么\");\n          const row = await env.DB.prepare(\"SELECT id FROM items WHERE id = ?\")\n            .bind(id).first();\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          const recent = await env.DB.prepare(\n            \"SELECT COUNT(*) AS n FROM comments WHERE author_id = ? AND created_at > ?\"\n          ).bind(user.id, nowSec() - 600).first();\n          if (recent && recent.n >= 30)\n            return fail(env, request, 429, \"评论太频繁了，稍后再来\");\n          const cid = uid(\"cmt\");\n          await env.DB.batch([\n            env.DB.prepare(\n              \"INSERT INTO comments (id, item_id, author_id, text, created_at) VALUES (?, ?, ?, ?, ?)\"\n            ).bind(cid, id, user.id, text, nowSec()),\n            env.DB.prepare(\n              \"UPDATE items SET comment_count = comment_count + 1 WHERE id = ?\").bind(id)\n          ]);\n          return json(env, request, {\n            comment: { id: cid, text: text, createdAt: Date.now(),\n              author: { id: user.id, login: user.login, name: user.name,\n                avatar: user.avatar } }\n          }, 201);\n        }\n      }\n      const cm = /^\\/api\\/comments\\/([^/]+)$/.exec(path);\n      if (cm && request.method === \"DELETE\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        const cid = decodeURIComponent(cm[1]);\n        const row = await env.DB.prepare(\"SELECT * FROM comments WHERE id = ?\")\n          .bind(cid).first();\n        if (!row) return fail(env, request, 404, \"这条评论不存在了\");\n        if (row.author_id !== user.id && !isAdmin(env, user))\n          return fail(env, request, 403, \"只能删除自己的评论\");\n        await env.DB.batch([\n          env.DB.prepare(\"DELETE FROM comments WHERE id = ?\").bind(cid),\n          env.DB.prepare(\n            \"UPDATE items SET comment_count = MAX(0, comment_count - 1) WHERE id = ?\")\n            .bind(row.item_id)\n        ]);\n        return json(env, request, { ok: true });\n      }\n      return fail(env, request, 404, \"接口不存在\");\n    } catch (err) {\n      return fail(env, request, 500, \"后端出错了：\" + (err && err.message || err));\n    }\n  }\n};\n";
-var REPO_SCHEMA_SQL="-- 小手机「仓库」后端 · D1 表结构\n-- 在 Cloudflare 控制台打开你的 D1 数据库 → Console，把这整段粘贴进去执行一次。\n-- 两种登录共用 users 表：GitHub 登录写 login/name/avatar；\n-- 昵称+头像+密码注册写 nickname/password_hash，name=昵称、avatar=头像地址，\n-- 分享和评论显示的就是自设昵称头像。密码只存 PBKDF2 加盐哈希，不存明文。\n--\n-- 已经部署过旧版后端的：不用重跑这份 SQL，把 Worker 代码更新为新版重新部署即可，\n-- nickname/password_hash 两列会在首次注册/登录时自动补上。\n-- 想手动补也可以在 D1 Console 执行下面三句（每句只执行一次，重复执行会报错）：\n--   ALTER TABLE users ADD COLUMN nickname TEXT;\n--   ALTER TABLE users ADD COLUMN password_hash TEXT;\n--   CREATE UNIQUE INDEX idx_users_nickname ON users(lower(nickname)) WHERE nickname IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS users (\n  id INTEGER PRIMARY KEY,          -- GitHub 用户 id；昵称账号是时间戳量级的大整数，不会撞\n  login TEXT NOT NULL DEFAULT '',  -- GitHub 用户名；昵称账号为空\n  name TEXT NOT NULL DEFAULT '',   -- 显示名：GitHub 名字或自设昵称\n  avatar TEXT NOT NULL DEFAULT '', -- 头像地址：GitHub 头像 URL 或 /api/users/\u003cid>/avatar\n  nickname TEXT,                   -- 昵称账号的登录昵称（唯一，不分大小写）；GitHub 账号为空\n  password_hash TEXT,              -- PBKDF2 加盐哈希串；GitHub 账号为空\n  created_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname\n  ON users(lower(nickname)) WHERE nickname IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS items (\n  id TEXT PRIMARY KEY,\n  author_id INTEGER NOT NULL,\n  category TEXT NOT NULL,          -- character/world/sticker/desktop-theme/chat-theme/app/widget\n  title TEXT NOT NULL DEFAULT '',\n  desc TEXT NOT NULL DEFAULT '',\n  version INTEGER NOT NULL DEFAULT 1,\n  like_count INTEGER NOT NULL DEFAULT 0,\n  import_count INTEGER NOT NULL DEFAULT 0,\n  comment_count INTEGER NOT NULL DEFAULT 0,\n  has_preview INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL DEFAULT 0,\n  updated_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX IF NOT EXISTS idx_items_category ON items(category, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_items_author ON items(author_id, updated_at DESC);\n\nCREATE TABLE IF NOT EXISTS likes (\n  item_id TEXT NOT NULL,\n  user_id INTEGER NOT NULL,\n  created_at INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (item_id, user_id)\n);\n\nCREATE TABLE IF NOT EXISTS comments (\n  id TEXT PRIMARY KEY,\n  item_id TEXT NOT NULL,\n  author_id INTEGER NOT NULL,\n  text TEXT NOT NULL DEFAULT '',\n  created_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX IF NOT EXISTS idx_comments_item ON comments(item_id, created_at DESC);\n";
-var REPO_README_MD="# 小手机「仓库」后端部署说明\n\n仓库应用需要一个公共后端存大家分享的人设、世界书、表情包、主题、应用和小组件。\n用 Cloudflare 免费额度就够：Worker 跑接口，D1 存条目/点赞/评论，\nKV 存内容包、预览图和昵称账号的头像。登录两种并存：昵称+头像+密码\n直接注册（不用绑任何外部账号，分享显示自设昵称头像），或者用 GitHub 登录。\n\n全部在网页控制台操作，不用装命令行。大约 10 分钟。\n\n## 第一步：建 D1 数据库\n\n1. 打开 Cloudflare 控制台，左侧找 **Storage & Databases → D1 SQL Database**，\n   点 **Create**，名字填 `xiaoshouji-repo`。\n2. 建好后进这个数据库的 **Console** 页，把 `schema.sql` 的内容整段粘贴进去执行。\n\n## 第二步：建 KV 命名空间\n\n左侧 **Storage & Databases → KV**，点 **Create a namespace**，\n名字填 `xiaoshouji-repo-files`。\n\n## 第三步：建 Worker 并贴代码\n\n1. 左侧 **Compute (Workers) → Workers & Pages**，点 **Create** →\n   **Start with Hello World**（或 Create Worker），名字填 `xiaoshouji-repo`，部署。\n2. 进这个 Worker，点 **Edit code**，把默认代码全删掉，\n   粘贴 `worker.js` 的全部内容，点 **Deploy**。\n3. 部署后你会得到一个地址，形如\n   `https://xiaoshouji-repo.你的子域名.workers.dev`，记下来，\n   等下要填回小手机的仓库设置里。\n\n## 第四步：绑定 D1 和 KV\n\n在 Worker 的 **Settings → Bindings** 里加两条：\n\n- **D1 database**：Variable name 填 `DB`，选第一步建的数据库。\n- **KV namespace**：Variable name 填 `FILES`，选第二步建的命名空间。\n\n## 第五步：建 GitHub OAuth App\n\n（只用昵称登录可以跳过这步和第六步的两个 `GITHUB_` 变量；\n但管理员删任意内容靠 GitHub 账号，建议站长还是配上。）\n\n1. 打开 GitHub → 右上角头像 → **Settings → Developer settings →\n   OAuth Apps → New OAuth App**。\n2. Application name 随便填，如 `小手机仓库`。\n3. Homepage URL 填你的小手机网址，如 `https://arevoid.github.io/xiao-shou-ji/`。\n4. **Authorization callback URL** 填 Worker 地址加 `/auth/callback`，\n   如 `https://xiaoshouji-repo.你的子域名.workers.dev/auth/callback`。\n5. 创建后记下 **Client ID**，点 **Generate a new client secret** 记下 **Client Secret**。\n   Secret 只显示一次，存好；不要发到聊天或公开仓库里。\n\n## 第六步：填环境变量\n\n回到 Worker 的 **Settings → Variables and Secrets**，添加：\n\n| 名字 | 值 | 类型 |\n| --- | --- | --- |\n| `GITHUB_CLIENT_ID` | 上一步的 Client ID | 普通变量 |\n| `GITHUB_CLIENT_SECRET` | 上一步的 Client Secret | **Secret** |\n| `SESSION_SECRET` | 任意一长串随机字符（自己编，越长越好） | **Secret** |\n| `ALLOWED_ORIGINS` | `https://arevoid.github.io`（你的小手机域名，不带路径，必填，不填登录会被拒绝） | 普通变量 |\n| `ADMIN_LOGINS` | 你的 GitHub 用户名（可删任意内容和评论） | 普通变量 |\n\n保存后点 **Deploy** 让配置生效（改变量一般会自动重新部署）。\n\n## 第七步：回小手机填地址\n\n打开小手机 → 仓库 → 右上角人像 → 注册昵称账号或用 GitHub 登录即可分享。\n后端地址默认已预置公共后端；自建的话长按仓库标题（或连点 7 次）打开\n高级设置，填 Worker 地址（`https://xiaoshouji-repo.你的子域名.workers.dev`）\n→ 保存并测试连接。\n\n## 已经部署过旧版后端，怎么升级\n\n只需要把 Worker 代码更新为新版：进 Worker → Edit code → 全选删掉 →\n粘贴新版 `worker.js` → Deploy。`users` 表缺的 `nickname` /\n`password_hash` 两列会在第一个人注册/登录时自动补上，不用手动改表\n（想手动补的 SQL 在 `schema.sql` 开头注释里）；表情包分类也不用改表。\n更新前昵称注册/登录、分享表情包会提示后端还没更新；\nGitHub 登录和已登录状态不受影响。\n注意 `ALLOWED_ORIGINS` 要包含所有打开小手机的网址（多个用逗号分隔，\n如 `https://arevoid.github.io,https://ceshiji.3067396832.workers.dev,https://ceshiji.netlify.app`），\n不在白名单里的网址调不了接口，昵称登录也一样。\n\n## 说明\n\n- 分享默认直接公开。想改成先审核再公开，需要在后端加审核状态，\n  以后可以再升级（表里加一个 status 字段即可）。\n- 免费额度：Worker 每天 10 万次请求、D1 每天 500 万行读 / 10 万行写、\n  KV 每天 10 万次读 / 1000 次写。个人和朋友圈规模够用；\n  分享/更新内容会写 KV，写额度是瓶颈，超了当天就发不了新内容，第二天恢复。\n- 内容包上限 6MB，预览图上限 1.5MB，昵称账号头像上限 512KB\n  （前端上传前会先压缩）。\n- 昵称唯一（不分大小写），也不能和已有 GitHub 用户名重名；\n  密码只存 PBKDF2 加盐哈希，不存明文。昵称账号没绑邮箱，\n  忘密码找不回，注册时提醒用户记好。管理员权限只认\n  `ADMIN_LOGINS` 里的 GitHub 账号，昵称账号没有管理权限。\n- `SESSION_SECRET` 换掉后，所有人都要重新登录。\n- 备份：D1 可以在控制台导出；KV 里的内容包没有一键导出，\n  重要作品自己在小手机里也留一份。\n";
+var REPO_WORKER_CODE="/* ============================================================\n   小手机「仓库」后端 · Cloudflare Worker\n   ------------------------------------------------------------\n   功能：两种登录并存——昵称+头像+密码注册/登录（密码 PBKDF2\n   加盐哈希存储，不存明文；昵称唯一；分享显示自设昵称头像）与\n   GitHub 登录；分享/浏览/搜索、点赞、评论、导入计数、\n   内容更新（版本号递增，导入过的人能收到更新提醒）。\n   已部署的旧后端把本文件整段换成新版重新部署，昵称登录和\n   表情包、预设、线下主题分类即可用：users 表缺的\n   nickname/password_hash 列会在首次注册/登录时自动补上，\n   不用手动改表（手动 SQL 见 schema.sql 注释）；新分类不用改表，\n   category 是文本列。\n   分类：character 人设 / world 世界书 / preset 预设 /\n         sticker 表情包 / desktop-theme 桌面主题 /\n         chat-theme 聊天主题 / offline-theme 线下主题 /\n         app 应用 / widget 小组件\n\n   需要的绑定（在 Cloudflare 控制台或 wrangler.toml 里配）：\n     D1 数据库绑定名：DB        （表结构见 schema.sql）\n     KV 命名空间绑定名：FILES   （存内容包与预览图）\n   需要的环境变量 / 密钥：\n     GITHUB_CLIENT_ID      GitHub OAuth App 的 Client ID\n     GITHUB_CLIENT_SECRET  GitHub OAuth App 的 Client Secret（密钥）\n     SESSION_SECRET        任意一长串随机字符（密钥），用来签登录令牌\n   可选变量：\n     ALLOWED_ORIGINS  允许调用接口的小手机网址，逗号分隔，\n                      如 https://arevoid.github.io\n                      必填：不填时除本机调试外一律拒绝登录与接口调用\n     ADMIN_LOGINS     管理员 GitHub 用户名，逗号分隔，可删任意内容/评论\n   ============================================================ */\n\nconst CATEGORIES = [\"character\", \"world\", \"preset\", \"sticker\", \"desktop-theme\", \"chat-theme\", \"offline-theme\", \"app\", \"widget\"];\nconst MAX_PAYLOAD_BYTES = 6 * 1024 * 1024;   // 内容包上限 6MB\nconst MAX_PREVIEW_BYTES = 1536 * 1024;       // 预览图上限 1.5MB\nconst MAX_AVATAR_BYTES = 512 * 1024;         // 头像上限 512KB（前端会先压缩）\nconst TOKEN_TTL = 30 * 24 * 3600;            // 登录令牌 30 天\nconst PBKDF2_ITERATIONS = 100000;            // 密码哈希迭代次数（存进哈希串，可调）\n\n/* ---------- 基础工具 ---------- */\nfunction b64urlEncode(bytes) {\n  let s = \"\";\n  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);\n  for (let i = 0; i \u003c arr.length; i++) s += String.fromCharCode(arr[i]);\n  return btoa(s).replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\");\n}\nfunction b64urlDecode(str) {\n  str = String(str).replace(/-/g, \"+\").replace(/_/g, \"/\");\n  while (str.length % 4) str += \"=\";\n  const bin = atob(str);\n  const out = new Uint8Array(bin.length);\n  for (let i = 0; i \u003c bin.length; i++) out[i] = bin.charCodeAt(i);\n  return out;\n}\nfunction textBytes(s) { return new TextEncoder().encode(s); }\nfunction bytesText(b) { return new TextDecoder().decode(b); }\n\nasync function hmac(secret, data) {\n  const key = await crypto.subtle.importKey(\n    \"raw\", textBytes(secret), { name: \"HMAC\", hash: \"SHA-256\" }, false, [\"sign\"]);\n  const sig = await crypto.subtle.sign(\"HMAC\", key, textBytes(data));\n  return b64urlEncode(new Uint8Array(sig));\n}\nasync function signToken(env, payload) {\n  const body = b64urlEncode(textBytes(JSON.stringify(payload)));\n  const sig = await hmac(env.SESSION_SECRET, body);\n  return body + \".\" + sig;\n}\nasync function verifyToken(env, token) {\n  if (!token || typeof token !== \"string\") return null;\n  const dot = token.lastIndexOf(\".\");\n  if (dot \u003c 1) return null;\n  const body = token.slice(0, dot), sig = token.slice(dot + 1);\n  const expect = await hmac(env.SESSION_SECRET, body);\n  if (expect.length !== sig.length) return null;\n  let diff = 0;\n  for (let i = 0; i \u003c sig.length; i++) diff |= sig.charCodeAt(i) ^ expect.charCodeAt(i);\n  if (diff !== 0) return null;\n  try {\n    const payload = JSON.parse(bytesText(b64urlDecode(body)));\n    if (!payload.exp || payload.exp \u003c Math.floor(Date.now() / 1000)) return null;\n    return payload;\n  } catch (e) { return null; }\n}\nfunction uid(prefix) {\n  return prefix + \"_\" + Date.now().toString(36) +\n    b64urlEncode(crypto.getRandomValues(new Uint8Array(9))).slice(0, 12);\n}\nfunction nowSec() { return Math.floor(Date.now() / 1000); }\nfunction clampStr(v, n) { return String(v == null ? \"\" : v).slice(0, n); }\n\n/* ---------- CORS ---------- */\nfunction allowedOrigins(env) {\n  return String(env.ALLOWED_ORIGINS || \"\").split(\",\")\n    .map(s => s.trim().replace(/\\/$/, \"\")).filter(Boolean);\n}\nfunction isLocalOrigin(origin) {\n  return /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin || \"\");\n}\nfunction corsHeaders(env, request) {\n  const origin = request.headers.get(\"Origin\") || \"\";\n  const list = allowedOrigins(env);\n  let allow = \"\";\n  if (list.indexOf(origin) >= 0 || isLocalOrigin(origin)) allow = origin;\n  const h = {\n    \"Access-Control-Allow-Methods\": \"GET,POST,PUT,DELETE,OPTIONS\",\n    \"Access-Control-Allow-Headers\": \"Content-Type, Authorization\",\n    \"Access-Control-Max-Age\": \"86400\",\n    \"Vary\": \"Origin\"\n  };\n  if (allow) h[\"Access-Control-Allow-Origin\"] = allow;\n  return h;\n}\nfunction originAllowed(env, origin) {\n  /* 默认拒绝：ALLOWED_ORIGINS 没配时只放行本机调试来源。\n     登录令牌会发回这个来源，放行任意网站等于谁都能骗走令牌。 */\n  const list = allowedOrigins(env);\n  const clean = String(origin || \"\").replace(/\\/$/, \"\");\n  return list.indexOf(clean) >= 0 || isLocalOrigin(clean);\n}\nfunction json(env, request, data, status) {\n  return new Response(JSON.stringify(data), {\n    status: status || 200,\n    headers: Object.assign({ \"Content-Type\": \"application/json; charset=utf-8\" },\n      corsHeaders(env, request))\n  });\n}\nfunction fail(env, request, status, message) {\n  return json(env, request, { error: message }, status);\n}\n\nasync function currentUser(env, request) {\n  const auth = request.headers.get(\"Authorization\") || \"\";\n  const m = /^Bearer\\s+(.+)$/.exec(auth);\n  if (!m) return null;\n  const payload = await verifyToken(env, m[1]);\n  if (!payload || !payload.sub) return null;\n  return {\n    id: payload.sub, login: payload.login || \"\",\n    name: payload.name || payload.login || \"\",\n    avatar: payload.avatar || \"\",\n    provider: payload.provider || \"github\"\n  };\n}\nfunction isAdmin(env, user) {\n  /* 管理员只认 GitHub 账号：昵称账号 login 为空、provider 为 local，\n     就算昵称和管理员 GitHub 用户名一样也拿不到管理权限。 */\n  if (!user || user.provider === \"local\" || !user.login) return false;\n  return String(env.ADMIN_LOGINS || \"\").split(\",\")\n    .map(s => s.trim().toLowerCase()).filter(Boolean)\n    .indexOf(String(user.login).toLowerCase()) >= 0;\n}\n\n/* ---------- 数据整形 ---------- */\nfunction itemRow(r, liked) {\n  return {\n    id: r.id, category: r.category, title: r.title, desc: r.desc,\n    version: r.version, likeCount: r.like_count, importCount: r.import_count,\n    commentCount: r.comment_count, hasPreview: !!r.has_preview,\n    createdAt: r.created_at * 1000, updatedAt: r.updated_at * 1000,\n    author: { id: r.author_id, login: r.author_login || \"\",\n      name: r.author_name || r.author_login || \"\", avatar: r.author_avatar || \"\" },\n    liked: !!liked\n  };\n}\nconst ITEM_SELECT =\n  \"SELECT i.*, u.login AS author_login, u.name AS author_name, \" +\n  \"u.avatar AS author_avatar FROM items i LEFT JOIN users u ON u.id = i.author_id \";\n\n/* ---------- GitHub 登录 ---------- */\nasync function authStart(env, request, url) {\n  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.SESSION_SECRET)\n    return new Response(\"后端还没配好：缺 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / SESSION_SECRET。\",\n      { status: 500, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const popup = url.searchParams.get(\"popup\") === \"1\";\n  const origin = (url.searchParams.get(\"origin\") || \"\").replace(/\\/$/, \"\");\n  const ret = url.searchParams.get(\"return\") || \"\";\n  if (popup && !originAllowed(env, origin))\n    return new Response(\"这个来源不在允许列表里（检查 ALLOWED_ORIGINS）。\",\n      { status: 403, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  if (!popup) {\n    let retOrigin = \"\";\n    try { retOrigin = new URL(ret).origin; } catch (e) { /* 下面统一拒绝 */ }\n    if (!retOrigin || !originAllowed(env, retOrigin))\n      return new Response(\"返回地址不在允许列表里（检查 ALLOWED_ORIGINS）。\",\n        { status: 403, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  }\n  const state = await signToken(env, {\n    popup: popup, origin: origin, ret: ret,\n    nonce: uid(\"n\"), exp: nowSec() + 600\n  });\n  const cb = url.origin + \"/auth/callback\";\n  const gh = \"https://github.com/login/oauth/authorize?client_id=\" +\n    encodeURIComponent(env.GITHUB_CLIENT_ID) +\n    \"&redirect_uri=\" + encodeURIComponent(cb) +\n    \"&scope=\" + encodeURIComponent(\"read:user\") +\n    \"&state=\" + encodeURIComponent(state);\n  return Response.redirect(gh, 302);\n}\n\nasync function authCallback(env, request, url) {\n  const code = url.searchParams.get(\"code\") || \"\";\n  const state = await verifyToken(env, url.searchParams.get(\"state\") || \"\");\n  if (!code || !state)\n    return new Response(\"登录链接已失效，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const tokenRes = await fetch(\"https://github.com/login/oauth/access_token\", {\n    method: \"POST\",\n    headers: { \"Content-Type\": \"application/json\", \"Accept\": \"application/json\" },\n    body: JSON.stringify({\n      client_id: env.GITHUB_CLIENT_ID,\n      client_secret: env.GITHUB_CLIENT_SECRET,\n      code: code,\n      redirect_uri: url.origin + \"/auth/callback\"\n    })\n  });\n  const tokenData = await tokenRes.json().catch(() => ({}));\n  if (!tokenData.access_token)\n    return new Response(\"GitHub 授权失败，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const userRes = await fetch(\"https://api.github.com/user\", {\n    headers: {\n      \"Authorization\": \"Bearer \" + tokenData.access_token,\n      \"Accept\": \"application/vnd.github+json\",\n      \"User-Agent\": \"xiaoshouji-repo\"\n    }\n  });\n  const gh = await userRes.json().catch(() => null);\n  if (!gh || !gh.id)\n    return new Response(\"没读到 GitHub 账号信息，回到小手机重新点登录。\",\n      { status: 400, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n  const user = {\n    id: gh.id, login: gh.login || \"\",\n    name: gh.name || gh.login || \"\", avatar: gh.avatar_url || \"\",\n    provider: \"github\"\n  };\n  await env.DB.prepare(\n    \"INSERT INTO users (id, login, name, avatar, created_at) VALUES (?, ?, ?, ?, ?) \" +\n    \"ON CONFLICT(id) DO UPDATE SET login = excluded.login, name = excluded.name, avatar = excluded.avatar\"\n  ).bind(user.id, user.login, user.name, user.avatar, nowSec()).run();\n  const token = await signToken(env, {\n    sub: user.id, login: user.login, name: user.name, avatar: user.avatar,\n    provider: \"github\", exp: nowSec() + TOKEN_TTL\n  });\n  if (state.popup) {\n    const msg = JSON.stringify({ type: \"xsj-repo-auth\", token: token, user: user });\n    const html = \"\u003c!doctype html>\u003cmeta charset=\\\"utf-8\\\">\" +\n      \"\u003ctitle>登录成功\u003c/title>\u003cbody style=\\\"font-family:sans-serif;padding:32px;text-align:center\\\">\" +\n      \"\u003cp>登录成功，正在回到小手机…\u003c/p>\u003cscript>\" +\n      \"try{window.opener&&window.opener.postMessage(\" + msg + \",\" +\n      JSON.stringify(state.origin) + \");}catch(e){}\" +\n      \"setTimeout(function(){window.close();},300);\" +\n      \"\u003c/script>\u003c/body>\";\n    return new Response(html, { headers: { \"Content-Type\": \"text/html; charset=utf-8\" } });\n  }\n  const sep = state.ret.indexOf(\"#\") >= 0 ? \"&\" : \"#\";\n  return Response.redirect(state.ret + sep + \"repo_token=\" + encodeURIComponent(token), 302);\n}\n\n/* ---------- 昵称 + 头像 + 密码注册/登录 ----------\n   与 GitHub 登录并存，写同一张 users 表：name=昵称、avatar=头像地址，\n   分享/评论的作者显示直接用这两列，所以显示的是自设昵称头像。\n   密码只存 PBKDF2 加盐哈希串 pbkdf2$迭代次数$盐$哈希，不存明文。\n   昵称账号 id 用时间戳量级的大整数，和 GitHub 用户 id 不会撞。 */\nlet authSchemaReady = null;\nfunction ensureAuthSchema(env) {\n  /* 旧后端升级：users 表可能还没有这两列，首次注册/登录时自动补，\n     站长只需更新 Worker 代码，不用手动改表。新装的表已有列，\n     ALTER 会报错，忽略即可。 */\n  if (!authSchemaReady) {\n    authSchemaReady = (async () => {\n      for (const col of [\"nickname TEXT\", \"password_hash TEXT\"]) {\n        try {\n          await env.DB.prepare(\"ALTER TABLE users ADD COLUMN \" + col).run();\n        } catch (e) { /* 列已存在 */ }\n      }\n      try {\n        await env.DB.prepare(\n          \"CREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname \" +\n          \"ON users(lower(nickname)) WHERE nickname IS NOT NULL\").run();\n      } catch (e) { /* 已存在或有重复昵称时靠注册前查重兜底 */ }\n    })().catch(err => { authSchemaReady = null; throw err; });\n  }\n  return authSchemaReady;\n}\nasync function pbkdf2(password, saltBytes, iterations) {\n  const key = await crypto.subtle.importKey(\n    \"raw\", textBytes(password), \"PBKDF2\", false, [\"deriveBits\"]);\n  const bits = await crypto.subtle.deriveBits(\n    { name: \"PBKDF2\", hash: \"SHA-256\", salt: saltBytes, iterations: iterations },\n    key, 256);\n  return new Uint8Array(bits);\n}\nasync function hashPassword(password) {\n  const salt = crypto.getRandomValues(new Uint8Array(16));\n  const hash = await pbkdf2(password, salt, PBKDF2_ITERATIONS);\n  return \"pbkdf2$\" + PBKDF2_ITERATIONS + \"$\" +\n    b64urlEncode(salt) + \"$\" + b64urlEncode(hash);\n}\nasync function verifyPassword(password, stored) {\n  const parts = String(stored || \"\").split(\"$\");\n  if (parts.length !== 4 || parts[0] !== \"pbkdf2\") return false;\n  const iterations = parseInt(parts[1], 10);\n  if (!iterations || iterations \u003c 1000 || iterations > 1000000) return false;\n  let salt, expect;\n  try { salt = b64urlDecode(parts[2]); expect = b64urlDecode(parts[3]); }\n  catch (e) { return false; }\n  const hash = await pbkdf2(password, salt, iterations);\n  if (hash.length !== expect.length) return false;\n  let diff = 0;\n  for (let i = 0; i \u003c hash.length; i++) diff |= hash[i] ^ expect[i];\n  return diff === 0;\n}\n/* 昵称不存在时也跑一遍哈希校验，免得靠响应快慢猜出昵称存不存在 */\nconst DUMMY_PASSWORD_HASH = \"pbkdf2$\" + PBKDF2_ITERATIONS +\n  \"$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\";\nconst RESERVED_NICKNAMES = [\"admin\", \"administrator\", \"official\",\n  \"官方\", \"小手机\", \"系统\", \"管理员\", \"站长\"];\nfunction validNickname(nickname) {\n  const n = String(nickname || \"\").trim();\n  const len = Array.from(n).length;\n  if (len \u003c 2 || len > 20) return \"\";\n  if (!/^[\\p{L}\\p{N}_\\-·]+$/u.test(n)) return \"\";\n  if (RESERVED_NICKNAMES.indexOf(n.toLowerCase()) >= 0) return \"\";\n  return n;\n}\nfunction clientIp(request) {\n  return request.headers.get(\"CF-Connecting-IP\") || \"unknown\";\n}\n/* KV 计数限流：防批量注册和撞密码。KV 读写失败不挡正常登录。 */\nasync function rateCount(env, key) {\n  try { return parseInt(await env.FILES.get(key), 10) || 0; }\n  catch (e) { return 0; }\n}\nasync function rateBump(env, key, ttlSec) {\n  try {\n    const n = (parseInt(await env.FILES.get(key), 10) || 0) + 1;\n    await env.FILES.put(key, String(n), { expirationTtl: ttlSec });\n  } catch (e) { /* 忽略 */ }\n}\nasync function rateClear(env, key) {\n  try { await env.FILES.delete(key); } catch (e) { /* 忽略 */ }\n}\nasync function issueLocalToken(env, user) {\n  return await signToken(env, {\n    sub: user.id, login: \"\", name: user.name, avatar: user.avatar,\n    provider: \"local\", exp: nowSec() + TOKEN_TTL\n  });\n}\nasync function authRegister(env, request) {\n  if (!env.SESSION_SECRET)\n    return fail(env, request, 500, \"后端还没配好：缺 SESSION_SECRET\");\n  await ensureAuthSchema(env);\n  const regKey = \"ratelimit:register:\" + clientIp(request);\n  if (await rateCount(env, regKey) >= 10)\n    return fail(env, request, 429, \"注册太频繁了，稍后再试\");\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const nickname = validNickname(body.nickname);\n  if (!nickname)\n    return fail(env, request, 400, \"昵称要 2–20 个字，只能用文字、数字、_、-、·\");\n  const password = String(body.password || \"\");\n  if (password.length \u003c 6 || password.length > 72)\n    return fail(env, request, 400, \"密码要 6–72 位\");\n  /* 昵称唯一（不分大小写）；也不能和已有 GitHub 用户名重名，\n     免得冒充站长或别人。GitHub 显示名重名不管。 */\n  const taken = await env.DB.prepare(\n    \"SELECT id FROM users WHERE lower(nickname) = lower(?) \" +\n    \"OR (login \u003c> '' AND lower(login) = lower(?)) LIMIT 1\"\n  ).bind(nickname, nickname).first();\n  if (taken) return fail(env, request, 409, \"这个昵称已经被用了，换一个\");\n  let avatar = null;\n  if (body.avatarDataUrl) {\n    avatar = decodePreview(body.avatarDataUrl);\n    if (!avatar) return fail(env, request, 400, \"头像格式不对\");\n    if (avatar.tooBig || avatar.bytes.length > MAX_AVATAR_BYTES)\n      return fail(env, request, 413, \"头像太大了（上限 512KB）\");\n  }\n  const passwordHash = await hashPassword(password);\n  let user = null;\n  for (let attempt = 0; attempt \u003c 3 && !user; attempt++) {\n    const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);\n    const avatarPath = avatar ? \"/api/users/\" + id + \"/avatar?v=1\" : \"\";\n    try {\n      if (avatar) await env.FILES.put(\"avatar:\" + id, avatar.bytes,\n        { metadata: { type: avatar.type } });\n      await env.DB.prepare(\n        \"INSERT INTO users (id, login, name, avatar, nickname, password_hash, created_at) \" +\n        \"VALUES (?, '', ?, ?, ?, ?, ?)\"\n      ).bind(id, nickname, avatarPath, nickname, passwordHash, nowSec()).run();\n      user = { id: id, login: \"\", name: nickname, avatar: avatarPath,\n        provider: \"local\" };\n    } catch (e) {\n      if (avatar) await rateClear(env, \"avatar:\" + id);\n      if (/unique|constraint/i.test(String(e && e.message || e))) {\n        /* 昵称唯一索引或 id 撞了：先确认是不是昵称被抢注 */\n        const again = await env.DB.prepare(\n          \"SELECT id FROM users WHERE lower(nickname) = lower(?) LIMIT 1\"\n        ).bind(nickname).first();\n        if (again) return fail(env, request, 409, \"这个昵称已经被用了，换一个\");\n        continue;\n      }\n      throw e;\n    }\n  }\n  if (!user) return fail(env, request, 500, \"注册没成功，再试一次\");\n  await rateBump(env, regKey, 3600);\n  const token = await issueLocalToken(env, user);\n  return json(env, request, { token: token, user: user }, 201);\n}\nasync function authPasswordLogin(env, request) {\n  if (!env.SESSION_SECRET)\n    return fail(env, request, 500, \"后端还没配好：缺 SESSION_SECRET\");\n  await ensureAuthSchema(env);\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const nickname = String(body.nickname || \"\").trim().slice(0, 20);\n  const password = String(body.password || \"\");\n  if (!nickname || !password)\n    return fail(env, request, 400, \"先填昵称和密码\");\n  const failKey = \"ratelimit:login:\" + nickname.toLowerCase() +\n    \":\" + clientIp(request);\n  if (await rateCount(env, failKey) >= 10)\n    return fail(env, request, 429, \"试太多次了，10 分钟后再来\");\n  const row = await env.DB.prepare(\n    \"SELECT id, name, avatar, password_hash FROM users \" +\n    \"WHERE lower(nickname) = lower(?) AND password_hash IS NOT NULL LIMIT 1\"\n  ).bind(nickname).first();\n  const ok = await verifyPassword(password,\n    row ? row.password_hash : DUMMY_PASSWORD_HASH);\n  if (!row || !ok) {\n    await rateBump(env, failKey, 600);\n    return fail(env, request, 401, \"昵称或密码不对\");\n  }\n  await rateClear(env, failKey);\n  const user = { id: row.id, login: \"\", name: row.name,\n    avatar: row.avatar || \"\", provider: \"local\" };\n  const token = await issueLocalToken(env, user);\n  return json(env, request, { token: token, user: user });\n}\nasync function userAvatar(env, request, id) {\n  const got = await env.FILES.getWithMetadata(\"avatar:\" + id,\n    { type: \"arrayBuffer\" });\n  if (!got || !got.value) return fail(env, request, 404, \"没有头像\");\n  return new Response(got.value, {\n    headers: Object.assign({\n      \"Content-Type\": (got.metadata && got.metadata.type) || \"image/jpeg\",\n      \"Cache-Control\": \"public, max-age=86400\"\n    }, corsHeaders(env, request))\n  });\n}\n\n/* ---------- 内容接口 ---------- */\nasync function listItems(env, request, url, user) {\n  const category = url.searchParams.get(\"category\") || \"\";\n  const q = clampStr(url.searchParams.get(\"q\") || \"\", 60).trim();\n  const sort = url.searchParams.get(\"sort\") || \"new\";\n  const limit = Math.min(60, Math.max(1, parseInt(url.searchParams.get(\"limit\"), 10) || 30));\n  const cursor = parseInt(url.searchParams.get(\"cursor\"), 10) || 0;\n  const where = [], binds = [];\n  if (CATEGORIES.indexOf(category) >= 0) { where.push(\"i.category = ?\"); binds.push(category); }\n  if (q) {\n    where.push(\"(i.title LIKE ? OR i.desc LIKE ? OR u.login LIKE ? OR u.name LIKE ?)\");\n    const like = \"%\" + q.replace(/[%_]/g, \"\") + \"%\";\n    binds.push(like, like, like, like);\n  }\n  let order = \"i.created_at DESC\";\n  if (sort === \"hot\") order = \"(i.import_count * 2 + i.like_count * 3 + i.comment_count) DESC, i.created_at DESC\";\n  if (sort === \"likes\") order = \"i.like_count DESC, i.created_at DESC\";\n  const sql = ITEM_SELECT +\n    (where.length ? \"WHERE \" + where.join(\" AND \") + \" \" : \"\") +\n    \"ORDER BY \" + order + \" LIMIT ? OFFSET ?\";\n  const rows = (await env.DB.prepare(sql).bind(...binds, limit + 1, cursor).all()).results || [];\n  const hasMore = rows.length > limit;\n  const page = rows.slice(0, limit);\n  let likedSet = {};\n  if (user && page.length) {\n    const marks = page.map(() => \"?\").join(\",\");\n    const liked = (await env.DB.prepare(\n      \"SELECT item_id FROM likes WHERE user_id = ? AND item_id IN (\" + marks + \")\"\n    ).bind(user.id, ...page.map(r => r.id)).all()).results || [];\n    liked.forEach(r => { likedSet[r.item_id] = true; });\n  }\n  return json(env, request, {\n    items: page.map(r => itemRow(r, likedSet[r.id])),\n    nextCursor: hasMore ? cursor + limit : null\n  });\n}\n\nasync function getItem(env, id) {\n  return await env.DB.prepare(ITEM_SELECT + \"WHERE i.id = ?\").bind(id).first();\n}\n\nfunction decodePreview(dataUrl) {\n  const m = /^data:image\\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\\s]+)$/\n    .exec(String(dataUrl || \"\"));\n  if (!m) return null;\n  const bytes = b64urlDecode(m[2].replace(/\\s/g, \"\").replace(/\\+/g, \"-\").replace(/\\//g, \"_\"));\n  if (bytes.length > MAX_PREVIEW_BYTES) return { tooBig: true };\n  return { bytes: bytes, type: \"image/\" + (m[1] === \"jpg\" ? \"jpeg\" : m[1]) };\n}\n\nasync function createItem(env, request, user) {\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const category = String(body.category || \"\");\n  if (CATEGORIES.indexOf(category) \u003c 0) return fail(env, request, 400, \"分类不对\");\n  const title = clampStr(body.title, 60).trim();\n  if (!title) return fail(env, request, 400, \"先给它起个名字\");\n  const desc = clampStr(body.desc, 1000).trim();\n  const payload = typeof body.payload === \"string\" ? body.payload\n    : JSON.stringify(body.payload || null);\n  if (!payload || payload === \"null\") return fail(env, request, 400, \"没有可分享的内容\");\n  if (textBytes(payload).length > MAX_PAYLOAD_BYTES)\n    return fail(env, request, 413, \"内容太大了（上限 6MB），大图先压缩一下再分享\");\n  const recent = await env.DB.prepare(\n    \"SELECT COUNT(*) AS n FROM items WHERE author_id = ? AND created_at > ?\"\n  ).bind(user.id, nowSec() - 3600).first();\n  if (recent && recent.n >= 30) return fail(env, request, 429, \"一小时内分享太多了，稍后再来\");\n  let preview = null;\n  if (body.previewDataUrl) {\n    preview = decodePreview(body.previewDataUrl);\n    if (!preview) return fail(env, request, 400, \"预览图格式不对\");\n    if (preview.tooBig) return fail(env, request, 413, \"预览图太大了（上限 1.5MB）\");\n  }\n  const id = uid(\"item\");\n  const t = nowSec();\n  await env.FILES.put(\"payload:\" + id, payload);\n  if (preview) await env.FILES.put(\"preview:\" + id, preview.bytes,\n    { metadata: { type: preview.type } });\n  await env.DB.prepare(\n    \"INSERT INTO items (id, author_id, category, title, desc, version, \" +\n    \"like_count, import_count, comment_count, has_preview, created_at, updated_at) \" +\n    \"VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0, ?, ?, ?)\"\n  ).bind(id, user.id, category, title, desc, preview ? 1 : 0, t, t).run();\n  const row = await getItem(env, id);\n  return json(env, request, { item: itemRow(row, false) }, 201);\n}\n\nasync function updateItem(env, request, user, id) {\n  const row = await env.DB.prepare(\"SELECT * FROM items WHERE id = ?\").bind(id).first();\n  if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n  if (row.author_id !== user.id) return fail(env, request, 403, \"只能更新自己分享的内容\");\n  const body = await request.json().catch(() => null);\n  if (!body) return fail(env, request, 400, \"请求内容解析失败\");\n  const title = clampStr(body.title != null ? body.title : row.title, 60).trim() || row.title;\n  const desc = clampStr(body.desc != null ? body.desc : row.desc, 1000).trim();\n  let version = row.version;\n  if (body.payload != null) {\n    const payload = typeof body.payload === \"string\" ? body.payload\n      : JSON.stringify(body.payload);\n    if (!payload || payload === \"null\") return fail(env, request, 400, \"没有可分享的内容\");\n    if (textBytes(payload).length > MAX_PAYLOAD_BYTES)\n      return fail(env, request, 413, \"内容太大了（上限 6MB）\");\n    await env.FILES.put(\"payload:\" + id, payload);\n    version = row.version + 1;\n  }\n  let hasPreview = row.has_preview;\n  if (body.previewDataUrl) {\n    const preview = decodePreview(body.previewDataUrl);\n    if (!preview) return fail(env, request, 400, \"预览图格式不对\");\n    if (preview.tooBig) return fail(env, request, 413, \"预览图太大了（上限 1.5MB）\");\n    await env.FILES.put(\"preview:\" + id, preview.bytes,\n      { metadata: { type: preview.type } });\n    hasPreview = 1;\n  } else if (body.clearPreview) {\n    await env.FILES.delete(\"preview:\" + id);\n    hasPreview = 0;\n  }\n  await env.DB.prepare(\n    \"UPDATE items SET title = ?, desc = ?, version = ?, has_preview = ?, updated_at = ? WHERE id = ?\"\n  ).bind(title, desc, version, hasPreview, nowSec(), id).run();\n  const fresh = await getItem(env, id);\n  return json(env, request, { item: itemRow(fresh, false) });\n}\n\nasync function deleteItem(env, request, user, id) {\n  const row = await env.DB.prepare(\"SELECT * FROM items WHERE id = ?\").bind(id).first();\n  if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n  if (row.author_id !== user.id && !isAdmin(env, user))\n    return fail(env, request, 403, \"只能删除自己分享的内容\");\n  await env.DB.batch([\n    env.DB.prepare(\"DELETE FROM likes WHERE item_id = ?\").bind(id),\n    env.DB.prepare(\"DELETE FROM comments WHERE item_id = ?\").bind(id),\n    env.DB.prepare(\"DELETE FROM items WHERE id = ?\").bind(id)\n  ]);\n  await env.FILES.delete(\"payload:\" + id);\n  await env.FILES.delete(\"preview:\" + id);\n  return json(env, request, { ok: true });\n}\n\n/* ---------- 路由 ---------- */\nexport default {\n  async fetch(request, env) {\n    const url = new URL(request.url);\n    const path = url.pathname.replace(/\\/+$/, \"\") || \"/\";\n    if (request.method === \"OPTIONS\")\n      return new Response(null, { status: 204, headers: corsHeaders(env, request) });\n    try {\n      if (path === \"/\" || path === \"/api/health\")\n        return json(env, request, { ok: true, name: \"xiaoshouji-repo\",\n          version: 3,\n          features: [\"github-login\", \"password-login\", \"sticker-category\"] });\n      if (path === \"/auth/github\") return await authStart(env, request, url);\n      if (path === \"/auth/callback\") return await authCallback(env, request, url);\n      if (path === \"/api/auth/register\" && request.method === \"POST\")\n        return await authRegister(env, request);\n      if (path === \"/api/auth/login\" && request.method === \"POST\")\n        return await authPasswordLogin(env, request);\n      const av = /^\\/api\\/users\\/([^/]+)\\/avatar$/.exec(path);\n      if (av && request.method === \"GET\")\n        return await userAvatar(env, request, decodeURIComponent(av[1]));\n\n      const user = await currentUser(env, request);\n      if (path === \"/api/me\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        return json(env, request, { user: user, admin: isAdmin(env, user) });\n      }\n      if (path === \"/api/items\" && request.method === \"GET\")\n        return await listItems(env, request, url, user);\n      if (path === \"/api/items\" && request.method === \"POST\") {\n        if (!user) return fail(env, request, 401, \"登录后才能分享\");\n        return await createItem(env, request, user);\n      }\n      if (path === \"/api/my/items\" && request.method === \"GET\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        const rows = (await env.DB.prepare(\n          ITEM_SELECT + \"WHERE i.author_id = ? ORDER BY i.updated_at DESC LIMIT 200\"\n        ).bind(user.id).all()).results || [];\n        return json(env, request, { items: rows.map(r => itemRow(r, false)) });\n      }\n      if (path === \"/api/updates/check\" && request.method === \"POST\") {\n        const body = await request.json().catch(() => ({}));\n        const list = Array.isArray(body.items) ? body.items.slice(0, 200) : [];\n        const out = [];\n        for (const entry of list) {\n          const id = clampStr(entry && entry.id, 80);\n          if (!id) continue;\n          const row = await env.DB.prepare(\n            \"SELECT id, version, updated_at, title, category FROM items WHERE id = ?\"\n          ).bind(id).first();\n          out.push(row\n            ? { id: id, exists: true, version: row.version,\n                updatedAt: row.updated_at * 1000, title: row.title,\n                category: row.category,\n                hasUpdate: row.version > (parseInt(entry.version, 10) || 0) }\n            : { id: id, exists: false, hasUpdate: false });\n        }\n        return json(env, request, { updates: out });\n      }\n\n      const m = /^\\/api\\/items\\/([^/]+)(\\/(payload|preview|like|import|comments))?$/.exec(path);\n      if (m) {\n        const id = decodeURIComponent(m[1]);\n        const sub = m[3] || \"\";\n        if (!sub && request.method === \"GET\") {\n          const row = await getItem(env, id);\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          let liked = false;\n          if (user) {\n            const like = await env.DB.prepare(\n              \"SELECT 1 AS x FROM likes WHERE item_id = ? AND user_id = ?\"\n            ).bind(id, user.id).first();\n            liked = !!like;\n          }\n          return json(env, request, { item: itemRow(row, liked) });\n        }\n        if (!sub && request.method === \"PUT\") {\n          if (!user) return fail(env, request, 401, \"还没登录\");\n          return await updateItem(env, request, user, id);\n        }\n        if (!sub && request.method === \"DELETE\") {\n          if (!user) return fail(env, request, 401, \"还没登录\");\n          return await deleteItem(env, request, user, id);\n        }\n        if (sub === \"payload\" && request.method === \"GET\") {\n          const payload = await env.FILES.get(\"payload:\" + id);\n          if (payload == null) return fail(env, request, 404, \"这个内容不存在了\");\n          return new Response(payload, {\n            headers: Object.assign(\n              { \"Content-Type\": \"application/json; charset=utf-8\" },\n              corsHeaders(env, request))\n          });\n        }\n        if (sub === \"preview\" && request.method === \"GET\") {\n          const got = await env.FILES.getWithMetadata(\"preview:\" + id,\n            { type: \"arrayBuffer\" });\n          if (!got || !got.value) return fail(env, request, 404, \"没有预览图\");\n          return new Response(got.value, {\n            headers: Object.assign({\n              \"Content-Type\": (got.metadata && got.metadata.type) || \"image/jpeg\",\n              \"Cache-Control\": \"public, max-age=300\"\n            }, corsHeaders(env, request))\n          });\n        }\n        if (sub === \"like\" && request.method === \"POST\") {\n          if (!user) return fail(env, request, 401, \"登录后才能点赞\");\n          const row = await env.DB.prepare(\"SELECT id FROM items WHERE id = ?\")\n            .bind(id).first();\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          const existing = await env.DB.prepare(\n            \"SELECT 1 AS x FROM likes WHERE item_id = ? AND user_id = ?\"\n          ).bind(id, user.id).first();\n          if (existing) {\n            await env.DB.batch([\n              env.DB.prepare(\"DELETE FROM likes WHERE item_id = ? AND user_id = ?\")\n                .bind(id, user.id),\n              env.DB.prepare(\"UPDATE items SET like_count = MAX(0, like_count - 1) WHERE id = ?\")\n                .bind(id)\n            ]);\n          } else {\n            await env.DB.batch([\n              env.DB.prepare(\"INSERT INTO likes (item_id, user_id, created_at) VALUES (?, ?, ?)\")\n                .bind(id, user.id, nowSec()),\n              env.DB.prepare(\"UPDATE items SET like_count = like_count + 1 WHERE id = ?\")\n                .bind(id)\n            ]);\n          }\n          const fresh = await env.DB.prepare(\n            \"SELECT like_count FROM items WHERE id = ?\").bind(id).first();\n          return json(env, request,\n            { liked: !existing, likeCount: fresh ? fresh.like_count : 0 });\n        }\n        if (sub === \"import\" && request.method === \"POST\") {\n          await env.DB.prepare(\n            \"UPDATE items SET import_count = import_count + 1 WHERE id = ?\"\n          ).bind(id).run();\n          const fresh = await env.DB.prepare(\n            \"SELECT import_count FROM items WHERE id = ?\").bind(id).first();\n          if (!fresh) return fail(env, request, 404, \"这个内容不存在了\");\n          return json(env, request, { importCount: fresh.import_count });\n        }\n        if (sub === \"comments\" && request.method === \"GET\") {\n          const limit = Math.min(100, Math.max(1,\n            parseInt(url.searchParams.get(\"limit\"), 10) || 50));\n          const cursor = parseInt(url.searchParams.get(\"cursor\"), 10) || 0;\n          const rows = (await env.DB.prepare(\n            \"SELECT c.*, u.login AS author_login, u.name AS author_name, \" +\n            \"u.avatar AS author_avatar FROM comments c \" +\n            \"LEFT JOIN users u ON u.id = c.author_id WHERE c.item_id = ? \" +\n            \"ORDER BY c.created_at DESC LIMIT ? OFFSET ?\"\n          ).bind(id, limit + 1, cursor).all()).results || [];\n          const hasMore = rows.length > limit;\n          return json(env, request, {\n            comments: rows.slice(0, limit).map(r => ({\n              id: r.id, text: r.text, createdAt: r.created_at * 1000,\n              author: { id: r.author_id, login: r.author_login || \"\",\n                name: r.author_name || r.author_login || \"\",\n                avatar: r.author_avatar || \"\" }\n            })),\n            nextCursor: hasMore ? cursor + limit : null\n          });\n        }\n        if (sub === \"comments\" && request.method === \"POST\") {\n          if (!user) return fail(env, request, 401, \"登录后才能评论\");\n          const body = await request.json().catch(() => ({}));\n          const text = clampStr(body.text, 500).trim();\n          if (!text) return fail(env, request, 400, \"先写点什么\");\n          const row = await env.DB.prepare(\"SELECT id FROM items WHERE id = ?\")\n            .bind(id).first();\n          if (!row) return fail(env, request, 404, \"这个内容不存在了\");\n          const recent = await env.DB.prepare(\n            \"SELECT COUNT(*) AS n FROM comments WHERE author_id = ? AND created_at > ?\"\n          ).bind(user.id, nowSec() - 600).first();\n          if (recent && recent.n >= 30)\n            return fail(env, request, 429, \"评论太频繁了，稍后再来\");\n          const cid = uid(\"cmt\");\n          await env.DB.batch([\n            env.DB.prepare(\n              \"INSERT INTO comments (id, item_id, author_id, text, created_at) VALUES (?, ?, ?, ?, ?)\"\n            ).bind(cid, id, user.id, text, nowSec()),\n            env.DB.prepare(\n              \"UPDATE items SET comment_count = comment_count + 1 WHERE id = ?\").bind(id)\n          ]);\n          return json(env, request, {\n            comment: { id: cid, text: text, createdAt: Date.now(),\n              author: { id: user.id, login: user.login, name: user.name,\n                avatar: user.avatar } }\n          }, 201);\n        }\n      }\n      const cm = /^\\/api\\/comments\\/([^/]+)$/.exec(path);\n      if (cm && request.method === \"DELETE\") {\n        if (!user) return fail(env, request, 401, \"还没登录\");\n        const cid = decodeURIComponent(cm[1]);\n        const row = await env.DB.prepare(\"SELECT * FROM comments WHERE id = ?\")\n          .bind(cid).first();\n        if (!row) return fail(env, request, 404, \"这条评论不存在了\");\n        if (row.author_id !== user.id && !isAdmin(env, user))\n          return fail(env, request, 403, \"只能删除自己的评论\");\n        await env.DB.batch([\n          env.DB.prepare(\"DELETE FROM comments WHERE id = ?\").bind(cid),\n          env.DB.prepare(\n            \"UPDATE items SET comment_count = MAX(0, comment_count - 1) WHERE id = ?\")\n            .bind(row.item_id)\n        ]);\n        return json(env, request, { ok: true });\n      }\n      return fail(env, request, 404, \"接口不存在\");\n    } catch (err) {\n      return fail(env, request, 500, \"后端出错了：\" + (err && err.message || err));\n    }\n  }\n};\n";
+var REPO_SCHEMA_SQL="-- 小手机「仓库」后端 · D1 表结构\n-- 在 Cloudflare 控制台打开你的 D1 数据库 → Console，把这整段粘贴进去执行一次。\n-- 两种登录共用 users 表：GitHub 登录写 login/name/avatar；\n-- 昵称+头像+密码注册写 nickname/password_hash，name=昵称、avatar=头像地址，\n-- 分享和评论显示的就是自设昵称头像。密码只存 PBKDF2 加盐哈希，不存明文。\n--\n-- 已经部署过旧版后端的：不用重跑这份 SQL，把 Worker 代码更新为新版重新部署即可，\n-- nickname/password_hash 两列会在首次注册/登录时自动补上。\n-- 想手动补也可以在 D1 Console 执行下面三句（每句只执行一次，重复执行会报错）：\n--   ALTER TABLE users ADD COLUMN nickname TEXT;\n--   ALTER TABLE users ADD COLUMN password_hash TEXT;\n--   CREATE UNIQUE INDEX idx_users_nickname ON users(lower(nickname)) WHERE nickname IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS users (\n  id INTEGER PRIMARY KEY,          -- GitHub 用户 id；昵称账号是时间戳量级的大整数，不会撞\n  login TEXT NOT NULL DEFAULT '',  -- GitHub 用户名；昵称账号为空\n  name TEXT NOT NULL DEFAULT '',   -- 显示名：GitHub 名字或自设昵称\n  avatar TEXT NOT NULL DEFAULT '', -- 头像地址：GitHub 头像 URL 或 /api/users/\u003cid>/avatar\n  nickname TEXT,                   -- 昵称账号的登录昵称（唯一，不分大小写）；GitHub 账号为空\n  password_hash TEXT,              -- PBKDF2 加盐哈希串；GitHub 账号为空\n  created_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname\n  ON users(lower(nickname)) WHERE nickname IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS items (\n  id TEXT PRIMARY KEY,\n  author_id INTEGER NOT NULL,\n  category TEXT NOT NULL,          -- character/world/preset/sticker/desktop-theme/chat-theme/offline-theme/app/widget\n  title TEXT NOT NULL DEFAULT '',\n  desc TEXT NOT NULL DEFAULT '',\n  version INTEGER NOT NULL DEFAULT 1,\n  like_count INTEGER NOT NULL DEFAULT 0,\n  import_count INTEGER NOT NULL DEFAULT 0,\n  comment_count INTEGER NOT NULL DEFAULT 0,\n  has_preview INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL DEFAULT 0,\n  updated_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX IF NOT EXISTS idx_items_category ON items(category, created_at DESC);\nCREATE INDEX IF NOT EXISTS idx_items_author ON items(author_id, updated_at DESC);\n\nCREATE TABLE IF NOT EXISTS likes (\n  item_id TEXT NOT NULL,\n  user_id INTEGER NOT NULL,\n  created_at INTEGER NOT NULL DEFAULT 0,\n  PRIMARY KEY (item_id, user_id)\n);\n\nCREATE TABLE IF NOT EXISTS comments (\n  id TEXT PRIMARY KEY,\n  item_id TEXT NOT NULL,\n  author_id INTEGER NOT NULL,\n  text TEXT NOT NULL DEFAULT '',\n  created_at INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX IF NOT EXISTS idx_comments_item ON comments(item_id, created_at DESC);\n";
+var REPO_README_MD="# 小手机「仓库」后端部署说明\n\n仓库应用需要一个公共后端存大家分享的人设、世界书、预设、表情包、主题（桌面/聊天/线下）、应用和小组件。\n用 Cloudflare 免费额度就够：Worker 跑接口，D1 存条目/点赞/评论，\nKV 存内容包、预览图和昵称账号的头像。登录两种并存：昵称+头像+密码\n直接注册（不用绑任何外部账号，分享显示自设昵称头像），或者用 GitHub 登录。\n\n全部在网页控制台操作，不用装命令行。大约 10 分钟。\n\n## 第一步：建 D1 数据库\n\n1. 打开 Cloudflare 控制台，左侧找 **Storage & Databases → D1 SQL Database**，\n   点 **Create**，名字填 `xiaoshouji-repo`。\n2. 建好后进这个数据库的 **Console** 页，把 `schema.sql` 的内容整段粘贴进去执行。\n\n## 第二步：建 KV 命名空间\n\n左侧 **Storage & Databases → KV**，点 **Create a namespace**，\n名字填 `xiaoshouji-repo-files`。\n\n## 第三步：建 Worker 并贴代码\n\n1. 左侧 **Compute (Workers) → Workers & Pages**，点 **Create** →\n   **Start with Hello World**（或 Create Worker），名字填 `xiaoshouji-repo`，部署。\n2. 进这个 Worker，点 **Edit code**，把默认代码全删掉，\n   粘贴 `worker.js` 的全部内容，点 **Deploy**。\n3. 部署后你会得到一个地址，形如\n   `https://xiaoshouji-repo.你的子域名.workers.dev`，记下来，\n   等下要填回小手机的仓库设置里。\n\n## 第四步：绑定 D1 和 KV\n\n在 Worker 的 **Settings → Bindings** 里加两条：\n\n- **D1 database**：Variable name 填 `DB`，选第一步建的数据库。\n- **KV namespace**：Variable name 填 `FILES`，选第二步建的命名空间。\n\n## 第五步：建 GitHub OAuth App\n\n（只用昵称登录可以跳过这步和第六步的两个 `GITHUB_` 变量；\n但管理员删任意内容靠 GitHub 账号，建议站长还是配上。）\n\n1. 打开 GitHub → 右上角头像 → **Settings → Developer settings →\n   OAuth Apps → New OAuth App**。\n2. Application name 随便填，如 `小手机仓库`。\n3. Homepage URL 填你的小手机网址，如 `https://arevoid.github.io/xiao-shou-ji/`。\n4. **Authorization callback URL** 填 Worker 地址加 `/auth/callback`，\n   如 `https://xiaoshouji-repo.你的子域名.workers.dev/auth/callback`。\n5. 创建后记下 **Client ID**，点 **Generate a new client secret** 记下 **Client Secret**。\n   Secret 只显示一次，存好；不要发到聊天或公开仓库里。\n\n## 第六步：填环境变量\n\n回到 Worker 的 **Settings → Variables and Secrets**，添加：\n\n| 名字 | 值 | 类型 |\n| --- | --- | --- |\n| `GITHUB_CLIENT_ID` | 上一步的 Client ID | 普通变量 |\n| `GITHUB_CLIENT_SECRET` | 上一步的 Client Secret | **Secret** |\n| `SESSION_SECRET` | 任意一长串随机字符（自己编，越长越好） | **Secret** |\n| `ALLOWED_ORIGINS` | `https://arevoid.github.io`（你的小手机域名，不带路径，必填，不填登录会被拒绝） | 普通变量 |\n| `ADMIN_LOGINS` | 你的 GitHub 用户名（可删任意内容和评论） | 普通变量 |\n\n保存后点 **Deploy** 让配置生效（改变量一般会自动重新部署）。\n\n## 第七步：回小手机填地址\n\n打开小手机 → 仓库 → 右上角人像 → 注册昵称账号或用 GitHub 登录即可分享。\n后端地址默认已预置公共后端；自建的话长按仓库标题（或连点 7 次）打开\n高级设置，填 Worker 地址（`https://xiaoshouji-repo.你的子域名.workers.dev`）\n→ 保存并测试连接。\n\n## 已经部署过旧版后端，怎么升级\n\n只需要把 Worker 代码更新为新版：进 Worker → Edit code → 全选删掉 →\n粘贴新版 `worker.js` → Deploy。`users` 表缺的 `nickname` /\n`password_hash` 两列会在第一个人注册/登录时自动补上，不用手动改表\n（想手动补的 SQL 在 `schema.sql` 开头注释里）；表情包、预设、线下主题\n分类也不用改表。更新前昵称注册/登录、分享这几类会提示后端还没更新；\nGitHub 登录和已登录状态不受影响。\n注意 `ALLOWED_ORIGINS` 要包含所有打开小手机的网址（多个用逗号分隔，\n如 `https://arevoid.github.io,https://ceshiji.3067396832.workers.dev,https://ceshiji.netlify.app`），\n不在白名单里的网址调不了接口，昵称登录也一样。\n\n## 说明\n\n- 分享默认直接公开。想改成先审核再公开，需要在后端加审核状态，\n  以后可以再升级（表里加一个 status 字段即可）。\n- 免费额度：Worker 每天 10 万次请求、D1 每天 500 万行读 / 10 万行写、\n  KV 每天 10 万次读 / 1000 次写。个人和朋友圈规模够用；\n  分享/更新内容会写 KV，写额度是瓶颈，超了当天就发不了新内容，第二天恢复。\n- 内容包上限 6MB，预览图上限 1.5MB，昵称账号头像上限 512KB\n  （前端上传前会先压缩）。\n- 昵称唯一（不分大小写），也不能和已有 GitHub 用户名重名；\n  密码只存 PBKDF2 加盐哈希，不存明文。昵称账号没绑邮箱，\n  忘密码找不回，注册时提醒用户记好。管理员权限只认\n  `ADMIN_LOGINS` 里的 GitHub 账号，昵称账号没有管理权限。\n- `SESSION_SECRET` 换掉后，所有人都要重新登录。\n- 备份：D1 可以在控制台导出；KV 里的内容包没有一键导出，\n  重要作品自己在小手机里也留一份。\n";
 function renderRepoSettings(){
   var r=ensureRepoState();
   var steps="1. Cloudflare 控制台建 D1 数据库，Console 里执行 schema.sql\n"
@@ -51605,9 +52150,9 @@ function renderRepoSettings(){
     +"7. 回到这里填 Worker 地址，保存并测试连接；用户注册昵称账号"
     +"或用 GitHub 登录都能分享\n"
     +"8. 已部署的旧后端：把 Worker 代码更新为新版重新部署后，"
-    +"昵称+头像+密码登录和表情包分类才可用（缺的表列会自动补，"
-    +"不用手动改表）；更新前昵称登录、分享表情包会提示后端还没更新，"
-    +"GitHub 登录不受影响";
+    +"昵称+头像+密码登录和表情包、预设、线下主题分类才可用"
+    +"（缺的表列会自动补，不用手动改表）；更新前昵称登录、分享这几类"
+    +"会提示后端还没更新，GitHub 登录不受影响";
   /* 普通用户只看到账号登录；后端地址、小手机网址、自建部署说明
      藏在高级设置里，长按本页标题或连点 7 次打开。 */
   var account=repoLoggedIn()
@@ -51640,7 +52185,7 @@ function renderRepoSettings(){
     +'<button class="btn-ghost" id="repo-dl-schema">下载建表 SQL</button>'
     +'<button class="btn-ghost" id="repo-dl-readme">下载完整说明</button>'
     +'</div>'
-    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。小手机网址保持默认时，GitHub 登录后自动返回当前打开的网址；填了别的网址则返回那里。分享默认直接公开。已部署的后端需要把 Worker 代码更新为新版后，昵称+头像+密码登录和表情包分类才可用。</p>'
+    +'<p class="hint">默认已预置公共后端，打开仓库即可浏览导入，不用填写或部署；上面的地址可以改，清空保存恢复默认。小手机网址保持默认时，GitHub 登录后自动返回当前打开的网址；填了别的网址则返回那里。分享默认直接公开。已部署的后端需要把 Worker 代码更新为新版后，昵称+头像+密码登录和表情包、预设、线下主题分类才可用。</p>'
     +'<div style="height:11px"></div>'
     +'<button class="btn-ghost" id="repo-advanced-hide">收起高级设置</button>';
   screen.innerHTML=repoHeadHTML("仓库设置","账号",

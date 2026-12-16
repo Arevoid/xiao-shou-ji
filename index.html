@@ -456,7 +456,7 @@
   .field-label{font-size:13px;font-weight:600;color:var(--ink2);margin:16px 2px 8px}
   .field-label:first-child{margin-top:8px}
   .text-input,select.text-input{width:100%;border:none;background:var(--card2);border-radius:14px;padding:12px 14px;font-size:14.5px;outline:none;color:var(--ink);min-height:48px}
-  textarea.field{width:100%;border:none;background:var(--card2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;outline:none;resize:vertical;min-height:74px;color:var(--ink)}
+  textarea.field{width:100%;border:none;background:var(--card2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7;outline:none;resize:none;min-height:74px;color:var(--ink)}
   .text-input:focus,textarea.field:focus{box-shadow:0 0 0 3px var(--focus)}
   .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px}
   input[type="range"]{flex:1;accent-color:var(--blue);height:36px;min-width:0}
@@ -1769,7 +1769,7 @@
   .x-field input[type=text],.x-field input[type=number],.x-field textarea,.x-field select{
     width:100%;border:1px solid var(--xline);border-radius:12px;background:none;padding:12px 13px;
     font-size:15.5px;color:var(--xink);outline:none;font-family:inherit}
-  .x-field textarea{min-height:76px;resize:vertical;line-height:1.5}
+  .x-field textarea{min-height:76px;resize:none;line-height:1.5}
   .x-field input:focus,.x-field textarea:focus,.x-field select:focus{border-color:var(--xblue)}
   .x-field .x-field-hint{font-size:12.5px;color:var(--xink2);margin-top:6px;line-height:1.5}
   .x-field .x-field-err{font-size:12.5px;color:#f4212e;margin-top:6px}
@@ -2075,7 +2075,7 @@
   .forum-compose-title{width:100%;border:none;background:none;outline:none;font-size:19px;font-weight:700;
     color:var(--ink);padding:14px 2px 10px;border-bottom:1px solid var(--line);font-family:inherit}
   .forum-compose-title::placeholder{color:var(--ink3)}
-  .forum-compose-body{width:100%;border:none;background:none;outline:none;resize:vertical;min-height:190px;
+  .forum-compose-body{width:100%;border:none;background:none;outline:none;resize:none;min-height:190px;
     font-size:15.5px;line-height:1.8;color:var(--ink);padding:14px 2px;font-family:inherit}
   .forum-compose-body::placeholder{color:var(--ink3)}
   textarea.field.forum-setting-text{min-height:170px}
@@ -3160,7 +3160,7 @@
   .bt-thumb.contain img{object-fit:contain}
   .bt-thumb svg{width:22px;height:22px}
   .bt-css{width:100%;border:none;background:var(--card2);border-radius:16px;padding:13px 14px;
-    font-size:13px;line-height:1.65;outline:none;resize:vertical;min-height:150px;color:var(--ink);
+    font-size:13px;line-height:1.65;outline:none;resize:none;min-height:150px;color:var(--ink);
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
   .bt-css:focus{box-shadow:0 0 0 3px var(--focus)}
   .bt-ref{margin-top:12px}
@@ -3375,7 +3375,7 @@
   .ws-send:disabled{opacity:.35}
   .ws-code{width:100%;border:none;background:var(--card);border-radius:18px;padding:14px;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
-    line-height:1.65;color:var(--ink);outline:none;resize:vertical;min-height:150px;
+    line-height:1.65;color:var(--ink);outline:none;resize:none;min-height:150px;
     box-shadow:var(--card-shadow);white-space:pre;overflow:auto}
   .ws-code:focus{box-shadow:0 0 0 3px var(--focus)}
   .ws-swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 4px}
@@ -4929,6 +4929,19 @@
     background:#fff;color:#111114;font-size:14px;font-weight:700}
   .pk-cam-save:active{transform:scale(.96)}
   .pk-cam-bar .spacer{width:76px;flex:none}
+  /* 多行输入框自动增高：长文本框随内容长高、最高约 11 行，
+     超出后框内滚动，苹果安卓一致（不再依赖安卓自带的拖拽手柄）。
+     高度由 JS 按行高同步，field-sizing 是支持的浏览器在首帧的兜底；
+     原有 min-height 更高的编辑框（如系统提示）保持原高度。
+     短输入栏（聊天等）不在此列，保持各自原有的高度上限。 */
+  textarea.field,.x-field textarea,.forum-compose-body,.bt-css,.ws-code,.pk-cam-desc{
+    field-sizing:content;overflow-y:auto;overscroll-behavior:contain}
+  textarea.field{max-height:calc(11lh + 24px)}
+  .x-field textarea{max-height:calc(11lh + 26px)}
+  .forum-compose-body{max-height:calc(11lh + 28px)}
+  .bt-css{max-height:calc(11lh + 26px)}
+  .ws-code{max-height:calc(11lh + 28px)}
+  .pk-cam-desc{max-height:min(11lh,38dvh)}
 </style>
 </head>
 <body>
@@ -5823,7 +5836,7 @@ function clearAllMedia(){
 }
 function defaultChatSettings(){
   return {remark:"",wallpaper:"",pinned:false,mute:false,
-    filterBrackets:false,timeAware:false,autoTranslate:false,typingSim:true,typingSpeed:"normal",
+    filterBrackets:false,timeAware:false,autoTranslate:false,typingSim:true,typingSpeed:"normal",notifySound:"",
     proactive:false,proactiveStart:9,proactiveEnd:22,nextProactiveAt:0,
     offlineProactive:false,inviteStart:10,inviteEnd:21,nextInviteAt:0,
     proactiveCall:false,callStart:10,callEnd:21,nextCallAt:0,
@@ -8415,6 +8428,70 @@ window.addEventListener("resize",function(){
   chromeResizeTimer=setTimeout(syncChromeColor,200);
 });
 syncChromeColor();
+/* ================= 多行输入框自动增高 =================
+   长文本框（角色描述、世界书条目、系统提示、CSS/代码编辑等）随内容
+   长高，最高约 11 行，超出后框内滚动；原有 min-height 更高的编辑框
+   保持原高度起步、内容再多也只在框内滚。苹果 Safari 没有安卓的拖拽
+   手柄，靠这里统一接管，两边一致。短输入栏保持各自原有的高度上限
+   不变（聊天/线下/论坛回复等已有自己的增高逻辑；阅读讨论、恋我回帖、
+   仓库评论原本不会增高，在这里按原 max-height 补齐）。 */
+var TA_LONG_SEL="textarea.field,.x-field textarea,.forum-compose-body,"
+  +".bt-css,.ws-code,.pk-cam-desc";
+var TA_SHORT_SEL="#novel-disc-text,#lw-reply-input,#repo-comment-input";
+function taAutoGrow(t){
+  if(!t||t.tagName!=="TEXTAREA"||!t.matches) return;
+  var isLong=t.matches(TA_LONG_SEL);
+  if(!isLong&&!t.matches(TA_SHORT_SEL)) return;
+  /* 还没布局/藏在未打开的面板里时量不准，先跳过，
+     显示后靠 focus/input/toggle 再补 */
+  if(!t.clientWidth) return;
+  var cs=window.getComputedStyle(t);
+  var lh=parseFloat(cs.lineHeight);
+  if(!isFinite(lh)||lh<=0) lh=(parseFloat(cs.fontSize)||14)*1.5;
+  var pad=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+  var border=(parseFloat(cs.borderTopWidth)||0)
+    +(parseFloat(cs.borderBottomWidth)||0);
+  var minH=parseFloat(cs.minHeight)||0;
+  var cap=isLong
+    ?Math.max(minH,Math.round(lh*11+pad+border))
+    :(parseFloat(cs.maxHeight)||110);
+  var atEnd=t.selectionStart!=null&&t.selectionStart>=t.value.length;
+  var prevTop=t.scrollTop;
+  t.style.height="auto";
+  var need=t.scrollHeight+border;
+  t.style.height=Math.min(Math.max(need,minH),cap)+"px";
+  /* 封顶后继续打字：光标在末尾就贴着底部看新行，
+     在中间改字则保持原来的框内滚动位置 */
+  t.scrollTop=atEnd?t.scrollHeight:prevTop;
+}
+function taScanGrow(root){
+  if(!root||root.nodeType!==1) return;
+  if(root.tagName==="TEXTAREA") taAutoGrow(root);
+  if(root.querySelectorAll){
+    var list=root.querySelectorAll(TA_LONG_SEL+","+TA_SHORT_SEL);
+    for(var i=0;i<list.length;i++) taAutoGrow(list[i]);
+  }
+}
+/* 整页重渲染/弹窗打开时，新出现的长文本框按已有内容直接长到合适高度，
+   不用等用户点进去打字 */
+if(window.MutationObserver&&document.body){
+  new MutationObserver(function(muts){
+    for(var i=0;i<muts.length;i++){
+      var added=muts[i].addedNodes;
+      for(var j=0;j<added.length;j++) taScanGrow(added[j]);
+    }
+  }).observe(document.body,{childList:true,subtree:true});
+}
+document.addEventListener("input",function(e){ taAutoGrow(e.target); });
+document.addEventListener("focusin",function(e){ taAutoGrow(e.target); });
+/* 折叠区（高级设置等）展开后，里面的文本框这时才量得到宽度 */
+document.addEventListener("toggle",function(e){ taScanGrow(e.target); },true);
+/* 横竖屏/窗口变宽后换行变了，重新贴合一次 */
+var taGrowResizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(taGrowResizeTimer);
+  taGrowResizeTimer=setTimeout(function(){ taScanGrow(document.body); },150);
+});
 /* ================= 灵动岛 =================
    听歌状态收进顶部黑色胶囊（绿点 +「听歌中」+ 律动条），点按展开成
    封面/歌名/暂停切歌，展开后点歌名打开播放器。位置与开关在系统设置里调；
@@ -12295,6 +12372,118 @@ function setRoomTyping(char,label){
   }
 }
 function delayMs(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+/* ---------- 提示音：线上来消息 / 线下生成新内容 ----------
+   内置 5 个用 WebAudio 现场合成，不占存储；用户上传的存 dataURL，
+   保存时自动抽进 media store（和图片语音同一套机制）。
+   线上每个角色可在聊天设置里单独选（空=跟随默认，off=关闭），
+   线下所有角色统一一个，在设置 · 系统设置里选。 */
+var BUILTIN_SOUNDS=[
+  {id:"ding",name:"叮咚"},
+  {id:"pop",name:"啵"},
+  {id:"bell",name:"风铃"},
+  {id:"marimba",name:"木琴"},
+  {id:"drop",name:"水滴"}
+];
+function notifySoundCfg(){
+  if(!S.settings) S.settings={};
+  var st=S.settings;
+  if(!st.notifySoundOnline) st.notifySoundOnline="ding";
+  if(!st.notifySoundOffline) st.notifySoundOffline="ding";
+  if(!Array.isArray(st.customSounds)) st.customSounds=[];
+  return st;
+}
+function customSoundById(id){
+  var list=notifySoundCfg().customSounds;
+  for(var i=0;i<list.length;i++) if(list[i].id===id) return list[i];
+  return null;
+}
+function notifySoundName(id){
+  if(id==="off") return "关闭";
+  for(var i=0;i<BUILTIN_SOUNDS.length;i++) if(BUILTIN_SOUNDS[i].id===id) return BUILTIN_SOUNDS[i].name;
+  var c=customSoundById(id);
+  return c?c.name:"叮咚";
+}
+/* 选项 HTML：系统设置（线上默认/线下）与聊天设置（每角色）共用。
+   includeFollow 时多一个「跟随默认」。当前值指向已删的自定义音时回落到叮咚/跟随。 */
+function notifySoundOptionsHTML(cur,includeFollow){
+  var cfg=notifySoundCfg();
+  var valid=cur==="off"||(includeFollow&&!cur)
+    ||BUILTIN_SOUNDS.some(function(b){return b.id===cur;})
+    ||!!customSoundById(cur);
+  if(!valid) cur=includeFollow?"":"ding";
+  var out="";
+  if(includeFollow) out+='<option value=""'+(!cur?" selected":"")+'>跟随默认（'+esc(notifySoundName(cfg.notifySoundOnline))+'）</option>';
+  out+='<option value="off"'+(cur==="off"?" selected":"")+'>关闭</option>';
+  BUILTIN_SOUNDS.forEach(function(b){
+    out+='<option value="'+b.id+'"'+(cur===b.id?" selected":"")+'>'+b.name+'</option>';
+  });
+  cfg.customSounds.forEach(function(c){
+    out+='<option value="'+c.id+'"'+(cur===c.id?" selected":"")+'>'+esc(c.name)+'</option>';
+  });
+  return out;
+}
+var notifyAudioCtx=null;
+function notifyCtx(){
+  if(!notifyAudioCtx){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return null;
+    try{ notifyAudioCtx=new AC(); }catch(e){ return null; }
+  }
+  if(notifyAudioCtx.state==="suspended") notifyAudioCtx.resume().catch(function(){});
+  return notifyAudioCtx;
+}
+/* 浏览器要求用户手势后才能出声：第一次点按时把音频上下文解锁，
+   之后生成完成/主动消息的提示音才响得出来 */
+document.addEventListener("pointerdown",function(){ notifyCtx(); },{once:true});
+function notifyTone(ctx,freq,delay,dur,type,peak,slideTo){
+  var t=ctx.currentTime+delay;
+  var osc=ctx.createOscillator(),g=ctx.createGain();
+  osc.type=type||"sine";
+  osc.frequency.setValueAtTime(freq,t);
+  if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak||0.16,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t+dur+0.05);
+}
+function playBuiltinSound(id){
+  var ctx=notifyCtx(); if(!ctx) return;
+  if(id==="ding"){ notifyTone(ctx,1318.5,0,0.32,"sine",0.16); notifyTone(ctx,1046.5,0.13,0.42,"sine",0.16); }
+  else if(id==="pop"){ notifyTone(ctx,540,0,0.13,"sine",0.2,170); }
+  else if(id==="bell"){ notifyTone(ctx,2093,0,0.7,"triangle",0.1); notifyTone(ctx,2637,0.07,0.7,"triangle",0.08); notifyTone(ctx,1568,0.14,0.8,"sine",0.06); }
+  else if(id==="marimba"){ notifyTone(ctx,659.3,0,0.2,"triangle",0.22); notifyTone(ctx,880,0.11,0.26,"triangle",0.22); }
+  else if(id==="drop"){ notifyTone(ctx,880,0,0.16,"sine",0.16,1560); }
+  else { notifyTone(ctx,1318.5,0,0.32,"sine",0.16); notifyTone(ctx,1046.5,0.13,0.42,"sine",0.16); }
+}
+var notifyLastPlayAt=0,notifyCustomAudio={};
+function playNotifySound(id,force){
+  if(!id||id==="off") return;
+  var now=Date.now();
+  if(!force&&now-notifyLastPlayAt<320) return; /* 连发气泡不叠音 */
+  notifyLastPlayAt=now;
+  var custom=customSoundById(id);
+  if(custom&&String(custom.data||"").indexOf("data:")!==0) custom=null; /* 纯文字备份恢复后音频不在，回落叮咚 */
+  if(custom){
+    try{
+      var a=notifyCustomAudio[id];
+      if(!a||a.src!==custom.data){ a=new Audio(custom.data); notifyCustomAudio[id]=a; }
+      a.currentTime=0;
+      var p=a.play(); if(p&&p.catch) p.catch(function(){});
+    }catch(e){}
+    return;
+  }
+  playBuiltinSound(id);
+}
+/* 线上：该角色的设置优先，空则跟随默认；消息免打扰时不响 */
+function playCharNotifySound(char){
+  if(!char||cs(char).mute) return;
+  var id=cs(char).notifySound||notifySoundCfg().notifySoundOnline;
+  playNotifySound(id);
+}
+function playOfflineNotifySound(){
+  playNotifySound(notifySoundCfg().notifySoundOffline);
+}
 /* 模拟真人打字：回复逐条弹出，每条弹出前先停在「正在输入」，
    间隔按这条的长度算——短句快（约 0.4 秒），长句慢，正常速度封顶约 2 秒，
    再带一点随机抖动，不像节拍器。第一条在生成期间已经「打」了一阵，
@@ -12469,7 +12658,7 @@ function deliverAssistantItems(char,items,flags,opts){
           itemFlags.innerVoice=innerVoice;
         }
         return materializeAssistantItem(char,it,itemFlags).then(function(msg){
-          if(msg) delivered.push(msg);
+          if(msg){ delivered.push(msg); playCharNotifySound(char); }
         });
       });
     });
@@ -16973,7 +17162,7 @@ function deliverGroupItems(group,member,items,opts){
         var itemFlags={};
         if(idx===0&&innerVoice) itemFlags.innerVoice=innerVoice;
         return materializeGroupItem(group,member,it,itemFlags).then(function(msg){
-          if(msg) delivered.push(msg);
+          if(msg){ delivered.push(msg); playCharNotifySound(member); }
         });
       });
     });
@@ -17592,6 +17781,12 @@ function renderChatSettings(charId,keepScroll){
         return '<option value="'+o[0]+'"'+((st.typingSpeed||"normal")===o[0]?" selected":"")+'>'+o[1]+'</option>';
       }).join("")
     +'</select></div>'
+    +'<div class="row"><div class="r-main"><div class="r-title">提示音</div>'
+    +'<div class="r-sub">这个角色来消息时播放</div></div>'
+    +'<select class="text-input freq-select" id="cs-notify-sound" aria-label="提示音" style="width:132px">'
+    +notifySoundOptionsHTML(st.notifySound||"",true)
+    +'</select>'
+    +'<button class="btn-ghost" id="cs-notify-preview" style="width:auto;padding:0 14px;flex:none;margin-left:8px">试听</button></div>'
     +'</div>'
     /* 主动联系 */
     +'<div class="label">主动联系</div><div class="group">'
@@ -17760,6 +17955,21 @@ function renderChatSettings(charId,keepScroll){
   if(typingSpeedSel) typingSpeedSel.addEventListener("change",function(e){
     st.typingSpeed=e.target.value; save();
     toast("打字速度已设为"+({slow:"慢一点",normal:"正常",fast:"快一点"}[st.typingSpeed]||"正常"));
+  });
+  var notifySoundSel=$("#cs-notify-sound");
+  if(notifySoundSel) notifySoundSel.addEventListener("change",function(e){
+    st.notifySound=e.target.value; save();
+    var eff=st.notifySound||notifySoundCfg().notifySoundOnline;
+    if(eff!=="off") playNotifySound(eff,true);
+    toast(st.notifySound
+      ?(st.notifySound==="off"?"这个角色来消息不再响":"这个角色的提示音已设为「"+notifySoundName(st.notifySound)+"」")
+      :"这个角色跟随默认提示音");
+  });
+  var notifyPreview=$("#cs-notify-preview");
+  if(notifyPreview) notifyPreview.addEventListener("click",function(){
+    var eff=st.notifySound||notifySoundCfg().notifySoundOnline;
+    if(eff==="off"){ toast("提示音已关闭"); return; }
+    playNotifySound(eff,true);
   });
   var altFreqSel=$("#cs-alt-freq");
   if(altFreqSel) altFreqSel.addEventListener("change",function(e){
@@ -22642,6 +22852,7 @@ logOfflineSegmentMemory(story,seg);
 }
 story.updatedAt=Date.now(); save();
 renderOfflineStory(isRegen);
+playOfflineNotifySound();
 /* 不再自动调用 API 整理摘要：需要时在剧情菜单里手动点「整理摘要」 */
 }).catch(function(err){
 var aborted=err&&(err.name==="AbortError"||/abort/i.test(err.message||""));
@@ -25497,6 +25708,27 @@ screen.innerHTML=settingsHead("系统设置","外观与通知")
 +'<button class="switch'+(S.settings.notify?" on":"")+'" id="set-notify" aria-label="允许通知开关"></button></div>'
 +'<div class="row"><div class="r-main"><div class="r-title">角色主动联系</div><div class="r-sub">在每个聊天的设置里按角色开启主动消息、线下邀约与来电，并设置时间段</div></div></div>'
 +'</div>'
++'<div class="label">提示音</div><div class="group">'
++'<div class="row"><div class="r-main"><div class="r-title">线上默认</div>'
++'<div class="r-sub">角色没单独设置时用这个</div></div>'
++'<select class="text-input freq-select" id="set-sound-online" aria-label="线上默认提示音" style="width:132px">'
++notifySoundOptionsHTML(notifySoundCfg().notifySoundOnline,false)
++'</select>'
++'<button class="btn-ghost" id="set-sound-online-preview" style="width:auto;padding:0 14px;flex:none;margin-left:8px">试听</button></div>'
++'<div class="row"><div class="r-main"><div class="r-title">线下</div>'
++'<div class="r-sub">生成新内容时播放，所有角色统一</div></div>'
++'<select class="text-input freq-select" id="set-sound-offline" aria-label="线下提示音" style="width:132px">'
++notifySoundOptionsHTML(notifySoundCfg().notifySoundOffline,false)
++'</select>'
++'<button class="btn-ghost" id="set-sound-offline-preview" style="width:auto;padding:0 14px;flex:none;margin-left:8px">试听</button></div>'
++notifySoundCfg().customSounds.map(function(c){
+return '<div class="row"><div class="r-main"><div class="r-title">'+esc(c.name)+'</div>'
++'<div class="r-sub">我上传的提示音</div></div>'
++'<button class="btn-ghost" data-sound-preview="'+c.id+'" style="width:auto;padding:0 14px;flex:none">试听</button>'
++'<button class="btn-ghost" data-sound-delete="'+c.id+'" style="width:auto;padding:0 14px;flex:none;margin-left:8px;color:var(--danger)">删除</button></div>';
+}).join("")
++'</div>'
++'<button class="btn-ghost" id="set-sound-upload" style="margin-bottom:4px">上传我的提示音</button>'
 +'<div class="label">安装到桌面</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">小手机 PWA</div><div class="r-sub" id="pwa-status">'+esc(pwaStatusText())+'</div></div>'
 +(window.__deferredInstall&&!isStandaloneApp()?'<button class="link-text" id="pwa-install">安装</button>':"")
@@ -25515,6 +25747,71 @@ renderSettings();
 });
 });
 bindSettingSwitch("#set-notify","notify");
+var soundOnlineSel=$("#set-sound-online");
+if(soundOnlineSel) soundOnlineSel.addEventListener("change",function(e){
+notifySoundCfg().notifySoundOnline=e.target.value; save();
+if(e.target.value!=="off") playNotifySound(e.target.value,true);
+toast(e.target.value==="off"?"线上提示音已关闭":"线上默认提示音已设为「"+notifySoundName(e.target.value)+"」");
+});
+var soundOfflineSel=$("#set-sound-offline");
+if(soundOfflineSel) soundOfflineSel.addEventListener("change",function(e){
+notifySoundCfg().notifySoundOffline=e.target.value; save();
+if(e.target.value!=="off") playNotifySound(e.target.value,true);
+toast(e.target.value==="off"?"线下提示音已关闭":"线下提示音已设为「"+notifySoundName(e.target.value)+"」");
+});
+var soundOnlinePreview=$("#set-sound-online-preview");
+if(soundOnlinePreview) soundOnlinePreview.addEventListener("click",function(){
+var id=notifySoundCfg().notifySoundOnline;
+if(id==="off"){ toast("提示音已关闭"); return; }
+playNotifySound(id,true);
+});
+var soundOfflinePreview=$("#set-sound-offline-preview");
+if(soundOfflinePreview) soundOfflinePreview.addEventListener("click",function(){
+var id=notifySoundCfg().notifySoundOffline;
+if(id==="off"){ toast("提示音已关闭"); return; }
+playNotifySound(id,true);
+});
+$all("[data-sound-preview]",screen).forEach(function(el){
+el.addEventListener("click",function(){ playNotifySound(el.getAttribute("data-sound-preview"),true); });
+});
+$all("[data-sound-delete]",screen).forEach(function(el){
+el.addEventListener("click",function(){
+var id=el.getAttribute("data-sound-delete");
+var cfg=notifySoundCfg();
+var gone=customSoundById(id);
+cfg.customSounds=cfg.customSounds.filter(function(c){return c.id!==id;});
+if(cfg.notifySoundOnline===id) cfg.notifySoundOnline="ding";
+if(cfg.notifySoundOffline===id) cfg.notifySoundOffline="ding";
+(S.characters||[]).forEach(function(c){
+if(c.chatSettings&&c.chatSettings.notifySound===id) c.chatSettings.notifySound="";
+});
+delete notifyCustomAudio[id];
+save(); renderSettings();
+toast("已删除提示音「"+(gone?gone.name:"")+"」");
+});
+});
+var soundUpload=$("#set-sound-upload");
+if(soundUpload) soundUpload.addEventListener("click",function(){
+pickFile("audio/*",function(f){
+if(f.size>3*1024*1024){ toast("提示音文件太大了，选 3MB 以内的短音频"); return; }
+var reader=new FileReader();
+reader.onload=function(){
+var data=String(reader.result||"");
+if(data.indexOf("data:audio")!==0&&data.indexOf("data:application/octet-stream")!==0){
+toast("这个文件读不出音频，换一个试试"); return;
+}
+var name=String(f.name||"").replace(/\.[^.]+$/,"").trim().slice(0,24)
+||("我的提示音 "+(notifySoundCfg().customSounds.length+1));
+var item={id:uid("snd"),name:name,data:data};
+notifySoundCfg().customSounds.push(item);
+save(); renderSettings();
+playNotifySound(item.id,true);
+toast("已添加提示音「"+name+"」，在上面的选择里就能用");
+};
+reader.onerror=function(){ toast("读取失败，换一个文件试试"); };
+reader.readAsDataURL(f);
+});
+});
 var islandOnBtn=$("#set-island-on");
 if(islandOnBtn) islandOnBtn.addEventListener("click",function(ev){
 ev.currentTarget.classList.toggle("on");

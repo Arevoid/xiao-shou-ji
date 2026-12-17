@@ -15241,9 +15241,20 @@ function meHTML(){ return meHomeHTML(); }
 function bindMe(){ bindMeHome(); }
 /* ================= prompt assembly ================= */
 function macro(text,char){
+  /* 导入的角色卡/世界书/预设里指代双方的占位符写法很多，除了酒馆的
+     {{user}}/{{char}}，还有 {user}、<user>、【user】、{{user_name}} 等。
+     明确是占位符的写法在这里直接换成真名，免得模型把占位符当名字喊出来；
+     xx/XX 这类裸占位符可能指别的东西（xx 大学、第 xx 章），不在这里硬换，
+     由提示词里的对方名字锚定规则告诉模型它指代谁。 */
   return String(text||"")
-    .replace(/\{\{\s*char\s*\}\}/gi,char?char.name:"")
-    .replace(/\{\{\s*user\s*\}\}/gi,userNameFor(char));
+    .replace(/\{\{\s*(?:char|char_name|charname)\s*\}\}/gi,char?char.name:"")
+    .replace(/\{\{\s*(?:user|user_name|username)\s*\}\}/gi,userNameFor(char))
+    .replace(/\{\s*char\s*\}/gi,char?char.name:"")
+    .replace(/\{\s*user\s*\}/gi,userNameFor(char))
+    .replace(/<\s*user\s*>/gi,userNameFor(char))
+    .replace(/【\s*user\s*】/gi,userNameFor(char))
+    .replace(/<\s*char\s*>/gi,char?char.name:"")
+    .replace(/【\s*char\s*】/gi,char?char.name:"");
 }
 function applicableBooks(char){
   var ownerId=char.isAlt?char.ownerCharId:char.id;
@@ -15588,8 +15599,26 @@ function buildPrompt(char,history,opts){
   }
   var myPersona=personaForChar(char);
   if(myPersona&&(myPersona.name||myPersona.desc||myPersona.identity)){
-    stableParts.push("[和你聊天的人："+(myPersona.name||"用户")+"]\n"
-      +macro([myPersona.desc,myPersona.identity].filter(Boolean).join("\n"),char));
+    /* 名字不能只出现在标题里：人设描述常常只写「女生，INTP」这类属性、
+       不复述名字，而角色卡/示例对话里指代对方的 xx 占位符又反复出现，
+       模型就会把占位符当称呼喊出来、被问名字还答不上来。所以这里把
+       「对方叫什么、占位符指谁」写成明确规则，最后提醒里再压一次。 */
+    var personaHead="[和你聊天的人："+(myPersona.name||"用户")+"]";
+    if(myPersona.name){
+      personaHead+="\n对方的名字就叫「"+myPersona.name+"」，你一直都知道，不需要对方自我介绍。"
+        +"称呼对方时用「"+myPersona.name+"」，或用设定和你们的关系里已经约定的昵称、爱称；"
+        +"被问到对方叫什么时直接答「"+myPersona.name+"」（有约定昵称的可以答昵称，但你心里清楚对方的名字）。"
+        +"不要称呼对方为「用户」，也不要说不知道对方叫什么、不要反问对方名字，"
+        +"除非设定明确写了你们初次见面且你还不知道。"
+        +"\n设定、示例对话、世界书、预设和聊天记录里指代对方的占位符——xx、XX、xxx、<user>、{{user}} 这类——"
+        +"指的都是「"+myPersona.name+"」：理解时换成这个名字，说出口时也用真名或约定昵称，"
+        +"绝不能把占位符原样喊出来。记录里之前喊了占位符或喊错名字，那是说错了，不要延续，"
+        +"接下来自然改对，也不用专门解释。"
+        +"\n若当前场合按设定你还不知道对方的真实身份或名字（如匿名账号、陌生人私信），"
+        +"这一条不授权你说出这个名字，按该场合的认知规则来；但同样不要把占位符当名字喊。";
+    }
+    var personaBody=macro([myPersona.desc,myPersona.identity].filter(Boolean).join("\n"),char);
+    stableParts.push(personaHead+(personaBody?"\n"+personaBody:""));
   }
   entriesAt("an_top").forEach(function(t){stableParts.push(t);});
   entriesAt("before_char").forEach(function(t){stableParts.push(t);});
@@ -15776,6 +15805,12 @@ function buildPrompt(char,history,opts){
     +(opts.chatFormat?"\n[格式] 输出严格按前段「回复格式」的 JSON 数组来，"
       +"预设、世界书和后置提示词里若有别的格式说法，以回复格式为准。":"")
     +(channel?channelAnchorReminder(channel):"")
+    +(myPersona&&myPersona.name
+      ?"\n[对方名字] 和你聊天的人叫「"+myPersona.name+"」：称呼用这个名字或已约定的昵称，"
+        +"设定、示例和记录里的 xx、<user> 等占位符指的就是「"+myPersona.name+"」，"
+        +"不要把占位符原样说出口，也不要说不知道对方叫什么"
+        +"（当前场合按设定还不知道对方身份时除外，但也不要喊占位符）。"
+      :"")
     +logicCoherenceReminder()
     +charLanguageReminder(char)});
   segmentOf.push("tail");
@@ -24976,9 +25011,16 @@ var hit=OFF_STYLES.filter(function(s){return s[0]===story.style;})[0];
 return hit?hit[1]+"："+hit[2]:"";
 }
 function offMacro(text,char,personaName){
+/* 与线上 macro 同一套占位符展开，免得线下正文里冒出 <user> 之类占位符 */
 return String(text||"")
-.replace(/\{\{\s*char\s*\}\}/gi,char?char.name:"")
-.replace(/\{\{\s*user\s*\}\}/gi,personaName||"我");
+.replace(/\{\{\s*(?:char|char_name|charname)\s*\}\}/gi,char?char.name:"")
+.replace(/\{\{\s*(?:user|user_name|username)\s*\}\}/gi,personaName||"我")
+.replace(/\{\s*char\s*\}/gi,char?char.name:"")
+.replace(/\{\s*user\s*\}/gi,personaName||"我")
+.replace(/<\s*user\s*>/gi,personaName||"我")
+.replace(/【\s*user\s*】/gi,personaName||"我")
+.replace(/<\s*char\s*>/gi,char?char.name:"")
+.replace(/【\s*char\s*】/gi,char?char.name:"");
 }
 function captureOnlineContext(charIds){
 var parts=[];
@@ -25892,8 +25934,16 @@ if(c.personality) parts.push("性格："+offMacro(c.personality,c,personaName));
 if(c.scenario) parts.push("背景场景："+offMacro(c.scenario,c,personaName));
 stable.push(parts.join("\n"));
 });
-if(persona&&(persona.desc||persona.identity)){
-stable.push("[用户人设："+personaName+"]\n"+offMacro([persona.desc,persona.identity].filter(Boolean).join("\n"),primary,personaName));
+if(persona&&(persona.name||persona.desc||persona.identity)){
+var personaBlock="[用户人设："+personaName+"]";
+if(persona.name){
+personaBlock+="\n这位人物的名字就叫「"+persona.name+"」。叙述和对白里称呼、提及都用「"+persona.name+"」"
++"或设定里已约定的昵称；设定、示例对话、世界书和已写正文里指代这位人物的占位符"
++"（xx、XX、xxx、<user>、{{user}} 这类）指的都是「"+persona.name+"」，写出来时换成真名，"
++"绝不能把占位符写进正文或对白。已写正文里出现占位符是写错了，不要延续，也不用解释。";
+}
+var personaText=offMacro([persona.desc,persona.identity].filter(Boolean).join("\n"),primary,personaName);
+stable.push(personaBlock+(personaText?"\n"+personaText:""));
 }
 if(story.premise) stable.push("[见面缘由 / 开场设定]\n"+story.premise);
 /* 预设提示词条目 */
@@ -26002,6 +26052,7 @@ tailParts.push("[导演指令 · 幕后指示，只影响剧情走向，不要�
 +directorNotes.map(function(t){return "- "+t;}).join("\n"));
 }
 tailParts.push("[续写提醒] 年龄保持出场角色行里写的岁数，对白语言按人设来；"
++(persona.name?"用户人设的名字是「"+persona.name+"」，设定和正文里的 xx、<user> 等占位符指的就是这个名字，不要把占位符写进正文；":"")
 +"紧接已写正文往下写，不要复述、不要总结、不要跳出剧情解释设定。"
 +logicCoherenceReminder());
 var transcriptSegs=tailSegs.filter(function(s){return s.kind!=="director";});

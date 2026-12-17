@@ -7063,6 +7063,10 @@ function miniMsgContentHTML(t,m){
       +(m.inviteNote?'<span class="mi-meta">'+esc(m.inviteNote)+'</span>':"")
       +(m.status==="accepted"
         ?'<span class="mi-meta">已接受邀约</span>'
+          +'<span class="mi-actions"><button class="mi-accept" data-mini-invite-open="'+esc(m.id)+'">'
+          +((typeof findInviteStory==="function"&&findInviteStory(t.char,m))
+            ?"去线下继续见面剧情":"去线下开始见面剧情")
+          +'</button></span>'
         :(m.status==="declined"
           ?'<span class="mi-meta">已婉拒</span>'
           :'<span class="mi-actions">'
@@ -7348,6 +7352,12 @@ function bindMiniMsgActions(t){
         respondOfflineInvite(t.char,m,false);
         refreshMiniChat();
       }
+    });
+  });
+  $all("[data-mini-invite-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=miniFindMsg(t,el.getAttribute("data-mini-invite-open"));
+      if(m&&t.kind==="char"){ closeMiniChat(); openOfflineFromInvite(t.char,m); }
     });
   });
 }
@@ -17711,7 +17721,10 @@ function msgHTML(char,m,idx,opts){
       +(m.inviteNote?'<span class="invite-note" style="display:block">'+esc(m.inviteNote)+'</span>':"")
       +(m.status==="accepted"
         ? '<span class="invite-status accepted" style="display:block">已接受邀约</span>'
-          +'<span class="invite-actions single"><button class="invite-accept" data-invite-open="'+idx+'">去线下开始见面剧情</button></span>'
+          +'<span class="invite-actions single"><button class="invite-accept" data-invite-open="'+idx+'">'
+          +((typeof findInviteStory==="function"&&findInviteStory(char,m))
+            ?"去线下继续见面剧情":"去线下开始见面剧情")
+          +'</button></span>'
         : m.status==="declined"
           ? '<span class="invite-status" style="display:block">已婉拒</span>'
           : '<span class="invite-actions"><button class="invite-accept" data-invite-accept="'+idx+'">接受邀约</button>'
@@ -21943,8 +21956,9 @@ function sendOfflineInvite(char,reason,prepared){
     });
 }
 function openInviteModal(char,m){
+  if(m.status==="accepted"){ openOfflineFromInvite(char,m); return; }
   if(m.status!=="pending"){
-    toast(m.status==="accepted"?"这个邀约你已经接受了":"这个邀约你已经婉拒了");
+    toast("这个邀约你已经婉拒了");
     return;
   }
   var meta=[m.inviteTime,m.invitePlace].filter(Boolean).join(" · ");
@@ -21959,15 +21973,70 @@ function openInviteModal(char,m){
   $("#invite-accept").addEventListener("click",function(){ closeModal(); respondOfflineInvite(char,m,true); });
   $("#invite-decline").addEventListener("click",function(){ closeModal(); respondOfflineInvite(char,m,false); });
 }
+function invitePremise(char,m){
+  return char.name+" 主动邀请"+userNameFor(char)+"线下见面："+(m.inviteTitle||"线下见面")
+    +(m.inviteTime?"，时间："+m.inviteTime:"")+(m.invitePlace?"，地点："+m.invitePlace:"")
+    +(m.inviteNote?"。他说：「"+m.inviteNote+"」":"")
+    +"。"+userNameFor(char)+"已经接受了邀约，现在到了见面的时候。";
+}
+/* 这张邀约卡对应的线下剧情：新数据靠存下的关联 id；旧数据没存
+   关联，按开场设定原文认领，设定改过再按接受时间+角色+地点找
+   接受之后建的最早一段。找不到返回 null（还没建，走新建表单）。 */
+function findInviteStory(char,m){
+  if(!char||!m||m.status!=="accepted") return null;
+  ensureOfflineStories();
+  if(m.offlineStoryId){
+    var linked=offStoryById(m.offlineStoryId);
+    if(linked) return linked;
+  }
+  if(m.inviteStoryGone) return null;
+  var byRef=S.offlineStories.filter(function(s){
+    return s.inviteMsgId&&s.inviteMsgId===m.id;
+  })[0];
+  if(byRef) return byRef;
+  var since=m.respondedAt?m.respondedAt-1000:0;
+  var premise=invitePremise(char,m);
+  var exact=S.offlineStories.filter(function(s){
+    return (s.charIds||[]).indexOf(char.id)>=0
+      &&s.premise===premise
+      &&(!since||(s.createdAt||0)>=since);
+  }).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);});
+  if(exact.length) return exact[0];
+  if(!since) return null;
+  var cands=S.offlineStories.filter(function(s){
+    return (s.charIds||[]).indexOf(char.id)>=0
+      &&(s.createdAt||0)>=since
+      &&(!m.invitePlace||s.place===m.invitePlace)
+      &&(m.invitePlace||(s.premise||"").indexOf(m.inviteTitle||"线下见面")>=0);
+  }).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0);});
+  return cands[0]||null;
+}
 function openOfflineFromInvite(char,m){
+  /* 已接受且剧情已建好：直接跳到那一段线下页面，不再新建 */
+  var story=findInviteStory(char,m);
+  if(story){
+    if(m.offlineStoryId!==story.id||story.inviteMsgId!==m.id){
+      m.offlineStoryId=story.id;
+      story.inviteCharId=char.id;
+      story.inviteMsgId=m.id;
+      delete m.inviteStoryGone;
+      save();
+    }
+    if(!(nav.app==="offline"&&offUI.view==="story"&&offUI.storyId===story.id))
+      navPushReturn("offline:story:"+story.id);
+    offUI.storyId=story.id; offUI.view="story";
+    offUI.selectedSeg=""; offUI.draft=""; offUI.mode="action";
+    nav.app="offline";
+    navLeaveCleanup("offline");
+    renderOffline();
+    return;
+  }
   openOfflineNew({
     charIds:[char.id],
     personaId:cs(char).personaId||S.activePersonaId||"",
     place:m.invitePlace||"",timeText:m.inviteTime||"",
-    premise:char.name+" 主动邀请"+userNameFor(char)+"线下见面："+(m.inviteTitle||"线下见面")
-      +(m.inviteTime?"，时间："+m.inviteTime:"")+(m.invitePlace?"，地点："+m.invitePlace:"")
-      +(m.inviteNote?"。他说：「"+m.inviteNote+"」":"")
-      +"。"+userNameFor(char)+"已经接受了邀约，现在到了见面的时候。"
+    premise:invitePremise(char,m),
+    inviteCharId:char.id,inviteMsgId:m.id
   });
 }
 function respondOfflineInvite(char,m,accept){
@@ -25846,7 +25915,8 @@ premise:prefill.premise||"",viewpoint:"third",length:"mid",
 style:"novel",customStyle:"",presetId:"follow",
 bookIds:null,booksTouched:false,
 includeChat:true,includeMemory:true,sideStory:!!prefill.sideStory,
-openingMode:"ai",openingText:""
+openingMode:"ai",openingText:"",
+inviteCharId:prefill.inviteCharId||"",inviteMsgId:prefill.inviteMsgId||""
 };
 }
 function openOfflineNew(prefill){
@@ -26005,6 +26075,15 @@ var texts=[story.summary];
 texts=texts.concat(offlineSegTexts(seg));
 });
 S.offlineStories=S.offlineStories.filter(function(x){return x.id!==story.id;});
+/* 邀约卡的关联一起断开：之后点卡片重新走新建，不跳到别的剧情 */
+Object.keys(S.chats||{}).forEach(function(cid){
+(S.chats[cid]||[]).forEach(function(x){
+if(x.offlineStoryId===story.id||(story.inviteMsgId&&x.id===story.inviteMsgId)){
+delete x.offlineStoryId;
+x.inviteStoryGone=true;
+}
+});
+});
 if(hasMemory||!story.sideStory){
 purgeMemoryForDeleted({refIds:segIds,texts:texts.filter(Boolean),
 titles:["线下见面《"+offTitle(story)+"》"],charIds:story.charIds||[]});
@@ -26213,9 +26292,17 @@ bookIds:(d.bookIds||[]).slice(),
 includeChat:d.includeChat,includeMemory:d.includeMemory,sideStory:!!d.sideStory,
 onlineContext:(!d.sideStory&&d.includeChat)?captureOnlineContext(d.charIds):"",
 archived:false,summary:"",summaryThroughId:"",
+inviteCharId:d.inviteCharId||"",inviteMsgId:d.inviteMsgId||"",
 segments:[],createdAt:Date.now(),updatedAt:Date.now()
 };
 S.offlineStories.unshift(story);
+/* 从邀约卡建的剧情和卡片互相记下关联，之后点卡片直接跳回来 */
+if(d.inviteMsgId){
+var invMsg=(S.chats[d.inviteCharId]||[]).filter(function(x){
+return x.id===d.inviteMsgId;
+})[0];
+if(invMsg){ invMsg.offlineStoryId=story.id; delete invMsg.inviteStoryGone;}
+}
 navRetargetReturn("offline:new","offline:story:"+story.id);
 offUI.storyId=story.id; offUI.view="story"; offUI.draft=""; offUI.mode="action"; offUI.selectedSeg="";
 if(d.openingMode==="write"&&d.openingText.trim()){
@@ -26277,15 +26364,44 @@ actions='<div class="off-seg-actions">'
 return '<div class="off-seg off-seg-'+seg.kind+(selected?" selected":"")+'" data-seg="'+seg.id
 +'" data-kind="'+seg.kind+'">'+body+actions+'</div>';
 }
-/* 新生成段落的开头停在滚动区顶部下方一小段（留约两行上文），
-   正文在下方继续长，不把开头顶出屏幕；只向下滚，绝不向上拽。
-   内容还不够高、滚不到目标位置时返回 false，流式时继续补。 */
+/* 新生成段落的开头停在上条信息下面：上条正文末尾留约 5 行，
+   中间隔着的导演指令/场景标记整块也留在新段上方，不把上文
+   顶出屏幕；正文在下方继续长。只向下滚，绝不向上拽。内容还
+   不够高、滚不到目标位置时返回 false，流式时继续补。 */
 function offAnchorSeg(segId){
 var sc=$("#off-scroll"); if(!sc) return false;
 var el=sc.querySelector('[data-seg="'+segId+'"]'); if(!el) return false;
-var gap=Math.max(36,Math.min(84,Math.round(sc.clientHeight*0.12)));
+/* 往上找最近一段正文（叙述/用户行动），导演指令等短标记不算 */
+var prev=el.previousElementSibling,prevText=null;
+while(prev){
+if(prev.getAttribute&&prev.getAttribute("data-seg")){
+var pk=prev.getAttribute("data-kind");
+if(pk==="narration"||pk==="user"){ prevText=prev; break;}
+}
+prev=prev.previousElementSibling;
+}
+/* 行高按实际渲染取，线下美化改了字号行高也跟得上 */
+var para=null;
+if(prevText){
+var ps=prevText.querySelectorAll(".off-para");
+if(ps.length) para=ps[ps.length-1];
+}
+if(!para) para=el.querySelector(".off-para");
+var lh=32;
+if(para&&window.getComputedStyle){
+var pcs=getComputedStyle(para);
+var lhNum=parseFloat(pcs.lineHeight);
+if(!(lhNum>0)) lhNum=parseFloat(pcs.fontSize)*1.95;
+if(lhNum>0) lh=lhNum;
+}
+var elTop=el.getBoundingClientRect().top;
+var gap=lh*5;
+if(prevText) gap+=Math.max(0,elTop-prevText.getBoundingClientRect().bottom);
+else gap+=16;
+/* 矮屏（横屏）别把新段开头压到贴底：最多占滚动区一半多一点 */
+gap=Math.min(gap,Math.max(lh*2,Math.round(sc.clientHeight*0.55)));
 var target=sc.scrollTop
-+el.getBoundingClientRect().top-sc.getBoundingClientRect().top-gap;
++elTop-sc.getBoundingClientRect().top-gap;
 if(target<=sc.scrollTop+1) return true;
 var max=Math.max(0,sc.scrollHeight-sc.clientHeight);
 sc.scrollTop=Math.max(0,Math.min(max,target));
@@ -26535,6 +26651,8 @@ story.segments.forEach(function(s,i){ if(s.id===story.summaryThroughId) throughI
 if(throughIdx<0||throughIdx>idx){ copied.summary=""; copied.summaryThroughId="";}
 else copied.summaryThroughId=copied.segments[throughIdx].id;
 copied.archived=false;
+/* 分支不是邀约卡对应的那一段，不继承邀约关联 */
+copied.inviteCharId=""; copied.inviteMsgId="";
 copied.createdAt=Date.now(); copied.updatedAt=Date.now();
 S.offlineStories.unshift(copied);
 save();

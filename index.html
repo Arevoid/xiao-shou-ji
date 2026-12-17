@@ -4646,6 +4646,34 @@
   .lw-batch-del{flex:none;width:36px;height:36px;border-radius:50%;display:flex;
     align-items:center;justify-content:center;background:var(--card);color:var(--ink2)}
   .lw-batch-del svg{width:17px;height:17px}
+  /* ================= 关系网 app ================= */
+  .rel-hero{display:flex;gap:14px;align-items:center;padding:6px 4px 2px}
+  .rel-hero .avatar{width:58px;height:58px;border-radius:20px;font-size:23px;flex:none}
+  .rel-hero h3{font-size:20px;font-weight:700;margin:0}
+  .rel-hero p{font-size:13px;color:var(--ink3);margin:3px 0 0;line-height:1.5}
+  .rel-row{width:100%;text-align:left;background:none}
+  .rel-row .avatar{width:46px;height:46px;border-radius:16px;font-size:18px;flex:none}
+  .rel-tag{font-size:11.5px;color:var(--ink2);background:var(--card2);border-radius:999px;padding:3px 9px;flex:none;white-space:nowrap}
+  .rel-tag.on{color:var(--blue)}
+  .rel-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin:2px 0 6px}
+  .rel-actions button{min-height:48px;border-radius:999px;font-size:14.5px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;gap:7px}
+  .rel-actions button svg{width:17px;height:17px}
+  .rel-actions button[disabled]{opacity:.55}
+  .rel-gen{background:var(--accent);color:var(--on-accent)}
+  .rel-add{background:var(--card);color:var(--ink);box-shadow:var(--card-shadow)}
+  .rel-spin{width:15px;height:15px;border-radius:50%;flex:none;
+    border:2px solid currentColor;border-top-color:transparent;animation:relspin .7s linear infinite}
+  @keyframes relspin{to{transform:rotate(360deg)}}
+  .rel-know-opts{display:flex;flex-direction:column;gap:9px;margin:14px 0 4px}
+  .rel-know-opts button{min-height:48px;border-radius:16px;background:var(--card2);
+    color:var(--ink);font-size:14.5px;font-weight:600;padding:10px 14px;text-align:left}
+  .rel-know-opts button.on{background:var(--accent);color:var(--on-accent)}
+  .rel-know-opts button.danger{color:var(--danger)}
+  /* 动态评论：回复对象与回复按钮 */
+  .comment .cmt-to{color:var(--ink3)}
+  .cmt-reply-btn{font-size:12px;color:var(--ink3);margin-left:8px;padding:2px 4px;flex:none}
+  .comment-box .cmt-cancel-reply{font-size:12.5px;color:var(--ink3);flex:none;padding:4px 2px}
   /* ================= 查手机 app =================
      每个角色一部专属手机：锁屏密码、他自己的桌面与八个应用。
      与我/X/论坛/音乐/相册里已有的真实记录同步显示；他和家人朋友的
@@ -5632,6 +5660,7 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
   minimize:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5H3"/><path d="m3 3 6 6"/><path d="M16 21v-5h5"/><path d="m21 21-6-6"/></svg>',
   youtube:'<svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="currentColor"/><path d="M10 9.2v5.6L15.2 12z" fill="#fff"/></svg>',
+  relations:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.6"/><circle cx="4.5" cy="18.5" r="2.6"/><circle cx="19.5" cy="18.5" r="2.6"/><path d="M10.6 7.2 6.2 16.2M13.4 7.2l4.4 9M7.1 18.5h9.8"/></svg>',
   sendPlane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>'
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -5728,7 +5757,7 @@ function emptyState(){
     personas:[], activePersonaId:"", masks:[],
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, relations:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024",novelai:defaultNovelAiCfg()},
@@ -8623,6 +8652,7 @@ function navUIForApp(app){
   if(app==="beauty"&&typeof beautyUI!=="undefined") return beautyUI;
   if(app==="workshop"&&typeof workshopUI!=="undefined") return workshopUI;
   if(app==="peek"&&typeof peekUI!=="undefined") return peekUI;
+  if(app==="relations"&&typeof relUI!=="undefined") return relUI;
   if(app==="lianwo"&&typeof lwUI!=="undefined") return lwUI;
   if(app==="repo"&&typeof repoUI!=="undefined") return repoUI;
   if(app==="youtube"&&typeof ytUI!=="undefined") return ytUI;
@@ -8857,6 +8887,7 @@ function goApp(app,opts){
   else if(String(app).indexOf("wsapp_")===0) renderWorkshopRunner(String(app).slice(6));
   else if(app==="repo"){ if(!opts.returning) repoUI.view="home"; renderRepoApp(); }
   else if(app==="peek"){ if(!opts.returning) peekEnter(); renderPeekApp(); }
+  else if(app==="relations") renderRelationsApp();
   else if(app==="lianwo") renderLianwoApp();
   else if(app==="characters") renderCharacters();
   else if(app==="world") renderWorld();
@@ -8900,6 +8931,7 @@ var APPS=[
   {id:"workshop",name:"工坊",icon:"workshop"},
   {id:"repo",name:"仓库",icon:"repo"},
   {id:"peek",name:"查手机",icon:"peek"},
+  {id:"relations",name:"关系网",icon:"relations"},
   {id:"lianwo",name:"恋我",icon:"lianwo"},
   {id:"characters",name:"角色",icon:"users"},
   {id:"world",name:"世界书",icon:"book"},
@@ -8969,7 +9001,8 @@ function defaultDesktop(){
       {t:"a",id:"forum",r:3,c:2},{t:"a",id:"music",r:3,c:3},
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
       {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3},
-      {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"youtube",r:5,c:3}]],
+      {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"youtube",r:5,c:3}],
+     [{t:"a",id:"relations",r:0,c:0},{t:"a",id:"repo",r:0,c:1}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
@@ -12362,10 +12395,19 @@ function authorOf(m){
     if(m.authorName) return {name:m.authorName,avatar:m.authorAvatar||""};
     var cp=currentPersona(); return {name:cp.name||"我",avatar:cp.avatar};
   }
+  if(m.authorType==="relation"){
+    /* 角色的朋友（关系网人物）：名字头像以关系网名单为准，
+       人物改名/换头像后旧评论跟着变；删掉的人物用评论里留的快照 */
+    var person=(typeof relPersonById==="function")
+      ?relPersonById(m.ownerCharId,m.personId):null;
+    if(person) return {name:person.name,avatar:person.avatar||""};
+    return {name:m.authorName||"朋友",avatar:m.authorAvatar||""};
+  }
   var c=charById(m.authorId);
   return c?{name:displayName(c),avatar:chatAvatarOf(c)}:{name:"已删除的角色",avatar:""};
 }
 var expandedMoments={};
+var momentReplyTo={}; /* momentId -> {commentId,name,authorType,personId,ownerCharId,authorId} 正在回复哪条评论 */
 var momentAiGenKey=""; /* 正在 AI 生图的配图：momentId:index，生成中按钮转圈防重复点 */
 function fmtRelative(ts){
   if(!ts) return "";
@@ -12405,7 +12447,10 @@ var oid=c?(c.isAlt?c.ownerCharId:c.id):id;
 if(oid&&ids.indexOf(oid)<0) ids.push(oid);
 }
 if(m.authorType==="char") add(m.authorId);
-(m.comments||[]).forEach(function(cm){ if(cm.authorType==="char") add(cm.authorId); });
+(m.comments||[]).forEach(function(cm){
+  if(cm.authorType==="char") add(cm.authorId);
+  if(cm.authorType==="relation") add(cm.ownerCharId);
+});
 momentVisibility(m).friendIds.forEach(add);
 return ids;
 }
@@ -12457,7 +12502,11 @@ function momentsHTML(){
     var open=!!expandedMoments[m.id];
     var comments=(m.comments||[]).map(function(cm,ci){
       var ca=authorOf(cm);
-      return '<div class="comment" data-comment="'+m.id+':'+ci+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(ca.name)+'的评论，长按可复制或删除"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)
+      var replyBtn=cm.authorType==="me"?""
+        :'<button class="cmt-reply-btn" data-comment-reply="'+m.id+':'+ci+'">回复</button>';
+      return '<div class="comment" data-comment="'+m.id+':'+ci+'" tabindex="0" role="button" aria-haspopup="menu" aria-label="'+esc(ca.name)+'的评论，长按可复制或删除"><b>'+esc(ca.name)+'</b>'
+        +(cm.replyTo&&cm.replyTo.name?'<span class="cmt-to"> 回复 '+esc(cm.replyTo.name)+'</span>':"")
+        +'：'+esc(cm.text)+replyBtn
         +(cm.translation?'<div class="auto-trans" style="margin-top:5px"><span class="trans-label">译文 · 简体中文</span>'+esc(cm.translation)+'</div>':"")
         +'</div>';
     }).join("");
@@ -12495,7 +12544,11 @@ function momentsHTML(){
       ? '<div class="comments">'+(comments||'<div class="comment" style="color:var(--ink3)">还没有评论，来说点什么吧</div>')
         +(open
           ? charInteract
-            +'<div class="comment-box"><input type="text" data-comment-input="'+m.id+'" placeholder="写评论…">'
+            +'<div class="comment-box">'
+            +(momentReplyTo[m.id]
+              ?'<button class="cmt-cancel-reply" data-comment-reply-cancel="'+m.id+'" aria-label="取消回复">✕</button>':"")
+            +'<input type="text" data-comment-input="'+m.id+'" placeholder="'
+            +(momentReplyTo[m.id]?"回复 "+esc(momentReplyTo[m.id].name)+"…":"写评论…")+'">'
             +'<button data-comment-send="'+m.id+'">发送</button></div>'
           : "")
         +'</div>'
@@ -12572,25 +12625,60 @@ function bindMoments(){
       }
     });
   });
+  $all("[data-comment-reply]",screen).forEach(function(el){
+    el.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var parts=String(el.getAttribute("data-comment-reply")||"").split(":");
+      var m=S.moments.filter(function(x){return x.id===parts[0];})[0];
+      var cm=m?(m.comments||[])[parseInt(parts[1],10)]:null;
+      if(!m||!cm) return;
+      momentReplyTo[m.id]={commentId:cm.id||"",name:authorOf(cm).name,
+        authorType:cm.authorType,personId:cm.personId||"",
+        ownerCharId:cm.ownerCharId||"",authorId:cm.authorId||""};
+      expandedMoments[m.id]=true;
+      renderChatApp();
+      var inp=$('[data-comment-input="'+m.id+'"]',screen);
+      if(inp){ inp.focus({preventScroll:true});
+        inp.scrollIntoView({block:"nearest"}); }
+    });
+  });
+  $all("[data-comment-reply-cancel]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      delete momentReplyTo[el.getAttribute("data-comment-reply-cancel")];
+      renderChatApp();
+    });
+  });
   $all("[data-comment-send]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       var id=el.getAttribute("data-comment-send");
       var inp=$('[data-comment-input="'+id+'"]',screen);
       var v=inp.value.trim(); if(!v) return;
       var m=S.moments.filter(function(x){return x.id===id;})[0];
+      if(!m) return;
       m.comments=m.comments||[];
       var cpNow=currentPersona();
+      var replyTo=momentReplyTo[id]||null;
       var newCm={id:uid("cmt"),authorType:"me",authorId:"me",text:v,authorName:cpNow.name,authorAvatar:cpNow.avatar};
+      if(replyTo) newCm.replyTo={commentId:replyTo.commentId,name:replyTo.name,
+        authorType:replyTo.authorType,personId:replyTo.personId,
+        ownerCharId:replyTo.ownerCharId,authorId:replyTo.authorId};
       m.comments.push(newCm);
       var cms=momentCommentMemoryScope(m,newCm);
       logMemoryEvent({sourceApp:"dynamic",charId:m.authorType==="char"?m.authorId:"",
         type:"moment_comment",refId:newCm.id,actor:"me",
         scope:cms.scope,participants:cms.participants,
-        text:(currentPersona().name||"我")+" 评论了 "+authorOf(m).name+" 的动态："+v});
+        text:(currentPersona().name||"我")
+          +(replyTo?" 回复了 "+replyTo.name+" 的评论":" 评论了 "+authorOf(m).name+" 的动态")
+          +"："+v});
+      delete momentReplyTo[id];
       expandedMoments[id]=true;
       save(); renderChatApp();
       var inp2=$('[data-comment-input="'+id+'"]',screen);
       if(inp2) inp2.scrollIntoView({block:"nearest"});
+      /* 回复的是他朋友的评论：对方会回一句（走动态作者的 API） */
+      if(replyTo&&replyTo.authorType==="relation"
+          &&typeof relFriendReplyToUser==="function")
+        relFriendReplyToUser(m,replyTo,newCm);
     });
   });
   $all("[data-fav-moment]",screen).forEach(function(el){
@@ -12731,7 +12819,11 @@ function momentOwnerId(m){
   return c?(c.isAlt?c.ownerCharId:c.id):m.authorId;
 }
 /* ---- 角色之间认不认识 ----
-   每个角色都是独立的：默认互不认识。只有三种情况算认识——
+   每个角色都是独立的：默认互不认识。认识可以是单向的（关系网里
+   手动设置：A 认识 B、B 不认识 A），判定一律按方向 charKnows(a,b)
+   = a 认识 b。来源有四种，手动设置优先于自动判定：
+   0) 关系网里手动设的认识（可双向可单向）或手动设的不认识；
+   自动判定三种情况算认识——
    1) 人设或世界书里写了他们之间认识、有关系（提到对方名字；
       全局/双方共用的世界书条目要同一句里写明关系，免得一本
       世界观书里各写各的条目就把所有人串成熟人；写明「不认识」
@@ -12891,7 +12983,7 @@ function knowInteractionSig(aId,bId){
   return parts.join(",");
 }
 var knowPairCache={};
-function charsKnowEachOther(a,b){
+function autoKnowEachOther(a,b){
   if(!a||!b) return false;
   var aId=charOwnerIdOf(a),bId=charOwnerIdOf(b);
   if(!aId||!bId) return false;
@@ -12914,13 +13006,50 @@ function charsKnowEachOther(a,b){
   knowPairCache[key]={sig:sig,val:val};
   return val;
 }
+/* a 认识 b（单向判定）：关系网手动设的认识直接算数，手动设的
+   不认识压过自动判定，其余按人设/世界书/群聊/群线下自动判定 */
+function charKnows(a,b){
+  if(!a||!b) return false;
+  var aId=charOwnerIdOf(a),bId=charOwnerIdOf(b);
+  if(!aId||!bId) return false;
+  if(aId===bId) return true;
+  if(typeof relManualKnow==="function"&&relManualKnow(aId,bId)) return true;
+  if(typeof relKnowOff==="function"&&relKnowOff(aId,bId)) return false;
+  return autoKnowEachOther(a,b);
+}
+function charsKnowEachOther(a,b){
+  return charKnows(a,b)&&charKnows(b,a);
+}
+/* 认识的来源，给关系网界面标注用：manual 手动 / setting 人设世界书 /
+   interact 群聊线下交流 / off 手动设的不认识 / "" 不认识 */
+function knowSourceOf(a,b){
+  if(!a||!b) return "";
+  var aId=charOwnerIdOf(a),bId=charOwnerIdOf(b);
+  if(!aId||!bId||aId===bId) return "";
+  if(typeof relManualKnow==="function"&&relManualKnow(aId,bId)) return "manual";
+  if(typeof relKnowOff==="function"&&relKnowOff(aId,bId)) return "off";
+  if(groupInteractionKnow(aId,bId)||offlineInteractionKnow(aId,bId))
+    return "interact";
+  return autoKnowEachOther(a,b)?"setting":"";
+}
 function knownOtherChars(char){
   var oid=charOwnerIdOf(char);
   var seen={},out=[];
   (S.characters||[]).forEach(function(c){
     if(!c||c.isAlt||c.isMaskThread||c.id===oid||seen[c.id]) return;
     seen[c.id]=true;
-    if(charsKnowEachOther(char,c)) out.push(c);
+    if(charKnows(char,c)) out.push(c);
+  });
+  return out;
+}
+/* 认识 char 的其他角色（char 不一定认识他们） */
+function knownByOtherChars(char){
+  var oid=charOwnerIdOf(char);
+  var seen={},out=[];
+  (S.characters||[]).forEach(function(c){
+    if(!c||c.isAlt||c.isMaskThread||c.id===oid||seen[c.id]) return;
+    seen[c.id]=true;
+    if(charKnows(c,char)) out.push(c);
   });
   return out;
 }
@@ -12933,7 +13062,7 @@ function canCharSeeMoment(m,char){
     if(vis.type==="private"||vis.type==="user") return false;
     /* 其他角色的动态：先得认识作者，不认识就算是公开也刷不到 */
     var author=charById(momentOwnerId(m))||charById(m.authorId);
-    if(!author||!charsKnowEachOther(char,author)) return false;
+    if(!author||!charKnows(char,author)) return false;
     if(vis.type==="public") return true;
     return vis.friendIds.indexOf(char.id)>=0
       ||vis.friendIds.indexOf(charOwnerIdOf(char))>=0;
@@ -12984,7 +13113,12 @@ function momentsPromptBlock(char,mode){
       var vt=momentVisibility(m).type;
       var vnote=vt==="private"?"（私人可见，"+userName+"看不到，不要当成对方看过）"
         :(vt==="user"?"（仅"+userName+"可见）":"（公开）");
-      return fmtTime(m.ts)+" "+momentText(m)+vnote;
+      var cmts=(m.comments||[]).slice(-(slim?2:4)).map(function(cm){
+        var who=cm.authorType==="me"?userName:authorOf(cm).name;
+        return who+"评论「"+clipText(cm.text,40)+"」";
+      });
+      return fmtTime(m.ts)+" "+momentText(m)+vnote
+        +(cmts.length?"，下面有"+cmts.join("；"):"");
     }).join("；"));
   }else{
     lines.push("你自己还没有发过动态，不要假装发过。");
@@ -12997,10 +13131,11 @@ function momentsPromptBlock(char,mode){
   }else{
     lines.push("你不认识其他任何角色：你们是彼此独立的人。");
   }
-  lines.push("没在你的人设、世界书里写明关系、也没在群聊或群线下里交流过的角色，"
-    +"你不知道他们是谁，看不到他们的动态和私事，不要假装认识他们，"
-    +"不要提和他们有关的共同经历。对方提起一个你不认识的角色时，按陌生人反应"
-    +"（可以好奇、追问、吃醋，但不要装熟、不要替对方补这个人的事）。"
+  lines.push("没在你的人设、世界书里写明关系、也没在群聊或群线下里交流过、"
+    +"关系网里也没设为你认识的角色，你不知道他们是谁，看不到他们的动态和私事，"
+    +"不要假装认识他们，不要提和他们有关的共同经历。对方提起一个你不认识的角色时，"
+    +"按陌生人反应（可以好奇、追问、吃醋，但不要装熟、不要替对方补这个人的事）。"
+    +"认识可以是单向的：你认识的人不一定认识你，对方不认识你时不要装作很熟。"
     +"你人设里写明的家人朋友不受这条影响。");
   lines.push("聊到动态或朋友圈时以上面记录为准：只能提记录里有的，内容和时间照记录；"
     +"记录里没有的动态、音乐分享、点赞和评论不要编造，也不要把没记录的事说成在朋友圈看到的。");
@@ -13026,7 +13161,7 @@ function momentMemoryScope(m){
     }
     var author=oid?charById(oid):null;
     var parts=oid?[oid]:[];
-    if(author) knownOtherChars(author).forEach(function(c){
+    if(author) knownByOtherChars(author).forEach(function(c){
       if(parts.indexOf(c.id)<0) parts.push(c.id);
     });
     return {scope:"char",participants:parts};
@@ -13678,6 +13813,7 @@ function generateMoment(prepared,forcedCharId){
     +"看到、像是说给对方听的，设仅对方可见（只有对方能刷到）；不想让任何人看到的私密心事，设私人可见（"
     +userNameFor(c)+"刷动态也看不到，只有你自己能看）。按内容和你当下的心情选，不要为了藏而藏："
     +"大多数日常动态是公开的，私人可见只留给真的不想被看到的内容。"
+    +"公开的动态你身边的朋友也能看到、会在下面评论；仅对方可见和私人可见的他们看不到。"
     +"配不配图由你自己决定：只是碎碎念、感慨、转述事情时可以不配图；有具体画面时（风景、食物、宠物、物件、自拍、正在做的事）就配一张。"
     +"正文之后单独一行写可见范围：[可见] 公开（或 [可见] 仅对方可见 / [可见] 私人可见）。"
     +(imageApiReady()&&imageApiIsNovelAi()
@@ -13770,7 +13906,19 @@ function generateMoment(prepared,forcedCharId){
     }
     if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:false});
     else if(nav.app==="peek"&&peekUI.app==="chat"&&peekUI.chatTab==="moments") renderPeekApp();
-    toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":""));
+    /* 公开动态同步带上他朋友的评论和点赞（关系网人物）；
+       朋友评论生成失败不影响动态本身已经发出 */
+    var friendP=(typeof relGenFriendComments==="function")
+      ?relGenFriendComments(newMoment,c).catch(function(){ return 0; })
+      :Promise.resolve(0);
+    return friendP.then(function(n){
+      if(n>0){
+        if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:true});
+        else if(nav.app==="peek"&&peekUI.app==="chat"&&peekUI.chatTab==="moments") renderPeekApp();
+      }
+      toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":"")
+        +(n>0?"，朋友们评论了":""));
+    });
   }).catch(function(err){ showApiError(err); })
   .then(function(){ momentGenBusy=false; });
 }
@@ -13798,7 +13946,7 @@ function charCommentMoment(momentId,btn,prepared){
     +((m.images||[]).length?"\n（配图 "+m.images.length+" 张"+(((m.imageDescs||[]).filter(Boolean).length)?"，画面："+(m.imageDescs||[]).filter(Boolean).join("；"):"")+"）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
   var authorName=m.authorType==="me"?userNameFor(c):authorOf(m).name;
-  var built=buildPrompt(c,[{role:"user",text:"（"+authorName+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:mText});
+  var built=buildPrompt(c,[{role:"user",text:"（"+authorName+"在动态里发了下面的内容，你能看到这条动态。留一条评论，长度："+momentCommentLenHint()+"。按你和"+authorName+"的关系、你自己的性格说话，像真人刷朋友圈随手留的：不要和已有评论同句式、同长度，不要都回应同一个细节，短的就真的短、不要凑成完整句子。只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:mText});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,maxTokens:1000,maxTokensFloor:true,usageSource:"动态 · "+displayName(c)+" 评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
@@ -13833,7 +13981,7 @@ function charReplyMoment(momentId,btn,prepared){
   btn.disabled=true; btn.textContent="回复中…";
   var mText=momentText(m);
   var thread="动态正文："+mText+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:mText});
+  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条评论，长度："+momentCommentLenHint()+"。按你的性格和你与评论者的关系回，像真人随手回的：不要和已有评论同句式、同长度，短的就真的短、不要凑成完整句子，也不要每句都完整周到。只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:mText});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,maxTokens:1000,maxTokensFloor:true,usageSource:"动态 · "+displayName(c)+" 回复评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
@@ -13848,6 +13996,878 @@ function charReplyMoment(momentId,btn,prepared){
       maybeAutoTranslateItems(c,[newCm],function(){ if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp(); },"动态评论");
     }
   }).catch(function(err){ btn.disabled=false; btn.textContent="让"+displayName(c)+"回复评论"; showApiError(err); });
+}
+/* ================= 关系网 app =================
+   每个角色身边的人（家人/朋友/同事等）统一登记在这里，是唯一名单：
+   · 按人设/世界书用用户 API 生成，也可手动添加/编辑/删除；
+     人物只是背景人物，不提升为正式角色、不能直接聊天。
+   · 静态信息：角色知道他们的名字、关系和背景，聊天提到能接上；
+     近况不自动刷新，以真实聊天/记忆记录为准，不现编。
+   · 查手机里他和朋友的聊天从这份名单挑人；查手机先生成的新人物
+     自动登记进来；已有查手机联系人首次打开时收进来。名字、关系、
+     头像三处一致（关系网改名，查手机和动态评论跟着变）。
+   · 角色与角色互认也在这里设置：可双向、可单向，手动设置优先于
+     人设/世界书/群聊/群线下的自动判定；设了认识后动态互通、
+     查手机可见、聊天里知道彼此（判定见 charKnows）。
+   · 角色发公开动态时，他朋友（关系网人物）会同步评论 2~5 条并
+     随机点赞；用户可回复朋友评论，朋友也会回复用户。朋友默认
+     不认识用户，不会评论用户的动态。
+   没配 API 就不生成人物/评论，绝不用模板内容冒充。 */
+var relUI={view:"list",charId:"",busy:""};
+var relReplyBusy={};
+function ensureRelations(){
+  if(!S.relations||typeof S.relations!=="object") S.relations={};
+  var r=S.relations;
+  if(!r.people||typeof r.people!=="object") r.people={};
+  if(!Array.isArray(r.know)) r.know=[];
+  if(!Array.isArray(r.knowOff)) r.knowOff=[];
+  Object.keys(r.people).forEach(function(cid){
+    if(!Array.isArray(r.people[cid])){ r.people[cid]=[]; return; }
+    r.people[cid]=r.people[cid].filter(function(p){
+      return p&&typeof p==="object"&&String(p.name||"").trim();
+    });
+    r.people[cid].forEach(function(p){
+      if(!p.id) p.id=uid("relp");
+      p.name=String(p.name).trim();
+      p.relation=String(p.relation||"");
+      p.desc=String(p.desc||"");
+      if(typeof p.avatar!=="string") p.avatar="";
+    });
+  });
+  r.know=r.know.filter(function(e){
+    return e&&e.from&&e.to&&e.from!==e.to;
+  });
+  r.knowOff=r.knowOff.filter(function(x){
+    return typeof x==="string"&&x.indexOf(">")>0;
+  });
+  return r;
+}
+function relPeopleOf(charId){
+  ensureRelations();
+  return S.relations.people[charId]||[];
+}
+function relPersonById(charId,personId){
+  if(!charId||!personId) return null;
+  return relPeopleOf(charId).filter(function(p){
+    return p.id===personId;
+  })[0]||null;
+}
+function relFindPersonByName(charId,name){
+  name=String(name||"").trim();
+  if(!name) return null;
+  return relPeopleOf(charId).filter(function(p){
+    return p.name===name;
+  })[0]||null;
+}
+/* 登记一位人物（同名视为同一个人，只补空缺字段，不覆盖已改好的） */
+function relRegisterPerson(charId,data){
+  if(!charId||!data) return null;
+  var name=String(data.name||"").trim().slice(0,30);
+  if(!name) return null;
+  var owner=charById(charId);
+  if(owner&&name===owner.name) return null;
+  ensureRelations();
+  var exist=relFindPersonByName(charId,name);
+  if(exist){
+    if(!exist.relation&&data.relation)
+      exist.relation=String(data.relation).trim().slice(0,20);
+    if(!exist.desc&&data.desc)
+      exist.desc=String(data.desc).trim().slice(0,400);
+    if(!exist.avatar&&data.avatar) exist.avatar=data.avatar;
+    return exist;
+  }
+  var list=S.relations.people[charId]
+    ||(S.relations.people[charId]=[]);
+  if(list.length>=30) return null;
+  var person={id:uid("relp"),name:name,
+    relation:String(data.relation||"").trim().slice(0,20),
+    desc:String(data.desc||"").trim().slice(0,400),
+    avatar:typeof data.avatar==="string"?data.avatar:"",
+    source:data.source||"manual",ts:Date.now()};
+  list.push(person);
+  return person;
+}
+/* 与查手机对齐：查手机联系人收进名单并挂上 personId；
+   已挂上的，名字/关系/头像以关系网为准同步回查手机 */
+function relSyncFromPeek(){
+  ensureRelations();
+  if(!S.peek||!S.peek.phones) return false;
+  var changed=false;
+  Object.keys(S.peek.phones).forEach(function(cid){
+    var phone=S.peek.phones[cid];
+    if(!phone||!Array.isArray(phone.contacts)) return;
+    phone.contacts.forEach(function(contact){
+      if(!contact||!contact.name) return;
+      var person=contact.personId
+        ?relPersonById(cid,contact.personId):null;
+      if(!person){
+        person=relRegisterPerson(cid,{name:contact.name,
+          relation:contact.relation||"",
+          desc:contact.note||"",source:"peek"});
+        if(person){ contact.personId=person.id; changed=true; }
+      }
+      if(person){
+        if(contact.name!==person.name){
+          contact.name=person.name; changed=true;
+        }
+        if(person.relation&&contact.relation!==person.relation){
+          contact.relation=person.relation; changed=true;
+        }
+        if((contact.avatar||"")!==(person.avatar||"")){
+          contact.avatar=person.avatar||""; changed=true;
+        }
+      }
+    });
+  });
+  if(changed) save();
+  return changed;
+}
+function relKnowEdge(fromId,toId){
+  ensureRelations();
+  return S.relations.know.filter(function(e){
+    return e.from===fromId&&e.to===toId;
+  })[0]||null;
+}
+function relManualKnow(fromId,toId){
+  return !!relKnowEdge(fromId,toId);
+}
+function relKnowOff(fromId,toId){
+  ensureRelations();
+  return S.relations.knowOff.indexOf(fromId+">"+toId)>=0;
+}
+/* 设置两角色互认：both 互相认识 / a2b 只有 a 认识 b /
+   b2a 只有 b 认识 a / none 互不认识 / auto 恢复自动判定。
+   单向时反方向记为手动不认识，免得自动判定又把反方向补成熟人 */
+function relSetKnow(aId,bId,mode,relation){
+  ensureRelations();
+  var r=S.relations;
+  r.know=r.know.filter(function(e){
+    return !((e.from===aId&&e.to===bId)||(e.from===bId&&e.to===aId));
+  });
+  r.knowOff=r.knowOff.filter(function(x){
+    return x!==aId+">"+bId&&x!==bId+">"+aId;
+  });
+  relation=String(relation||"").trim().slice(0,20);
+  if(mode==="both"||mode==="a2b")
+    r.know.push({from:aId,to:bId,relation:relation});
+  if(mode==="both"||mode==="b2a")
+    r.know.push({from:bId,to:aId,relation:relation});
+  if(mode==="a2b") r.knowOff.push(bId+">"+aId);
+  if(mode==="b2a") r.knowOff.push(aId+">"+bId);
+  if(mode==="none"){
+    r.knowOff.push(aId+">"+bId);
+    r.knowOff.push(bId+">"+aId);
+  }
+  if(typeof repairMomentMemoryScopes==="function")
+    repairMomentMemoryScopes();
+  save();
+}
+function relKnowModeOf(aId,bId){
+  var ab=relManualKnow(aId,bId),ba=relManualKnow(bId,aId);
+  var offAb=relKnowOff(aId,bId),offBa=relKnowOff(bId,aId);
+  if(ab&&ba) return "both";
+  if(ab&&offBa) return "a2b";
+  if(ba&&offAb) return "b2a";
+  if(offAb&&offBa) return "none";
+  if(!ab&&!ba&&!offAb&&!offBa) return "auto";
+  return "";
+}
+function relKnowStatusText(char,other){
+  var ab=charKnows(char,other),ba=charKnows(other,char);
+  var src=knowSourceOf(char,other),srcR=knowSourceOf(other,char);
+  function srcLabel(s){
+    return s==="manual"?"手动设置"
+      :(s==="interact"?"群聊/线下交流"
+      :(s==="setting"?"人设/世界书":""));
+  }
+  if(ab&&ba){
+    var lab=srcLabel(src)==="手动设置"||srcLabel(srcR)==="手动设置"
+      ?"手动设置":srcLabel(src)||srcLabel(srcR);
+    return "互相认识"+(lab?" · "+lab:"");
+  }
+  if(ab) return char.name+"认识对方 · 单向"
+    +(srcLabel(src)?" · "+srcLabel(src):"");
+  if(ba) return "对方认识"+char.name+" · 单向"
+    +(srcLabel(srcR)?" · "+srcLabel(srcR):"");
+  return "不认识"+((src==="off"||srcR==="off")?" · 手动设置":"");
+}
+/* 提示词注入：他身边的人 + 手动设的互认关系（静态信息）。
+   只告诉他「他认识谁」，不告诉他「谁单向认识他」，
+   免得单向认识在对方那边也变成知道有这个人 */
+function relationPromptBlock(char){
+  if(!char) return "";
+  if(char.isMaskThread&&typeof maskStrangerGate==="function"
+      &&maskStrangerGate(char)) return "";
+  if(char.isAlt&&!char.altRevealed) return "";
+  var owner=char.isAlt?ownerCharOf(char)
+    :(char.isMaskThread?(charById(char.realCharId)||char):char);
+  if(!owner) return "";
+  var people=relPeopleOf(owner.id);
+  var manualKnown=mainCharacters().filter(function(c){
+    return c.id!==owner.id&&relManualKnow(owner.id,c.id);
+  });
+  if(!people.length&&!manualKnown.length) return "";
+  var me=userNameFor(char);
+  var lines=["[关系网 · 你生活中真实存在的人]"];
+  if(people.length){
+    lines.push("你身边的人："+people.slice(0,14).map(function(p){
+      return p.name+(p.relation?"（"+p.relation+"）":"")
+        +(p.desc?"："+clipText(p.desc,90):"");
+    }).join("；")+"。");
+    lines.push("这些人是你生活里真实存在的人，名字、关系和背景以上面为准："
+      +"不要改名、不要把关系说反，也不要凭空再编一个同关系的人。"
+      +"聊天提到他们时按上面的背景自然接话；他们最近具体发生过什么，"
+      +"以聊天记录和记忆里真实发生过的为准，没有记录的不要现编近况。"
+      +"他们默认不认识"+me+"，不要让他们无缘无故知道你和"+me+"的事；"
+      +"你私下跟他们提起"+me+"是另一回事。");
+  }
+  if(manualKnown.length){
+    lines.push("你认识的角色："+manualKnown.map(function(c){
+      var edge=relKnowEdge(owner.id,c.id);
+      var oneWay=!charKnows(c,owner);
+      return c.name
+        +(edge&&edge.relation?"（你们是"+edge.relation+"）":"")
+        +(oneWay?"（你认识对方，但对方不认识你，不要装作对方也认识你）":"");
+    }).join("、")+"。");
+  }
+  return lines.join("\n");
+}
+function relJsonFormatNote(extra){
+  return "[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，"
+    +"这一次只输出任务里要求的那一个 JSON 对象，不要聊天用的 JSON 数组、"
+    +"不要心声 inner、不要气泡分条、不要解释、不要 Markdown 代码块。"
+    +"字符串里不要用英文双引号，引用时用「」；字符串里不要直接换行。"
+    +(extra||"");
+}
+function relParseObj(text,key){
+  var obj=(typeof pkParseJson==="function")?pkParseJson(text):null;
+  if(Array.isArray(obj)){
+    var hit=obj.filter(function(x){
+      return x&&typeof x==="object"&&key&&x[key]!=null;
+    })[0];
+    if(hit) return hit;
+    var wrapped={}; wrapped[key]=obj; return wrapped;
+  }
+  return obj;
+}
+/* 按人设/世界书生成他身边的人；已有名单传进去防重复，
+   生成的人物登记进关系网。没配 API 直接拒绝，不编造 */
+function relGeneratePeople(char){
+  if(!apiReadyFor(char))
+    return Promise.reject(new Error("还没配置 API"));
+  relSyncFromPeek();
+  var existing=relPeopleOf(char.id);
+  var existText=existing.length
+    ?"他身边已经确定有这些人，不要重复生成，也不要另编一个同关系的人："
+      +existing.map(function(p){
+        return p.name+(p.relation?"（"+p.relation+"）":"");
+      }).join("、")+"。\n"
+    :"";
+  var task="（这是关系网：根据你的人设和世界书，写出你生活中真实存在的"
+    +(existing.length?"另外 3 到 5 个":"5 到 8 个")
+    +"人：家人、朋友、同事/同学、室友、老朋友之类，关系要有亲疏远近，"
+    +"不要全是同一种。人设或世界书里提到过具体的人就用那些名字和关系，"
+    +"没提到的按你的生活圈合理补齐，不要编造和你设定冲突的人，"
+    +"也不要把"+userNameFor(char)+"写进来。\n"+existText
+    +"每个人给：名字、和你的关系、一句话到两句的背景（性格、身份、"
+    +"和你相处的方式、平时说话的习惯——话多话少、怎么称呼你、"
+    +"用不用表情标点，30 到 90 字）。只写静态背景，不要写最近发生的事。\n"
+    +"只输出一个 JSON 对象：{\"people\":[{\"name\":\"名字\","
+    +"\"relation\":\"关系，如 妈妈/发小/同事\",\"desc\":\"背景\"}]}。）";
+  var history=(S.chats[char.id]||[])
+    .filter(function(m){ return m.role!=="system"; }).slice(-20)
+    .concat([{role:"user",text:task,ts:Date.now()}]);
+  var built=buildPrompt(char,history,{
+    scene:"relations",
+    recallQuery:char.name+" 的家人、朋友与生活圈",
+    finalNote:"只输出上面要求的 JSON，不要解释。\n"+relJsonFormatNote()});
+  function attempt(messages,isRetry){
+    return callChatAPI(messages,{stream:false,api:effectiveApi(char),
+      preset:built.preset,temperature:0.9,maxTokens:2400,
+      maxTokensFloor:true,
+      usageSource:"关系网 · "+displayName(char)+" 生成人物"
+    }).then(function(text){
+      var obj=relParseObj(text,"people");
+      var list=obj&&Array.isArray(obj.people)?obj.people:[];
+      var added=0;
+      list.slice(0,10).forEach(function(item){
+        if(!item||typeof item!=="object") return;
+        var name=String(item.name||"").trim();
+        if(!name||relFindPersonByName(char.id,name)) return;
+        if(relRegisterPerson(char.id,{name:name,
+            relation:item.relation||"",desc:item.desc||"",
+            source:"generated"})) added++;
+      });
+      if(added>0){ save(); return added; }
+      if(!isRetry){
+        return attempt(messages.concat([
+          {role:"assistant",content:String(text||"").trim().slice(0,1500)
+            ||"（没有输出）"},
+          {role:"system",content:"[格式纠正] 你上一条没有按要求输出，"
+            +"系统没法解析。内容本身不要变，还没定的现在按你的人设和上面的任务定。"
+            +relJsonFormatNote()}
+        ]),true);
+      }
+      throw new Error("这次生成的人物没解析出来，什么都没保存，再点一次试试。");
+    });
+  }
+  return attempt(built.messages,false);
+}
+function relShuffle(list){
+  var arr=list.slice();
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=arr[i]; arr[i]=arr[j]; arr[j]=t;
+  }
+  return arr;
+}
+/* 好友评论去模板化：以前所有人共用「8~40字」一个要求，模型每条都写成
+   二三十字的两句话，像套模板。现在代码先给每人抽一个不同的长度档和
+   切入角度（同一条动态下保证长短拉开、角度不重样），再让模型按各自的
+   关系亲疏、性格背景和动态内容落笔 */
+var REL_COMMENT_LEN_TIERS=[
+  {n:4,text:"极短，2~7字：一个短语、感叹或表情就够，不要凑成完整句子"},
+  {n:12,text:"短，8~16字：一句话说完"},
+  {n:17,text:"中短，12~22字"},
+  {n:25,text:"中等，18~32字"},
+  {n:55,text:"长，40~75字：碎碎念式，可以扯到别的事上"}
+];
+var REL_COMMENT_ANGLES=[
+  "抓动态里一个不起眼的小细节调侃或追问，别复述正文大意",
+  "不聊动态本身，只关心他这个人（吃饭、睡觉、身体、心情，按你们的关系来）",
+  "约他线下见面、吃饭或顺路带点什么，说得具体一点",
+  "提一句只有你们之间才懂的旧事或共同经历，旁人看个半懂",
+  "熟人式拆台、抬杠或泼冷水；关系没那么近就收着，别真刻薄",
+  "半跑题：说说你自己的事或近况，像刷到顺手唠一句",
+  "只接情绪和梗，不评价正文内容",
+  "操心唠叨式：叮嘱、问东问西（长辈、家人或操心型朋友才这样）",
+  "问一个具体的问题，等他回你",
+  "只夸一个很具体的点，夸得偏门一点，不要泛泛夸"
+];
+function relCommentShapes(count){
+  var tiers=null;
+  for(var tries=0;tries<24;tries++){
+    var cand=relShuffle(REL_COMMENT_LEN_TIERS).slice(0,count);
+    var ns=cand.map(function(t){ return t.n; });
+    tiers=cand;
+    if(count<2||Math.max.apply(null,ns)-Math.min.apply(null,ns)>=18) break;
+  }
+  var angles=relShuffle(REL_COMMENT_ANGLES).slice(0,count);
+  return tiers.map(function(t,i){ return {len:t.text,angle:angles[i]}; });
+}
+/* 单条评论（角色评论/回复、朋友回用户）也随机抽长度档，
+   不再固定一个字数区间，免得每次都写成差不多的长度 */
+function momentCommentLenHint(){
+  var pool=[REL_COMMENT_LEN_TIERS[0],REL_COMMENT_LEN_TIERS[1],
+    REL_COMMENT_LEN_TIERS[1],REL_COMMENT_LEN_TIERS[2],
+    REL_COMMENT_LEN_TIERS[3],REL_COMMENT_LEN_TIERS[3],
+    REL_COMMENT_LEN_TIERS[4]];
+  return pool[Math.floor(Math.random()*pool.length)].text;
+}
+/* 角色发公开动态时，他朋友同步评论 2~5 条 + 随机点赞。
+   私人/仅对方可见的动态朋友看不到，不评论；小号发的也不评论，
+   免得朋友一开口就暴露大号。没人物或没 API 就什么都不加 */
+function relGenFriendComments(moment,char){
+  if(!moment||!char||char.isAlt) return Promise.resolve(0);
+  if(momentVisibility(moment).type!=="public")
+    return Promise.resolve(0);
+  if(!apiReadyFor(char)) return Promise.resolve(0);
+  relSyncFromPeek();
+  var people=relPeopleOf(char.id);
+  if(!people.length) return Promise.resolve(0);
+  var count=Math.min(people.length,2+Math.floor(Math.random()*4));
+  var picked=relShuffle(people).slice(0,count);
+  var mText=momentText(moment);
+  var shapes=relCommentShapes(picked.length);
+  var task="（你刚在动态里发了下面这条，你的朋友们看到了，会在下面评论。\n"
+    +"动态正文："+mText+"\n"
+    +"这次评论的是这几位朋友，每人一条，后面是这条给他的长度和切入角度：\n"
+    +picked.map(function(p,i){
+      return "- "+p.name+"（你的"+(p.relation||"朋友")+"）"
+        +(p.desc?"："+clipText(p.desc,120):"")
+        +"\n  这条："+shapes[i].len+"；角度："+shapes[i].angle;
+    }).join("\n")+"\n"
+    +"写法（最重要，别写成模板）：\n"
+    +"1. 每个人先按他和你的关系亲疏、他的性格背景想清楚他平时怎么说话："
+    +"怎么称呼你（叫昵称、叫全名、还是根本不带称呼）、话多话少、"
+    +"用不用标点和表情、说不说网络词、客气还是随便。家人发小说话随便、"
+    +"敢拆台敢提私事；同事长辈客气克制；不太熟的只客套一句。"
+    +"性格和关系与角度冲突时，以性格和关系为准，角度只是参考。\n"
+    +"2. 长度严格按每人给的档位，长短要肉眼可见地拉开：短的就真的短，"
+    +"不要为了凑字补成完整句子；长的也别写成小作文。\n"
+    +"3. 不要每条都以称呼开头（最多一人带称呼），不要每条都是两句话，"
+    +"不要都用句号结尾，不要都回应动态里同一个细节。句数、标点、语气"
+    +"各不相同：可以只有半句话、一个问句、一串哈哈哈、省略主语、"
+    +"不打标点。真实朋友圈评论大多没什么信息量，不要每条都写得完整周到。\n"
+    +"4. 口语，像真人刷朋友圈随手留的，不要写成小说对白，不要都夸。"
+    +"他们不认识"+userNameFor(char)+"，评论里不要假装认识对方，"
+    +"也不要提关系网、设定这类词。\n"
+    +"只输出一个 JSON 对象：{\"comments\":[{\"name\":\"朋友名字\","
+    +"\"text\":\"评论内容\"}]}，name 必须和上面完全一致。）";
+  var built=buildPrompt(char,[{role:"user",text:task,ts:Date.now()}],{
+    forMoment:true,recallQuery:mText,
+    finalNote:"只输出上面要求的 JSON，不要解释。\n"+relJsonFormatNote()});
+  function attempt(messages,isRetry){
+    return callChatAPI(messages,{stream:false,api:effectiveApi(char),
+      preset:built.preset,temperature:0.95,maxTokens:1600,
+      maxTokensFloor:true,
+      usageSource:"动态 · "+displayName(char)+" 的朋友评论"
+    }).then(function(text){
+      var obj=relParseObj(text,"comments");
+      var list=obj&&Array.isArray(obj.comments)?obj.comments:[];
+      var seen={},rows=[];
+      list.forEach(function(item){
+        if(!item||typeof item!=="object") return;
+        var person=relFindPersonByName(char.id,
+          String(item.name||"").trim());
+        var body=String(item.text||"").trim().slice(0,160);
+        if(!person||!body||seen[person.id]) return;
+        if(picked.indexOf(person)<0) return;
+        seen[person.id]=true;
+        rows.push({person:person,text:body});
+      });
+      if(rows.length>=Math.min(2,picked.length)||isRetry)
+        return rows.slice(0,5);
+      return attempt(messages.concat([
+        {role:"assistant",content:String(text||"").trim().slice(0,1200)
+          ||"（没有输出）"},
+        {role:"system",content:"[格式纠正] 你上一条没有按要求输出，"
+          +"系统没法解析。内容本身不要变，还没定的现在按上面的任务定。"
+          +relJsonFormatNote()}
+      ]),true);
+    });
+  }
+  return attempt(built.messages,false).then(function(rows){
+    if(!rows.length) return 0;
+    moment.comments=moment.comments||[];
+    rows.forEach(function(row){
+      var cm={id:uid("cmt"),authorType:"relation",
+        ownerCharId:char.id,personId:row.person.id,
+        authorName:row.person.name,
+        authorAvatar:row.person.avatar||"",
+        text:row.text,ts:Date.now()};
+      moment.comments.push(cm);
+      logMemoryEvent({sourceApp:"dynamic",charId:char.id,
+        type:"moment_comment",refId:cm.id,actor:char.id,
+        scope:"char",participants:[char.id],
+        text:row.person.name+"（"+char.name+"的"
+          +(row.person.relation||"朋友")+"）评论了 "+char.name
+          +" 的动态："+row.text});
+    });
+    /* 随机点赞：身边的人各有一半左右会点，评论的人更容易点 */
+    var likers=people.filter(function(p){
+      var commented=rows.some(function(r){ return r.person.id===p.id; });
+      return Math.random()<(commented?0.75:0.45);
+    });
+    if(!likers.length) likers=[relShuffle(people)[0]];
+    moment.friendLikes=likers.map(function(p){ return p.id; });
+    moment.likes=(moment.likes||0)+likers.length;
+    expandedMoments[moment.id]=true;
+    save();
+    return rows.length;
+  });
+}
+function relCleanPlainText(text){
+  var t=String(text||"").trim();
+  if(t.charAt(0)==="["||t.charAt(0)==="{"){
+    var obj=(typeof pkParseJson==="function")?pkParseJson(t):null;
+    if(Array.isArray(obj)){
+      var parts=obj.map(function(x){
+        return typeof x==="string"?x:(x&&x.text)||"";
+      }).filter(Boolean);
+      if(parts.length) t=parts.join(" ");
+    }else if(obj&&obj.text) t=String(obj.text);
+  }
+  t=t.replace(/^["「『]|["」』]$/g,"").trim();
+  return t.slice(0,160);
+}
+/* 用户回复了朋友的评论：朋友回一句。走动态作者的 API，
+   朋友不认识用户，按陌生人但友好的口吻 */
+function relFriendReplyToUser(moment,replyTo,userCm){
+  var owner=charById(replyTo.ownerCharId)
+    ||charById(moment.authorId);
+  var person=owner?relPersonById(owner.id,replyTo.personId):null;
+  if(!owner||!person) return;
+  if(!apiReadyFor(owner)){
+    toast(person.name+"暂时没法回复（还没配置 API）");
+    return;
+  }
+  var busyKey=moment.id+":"+person.id;
+  if(relReplyBusy[busyKey]) return;
+  relReplyBusy[busyKey]=true;
+  var orig=(moment.comments||[]).filter(function(cm){
+    return cm.id&&cm.id===replyTo.commentId;
+  })[0];
+  var task="（你现在是"+person.name+"，是"+owner.name+"的"
+    +(person.relation||"朋友")
+    +(person.desc?"。你的背景："+clipText(person.desc,120):"")
+    +"。"+owner.name+"发了一条动态：「"+clipText(momentText(moment),140)+"」"
+    +(orig?"你在下面评论了：「"+clipText(orig.text,80)+"」。":"")
+    +"现在动态下面有个你不认识的人回复了你：「"
+    +clipText(userCm.text,120)+"」。\n"
+    +"以"+person.name+"本人的身份回一句，长度："+momentCommentLenHint()+"。"
+    +"按你和"+owner.name+"的关系、你的性格说话：称呼、标点、话多话少"
+    +"都照你平时的习惯，像真人在朋友圈评论区随手接话，"
+    +"不要写成客套完整的模板句。你不认识对方，不要假装认识，"
+    +"也不要提关系网、设定这类词。只输出回复正文，不要引号，不要解释。）";
+  var built=buildPrompt(owner,[{role:"user",text:task,ts:Date.now()}],{
+    forMoment:true,recallQuery:momentText(moment),
+    finalNote:"只输出"+person.name+"的回复正文，不要 JSON、不要解释。"});
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(owner),
+    preset:built.preset,temperature:0.95,maxTokens:1000,
+    maxTokensFloor:true,
+    usageSource:"动态 · "+person.name+" 回复评论"
+  }).then(function(text){
+    var body=relCleanPlainText(text);
+    if(!body) throw new Error("接口没有返回回复内容。");
+    moment.comments=moment.comments||[];
+    var cm={id:uid("cmt"),authorType:"relation",
+      ownerCharId:owner.id,personId:person.id,
+      authorName:person.name,authorAvatar:person.avatar||"",
+      text:body,ts:Date.now(),
+      replyTo:{commentId:userCm.id||"",
+        name:userCm.authorName||"我",authorType:"me"}};
+    moment.comments.push(cm);
+    logMemoryEvent({sourceApp:"dynamic",charId:owner.id,
+      type:"moment_comment",refId:cm.id,actor:owner.id,
+      scope:"char",participants:[owner.id],
+      text:person.name+"（"+owner.name+"的"
+        +(person.relation||"朋友")+"）回复了 "
+        +(userCm.authorName||"我")+" 的评论："+body});
+    expandedMoments[moment.id]=true;
+    save();
+    if(nav.app==="chat"&&nav.chatTab==="moments"
+        &&chatAppOnScreen()) renderChatApp({keepScroll:true});
+    else if(nav.app==="peek"&&peekUI.app==="chat"
+        &&peekUI.chatTab==="moments") renderPeekApp();
+    toast(person.name+" 回复了你");
+  }).catch(function(err){
+    toast(person.name+"没能回复："+apiErrorMessage(err));
+  }).then(function(){ delete relReplyBusy[busyKey]; });
+}
+/* 删除一位人物：名单、查手机里和他的聊天、动态下他的评论一起删，
+   相关记忆一并清掉（删除即忘） */
+function relDeletePerson(charId,personId){
+  ensureRelations();
+  var person=relPersonById(charId,personId);
+  if(!person) return;
+  S.relations.people[charId]=relPeopleOf(charId).filter(function(p){
+    return p.id!==personId;
+  });
+  var phone=(S.peek&&S.peek.phones)?S.peek.phones[charId]:null;
+  if(phone&&Array.isArray(phone.contacts)){
+    phone.contacts=phone.contacts.filter(function(c){
+      return c.personId!==personId&&c.name!==person.name;
+    });
+  }
+  var refIds=[],texts=[person.desc].filter(Boolean);
+  (S.moments||[]).forEach(function(m){
+    var before=(m.comments||[]).length;
+    m.comments=(m.comments||[]).filter(function(cm){
+      var hit=cm.authorType==="relation"
+        &&cm.ownerCharId===charId&&cm.personId===personId;
+      if(hit){ if(cm.id) refIds.push(cm.id); texts.push(cm.text); }
+      return !hit;
+    });
+    if(Array.isArray(m.friendLikes)
+        &&m.friendLikes.indexOf(personId)>=0){
+      m.friendLikes=m.friendLikes.filter(function(id){
+        return id!==personId;
+      });
+      m.likes=Math.max(0,(m.likes||0)-1);
+    }
+    void before;
+  });
+  if(typeof purgeMemoryForDeleted==="function")
+    purgeMemoryForDeleted({refIds:refIds,
+      texts:texts.filter(Boolean),charIds:[charId]});
+  save();
+}
+function relationsRemoveChar(charId){
+  if(!S.relations) return;
+  ensureRelations();
+  delete S.relations.people[charId];
+  S.relations.know=S.relations.know.filter(function(e){
+    return e.from!==charId&&e.to!==charId;
+  });
+  S.relations.knowOff=S.relations.knowOff.filter(function(x){
+    var parts=x.split(">");
+    return parts[0]!==charId&&parts[1]!==charId;
+  });
+}
+/* ---- 界面 ---- */
+function renderRelationsApp(){
+  navClearSubPage();
+  relSyncFromPeek();
+  var chars=mainCharacters().slice().sort(function(a,b){
+    var fa=isFriendChar(a)?0:1,fb=isFriendChar(b)?0:1;
+    if(fa!==fb) return fa-fb;
+    return String(a.name||"").localeCompare(String(b.name||""),"zh");
+  });
+  var detail=relUI.view==="detail"
+    ?chars.filter(function(c){ return c.id===relUI.charId; })[0]:null;
+  if(relUI.view==="detail"&&!detail) relUI.view="list";
+  if(!detail){
+    var rows=chars.map(function(c){
+      var people=relPeopleOf(c.id).length;
+      var known=knownOtherChars(c).length;
+      return '<button class="conv" data-rel-char="'+c.id+'">'
+        +avatarHTML(displayName(c),chatAvatarOf(c))
+        +'<span class="conv-main"><span class="conv-top">'
+        +'<span class="conv-name">'+esc(displayName(c))+'</span></span>'
+        +'<span class="conv-last"><span class="conv-preview">'
+        +people+' 位人物 · 认识 '+known+' 位角色</span></span></span>'
+        +'<span class="chev">'+ICONS.chev+'</span></button>';
+    }).join("");
+    screen.innerHTML=headHTML("关系网",
+        chars.length?chars.length+" 位角色":"")
+      +'<div class="scroll">'
+      +(chars.length
+        ?'<div class="list-card">'+rows+'</div>'
+        :'<div class="empty">还没有角色<br>先去「角色」里添加一位，'
+          +'就能给他生成身边的人了</div>')
+      +'</div>'+homeBarHTML();
+    bindNav(screen);
+    $all("[data-rel-char]",screen).forEach(function(el){
+      el.addEventListener("click",function(){
+        relUI.view="detail";
+        relUI.charId=el.getAttribute("data-rel-char");
+        renderRelationsApp();
+      });
+    });
+    return;
+  }
+  var char=detail;
+  var people=relPeopleOf(char.id);
+  var busy=relUI.busy===char.id;
+  var peopleRows=people.map(function(p){
+    return '<button class="row rel-row" data-rel-person="'+p.id+'">'
+      +avatarHTML(p.name,p.avatar)
+      +'<span class="r-main"><span class="r-title" style="display:block">'
+      +esc(p.name)+'</span>'
+      +(p.desc?'<span class="r-sub" style="display:block">'
+        +esc(p.desc)+'</span>':"")
+      +'</span>'
+      +(p.relation?'<span class="rel-tag">'+esc(p.relation)+'</span>':"")
+      +'<span class="chev">'+ICONS.chev+'</span></button>';
+  }).join("");
+  var others=chars.filter(function(c){ return c.id!==char.id; });
+  var knowRows=others.map(function(c){
+    var edge=relKnowEdge(char.id,c.id)||relKnowEdge(c.id,char.id);
+    var knows=charKnows(char,c)||charKnows(c,char);
+    return '<button class="row rel-row" data-rel-know="'+c.id+'">'
+      +avatarHTML(displayName(c),chatAvatarOf(c))
+      +'<span class="r-main"><span class="r-title" style="display:block">'
+      +esc(displayName(c))+'</span>'
+      +'<span class="r-sub" style="display:block">'
+      +esc(relKnowStatusText(char,c))+'</span></span>'
+      +(edge&&edge.relation&&knows
+        ?'<span class="rel-tag on">'+esc(edge.relation)+'</span>':"")
+      +'<span class="chev">'+ICONS.chev+'</span></button>';
+  }).join("");
+  screen.innerHTML='<header class="head">'
+    +'<button class="icon-btn back-btn" id="rel-back" aria-label="返回">'
+    +ICONS.back+'</button>'
+    +'<div class="head-title"><h2>关系网</h2>'
+    +'<div class="sub">'+esc(displayName(char))+' 身边的人</div></div>'
+    +'<span class="head-spacer"></span></header>'
+    +'<div class="scroll">'
+    +'<div class="rel-hero">'+avatarHTML(displayName(char),chatAvatarOf(char))
+    +'<span><h3>'+esc(displayName(char))+'</h3>'
+    +'<p>'+people.length+' 位人物 · 认识 '
+    +knownOtherChars(char).length+' 位角色</p></span></div>'
+    +'<div class="label">他身边的人</div>'
+    +'<div class="rel-actions">'
+    +'<button class="rel-gen" id="rel-generate"'+(busy?" disabled":"")+'>'
+    +(busy?'<span class="rel-spin"></span>生成中…'
+      :ICONS.sparkle+(people.length?"再生成几位":"生成人物"))
+    +'</button>'
+    +'<button class="rel-add" id="rel-add">'+ICONS.plus+'手动添加</button>'
+    +'</div>'
+    +(people.length
+      ?'<div class="group" style="padding-top:2px;padding-bottom:2px">'
+        +peopleRows+'</div>'
+      :'<div class="group"><div class="empty" style="padding:26px 10px">'
+        +'还没有人物<br>点「生成人物」按他的人设和世界书生成，'
+        +'或手动添加</div></div>')
+    +'<div class="label">认识的角色</div>'
+    +(others.length
+      ?'<div class="group" style="padding-top:2px;padding-bottom:2px">'
+        +knowRows+'</div>'
+      :'<div class="group"><div class="empty" style="padding:26px 10px">'
+        +'还没有其他角色</div></div>')
+    +'</div>'+homeBarHTML();
+  bindNav(screen);
+  $("#rel-back").addEventListener("click",function(){
+    relUI.view="list"; relUI.charId="";
+    renderRelationsApp();
+  });
+  $("#rel-generate").addEventListener("click",function(){
+    if(relUI.busy) return;
+    if(!apiReadyFor(char)){
+      confirmModal("还没配置 API",
+        "「"+displayName(char)+"」还没有可用的接口，身边的人没法生成。"
+        +"配好接口后就能按人设和世界书生成，不会用写死的人物代替。",
+        "去设置",function(){ goApp("settings"); });
+      return;
+    }
+    relUI.busy=char.id;
+    renderRelationsApp();
+    relGeneratePeople(char).then(function(n){
+      relUI.busy="";
+      toast("生成了 "+n+" 位人物");
+      if(nav.app==="relations") renderRelationsApp();
+    }).catch(function(err){
+      relUI.busy="";
+      if(nav.app==="relations") renderRelationsApp();
+      toast(apiErrorMessage(err));
+    });
+  });
+  $("#rel-add").addEventListener("click",function(){
+    openRelPersonEditor(char,null);
+  });
+  $all("[data-rel-person]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var person=relPersonById(char.id,
+        el.getAttribute("data-rel-person"));
+      if(person) openRelPersonEditor(char,person);
+    });
+  });
+  $all("[data-rel-know]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var other=charById(el.getAttribute("data-rel-know"));
+      if(other) openRelKnowEditor(char,other);
+    });
+  });
+}
+function openRelPersonEditor(char,person){
+  var isNew=!person;
+  var draft={name:person?person.name:"",
+    relation:person?person.relation:"",
+    desc:person?person.desc:"",
+    avatar:person?person.avatar:""};
+  function collect(){
+    var n=$("#relp-name",modalSheet);
+    if(!n) return;
+    draft.name=n.value;
+    draft.relation=$("#relp-relation",modalSheet).value;
+    draft.desc=$("#relp-desc",modalSheet).value;
+  }
+  function render(){
+    openModal('<h3>'+(isNew?"添加人物":"编辑人物")+'</h3>'
+      +'<p class="m-sub">'+esc(displayName(char))+' 身边的人</p>'
+      +'<div style="display:flex;gap:14px;align-items:center;margin:4px 0 2px">'
+      +avatarHTML(draft.name||"?",draft.avatar)
+      +'<div class="btn-row" style="flex:1">'
+      +'<button class="btn-ghost" id="relp-avatar">上传头像</button>'
+      +'<button class="btn-ghost" id="relp-avatar-clear">用首字头像</button>'
+      +'</div></div>'
+      +'<div class="field-label">名字</div>'
+      +'<input class="text-input" id="relp-name" value="'
+      +esc(draft.name)+'" placeholder="这个人的名字">'
+      +'<div class="field-label">和他的关系</div>'
+      +'<input class="text-input" id="relp-relation" value="'
+      +esc(draft.relation)+'" placeholder="如：妈妈 / 发小 / 同事">'
+      +'<div class="field-label">背景</div>'
+      +'<textarea class="field" id="relp-desc" '
+      +'placeholder="性格、身份、和他相处的方式…">'
+      +esc(draft.desc)+'</textarea>'
+      +'<div style="height:16px"></div>'
+      +'<button class="btn-primary" id="relp-save" '
+      +'style="margin-bottom:11px">保存</button>'
+      +(isNew?"":'<button class="btn-danger" id="relp-delete" '
+        +'style="margin-bottom:11px">删除这个人物</button>')
+      +'<button class="btn-ghost" id="relp-cancel">取消</button>');
+    $("#relp-cancel").addEventListener("click",closeModal);
+    $("#relp-avatar").addEventListener("click",function(){
+      collect();
+      pickFile("image/*",function(f){
+        compressImage(f,function(data){
+          draft.avatar=data; render();
+        });
+      });
+    });
+    $("#relp-avatar-clear").addEventListener("click",function(){
+      collect(); draft.avatar=""; render();
+    });
+    $("#relp-save").addEventListener("click",function(){
+      collect();
+      var name=draft.name.trim();
+      if(!name){ toast("先填名字"); return; }
+      if(name===char.name){ toast("不能和角色本人同名"); return; }
+      var dup=relFindPersonByName(char.id,name);
+      if(dup&&(!person||dup.id!==person.id)){
+        toast("已经有叫「"+name+"」的人了"); return;
+      }
+      if(isNew){
+        var created=relRegisterPerson(char.id,{name:name,
+          relation:draft.relation,desc:draft.desc,
+          avatar:draft.avatar,source:"manual"});
+        if(!created){ toast("人物太多了，先删掉几位"); return; }
+      }else{
+        person.name=name;
+        person.relation=draft.relation.trim().slice(0,20);
+        person.desc=draft.desc.trim().slice(0,400);
+        person.avatar=draft.avatar;
+      }
+      save();
+      relSyncFromPeek();
+      closeModal();
+      toast("已保存");
+      if(nav.app==="relations") renderRelationsApp();
+    });
+    var del=$("#relp-delete");
+    if(del) del.addEventListener("click",function(){
+      confirmModal("删除「"+person.name+"」？",
+        "会从关系网里删掉这个人，他手机里和这个人的聊天、"
+        +"动态下这个人的评论和相关记忆也会一起删除，不可恢复。",
+        "删除",function(){
+          relDeletePerson(char.id,person.id);
+          toast("已删除「"+person.name+"」");
+          if(nav.app==="relations") renderRelationsApp();
+        },true);
+    });
+  }
+  render();
+}
+function openRelKnowEditor(char,other){
+  var mode=relKnowModeOf(char.id,other.id);
+  var edge=relKnowEdge(char.id,other.id)
+    ||relKnowEdge(other.id,char.id);
+  var relation=edge?edge.relation||"":"";
+  function optBtn(m,label,cls){
+    return '<button data-rel-know-mode="'+m+'" class="'
+      +(mode===m?"on ":"")+(cls||"")+'">'+esc(label)+'</button>';
+  }
+  openModal('<h3>'+esc(char.name)+' 与 '+esc(other.name)+'</h3>'
+    +'<p class="m-sub">现在：'+esc(relKnowStatusText(char,other))
+    +'。设为认识后，动态互通、查手机能看到对方、聊天里知道彼此。</p>'
+    +'<div class="field-label">他们的关系（可空）</div>'
+    +'<input class="text-input" id="relk-relation" value="'
+    +esc(relation)+'" placeholder="如：兄妹 / 同事 / 青梅竹马">'
+    +'<div class="rel-know-opts">'
+    +optBtn("both","互相认识")
+    +optBtn("a2b","只有"+char.name+"认识"+other.name+"（单向）")
+    +optBtn("b2a","只有"+other.name+"认识"+char.name+"（单向）")
+    +optBtn("none","互不认识","danger")
+    +optBtn("auto","恢复自动判定（人设 / 世界书 / 群聊 / 群线下）")
+    +'</div>'
+    +'<button class="btn-ghost" id="relk-cancel" '
+    +'style="margin-top:6px">取消</button>');
+  $("#relk-cancel").addEventListener("click",closeModal);
+  $all("[data-rel-know-mode]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=el.getAttribute("data-rel-know-mode");
+      var rel=$("#relk-relation",modalSheet).value;
+      relSetKnow(char.id,other.id,m,rel);
+      closeModal();
+      toast(m==="both"?"已设为互相认识"
+        :(m==="a2b"?"已设为只有"+char.name+"认识"+other.name
+        :(m==="b2a"?"已设为只有"+other.name+"认识"+char.name
+        :(m==="none"?"已设为互不认识":"已恢复自动判定"))));
+      if(nav.app==="relations") renderRelationsApp();
+    });
+  });
 }
 /* ================= friend requests & alt accounts ================= */
 function deletedSnapshotOf(ownerId){
@@ -18155,8 +19175,9 @@ function buildPrompt(char,history,opts){
     if(lastTs&&Date.now()-lastTs>60*1000) timeLine+="。距上一条消息约 "+fmtGap(Date.now()-lastTs)+"，请自然地感知这段时间，不要生硬报时。";
     tailParts.push(timeLine);
   }
-  /* 结构化生成（查手机/恋我资产等）不带情绪延续，免得心里话漏进数据里 */
-  if(scene!=="peek"&&scene!=="lianwo"){
+  /* 结构化生成（查手机/恋我资产/关系网生成人物等）不带情绪延续，
+     免得心里话漏进数据里 */
+  if(scene!=="peek"&&scene!=="lianwo"&&scene!=="relations"){
     var emotionBlock=emotionContinuityBlock(char);
     if(emotionBlock&&!(opts.extraSystem&&opts.extraSystem.indexOf(emotionBlock.slice(0,40))>=0)){
       if(!privateScene&&scene!=="group"){
@@ -18182,6 +19203,8 @@ function buildPrompt(char,history,opts){
       ?lianwoPromptBlock(char,topic.lianwo?"full":"slim"):"";}],
     ["动态",function(){return (typeof momentsPromptBlock==="function")
       ?momentsPromptBlock(char,topic.moments?"full":"slim"):"";}],
+    ["关系网",function(){return (typeof relationPromptBlock==="function")
+      ?relationPromptBlock(char):"";}],
     ["YouTube",function(){return (typeof ytPromptBlock==="function")
       ?ytPromptBlock(char,topic.youtube?"full":"slim"):"";}]
   ];
@@ -19786,7 +20809,7 @@ function bindBubbleLongPress(box,selector,handler){
   var press=null,suppressClickUntil=0;
   function anchorOf(e){
     if(!e.target.closest) return null;
-    if(e.target.closest("a[href],.msg-actions")) return null;
+    if(e.target.closest("a[href],.msg-actions,.cmt-reply-btn")) return null;
     return e.target.closest(selector);
   }
   function cancel(){ if(press&&press.timer) clearTimeout(press.timer); press=null; }
@@ -23495,6 +24518,7 @@ function deleteCharacter(charId){
   if(typeof novelRemoveChar==="function") novelRemoveChar(charId);
   if(typeof filmRemoveChar==="function") filmRemoveChar(charId);
   if(typeof peekRemoveChar==="function") peekRemoveChar(charId);
+  if(typeof relationsRemoveChar==="function") relationsRemoveChar(charId);
   if(typeof lianwoRemoveChar==="function") lianwoRemoveChar(charId);
   if(typeof ytRemoveChar==="function") ytRemoveChar(charId);
   S.characters=S.characters.filter(function(x){return x.id!==charId;});
@@ -26701,7 +27725,8 @@ return (char&&char.isAlt?"小号和大号是同一个人，会按大号一起完
 +"查手机的全部内容（含密码和相册）、X 账号绑定与帖子私信、论坛身份与帖子回帖私信、"
 +"恋我玩家记录与帖子、一起听/一起看/一起读的讨论记录、收藏与钱包流水里与它有关的部分，"
 +"以及角色卡里的示例对话。"
-+"保留：角色本身的人设、世界书、预设、备注、聊天设置（含拉黑状态）和好友关系。"
++"保留：角色本身的人设、世界书、预设、备注、聊天设置（含拉黑状态）、好友关系，"
++"以及关系网里的人物与互认设置（他身边的人是谁不算记忆，查手机重新生成时还用同一份名单）。"
 +"此操作不可恢复。";
 }
 /* 完全清空一个角色的全部记忆：以前只删主号聊天记录和记忆库，小号关联与
@@ -29010,6 +30035,11 @@ if(!story.sideStory&&primary&&typeof momentsPromptBlock==="function"){
 var momentsTopic=/朋友圈|动态|音乐分享/.test(recentText+"\n"+instruction);
 var mb=momentsPromptBlock(primary,momentsTopic?"full":"slim");
 if(mb) tailParts.push(mb);
+}
+/* 关系网：他身边的人与手动互认关系，剧情里提到家人朋友时对得上 */
+if(!story.sideStory&&primary&&typeof relationPromptBlock==="function"){
+var rb=relationPromptBlock(primary);
+if(rb) tailParts.push(rb);
 }
 var postHistory=(preset&&preset.postHistory)||(primary&&primary.postHistory)||"";
 if(preset&&preset.postHistory&&primary&&primary.postHistory
@@ -32431,7 +33461,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、关系网人物与互认设置、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -54285,11 +55315,25 @@ function peekGenInstruction(char,kind,phone){
       +"\"reason\":\"为什么设这个密码，一两句，写清它和你的经历/重要的人/日子的关系\"}）";
   }
   if(kind==="contacts"){
+    /* 关系网是唯一人物名单：聊天对象优先从名单里挑，
+       名字和关系必须一致，不要另编同关系的人 */
+    var relPeople=(typeof relPeopleOf==="function")
+      ?relPeopleOf(char.id):[];
+    var relText=relPeople.length
+      ?"你生活中已经确定有这些人（关系网名单）："
+        +relPeople.map(function(p){
+          return p.name+"（"+(p.relation||"朋友")+"）"
+            +(p.desc?"："+clipText(p.desc,60):"");
+        }).join("；")+"。聊天对象优先从这些人里挑，名字和关系必须和名单完全一致，"
+        +"不要另编一个同关系的人（比如名单里已经有妈妈，就不要再编另一个妈妈）；"
+        +"名单里的人不够时可以少量新增，新增的人之后也会登记进名单。\n"
+      :"";
     if(!phone.contacts.length){
       return "（这是你手机聊天应用里、除了和"+me+"之外，你和其他人的聊天记录。"
         +"根据你的人设和世界书，写出你生活中真实存在的 4 到 6 个人：家人、朋友、"
         +"同事/同学、室友、老朋友之类。人设或世界书里提到过具体的人就用那些名字和关系，"
         +"没提到的按你的生活圈合理补齐，不要编造和你设定冲突的人。\n"
+        +relText
         +"每个人给出最近十天里的一段聊天（6 到 14 条）：有日常琐事、工作/学习、"
         +"约饭约见面、互相吐槽、关心和试探，也可以有你跟他们提到"+me+"的时候"
         +"（你私下怎么跟朋友说起"+me+"，可以和当面说的不一样）。说话方式要像真人聊天："
@@ -54305,6 +55349,7 @@ function peekGenInstruction(char,kind,phone){
       return c.name+"（"+(c.relation||"")+"）"+(last?"，最后一条："+clipText(last.text,60):"");
     }).join("；");
     return "（更新你手机里和家人朋友的聊天记录。你现在已经有这些联系人："+exist+"。\n"
+      +relText
       +"给其中 2 到 4 个人各续上最近一两天的新消息（每人 2 到 6 条，接着之前的话题或新的日常，"
       +"也可以提到你和"+me+"最近的事）；如果你的生活里最近出现了一个新的人，"
       +"可以再加 1 个新联系人并给出一段聊天（4 到 8 条），没有就不加。"
@@ -54423,8 +55468,16 @@ function peekApplyGenerated(char,kind,phone,obj){
       }).filter(Boolean).sort(function(a,b){ return a.ts-b.ts; });
       if(!msgs.length) return;
       var exist=phone.contacts.filter(function(x){ return x.name===name; })[0];
+      /* 新人物自动登记进关系网名单，已有的人物以名单为准对齐 */
+      var person=(typeof relRegisterPerson==="function")
+        ?relRegisterPerson(char.id,{name:name,
+          relation:pkStr(c.relation,20),desc:pkStr(c.note,200),
+          source:"peek"}):null;
       if(exist){
-        if(c.relation) exist.relation=pkStr(c.relation,20);
+        if(person) exist.personId=person.id;
+        if(person&&person.relation) exist.relation=person.relation;
+        else if(c.relation) exist.relation=pkStr(c.relation,20);
+        if(person) exist.avatar=person.avatar||"";
         if(c.note) exist.note=pkStr(c.note,80);
         var seen={};
         exist.messages.forEach(function(m){ seen[m.from+"|"+m.text]=true; });
@@ -54436,7 +55489,10 @@ function peekApplyGenerated(char,kind,phone,obj){
           exist.messages=exist.messages.slice(-140);
       }else if(phone.contacts.length<14){
         phone.contacts.push({id:uid("pkc"),name:name,
-          relation:pkStr(c.relation,20),note:pkStr(c.note,80),messages:msgs});
+          personId:person?person.id:"",
+          avatar:person?(person.avatar||""):"",
+          relation:(person&&person.relation)||pkStr(c.relation,20),
+          note:pkStr(c.note,80),messages:msgs});
         added+=msgs.length;
       }
     });
@@ -54535,6 +55591,8 @@ function peekGenerate(char,kind){
     return Promise.resolve(false);
   }
   var phone=peekPhone(char.id,true);
+  if(kind==="contacts"&&typeof relSyncFromPeek==="function")
+    relSyncFromPeek();
   peekUI.busy=kind;
   if(nav.app==="peek") renderPeekApp();
   var instruction=peekGenInstruction(char,kind,phone);
@@ -55311,14 +56369,21 @@ function pkMomentCardHTML(m,char){
   }
   var visibleComments=(m.comments||[]).filter(function(cm){
     if(cm.authorType==="me") return true;
+    if(cm.authorType==="relation"){
+      /* 他自己的朋友评论他能看到；别人朋友的评论不串台 */
+      return cm.ownerCharId===char.id;
+    }
     var cc=charById(cm.authorId);
     if(!cc) return false;
     if(charOwnerIdOf(cc)===char.id) return true;
-    return charsKnowEachOther(char,cc);
+    return charKnows(char,cc);
   });
   var comments=visibleComments.map(function(cm){
     var ca=authorOf(cm);
-    return '<div class="comment"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)
+    return '<div class="comment"><b>'+esc(ca.name)+'</b>'
+      +(cm.replyTo&&cm.replyTo.name
+        ?'<span class="cmt-to"> 回复 '+esc(cm.replyTo.name)+'</span>':"")
+      +'：'+esc(cm.text)
       +(cm.translation?'<div class="auto-trans" style="margin-top:5px"><span class="trans-label">译文 · 简体中文</span>'+esc(cm.translation)+'</div>':"")
       +'</div>';
   }).join("");
@@ -55387,7 +56452,7 @@ function renderPeekChat(char,phone){
       items=contact.messages.map(function(m){
         return m.from==="me"
           ?{side:"me",name:displayName(char),avatar:chatAvatarOf(char),msg:m}
-          :{side:"them",name:contact.name,avatar:"",msg:m};
+          :{side:"them",name:contact.name,avatar:contact.avatar||"",msg:m};
       });
     }
     screen.innerHTML='<div class="pkapp">'
@@ -55438,7 +56503,7 @@ function renderPeekChat(char,phone){
     });
     phone.contacts.forEach(function(c){
       var last=c.messages[c.messages.length-1];
-      rows.push({id:c.id,name:c.name,avatar:"",tag:c.relation||"",
+      rows.push({id:c.id,name:c.name,avatar:c.avatar||"",tag:c.relation||"",
         preview:last?pkMsgPreview(last):"",ts:last?last.ts:0});
     });
     rows.sort(function(a,b){
@@ -55478,7 +56543,7 @@ function renderPeekChat(char,phone){
       (persona2&&(persona2.desc||persona2.identity))||"好友","置顶")];
     phone.contacts.forEach(function(c){
       var last=c.messages[c.messages.length-1];
-      friendRows.push(contactRow(c.id,c.name,"",
+      friendRows.push(contactRow(c.id,c.name,c.avatar||"",
         last?pkMsgPreview(last):(c.relation||"好友"),c.relation||""));
     });
     memberRows.forEach(function(r){
@@ -56753,6 +57818,7 @@ function renderPeekApp(){
   nav.app="peek";
   screen.classList.remove("chat-scope");
   ensurePeekState();
+  if(typeof relSyncFromPeek==="function") relSyncFromPeek();
   if(!(peekUI.view==="app"&&peekUI.app==="lianwo")
       &&typeof lwSetDarkSb==="function") lwSetDarkSb(false);
   if(peekUI.view==="list"||!peekUI.charId){ renderPeekList(); return; }

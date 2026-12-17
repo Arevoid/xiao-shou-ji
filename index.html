@@ -1542,6 +1542,18 @@
   .compose-img .ci-move button{width:26px;height:26px;border-radius:50%;background:rgba(17,17,20,.45);
     color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
   .compose-img .ci-move button:disabled{opacity:.35}
+  .fl-imgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+  .fl-img{position:relative;border-radius:14px;overflow:hidden;background:var(--card2);aspect-ratio:1}
+  .fl-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .fl-img .fl-del{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:50%;
+    background:rgba(17,17,20,.45);color:#fff;display:flex;align-items:center;justify-content:center}
+  .fl-img .fl-del svg{width:12px;height:12px}
+  .fl-add{border:1.5px dashed var(--dashed);border-radius:14px;aspect-ratio:1;color:var(--ink3);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;background:none}
+  .fl-add svg{width:20px;height:20px}
+  .fl-slider{display:flex;align-items:center;gap:12px}
+  .fl-slider .fl-val{flex:none;width:44px;text-align:right;font-size:13.5px;color:var(--ink2);
+    font-variant-numeric:tabular-nums}
   .compose-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin-top:14px}
   .compose-tools button{min-height:50px;border-radius:999px;background:var(--card);color:var(--blue);
     font-size:14.5px;font-weight:600;box-shadow:var(--card-shadow);display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px}
@@ -12748,7 +12760,9 @@ function aiGenerateMomentImage(momentId,idx){
     if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp();
   }
   momentAiGenKey=m.id+":"+idx; rerenderMoments();
-  generateAiImage(genPrompt,"动态 · AI 配图").then(function(src){
+  var momentChar=m.authorType==="char"?charById(m.authorId):null;
+  generateAiImage(genPrompt,"动态 · AI 配图",{refs:collectFaceRefs(
+    desc+" "+genPrompt,{char:momentChar,from:momentChar?"char":"user"})}).then(function(src){
     momentAiGenKey="";
     m.images[idx]=src;
     if(!Array.isArray(m.imageKinds)) m.imageKinds=[];
@@ -13348,6 +13362,279 @@ function shrinkDataUrl(dataUrl,maxSize,quality){
     img.src=dataUrl;
   });
 }
+
+/* ================= 人物形象 · 锁脸 =================
+   我的人设和每个角色各一份：参考图（最多 4 张，存本机）+ 正面提示词
+   （外貌）+ 反面提示词 + 参考强度 / 人脸还原。生图时按画面里有谁
+   （模型在图片消息里标 people，或按描述里的名字/合照/自拍等词判断）
+   把对应人物的参考图带给生图接口：OpenAI 兼容走 /images/edits 多图
+   参考，NovelAI V4.5 走精确参考（director reference），其他 NovelAI
+   模型走 Vibe Transfer 编码。接口不支持参考图时直接报错，不会悄悄
+   退回不锁脸的普通生图。 */
+function defaultFaceLock(){
+  return {enabled:true,images:[],prompt:"",negative:"",strength:0.85,fidelity:0.85};
+}
+function ensureFaceLock(owner){
+  if(!owner||typeof owner!=="object") return defaultFaceLock();
+  var fl=owner.faceLock;
+  if(!fl||typeof fl!=="object") fl=owner.faceLock=defaultFaceLock();
+  if(fl.enabled==null) fl.enabled=true;
+  if(!Array.isArray(fl.images)) fl.images=[];
+  fl.images=fl.images.filter(function(x){return typeof x==="string"&&x;}).slice(0,4);
+  if(typeof fl.prompt!=="string") fl.prompt="";
+  if(typeof fl.negative!=="string") fl.negative="";
+  fl.strength=Math.min(1,Math.max(0,parseFloat(fl.strength)));
+  if(!isFinite(fl.strength)) fl.strength=0.85;
+  fl.fidelity=Math.min(1,Math.max(0,parseFloat(fl.fidelity)));
+  if(!isFinite(fl.fidelity)) fl.fidelity=0.85;
+  return fl;
+}
+function faceLockActive(owner){
+  if(!owner) return false;
+  var fl=ensureFaceLock(owner);
+  return fl.enabled!==false&&(fl.images.length>0
+    ||!!fl.prompt.trim()||!!fl.negative.trim());
+}
+function faceRefEntry(owner,name){
+  var fl=ensureFaceLock(owner);
+  return {name:name||"",images:fl.images.slice(0,3),
+    prompt:fl.prompt.trim(),negative:fl.negative.trim(),
+    strength:fl.strength,fidelity:fl.fidelity};
+}
+/* 小号没单独设锁脸时用大号的（同一个人）；小号自己设了就用自己的 */
+function charFaceOwner(char){
+  if(!char) return null;
+  if(faceLockActive(char)) return char;
+  if(char.isAlt){
+    var owner=ownerCharOf(char);
+    if(owner&&owner!==char&&faceLockActive(owner)) return owner;
+  }
+  return char;
+}
+/* 判断这张图里有谁，收集要锁脸的人物。
+   ctx: {char, persona, people, from:"char"|"user"|"camera"}
+   people 是模型标的（["char","user"]，空数组=纯景物）；没标时按
+   描述文字判断：合照/双人=两个人，自拍/人像=发图的人，写了谁的
+   名字就带谁。马甲身份不带真人设的脸，避免陌生人会话露脸。 */
+function collectFaceRefs(text,ctx){
+  ctx=ctx||{};
+  var t=String(text||"");
+  var char=ctx.char||null;
+  var persona=ctx.persona||(char?personaForChar(char):currentPersona());
+  var includeUser=false,includeChar=false,named=[];
+  function nameHit(name){
+    return name&&String(name).length>=2&&t.indexOf(name)>=0;
+  }
+  if(Array.isArray(ctx.people)){
+    ctx.people.forEach(function(p){
+      var v=String(p||"").trim(),lv=v.toLowerCase();
+      if(lv==="user"||lv==="me"||v==="我"
+        ||(persona&&lv===String(persona.name||"").toLowerCase())) includeUser=true;
+      else if(lv==="char"||lv==="self"||v==="自己"||v==="本人"
+        ||(char&&lv===String(char.name||"").toLowerCase())) includeChar=true;
+      else if(v){
+        var mc=mainCharacters().filter(function(c){
+          return String(c.name||"").toLowerCase()===lv;
+        })[0];
+        if(mc) named.push(mc);
+      }
+    });
+  }else{
+    var pair=/双人|合照|合影|两个人|两人的|情侣照|couple|together|\bduo\b/i.test(t)
+      ||/\b2girls\b|\b2boys\b|\b1girl\s*,\s*1boy\b|\b1boy\s*,\s*1girl\b/i.test(t);
+    var selfPic=/自拍|selfie|人像|肖像|portrait|全身照|半身照|大头照|脸部特写|面部特写/i.test(t)
+      ||/\b1girl\b|\b1boy\b|\bsolo\b/i.test(t);
+    if(pair){ includeUser=true; if(char) includeChar=true; }
+    if(persona&&nameHit(persona.name)) includeUser=true;
+    if(/和我|与我|跟我|我和|我的脸|我自己|本人出镜|我出镜/.test(t)) includeUser=true;
+    if(char&&nameHit(char.name)) includeChar=true;
+    if(selfPic){
+      if(ctx.from==="user") includeUser=true;
+      else if(char) includeChar=true;
+      else includeUser=true;
+    }
+    if((ctx.from==="char"||ctx.from==="camera")
+      &&/我站在|我穿着|我笑着|我的脸|我本人|我出镜/.test(t)) includeChar=true;
+    mainCharacters().forEach(function(c){
+      if(char&&c.id===char.id) return;
+      if(nameHit(c.name)) named.push(c);
+    });
+  }
+  var refs=[],seen={};
+  function push(owner,name){
+    if(!owner||!faceLockActive(owner)) return;
+    var key=name||owner.id||refs.length;
+    if(seen[key]) return; seen[key]=1;
+    refs.push(faceRefEntry(owner,name));
+  }
+  if(includeChar&&char) push(charFaceOwner(char),char.name);
+  named.forEach(function(c){ push(charFaceOwner(c),c.name); });
+  if(includeUser&&persona&&persona.id
+    &&String(persona.id).indexOf("mask:")!==0)
+    push(persona,persona.name||"我");
+  return refs;
+}
+function faceRefImageCount(refs){
+  return (refs||[]).reduce(function(n,r){return n+(r.images||[]).length;},0);
+}
+/* 把每个人的外貌正面词拼进生图提示词；OpenAI 兼容没有反面词参数，
+   反面词以 Avoid 形式写进提示词，NovelAI 的反面词走 negative_prompt。 */
+function faceRefPromptSuffix(refs,isNai){
+  refs=refs||[];
+  if(!refs.length) return "";
+  if(isNai){
+    var parts=refs.map(function(r){return r.prompt;}).filter(Boolean);
+    return parts.length?", "+parts.join(", "):"";
+  }
+  var lines=[],idx=0,hasImg=false;
+  refs.forEach(function(r){
+    var n=(r.images||[]).length;
+    if(n){
+      hasImg=true;
+      lines.push((n===1?("Reference image "+(idx+1))
+        :("Reference images "+(idx+1)+"-"+(idx+n)))
+        +" show"+(n===1?"s":"")+" "+(r.name||"this person")
+        +". Keep this person's face and identity exactly the same as in the reference"
+        +(n===1?" image":" images")
+        +": same facial features, same age, same hairstyle and hair color, unless the scene description explicitly says otherwise.");
+      idx+=n;
+    }
+    if(r.prompt) lines.push("Appearance of "+(r.name||"this person")+": "+r.prompt);
+  });
+  var negs=refs.map(function(r){return r.negative;}).filter(Boolean);
+  if(negs.length) lines.push("Avoid: "+negs.join(", "));
+  if(!lines.length) return "";
+  return "\n\n"+(hasImg?"Identity reference: ":"")+lines.join("\n");
+}
+function dataUrlToBlob(src){
+  var m=String(src||"").match(/^data:([^;,]+);base64,(.*)$/);
+  if(!m) return null;
+  var bin=atob(m[2]),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type:m[1]});
+}
+/* NovelAI 参考图要 raw base64：统一转成 PNG（最长边 1024）再取 base64 */
+function refImagePngBase64(src){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      var scale=Math.min(1,1024/Math.max(img.width,img.height));
+      var cv=document.createElement("canvas");
+      cv.width=Math.max(1,Math.round(img.width*scale));
+      cv.height=Math.max(1,Math.round(img.height*scale));
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      resolve(cv.toDataURL("image/png").split(",")[1]||"");
+    };
+    img.onerror=function(){ resolve(""); };
+    img.src=src;
+  });
+}
+function arrayBufferToBase64(buf){
+  var bytes=new Uint8Array(buf),out="",chunk=32768;
+  for(var i=0;i<bytes.length;i+=chunk)
+    out+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk));
+  return btoa(out);
+}
+/* ---- 锁脸设置区（我的人设 / 角色卡共用） ---- */
+function faceLockHTML(prefix,owner){
+  var fl=ensureFaceLock(owner);
+  var thumbs=fl.images.map(function(src,i){
+    var ss=safeImgSrc(src); if(!ss) return "";
+    return '<div class="fl-img"><img src="'+ss+'" alt="锁脸参考图 '+(i+1)+'">'
+      +'<button class="fl-del" data-fl-del="'+i+'" aria-label="删除参考图">'+ICONS.x+'</button></div>';
+  }).join("");
+  var addTile=fl.images.length<4
+    ?'<button class="fl-add" id="'+prefix+'-add">'+ICONS.plus+'<span>上传形象</span></button>':"";
+  return '<div class="label">人物形象 · 锁脸</div>'
+    +'<div class="group" id="'+prefix+'-box" style="padding-top:14px;padding-bottom:18px">'
+    +'<div class="row" style="padding-left:0;padding-right:0"><div class="r-main">'
+    +'<div class="r-title">生图时锁住长相</div>'
+    +'<div class="r-sub">画面里有这个人时，带上参考图和下面的提示词</div></div>'
+    +'<button class="switch'+(fl.enabled!==false?" on":"")+'" id="'+prefix+'-enabled" aria-label="锁脸开关"></button></div>'
+    +'<div class="fl-imgs">'+thumbs+addTile+'</div>'
+    +'<div class="field-label">正面提示词（外貌）</div>'
+    +'<textarea class="field" id="'+prefix+'-prompt" style="min-height:64px" '
+    +'placeholder="如：long black hair, amber eyes, mole under left eye, slender build">'+esc(fl.prompt)+'</textarea>'
+    +'<div class="field-label">反面提示词</div>'
+    +'<textarea class="field" id="'+prefix+'-negative" style="min-height:52px" '
+    +'placeholder="如：different face, changed hairstyle, extra person">'+esc(fl.negative)+'</textarea>'
+    +'<div class="field-label">参考强度</div>'
+    +'<div class="fl-slider"><input type="range" id="'+prefix+'-strength" min="0" max="100" step="5" value="'
+    +Math.round(fl.strength*100)+'" aria-label="参考强度">'
+    +'<span class="fl-val" id="'+prefix+'-strength-val">'+Math.round(fl.strength*100)+'%</span></div>'
+    +'<div class="field-label">人脸还原</div>'
+    +'<div class="fl-slider"><input type="range" id="'+prefix+'-fidelity" min="0" max="100" step="5" value="'
+    +Math.round(fl.fidelity*100)+'" aria-label="人脸还原">'
+    +'<span class="fl-val" id="'+prefix+'-fidelity-val">'+Math.round(fl.fidelity*100)+'%</span></div>'
+    +'<p class="hint" style="margin:10px 2px 0">参考图选脸清楚的正面或半身图，最多 4 张，只存本机。双人照会同时带上两个人的参考图。</p>'
+    +'</div>';
+}
+function collectFaceLock(prefix,owner){
+  var fl=ensureFaceLock(owner);
+  var p=$("#"+prefix+"-prompt"),n=$("#"+prefix+"-negative");
+  var st=$("#"+prefix+"-strength"),fi=$("#"+prefix+"-fidelity");
+  if(p) fl.prompt=p.value;
+  if(n) fl.negative=n.value;
+  if(st) fl.strength=Math.min(1,Math.max(0,(parseInt(st.value,10)||0)/100));
+  if(fi) fl.fidelity=Math.min(1,Math.max(0,(parseInt(fi.value,10)||0)/100));
+  return fl;
+}
+function bindFaceLock(prefix,owner,rerender,onChange){
+  var box=$("#"+prefix+"-box"); if(!box) return;
+  var fl=ensureFaceLock(owner);
+  var sw=$("#"+prefix+"-enabled");
+  if(sw) sw.addEventListener("click",function(){
+    collectFaceLock(prefix,owner);
+    fl.enabled=fl.enabled===false?true:false;
+    sw.classList.toggle("on",fl.enabled!==false);
+    if(onChange) onChange();
+  });
+  var add=$("#"+prefix+"-add");
+  if(add) add.addEventListener("click",function(){
+    collectFaceLock(prefix,owner);
+    pickFiles("image/*",function(files){
+      var list=files.filter(function(f){return /^image\//.test(f.type||"");});
+      if(!list.length){ toast("请选择图片文件"); return; }
+      var room=4-fl.images.length;
+      if(list.length>room){ toast("最多 4 张参考图，只取前 "+room+" 张"); list=list.slice(0,room); }
+      var pending=list.length,results=new Array(list.length);
+      list.forEach(function(f,i){
+        compressImage(f,function(data){
+          results[i]=data;
+          if(--pending===0){
+            results.forEach(function(d){ if(d) fl.images.push(d); });
+            fl.enabled=true;
+            if(onChange) onChange();
+            if(rerender) rerender();
+            toast("参考图已添加");
+          }
+        },1024,0.88);
+      });
+    });
+  });
+  $all("[data-fl-del]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      collectFaceLock(prefix,owner);
+      fl.images.splice(parseInt(el.getAttribute("data-fl-del"),10),1);
+      if(onChange) onChange();
+      if(rerender) rerender();
+    });
+  });
+  [["strength"],["fidelity"]].forEach(function(pair){
+    var key=pair[0],input=$("#"+prefix+"-"+key),val=$("#"+prefix+"-"+key+"-val");
+    if(!input) return;
+    input.addEventListener("input",function(){
+      fl[key]=Math.min(1,Math.max(0,(parseInt(input.value,10)||0)/100));
+      if(val) val.textContent=Math.round(fl[key]*100)+"%";
+    });
+    input.addEventListener("change",function(){ if(onChange) onChange(); });
+  });
+  ["prompt","negative"].forEach(function(key){
+    var input=$("#"+prefix+"-"+key);
+    if(input) input.addEventListener("input",function(){ fl[key]=input.value; });
+  });
+}
+
 /* 图片 API 两种类型：OpenAI 兼容 / NovelAI。两套配置各存各的，
    切换类型不丢另一套；NovelAI 的 token 和其他 Key 一样只存本机、
    导出备份不带 Key 时一并抹掉（见 serializeBackup）。 */
@@ -13445,8 +13732,16 @@ function novelAiErrorText(status,detail){
     ||("NovelAI 接口返回 "+status);
   return head+(detail?"："+detail:"")+"。";
 }
-function generateNovelAiImage(prompt,usageSource){
+function generateNovelAiImage(prompt,usageSource,opts){
   var cfg=ensureImageApi(),nai=cfg.novelai;
+  var refs=(opts&&opts.refs)||[];
+  var refImgs=[];
+  refs.forEach(function(r){
+    (r.images||[]).forEach(function(src){
+      refImgs.push({src:src,strength:r.strength,fidelity:r.fidelity});
+    });
+  });
+  prompt=String(prompt||"")+faceRefPromptSuffix(refs,true);
   if(!nai.token||!nai.model){
     return Promise.reject(new Error("还没配置 NovelAI：先去「设置 · 图片 API 连接」填 token。"));
   }
@@ -13455,7 +13750,9 @@ function generateNovelAiImage(prompt,usageSource){
   var height=Math.min(2048,Math.max(64,parseInt(wh[1],10)||1216));
   var seed=parseInt(nai.seed,10);
   if(!isFinite(seed)||seed<0) seed=Math.floor(Math.random()*4294967295);
-  var neg=String(nai.negative||"");
+  var neg=[String(nai.negative||"")]
+    .concat(refs.map(function(r){return r.negative;}))
+    .filter(function(x){return x&&x.trim();}).join(", ");
   var isV4=/diffusion-4/.test(nai.model);
   var params={params_version:3,width:width,height:height,
     scale:nai.scale,sampler:nai.sampler||"k_euler_ancestral",
@@ -13475,16 +13772,67 @@ function generateNovelAiImage(prompt,usageSource){
   }
   var base=normalizeBase(nai.baseUrl)||"https://image.novelai.net";
   var endpoint=/\/ai\/generate-image$/.test(base)?base:(base+"/ai/generate-image");
+  var lockNote=refImgs.length?(" · 锁脸参考图 "+refImgs.length+" 张"):"";
   var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
     model:nai.model,api:"NovelAI",base:base,
     inChars:String(prompt||"").length,estimate:false,
-    note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步"});
+    note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步"+lockNote});
   var http=null;
-  return fetch(endpoint,{
+  /* 锁脸参考图：V4.5 用精确参考（director reference，type=character，
+     strength=参考强度，secondary=1-人脸还原）；其他模型先把参考图
+     编码成 Vibe 再带 reference_image_multiple。编码失败直接报错，
+     不悄悄退回不锁脸。 */
+  function prepareRefs(){
+    if(!refImgs.length) return Promise.resolve();
+    return Promise.all(refImgs.map(function(r){
+      return refImagePngBase64(r.src);
+    })).then(function(b64s){
+      var pairs=refImgs.map(function(r,i){return {r:r,b64:b64s[i]};})
+        .filter(function(x){return x.b64;});
+      if(!pairs.length)
+        throw new Error("锁脸参考图读取失败，换一张图再试。");
+      if(/diffusion-4-5|diffusion-4\.5/.test(nai.model)){
+        params.director_reference_images=pairs.map(function(x){return x.b64;});
+        params.director_reference_descriptions=pairs.map(function(){
+          return {caption:{base_caption:"character",char_captions:[]},legacy_uc:false};
+        });
+        params.director_reference_strength_values=pairs.map(function(x){
+          return x.r.strength==null?0.85:x.r.strength;
+        });
+        params.director_reference_secondary_strength_values=pairs.map(function(x){
+          return 1-(x.r.fidelity==null?0.85:x.r.fidelity);
+        });
+        params.director_reference_information_extracted=pairs.map(function(){return 1;});
+        return null;
+      }
+      var apiBase=base.replace(/\/ai\/generate-image$/,"");
+      return Promise.all(pairs.map(function(x){
+        return fetch(apiBase+"/ai/encode-vibe",{
+          method:"POST",
+          headers:{"Content-Type":"application/json",
+            "Authorization":"Bearer "+nai.token},
+          body:JSON.stringify({image:x.b64,information_extracted:1,model:nai.model})
+        }).then(function(res){
+          if(!res.ok) throw new Error("NovelAI 参考图编码失败（"+res.status
+            +"），这个模型可能不支持锁脸参考图；换 V4.5 模型可用精确参考锁脸。");
+          return res.arrayBuffer();
+        }).then(function(buf){ return arrayBufferToBase64(buf); });
+      })).then(function(encoded){
+        params.reference_image_multiple=encoded;
+        params.reference_strength_multiple=pairs.map(function(x){
+          return x.r.strength==null?0.85:x.r.strength;
+        });
+        params.normalize_reference_strength_multiple=true;
+      });
+    });
+  }
+  return prepareRefs().then(function(){
+    return fetch(endpoint,{
     method:"POST",
     headers:{"Content-Type":"application/json","Authorization":"Bearer "+nai.token},
     body:JSON.stringify({input:String(prompt||""),model:nai.model,
       action:"generate",parameters:params})
+    });
   }).then(function(res){
     http=res.status;
     if(!res.ok){
@@ -13507,7 +13855,7 @@ function generateNovelAiImage(prompt,usageSource){
     });
   }).then(function(src){
     logUsage({status:"ok",http:http,
-      note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步 · 种子 "+seed});
+      note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步 · 种子 "+seed+lockNote});
     return src;
   }).catch(function(err){
     var out=err;
@@ -13519,24 +13867,53 @@ function generateNovelAiImage(prompt,usageSource){
     throw out;
   });
 }
-function generateAiImage(prompt,usageSource){
+function generateAiImage(prompt,usageSource,opts){
   var cfg=ensureImageApi();
-  if(cfg.type==="novelai") return generateNovelAiImage(prompt,usageSource);
+  if(cfg.type==="novelai") return generateNovelAiImage(prompt,usageSource,opts);
+  var refs=(opts&&opts.refs)||[];
+  var refBlobs=[];
+  refs.forEach(function(r){
+    (r.images||[]).forEach(function(src){
+      var b=dataUrlToBlob(src); if(b) refBlobs.push(b);
+    });
+  });
+  prompt=String(prompt||"")+faceRefPromptSuffix(refs,false);
+  var lockNote=refBlobs.length?(" · 锁脸参考图 "+refBlobs.length+" 张"):"";
   if(!cfg.baseUrl||!cfg.model){
     return Promise.reject(new Error("还没配置图片 API：先去「设置 · 图片 API 连接」填 Base URL 和模型。"));
   }
   var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
     model:cfg.model,api:"图片 API",base:cfg.baseUrl,
     inChars:String(prompt||"").length,estimate:false,
-    note:"尺寸 "+(cfg.size||"1024x1024")});
+    note:"尺寸 "+(cfg.size||"1024x1024")+lockNote});
   var imgHttp=null,imgUsage=null,imgRetried=false;
-  function request(withFormat){
-    var body={model:cfg.model,prompt:prompt,n:1,size:cfg.size||"1024x1024"};
-    if(withFormat) body.response_format="b64_json";
-    var headers={"Content-Type":"application/json"};
+  /* 带锁脸参考图走 /images/edits（多图参考）；不带参考图仍走
+     /images/generations。edits 被拒时不退回普通生图——那等于没锁脸。 */
+  function request(withFormat,imgField){
+    var headers={};
     if(cfg.apiKey) headers["Authorization"]="Bearer "+cfg.apiKey;
-    return fetch(normalizeBase(cfg.baseUrl)+"/images/generations",{
-      method:"POST",headers:headers,body:JSON.stringify(body)
+    var url,body;
+    if(refBlobs.length){
+      var form=new FormData();
+      form.append("model",cfg.model);
+      form.append("prompt",prompt);
+      form.append("n","1");
+      form.append("size",cfg.size||"1024x1024");
+      refBlobs.forEach(function(b,i){
+        form.append(imgField||"image[]",b,
+          "ref"+(i+1)+(/png/.test(b.type)?".png":".jpg"));
+      });
+      url=normalizeBase(cfg.baseUrl)+"/images/edits";
+      body=form;
+    }else{
+      var json={model:cfg.model,prompt:prompt,n:1,size:cfg.size||"1024x1024"};
+      if(withFormat) json.response_format="b64_json";
+      headers["Content-Type"]="application/json";
+      url=normalizeBase(cfg.baseUrl)+"/images/generations";
+      body=JSON.stringify(json);
+    }
+    return fetch(url,{
+      method:"POST",headers:headers,body:body
     }).then(function(res){
       imgHttp=res.status;
       if(!res.ok){
@@ -13544,7 +13921,8 @@ function generateAiImage(prompt,usageSource){
           var detail=t.slice(0,300);
           try{var j=JSON.parse(t);detail=(j.error&&(j.error.message||j.error))||detail;
             if(j.usage) imgUsage=j.usage;}catch(e){}
-          var err=new Error("图片接口返回 "+res.status+"："+detail);
+          var err=new Error("图片接口返回 "+res.status+"："+detail
+            +(refBlobs.length?"（带锁脸参考图走的是 /images/edits 接口，这个接口或模型可能不支持参考图生图）":""));
           err.detail=detail; err.httpStatus=res.status;
           throw err;
         });
@@ -13553,6 +13931,11 @@ function generateAiImage(prompt,usageSource){
     });
   }
   return request(true).catch(function(err){
+    if(refBlobs.length&&err&&/image\[\]|unexpected[^.]*image|unknown parameter/i
+      .test(err.detail||err.message||"")){
+      /* 个别中转只认 image 字段名（不带 []），换个字段名再试一次 */
+      imgRetried=true; return request(true,"image");
+    }
     if(err&&/response_format/i.test(err.detail||err.message||"")){
       imgRetried=true; return request(false);
     }
@@ -13576,7 +13959,7 @@ function generateAiImage(prompt,usageSource){
     throw new Error("图片接口返回里没有可用的图片数据。");
   }).then(function(src){
     logUsage({status:"ok",http:imgHttp,usage:imgUsage,
-      note:"尺寸 "+(cfg.size||"1024x1024")+(imgRetried?" · 首次请求被拒后已自动重试":"")});
+      note:"尺寸 "+(cfg.size||"1024x1024")+lockNote+(imgRetried?" · 首次请求被拒后已自动重试":"")});
     return src;
   }).catch(function(err){
     logUsage({status:apiUsageErrorStatus(err),
@@ -13673,7 +14056,7 @@ function openComposeMoment(){
       return;
     }
     state.generating=true; render();
-    generateAiImage(desc,"动态 · AI 配图").then(function(src){
+    generateAiImage(desc,"动态 · AI 配图",{refs:collectFaceRefs(desc,{from:"user"})}).then(function(src){
       state.generating=false;
       if(addImage(src,"ai",desc)){ state.showText=false; toast("图片已生成并加入配图"); }
       render();
@@ -15980,7 +16363,7 @@ function openTextImageSender(char,mode){
       render(); return;
     }
     state.generating=true; render();
-    generateAiImage(desc,"动态 · AI 配图").then(function(src){
+    generateAiImage(desc,"聊天 · 生成图片",{refs:collectFaceRefs(desc,{from:"user",char:char})}).then(function(src){
       state.generating=false; state.preview=src; render();
     }).catch(function(err){
       state.generating=false; state.error=apiErrorMessage(err); render();
@@ -16967,10 +17350,11 @@ function imageFormatLine(){
   if(imageApiReady()&&imageApiIsNovelAi()){
     return '图片：{"type":"image","description":"你拍到或看到的画面，中文写具体些",'
       +'"prompt":"the same scene as English comma-separated image tags: who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle",'
-      +'"caption":"配文，可留空"}'
-      +'（prompt 只写画面里看得见的东西，用英文 tag 罗列，不要写心理活动和对话；画面里有你自己就写清你的外貌和穿着，拍的是风景、食物或物品就只写景物本身）';
+      +'"people":["char"],"caption":"配文，可留空"}'
+      +'（prompt 只写画面里看得见的东西，用英文 tag 罗列，不要写心理活动和对话；画面里有你自己就写清你的外貌和穿着，拍的是风景、食物或物品就只写景物本身。people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
   }
-  return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}';
+  return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","people":["char"],"caption":"配文，可留空"}'
+    +'（people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
 }
 function chatFormatParts(char,topic){
   topic=topic||{avatar:true,x:true,forum:true,music:true,youtube:true};
@@ -17175,8 +17559,15 @@ function normalizeReplyItem(it){
   if(type==="image"){
     var d=pick("description","desc","prompt","caption","text");
     var ip=pick("prompt","tags");
+    var people=null;
+    if(Array.isArray(it.people))
+      people=it.people.map(function(x){return String(x||"").trim();})
+        .filter(Boolean).slice(0,4);
+    else if(typeof it.people==="string"&&it.people.trim())
+      people=it.people.split(/[,，、\s]+/).filter(Boolean).slice(0,4);
     return d?{type:"image",description:d.slice(0,500),
       imagePrompt:(ip&&ip!==d)?ip.slice(0,800):"",
+      people:people,
       caption:pick("caption").slice(0,120)}:null;
   }
   if(type==="voice"){
@@ -17759,7 +18150,9 @@ function materializeAssistantItem(char,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(it.imagePrompt||desc,"聊天 · 角色发图片")
+      return generateAiImage(it.imagePrompt||desc,"聊天 · 角色发图片",
+        {refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
+          {char:char,from:"char",people:it.people})})
         .then(function(src){ return done(src,"ai"); })
         .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
         return done(makeTextCardImage(desc,"white",displayName(char)),"text"); });
@@ -18010,7 +18403,7 @@ function bindPersonas(){
     toast(S.x.settings.syncPersonaAccount?"已开启：切换人设时同步 X 账号":"已关闭：切换人设时 X 账号不变");
   });
   $("#persona-new").addEventListener("click",function(){
-    var p={id:uid("persona"),name:"新人设",avatar:"",desc:"",identity:""};
+    var p={id:uid("persona"),name:"新人设",avatar:"",desc:"",identity:"",faceLock:defaultFaceLock()};
     S.personas.push(p); save();
     nav.personaEditId=p.id; nav.mePage="personaEdit"; renderChatApp();
   });
@@ -18042,6 +18435,7 @@ function personaEditHTML(){
     +'<div class="field-label">对应 X 账号</div><select class="text-input" id="pe-x-account">'+xAcctOptions+'</select>'
     +'<p class="hint" style="margin:8px 2px 0">开启「切换人设时同步 X 账号」后，切换到这个人设时 X 会切到这个账号；没指定则自动新建主账号。</p>'
     +'</div>'
+    +faceLockHTML("pe-fl",p)
     +'<button class="btn-primary" id="pe-save" style="margin-bottom:11px">保存人设</button>'
     +(cur?"":'<button class="btn-ghost" id="pe-activate" style="margin-bottom:11px">设为当前人设</button>')
     +'<button class="btn-danger" id="pe-delete">删除这个人设</button>';
@@ -18057,6 +18451,7 @@ function bindPersonaEdit(){
     p.name=$("#pe-name").value.trim()||"未命名";
     p.desc=$("#pe-desc").value;
     p.identity=$("#pe-identity").value;
+    collectFaceLock("pe-fl",p);
     var xsel=$("#pe-x-account");
     if(xsel){
       if(xsel.value==="__new__"){
@@ -18089,6 +18484,7 @@ function bindPersonaEdit(){
       :("已切换当前人设为「"+p.name+"」"));
     renderChatApp();
   });
+  bindFaceLock("pe-fl",p,function(){ renderChatApp(); },function(){ collect(); });
   $("#pe-avatar").addEventListener("click",function(){
     collect();
     pickFile("image/*",function(f){compressImage(f,function(data){
@@ -23221,7 +23617,9 @@ function materializeGroupItem(group,member,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(it.imagePrompt||desc,"群聊 · 角色发图片")
+      return generateAiImage(it.imagePrompt||desc,"群聊 · 角色发图片",
+        {refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
+          {char:member,from:"char",people:it.people})})
         .then(function(src){ return done(src,"ai"); })
         .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
         return done(makeTextCardImage(desc,"white",displayName(member)),"text"); });
@@ -30296,7 +30694,8 @@ var draftCharacter=null;
 function newCharacterDraft(isFriend){
   return {id:uid("c"),name:"",avatar:"",age:"",gender:"",role:"",tags:[],desc:"",personality:"",scenario:"",
     greeting:"",altGreetings:[],example:"",systemPrompt:"",postHistory:"",
-    creatorNotes:"",bookIds:[],presetId:"",isFriend:!!isFriend};
+    creatorNotes:"",bookIds:[],presetId:"",isFriend:!!isFriend,
+    faceLock:defaultFaceLock()};
 }
 function characterIsBlank(c){
   if(!c) return true;
@@ -30306,6 +30705,7 @@ function characterIsBlank(c){
   if(String(c.desc||"").trim()||String(c.greeting||"").trim()) return false;
   if(String(c.systemPrompt||"").trim()||String(c.creatorNotes||"").trim()) return false;
   if(c.avatar) return false;
+  if(faceLockActive(c)) return false;
   if((c.bookIds||[]).length||c.presetId) return false;
   return true;
 }
@@ -30400,6 +30800,7 @@ function openCharEditor(charId,fromApp){
     +'<div class="field-label">系统提示（角色专属，可留空）</div><textarea class="field" id="ce-system">'+esc(c.systemPrompt)+'</textarea>'
     +'<div class="field-label">创作者备注</div><textarea class="field" id="ce-notes" style="min-height:52px">'+esc(c.creatorNotes||"")+'</textarea>'
     +'</div>'
+    +faceLockHTML("ce-fl",c)
     +'<div class="label">绑定世界书<button class="label-action" id="ce-book-import">导入世界书</button></div>'
     +'<div class="group" style="padding-top:12px;padding-bottom:12px">'+bookChecks+'</div>'
     +'<div class="label">绑定预设</div><div class="group" style="padding-bottom:20px">'
@@ -30430,6 +30831,7 @@ function openCharEditor(charId,fromApp){
     c.desc=$("#ce-desc").value; c.greeting=$("#ce-greeting").value;
     c.systemPrompt=$("#ce-system").value;
     c.creatorNotes=$("#ce-notes").value;
+    collectFaceLock("ce-fl",c);
     c.presetId=$("#ce-preset").value;
     var checkedIds=$all("[data-book-check].on",screen)
       .filter(function(el){return !el.getAttribute("data-book-global");})
@@ -30456,7 +30858,8 @@ function openCharEditor(charId,fromApp){
   }
   /* 草稿实时同步输入：带着内容从任何入口离开都会落库，空白离开直接丢弃 */
   if(isDraft){
-    ["ce-name","ce-age","ce-gender","ce-desc","ce-greeting","ce-system","ce-notes"].forEach(function(id){
+    ["ce-name","ce-age","ce-gender","ce-desc","ce-greeting","ce-system","ce-notes",
+     "ce-fl-prompt","ce-fl-negative"].forEach(function(id){
       $("#"+id).addEventListener("input",function(){collect(false);});
     });
     $("#ce-preset").addEventListener("change",function(){collect(false);});
@@ -30484,6 +30887,8 @@ function openCharEditor(charId,fromApp){
       if(isDraft) collect(false);
     });
   });
+  bindFaceLock("ce-fl",c,function(){ openCharEditor(c.id,fromApp); },
+    function(){ collect(!isDraft); });
   $("#ce-avatar").addEventListener("click",function(){
     if(isDraft) collect(false);
     pickFile("image/*",function(f){compressImage(f,function(data){c.avatar=data;if(!isDraft)save();openCharEditor(c.id,fromApp);});});
@@ -37807,7 +38212,7 @@ function bindXApp(){
           if(xUI.composeMedia.length>=4){ toast("一条帖子最多 4 个媒体"); return; }
           if(imageApiReady()){
             toast("正在用图片 API 生成…");
-            generateAiImage(desc,"X · AI 配图").then(function(url){
+            generateAiImage(desc,"X · AI 配图",{refs:collectFaceRefs(desc,{from:"user"})}).then(function(url){
               return shrinkDataUrl(url,1024,0.85);
             }).then(function(data){
               xUI.composeMedia.push({type:"image",src:data,alt:desc});
@@ -56235,7 +56640,7 @@ function renderPeekCamera(char,phone){
       renderPeekApp(); return;
     }
     pkCam.generating=true; renderPeekApp();
-    generateAiImage(desc,"查手机 · 相机").then(function(src){
+    generateAiImage(desc,"查手机 · 相机",{refs:collectFaceRefs(desc,{char:char,from:"camera"})}).then(function(src){
       pkCam.generating=false; pkCam.preview=src; pkCam.kind="ai";
       pkCam.caption=desc; pkCam.flash=true;
       if(nav.app==="peek"&&peekUI.app==="camera") renderPeekApp();

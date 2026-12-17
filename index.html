@@ -961,8 +961,7 @@
     border-bottom:1px solid var(--line);background:var(--feed)}
   .moment-main{min-width:0;max-width:100%}
   .moment-side .avatar{width:38px;height:38px;border-radius:50%;font-size:15px;margin-top:2px}
-  .moment-title{font-size:18px;line-height:1.34;font-weight:700;margin:0;color:var(--ink);word-break:break-word;overflow-wrap:anywhere}
-  .moment-body{font-size:15.5px;line-height:1.47;margin-top:5px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
+  .moment-body{font-size:15.5px;line-height:1.5;margin-top:0;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
   .moment-body a{color:var(--blue);text-decoration:underline;text-underline-offset:2px;word-break:break-all;overflow-wrap:anywhere}
   .moment-images{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;
     max-width:calc(100% + 18px);margin:12px -18px 2px 0;padding-right:18px;
@@ -9919,13 +9918,11 @@ function linkify(text){
     return '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>'+trail;
   });
 }
-function momentTitleBody(m){
-  if(m.title) return {title:m.title,body:m.text||""};
-  var t=String(m.text||"").trim();
-  var match=t.match(/^(.{2,42}?[。！？!?])\s*([\s\S]+)$/);
-  if(match) return {title:match[1].replace(/。$/,""),body:match[2]};
-  if(t.length>46) return {title:t.slice(0,42)+"…",body:t.slice(42)};
-  return {title:t,body:""};
+/* 动态没有标题，只有正文；旧动态存的标题并进正文显示，不单独成行加粗 */
+function momentText(m){
+  var title=String((m&&m.title)||"").trim(),text=String((m&&m.text)||"").trim();
+  if(!title||text===title||text.indexOf(title)===0) return text||title;
+  return text?title+"\n\n"+text:title;
 }
 function momentMemoryTexts(m){
 var texts=[m.title,m.text,m.translation].concat(m.imageDescs||[]);
@@ -9986,7 +9983,7 @@ function momentsHTML(){
   }
   return S.moments.slice().sort(function(a,b){return b.ts-a.ts;}).map(function(m){
     var a=authorOf(m);
-    var tb=momentTitleBody(m);
+    var mText=momentText(m);
     var open=!!expandedMoments[m.id];
     var comments=(m.comments||[]).map(function(cm,ci){
       var ca=authorOf(cm);
@@ -10036,8 +10033,7 @@ function momentsHTML(){
     return '<article class="moment" data-moment="'+m.id+'">'
       +'<div class="moment-side">'+avatarHTML(a.name,a.avatar)+'</div>'
       +'<div class="moment-main">'
-      +'<h3 class="moment-title">'+esc(tb.title)+'</h3>'
-      +(tb.body?'<div class="moment-body">'+linkify(tb.body)+'</div>':"")
+      +(mText?'<div class="moment-body">'+linkify(mText)+'</div>':"")
       +(m.translation?'<div class="auto-trans"><span class="trans-label">译文 · 简体中文</span>'+esc(m.translation)+'</div>':"")
       +images
       +visTagHTML(m)
@@ -10131,9 +10127,8 @@ function bindMoments(){
     el.addEventListener("click",function(){
       var m=S.moments.filter(function(x){return x.id===el.getAttribute("data-fav-moment");})[0];
       if(!m) return;
-      var tb=momentTitleBody(m);
       var added=toggleFavorite({kind:"moment",momentId:m.id,charId:m.authorType==="char"?m.authorId:"",
-        text:tb.title+(tb.body?"\n"+tb.body:""),image:(m.images||[])[0]||"",
+        text:momentText(m),image:(m.images||[])[0]||"",
         sourceLabel:authorOf(m).name+" 的动态",ts:m.ts});
       toast(added?"已收藏到「我的 · 收藏」":"已取消收藏");
       renderChatApp();
@@ -10149,10 +10144,10 @@ function bindMoments(){
     el.addEventListener("click",function(){
       var m=S.moments.filter(function(x){return x.id===el.getAttribute("data-moment-info");})[0];
       if(!m) return;
-      var a=authorOf(m),tb=momentTitleBody(m);
+      var a=authorOf(m);
       openModal('<h3>'+esc(a.name)+'的动态</h3>'
         +'<p class="m-sub">'+esc(fmtTime(m.ts))+' · '+(m.likes||0)+' 个赞 · '+((m.comments||[]).length)+' 条评论 · '+esc(visibilityLabel(momentVisibility(m)))+'</p>'
-        +'<div class="format-pre">'+esc(tb.title+(tb.body?"\n\n"+tb.body:""))+'</div>'
+        +'<div class="format-pre">'+esc(momentText(m))+'</div>'
         +(m.authorType==="me"?'<button class="btn-ghost" id="mi-visibility" style="margin-bottom:11px">修改可见范围（'+esc(visibilityLabel(momentVisibility(m)))+'）</button>':"")
         +'<button class="btn-danger" id="mi-delete" style="margin-bottom:11px">删除这条动态</button>' 
         +'<button class="btn-ghost" id="mi-close">关闭</button>');
@@ -10179,7 +10174,7 @@ function aiGenerateMomentImage(momentId,idx){
   if(!m||!m.images||!m.images[idx]) return;
   if(momentAiGenKey){ toast("有一张配图正在生成，等它完成再点"); return; }
   var desc=((m.imageDescs||[])[idx]||"").trim();
-  if(!desc){ var tb=momentTitleBody(m); desc=(tb.title+"。"+(tb.body||"")).trim(); }
+  if(!desc) desc=momentText(m);
   if(!imageApiReady()){
     confirmModal("还没配置图片 API","这张是文字图。想把它换成 AI 生成的图片，先去「设置 · 图片 API 连接」填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
     return;
@@ -10466,12 +10461,11 @@ function generateAiImage(prompt,usageSource){
 /* ---- 发动态编辑器 ---- */
 var MOMENT_IMG_KIND_LABEL={local:"本地图片",ai:"AI 生成",card:"文字卡片"};
 function openComposeMoment(){
-  var state={title:"",body:"",images:[],kinds:[],descs:[],showText:false,
+  var state={body:"",images:[],kinds:[],descs:[],showText:false,
     textDesc:"",textMode:"ai",cardStyle:"white",generating:false,genError:"",
     visibility:{type:"public",friendIds:[]}};
   function syncInputs(){
-    var t=$("#cp-title"),b=$("#cp-body"),d=$("#cp-text-desc");
-    if(t) state.title=t.value;
+    var b=$("#cp-body"),d=$("#cp-text-desc");
     if(b) state.body=b.value;
     if(d) state.textDesc=d.value;
   }
@@ -10512,9 +10506,7 @@ function openComposeMoment(){
         +'</div>';
     }
     openModal('<h3>发一条动态</h3>'
-      +'<div class="field-label" style="margin-top:4px">标题（可留空）</div>'
-      +'<input class="text-input" id="cp-title" type="text" placeholder="一句话概括这条动态" value="'+esc(state.title)+'">'
-      +'<div class="field-label">正文</div>'
+      +'<div class="field-label" style="margin-top:4px">正文</div>'
       +'<textarea class="field" id="cp-body" placeholder="分享点什么…" style="min-height:104px">'+esc(state.body)+'</textarea>'
       +(imgs?'<div class="compose-imgs">'+imgs+'</div>':"")
       +'<div class="compose-tools">'
@@ -10641,19 +10633,19 @@ function openComposeMoment(){
     });
     $("#cp-post").addEventListener("click",function(){
       syncInputs();
-      var title=state.title.trim(),body=state.body.trim();
-      if(!title&&!body&&!state.images.length){ toast("先写点内容"); return; }
+      var body=state.body.trim();
+      if(!body&&!state.images.length){ toast("先写点内容"); return; }
       var cpPost=currentPersona();
-      var myMoment={id:uid("m"),authorType:"me",authorId:"me",title:title,
+      var myMoment={id:uid("m"),authorType:"me",authorId:"me",
         authorName:cpPost.name,authorAvatar:cpPost.avatar,
-        text:body||title,images:state.images.slice(),imageKinds:state.kinds.slice(),imageDescs:state.descs.slice(),
+        text:body,images:state.images.slice(),imageKinds:state.kinds.slice(),imageDescs:state.descs.slice(),
         visibility:{type:state.visibility.type,friendIds:state.visibility.friendIds.slice()},
         ts:Date.now(),likes:0,liked:false,comments:[]};
       S.moments.unshift(myMoment);
       var ms=momentMemoryScope(myMoment);
       logMemoryEvent({sourceApp:"dynamic",charId:"",type:"moment_post",refId:myMoment.id,actor:"me",
         scope:ms.scope,participants:ms.participants,
-        text:(cpPost.name||"我")+" 发了动态："+(title?title+"。":"")+(body||title)
+        text:(cpPost.name||"我")+" 发了动态"+(body?"："+body:"")
           +(state.images.length?"（配图 "+state.images.length+" 张）":"")});
       save(); closeModal();
       nav.app="chat"; nav.chatTab="moments"; renderChatApp({keepScroll:false});
@@ -10691,10 +10683,10 @@ function generateMoment(prepared){
   var momentTask=c.isAlt
     ? "（你现在用小号「"+c.name+"」的身份发一条动态：表面身份是「"+(c.role||"陌生人")+"」，内容要符合这个小号的对外人设，不要暴露大号身份，也不要提只有大号才知道的细节。"
     : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
-  momentTask+="第一行写标题，不超过 28 字，不要加引号；空一行后写正文，60~140 字，自然口语。"
+  momentTask+="不要加标题，直接写正文，60~140 字，自然口语，不要加引号。"
     +"配不配图由你自己决定：只是碎碎念、感慨、转述事情时可以不配图；有具体画面时（风景、食物、宠物、物件、自拍、正在做的事）就配一张。"
     +"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。"
-    +"除最后一行外不要提配图，也不要解释，只输出标题、正文和最后一行。）";
+    +"除最后一行外不要提配图，也不要解释，只输出正文和最后一行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 发动态"}).then(function(text){
     var raw=String(text||"").trim();
@@ -10708,37 +10700,21 @@ function generateMoment(prepared){
       if(imgMatch2){ imgDesc=imgMatch2[1].trim(); raw=raw.replace(imgMatch2[0],"").trim(); }
     }
     raw=raw.replace(/\[不配图\]/g,"").trim();
-    var parts=raw.split(/\n\s*\n/);
-    var title="",body=raw;
-    if(parts.length>1&&parts[0].trim().length<=60){
-      title=parts[0].trim().replace(/^#+\s*/,"");
-      body=parts.slice(1).join("\n\n").trim();
-    }else{
-      var nl=raw.indexOf("\n");
-      if(nl>0&&raw.slice(0,nl).trim().length<=40){
-        title=raw.slice(0,nl).trim().replace(/^#+\s*/,"");
-        body=raw.slice(nl+1).trim();
-      }
-    }
+    var body=raw.replace(/^#+\s*/,"").trim();
+    if(!body) throw new Error("接口没有返回动态内容，这次不发动态。");
     /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
-    var newMoment={id:uid("m"),authorType:"char",authorId:c.id,title:title,text:body,
+    var newMoment={id:uid("m"),authorType:"char",authorId:c.id,text:body,
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
       imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
       visibility:{type:"public",friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
     S.moments.unshift(newMoment);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
-      text:c.name+" 发了动态："+(title?title+"。":"")+body+(imgDesc?"（配图画面："+imgDesc+"）":"")});
+      text:c.name+" 发了动态："+body+(imgDesc?"（配图画面："+imgDesc+"）":"")});
     save();
     if(typeof maybeAutoTranslateItems==="function"){
       maybeAutoTranslateItems(c,[{id:newMoment.id,
-        get text(){return (newMoment.title?newMoment.title+"\n":"")+newMoment.text;},
-        set text(v){
-          var nl=String(v||"").indexOf("\n");
-          if(newMoment.title&&nl>0){
-            newMoment.title=String(v).slice(0,nl);
-            newMoment.text=String(v).slice(nl+1);
-          }else newMoment.text=String(v||"");
-        },
+        get text(){return newMoment.text;},
+        set text(v){ newMoment.text=String(v||""); },
         get translation(){return newMoment.translation||"";},
         set translation(v){newMoment.translation=v;}}],function(){
         if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:true});
@@ -10762,17 +10738,17 @@ function charCommentMoment(momentId,btn,prepared){
   if(!candidates.length){ toast("没有能看到这条动态、且已配置 API 的好友"); return; }
   var c=candidates[Math.floor(Math.random()*candidates.length)];
   if(!prepared&&embeddingReady()){
-    prepareMemoryQuery(c,momentTitleBody(m).title+" "+momentTitleBody(m).body).then(function(){
+    prepareMemoryQuery(c,momentText(m)).then(function(){
       charCommentMoment(momentId,btn,true);
     });
     return;
   }
   btn.disabled=true; btn.textContent=displayName(c)+" 正在评论…";
-  var tb=momentTitleBody(m);
-  var thread="动态标题："+tb.title+"\n动态正文："+tb.body
+  var mText=momentText(m);
+  var thread="动态正文："+mText
     +((m.images||[]).length?"\n（配图 "+m.images.length+" 张"+(((m.imageDescs||[]).filter(Boolean).length)?"，画面："+(m.imageDescs||[]).filter(Boolean).join("；"):"")+"）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
+  var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:mText});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
@@ -10798,15 +10774,15 @@ function charReplyMoment(momentId,btn,prepared){
   if(!apiReadyFor(c)){ toast(displayName(c)+" 还没有可用的 API，配好接口后才能回复评论"); return; }
   if(!canCharSeeMoment(m,c)){ toast(displayName(c)+" 看不到这条动态"); return; }
   if(!prepared&&embeddingReady()){
-    prepareMemoryQuery(c,momentTitleBody(m).title+" "+momentTitleBody(m).body).then(function(){
+    prepareMemoryQuery(c,momentText(m)).then(function(){
       charReplyMoment(momentId,btn,true);
     });
     return;
   }
   btn.disabled=true; btn.textContent="回复中…";
-  var tb=momentTitleBody(m);
-  var thread="动态标题："+tb.title+"\n动态正文："+tb.body+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:tb.title+" "+tb.body});
+  var mText=momentText(m);
+  var thread="动态正文："+mText+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
+  var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:mText});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 回复评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
@@ -12451,6 +12427,8 @@ function avatarCandidates(char){
     var m=msgs[i];
     if(!m||m.kind!=="image"||!m.image||!safeImgSrc(m.image)) continue;
     if(m.role!=="me"&&m.role!=="assistant") continue;
+    /* 他自己发的文字图卡片是画面说明，不是照片，永远不进头像候选 */
+    if(m.role==="assistant"&&m.imageSource==="text") continue;
     if(m.image===current) continue;
     var key=m.image.length+":"+m.image.slice(0,48)+":"+m.image.slice(-48);
     if(seen[key]) continue;
@@ -12479,18 +12457,23 @@ function avatarPromptBlock(char){
   lines.push(st.chatAvatar
     ? "你现在的聊天头像是你自己之前换的"+(st.chatAvatarDesc?"（"+st.chatAvatarDesc+"）":"")+"。"
     : "你现在的聊天头像还是最初的那张。");
-  lines.push("换不换头像由你自己决定，不要每轮都换。想换时在 JSON 数组里加 "
-    +"{\"type\":\"change_avatar\",\"image\":编号}，编号只能从下面可换的图片里选；"
-    +"也可以先发一张图片再加 {\"type\":\"change_avatar\",\"image\":\"latest\"} 用刚发的那张，"
-    +"换回最初的用 \"default\"。对方让你换时可以拒绝或嘴硬，但决定换就必须真的加上这一条，"
-    +"不要只在文字里说换了。");
+  lines.push("换头像是少有的事，不是发了照片就顺手换：刚发或刚收到一张照片、自拍、"
+    +"风景、食物、截图、文字图卡片，都不是换头像的理由，不要因为有图片就换。"
+    +"只有这几种情况才考虑换：对方提到头像、让你换、或给了图让你用；你自己先在文字里"
+    +"自然说到要换头像；或者真的有纪念意义（合照、纪念日、关系变化、换了新造型），"
+    +"且图片主体是你或你们两个人、适合当头像。其余时候不要加 change_avatar。"
+    +"决定换时在 JSON 数组里加 {\"type\":\"change_avatar\",\"image\":编号}，"
+    +"编号只能从下面可换的图片里选；也可以先发一张适合当头像的图片再加 "
+    +"{\"type\":\"change_avatar\",\"image\":\"latest\"} 用刚发的那张，换回最初的用 \"default\"。"
+    +"对方让你换时可以拒绝或嘴硬，但决定换就必须真的加上这一条，不要只在文字里说换了；"
+    +"刚换过不久就别再换，除非对方要求。");
   if(cands.length){
     lines.push("可换头像的图片（最近的在前）：");
     cands.forEach(function(cand,i){
       lines.push((i+1)+". "+avatarCandidateLabel(char,cand));
     });
   }else{
-    lines.push("现在还没有可换的图片：你想换的话，可以先发一张图片再用 latest 换上，或者等"+userNameFor(char)+"发图片给你之后再选。");
+    lines.push("现在还没有可换的图片；真要换时可以先发一张适合当头像的图片再用 latest 换上，或者等"+userNameFor(char)+"发图片给你之后再选。只是分享照片时不要顺手换头像。");
   }
   return lines.join("\n");
 }
@@ -12522,6 +12505,161 @@ function applyChatAvatarChange(char,src,desc){
       &&["messages","contacts","moments"].indexOf(nav.chatTab)>=0) renderChatApp();
   }
   return note;
+}
+/* 换头像的放行门槛（代码侧，不只靠提示词自觉）：有图片不等于换头像。
+   只放行三种情况——对方口头提到换头像、他自己这轮（或刚说过）口头说要换、
+   或有纪念意义且图片主体是他/两个人。随手发的照片、风景、文字图卡片
+   一律拦下，模型加了 change_avatar 也会被丢弃。 */
+var AVATAR_INTENT_RE=/(换|用|拿|设|做|改)[^，。\n]{0,10}(头像|情头)|头像[^，。\n]{0,10}(换成|换|改|用这张)|情头|用这张当|拿这张当|profile\s*(pic|picture)|\bavatar\b/i;
+var AVATAR_REFUSAL_RE=/(不换|别换|不要换|不想换|才不换|没必要换|不用换|头像[^，。\n]{0,6}别动)/;
+var AVATAR_MILESTONE_RE=/纪念日|合照|在一起|第一次见面|终于见面|重逢|好久不见|生日|新发型|剪了头发|染了头发|换了造型|毕业|订婚|结婚|官宣|表白成功/;
+function recentChatMsgs(char,n){
+  return (S.chats[char.id]||[]).filter(function(m){
+    return m&&(m.role==="me"||m.role==="assistant");
+  }).slice(-(n||10));
+}
+function avatarImageSuitable(desc,fromUser){
+  desc=String(desc||"");
+  if(/风景|俯拍|远景|街道|小路|校园|食物|蛋糕|截图|文字图|菜单|票据/.test(desc)
+      &&!/合照|两个人|我们俩|一起/.test(desc)) return false;
+  if(fromUser) return true;
+  return /合照|两个人|我们俩|一起|自拍|肖像|近照|正脸|侧脸|头像/.test(desc);
+}
+function avatarChangeAllowed(char,items,it,spokenText){
+  if(cs(char).allowAvatarChange===false) return false;
+  spokenText=String(spokenText||"");
+  if(AVATAR_REFUSAL_RE.test(spokenText)) return false;
+  var msgs=S.chats[char.id]||[],recent=recentChatMsgs(char,10);
+  /* 选中的是哪张图：说明、来源、是不是文字图卡片 */
+  var desc="",fromUser=false,isTextCard=false;
+  if(it.image==="latest"){
+    var imgItems=(items||[]).filter(function(x){return x.type==="image";});
+    if(imgItems.length){
+      var lastImg=imgItems[imgItems.length-1];
+      desc=lastImg.description||lastImg.caption||"";
+    }else{
+      for(var li=msgs.length-1;li>=0;li--){
+        var lm=msgs[li];
+        if(lm&&lm.kind==="image"&&(lm.role==="assistant"||lm.role==="me")){
+          desc=avatarCandidateDesc(lm); fromUser=lm.role==="me";
+          isTextCard=lm.role==="assistant"&&lm.imageSource==="text";
+          break;
+        }
+      }
+    }
+  }else if(typeof it.image==="number"||it.imageId){
+    var cands=avatarCandidateSnapshots[char.id]||avatarCandidates(char),cand=null;
+    if(typeof it.image==="number") cand=cands[it.image-1]||null;
+    else cands.forEach(function(x){ if(x.msgId===it.imageId) cand=x; });
+    if(cand){
+      desc=cand.desc||""; fromUser=cand.from==="me";
+      isTextCard=cand.from==="assistant"&&cand.source==="text";
+    }
+  }
+  if(isTextCard) return false;
+  /* 对方口头提到换头像（最近几条里），他答应换就放行 */
+  var userAsked=recent.slice(-8).some(function(m){
+    if(m.role!=="me") return false;
+    var t=scanTextOfMsg(m);
+    return AVATAR_INTENT_RE.test(t)&&!AVATAR_REFUSAL_RE.test(t);
+  });
+  if(userAsked) return true;
+  /* 他自己口头说要换：这一轮的话，或紧挨着的上一轮刚说过 */
+  if(AVATAR_INTENT_RE.test(spokenText)) return true;
+  var saidBefore=recent.slice(-6).some(function(m){
+    if(m.role!=="assistant") return false;
+    var t=scanTextOfMsg(m);
+    return AVATAR_INTENT_RE.test(t)&&!AVATAR_REFUSAL_RE.test(t);
+  });
+  if(saidBefore) return true;
+  /* 没人提头像时，只剩纪念意义这一条路：语境有纪念节点、图片适合当头像、
+     且不是刚换过不久。换回默认头像不走这条，必须口头说。 */
+  if(it.image==="default") return false;
+  var contextText=recent.map(scanTextOfMsg).join("\n")+"\n"+spokenText+"\n"+desc;
+  if(!AVATAR_MILESTONE_RE.test(contextText)) return false;
+  if(!avatarImageSuitable(desc,fromUser)) return false;
+  var lastChangeAt=0;
+  msgs.forEach(function(m){
+    if(m&&m.kind==="avatar_change"&&(m.ts||0)>lastChangeAt) lastChangeAt=m.ts||0;
+  });
+  if(lastChangeAt&&Date.now()-lastChangeAt<24*3600*1000) return false;
+  return true;
+}
+/* 线下见面判定：聊到见面时邀约卡要跟上，而不是只靠模型想起前段那条格式。
+   两处用：组装提示词时把「这一轮要发卡」放进尾段；解析回复时，他话里已经
+   说出口的见面意愿（马上到、来找你、见一面……）若没带卡，就把这份意愿
+   转成卡片——只转他说过的话，时间地点没说清就留空，不替他编台词。 */
+function lastOfflineInviteMsg(char){
+  var last=null;
+  (S.chats[char.id]||[]).forEach(function(m){
+    if(m&&m.role==="assistant"&&m.kind==="offline_invite") last=m;
+  });
+  return last;
+}
+function inviteDeclinedBlocking(char){
+  var last=lastOfflineInviteMsg(char);
+  if(!last||last.status!=="declined") return false;
+  var declinedAt=last.respondedAt||last.ts||0;
+  /* 对方婉拒后，只有用户自己重新聊起见面，才解除 */
+  return !(S.chats[char.id]||[]).some(function(m){
+    return m&&m.role==="me"&&(m.ts||0)>declinedAt
+      &&/见面|想见你|来找我|出来见|下楼|楼下/.test(scanTextOfMsg(m));
+  });
+}
+function meetingNegated(text){
+  return /不想见|别来找我|不要来|别过来|没空见|改天再说|下次再说|以后再说|梦见|梦里|上次见面|昨天见/.test(String(text||""));
+}
+function replyMeetingIntent(text){
+  text=String(text||"");
+  if(!text||meetingNegated(text)) return null;
+  var imminent=/我看见你了|我看到你了|看见你了[^。\n]{0,12}别动|站在那儿?别动|站着别动|别动[^。\n]{0,12}(马上|等我)|马上(就)?(到|过去|跑过去|来找你)|这就(到|过去|来找你)|我(马上|现在|这就)?(跑过去|过去找你|来找你|去找你|去见你|来见你)|我到你(楼下|宿舍|学校|家门口|门口)|在你楼下|楼下等你|等我(一下)?[^。\n]{0,10}(马上|十秒|一分钟|就到|跑过去)/;
+  if(imminent.test(text)) return {imminent:true};
+  var invite=/线下见面|见一面|见面吧|出来见(面|我)?|来见我|我去见你|来找我|我来找你|去找你|约你[^。\n]{0,12}(见面|出来|一起去)|要不要[^。\n]{0,16}(见面|出来|一起去)|我们[^。\n]{0,10}(见面|出去玩|一起去)|不见不散/;
+  if(invite.test(text)) return {imminent:false};
+  if(/(今晚|明晚|明天|后天|周末|等下|一会儿|半小时后)/.test(text)
+      &&/(见面|见你|出来|一起去|去找你|来找我|等你)/.test(text)) return {imminent:false};
+  return null;
+}
+function meetingContextActive(char){
+  if(!cs(char).offlineProactive) return false;
+  var last=lastOfflineInviteMsg(char);
+  if(last&&last.status==="pending") return false;
+  if(last&&last.status==="accepted"
+      &&Date.now()-(last.respondedAt||last.ts||0)<12*3600*1000) return false;
+  if(inviteDeclinedBlocking(char)) return false;
+  var recent=recentChatMsgs(char,8);
+  var text=recent.map(scanTextOfMsg).join("\n");
+  if(meetingNegated(text)&&!replyMeetingIntent(text)) return false;
+  if(/想见你|好想见|见面|线下|来找我|去找你|来找你|我看见你|站在那|别动|马上到|楼下等|在楼下|下楼|不见不散|约好|说好了[^。\n]{0,12}(见|去|来)/.test(text)) return true;
+  /* 用户发了位置又说等你/来找我，同样是正在赴约 */
+  var hasLoc=recent.some(function(m){return m.role==="me"&&m.kind==="location";});
+  return hasLoc&&/等你|来找|见面|在这|这里/.test(text);
+}
+function offlineInviteFallback(char,spokenText,items){
+  if(!cs(char).offlineProactive) return null;
+  if((items||[]).some(function(it){
+    return it.type==="offline_invite"||it.type==="voice_call"||it.type==="video_call";
+  })) return null;
+  var intent=replyMeetingIntent(spokenText);
+  if(!intent) return null;
+  var last=lastOfflineInviteMsg(char);
+  if(last&&last.status==="pending") return null;
+  if(last&&last.status==="accepted"
+      &&Date.now()-(last.respondedAt||last.ts||0)<12*3600*1000) return null;
+  if(inviteDeclinedBlocking(char)) return null;
+  var all=String(spokenText||"")+"\n"
+    +recentChatMsgs(char,8).map(scanTextOfMsg).join("\n");
+  var time=intent.imminent?"现在":"";
+  if(!time){
+    var tm=all.match(/半小时后|一个小时后|今晚[^，。\n]{0,5}点|明晚[^，。\n]{0,5}点|明天[^，。\n]{0,5}点|后天[^，。\n]{0,5}点|今晚|明晚|明天|后天|周末|等下|一会儿/);
+    if(tm) time=tm[0].slice(0,20);
+  }
+  var place="";
+  var pm=all.match(/在([^，。\n]{2,14}?)(?:见面|见|等你|等我)/)
+    ||all.match(/到([^，。\n]{2,14}?)(?:等你|等我|见面)/);
+  if(pm&&!/我|你|他|她|想|说|梦/.test(pm[1])) place=pm[1].trim();
+  return {type:"offline_invite",title:intent.imminent?"现在见面":"线下见面",
+    time:time,place:place,note:""};
 }
 /* 心声定义（私聊/群聊/一起听/一起看共用）：不是表演给人看，
    是当下最真实、嘴上没说或说不出口的心理，可以和嘴上说的相反。 */
@@ -12592,7 +12730,7 @@ function chatFormatParts(char,topic){
     stable.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
   }
   if(st.offlineProactive){
-    stable.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（你想约对方线下见面时，先用一两条文字自然开口，再把这个元素放在数组最后，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。只在你真的想见面、时机合适时才发，不要每轮都发；对方刚婉拒过就别马上再约。）');
+    stable.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（聊到线下见面、约好时间地点、你说来找对方或马上到时，这一轮就要先用文字开口、再把这个元素放在数组最后，不要只在文字里说见面；平时你想约对方时也这样发，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。不要每轮都发；对方刚婉拒过就别马上再约；只是回忆过去见面或假设以后见面不要发。）');
   }
   ensureMeStateSoft();
   if(st.allowStickerReply!==false&&S.stickers.length){
@@ -12676,6 +12814,12 @@ function replyExtraSystem(char,continueMode){
       +([lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).length
         ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
       +"。在回复里自然地回应这件事：接受了就期待见面、确认细节；婉拒了就按你的性格反应，不要立刻再发新的邀约卡。");
+  }else if(meetingContextActive(char)){
+    parts.push("[线下见面 · 这一轮要发卡] 你们已经聊到线下见面了（约见面、确认时间地点、或正在赴约/马上到），"
+      +"而且「主动线下邀约」开着。这一轮只要你的话里在约"+userNameFor(char)+"见面、确认见面、说来找对方或马上到，"
+      +"就必须在 JSON 数组最后加 {\"type\":\"offline_invite\",\"title\":\"邀约标题\",\"time\":\"见面时间\",\"place\":\"见面地点\",\"note\":\"想说的话，可留空\"}，"
+      +"title/time/place 按你们刚聊的填：马上就见 time 写「现在」，地点写约好的地方，没说清就留空，不要编没提过的地方。"
+      +"只在文字里说见面、不加卡片，不算发出邀约。只是回忆过去见面、假设以后、或对方明确不想见时不要发。");
   }
   /* 上一轮心声由组装处统一放进尾段的当前局面，这里不再重复。 */
   if(typeof xLastDisclosureNote==="function"){
@@ -12880,6 +13024,10 @@ function processReplyItems(char,items,opts){
   var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false;
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
+  /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
+     心声不算口头提到 */
+  var spokenText=items.filter(function(it){return it.type==="text"||it.type==="voice";})
+    .map(function(it){return it.text;}).join("\n");
   if(!items.some(function(it){return it.type==="x_follow";})
     &&/(不关注|不想关注|不会关注|才不关注|拒绝关注)/.test(joinedText)
     &&typeof xCancelPendingXFollow==="function"){
@@ -12920,8 +13068,9 @@ function processReplyItems(char,items,opts){
       if(t) out.push({type:"text",text:t});
       if(sm) pushSticker(sm[1].trim());
     }else if(it.type==="change_avatar"){
-      /* 每轮最多换一次；关了「允许角色自己换头像」就直接丢弃 */
-      if(!avatarSeen&&cs(char).allowAvatarChange!==false){ avatarSeen=true; out.push(it); }
+      /* 每轮最多换一次；且要过门槛：口头提到换头像、对方要求、或纪念意义，
+         只是发了张照片就顺手换的直接丢弃 */
+      if(!avatarSeen&&avatarChangeAllowed(char,items,it,spokenText)){ avatarSeen=true; out.push(it); }
     }else if(it.type==="x_follow"){
       /* 只有真的知道对方账号时才能关注，防止没人告诉他就凭空关注 */
       if(!xFollowSeen&&typeof xKnowledgeState==="function"){
@@ -12956,6 +13105,15 @@ function processReplyItems(char,items,opts){
       if(!inviteSeen&&cs(char).offlineProactive){ inviteSeen=true; out.push(it); }
     }else out.push(it);
   });
+  /* 他话里已经说出口的见面意愿没带卡时转成邀约卡（群聊、一起听/一起看不发聊天卡） */
+  if(!(opts&&opts.group)&&!(opts&&opts.noChatCards)&&!inviteSeen){
+    var inviteCard=offlineInviteFallback(char,spokenText,items);
+    if(inviteCard){
+      inviteSeen=true;
+      if(out.length>=8) out=out.slice(0,7);
+      out.push(inviteCard);
+    }
+  }
   if(pending){
     /* 没输出决定时默认收下，避免红包一直挂着 */
     var returned=moneyDecision==="returned";
@@ -13925,10 +14083,9 @@ function myMomentsHTML(){
     return '<div class="group" style="margin-top:6px"><div class="empty">还没发过动态<br>去动态页点右上角调节按钮发第一条</div></div>';
   }
   return mine.map(function(m){
-    var tb=momentTitleBody(m);
+    var mText=momentText(m);
     return '<div class="fav-card"><div class="fav-meta">'+esc(fmtTime(m.ts))+' · '+(m.likes||0)+' 个赞 · '+((m.comments||[]).length)+' 条评论 · '+esc(visibilityLabel(momentVisibility(m)))+'</div>'
-      +'<div class="fav-text" style="font-weight:600">'+esc(tb.title)+'</div>'
-      +(tb.body?'<div class="fav-text" style="margin-top:5px">'+esc(tb.body)+'</div>':"")
+      +(mText?'<div class="fav-text">'+esc(mText)+'</div>':"")
       +((m.images||[]).length&&safeImgSrc(m.images[0])?'<img src="'+safeImgSrc(m.images[0])+'" alt="动态配图">':"")
       +'<div class="fav-actions"><button data-my-moment-goto="'+m.id+'">在动态里查看</button>'
       +'<button data-my-moment-vis="'+m.id+'">修改可见范围</button>'
@@ -14339,7 +14496,6 @@ function promptTopicFlags(char,history,opts,scene){
   }
   var recent=(history||[]).slice(-8).map(function(m){return cap(scanTextOfMsg(m));}).join("\n");
   var text=recent+"\n"+cap(opts.extraScan)+"\n"+cap(opts.extraSystem);
-  var hasImage=(history||[]).slice(-6).some(function(m){return m&&m.kind==="image";});
   var proactive=scene==="proactive";
   return {
     x:scene==="x"||/(^|[^a-z])x([^a-z]|$)|推特|twitter|@[\w_]{2,}|账号|关注|粉丝|帖子|发帖|私信/i.test(text),
@@ -14348,7 +14504,9 @@ function promptTopicFlags(char,history,opts,scene){
     lianwo:scene==="lianwo"||/恋我|抽卡|卡池|周边|氪金|乙女|游戏/.test(text),
     music:scene==="music"||proactive||/歌|音乐|播放|分享.*首|歌单|旋律|歌词|听听这/.test(text),
     film:scene==="film"||/电影|片子|视频|一起看|剧集|这一幕|字幕/.test(text),
-    avatar:hasImage||/头像|换图|照片|图片|自拍/.test(text)
+    /* 头像候选只在聊到头像或纪念节点时才带：有图片、聊照片本身都不触发，
+       免得他发张照片就顺手把头像换了 */
+    avatar:/头像|情头|纪念日|合照|在一起|第一次见面|终于见面|重逢|生日|新发型|剪了头发|染了头发|换了造型|官宣|表白成功/.test(text)
   };
 }
 /* 情绪延续：上一轮没说出口的心声就是他此刻的内心状态，带进尾段，
@@ -19098,7 +19256,7 @@ function renderChatSettings(charId,keepScroll){
     +'</select></div>'
     +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
     +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
-    +switchRow("allowAvatarChange","允许角色自己换头像","从生成图或你发的图里自选换头像",st.allowAvatarChange!==false)
+    +switchRow("allowAvatarChange","允许角色自己换头像","聊到头像或有纪念意义时才换，不因发照片就换",st.allowAvatarChange!==false)
     +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号动作，长按气泡看原文",st.filterBrackets)
     +switchRow("timeAware","时间感知","感知当前时间与消息间隔",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","各应用发言自动译简中 · 一轮一次",st.autoTranslate)
@@ -19124,7 +19282,7 @@ function renderChatSettings(charId,keepScroll){
       st.proactive&&st.nextProactiveAt?"下次约 "+esc(fmtTime(st.nextProactiveAt))
         :"每天 "+windowLabel(st.proactiveStart,st.proactiveEnd)+" 之间随机某个时刻",
       st.proactiveStart,st.proactiveEnd)
-    +switchRow("offlineProactive","主动线下邀约","角色可发卡片邀你线下见面",st.offlineProactive)
+    +switchRow("offlineProactive","主动线下邀约","聊到见面时发邀约卡，也会主动约你",st.offlineProactive)
     +windowRow("cs-invite","线下邀约时间段",
       st.offlineProactive&&st.nextInviteAt?"下次约 "+esc(fmtTime(st.nextInviteAt))
         :"每天 "+windowLabel(st.inviteStart,st.inviteEnd)+" 之间，角色可能发来见面邀约",
@@ -19917,7 +20075,8 @@ function sendOfflineInvite(char,reason,prepared){
   return generateChatItems(char,built.messages,
     {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"聊天 · "+displayName(char)+" 主动线下邀约"})
     .then(function(items){
-      /* 模型没输出邀约元素时只发它真正生成的文字，不替它补邀约卡。 */
+      /* 模型没输出邀约元素、但话里已经开口邀约时，解析侧会把意愿转成卡；
+         话里也没邀约就不发卡，不替他编。 */
       return deliverAssistantItems(char,items,{proactive:true},{}).then(function(delivered){
         delete inviteBusy[char.id];
         if(isViewingRoom(char.id)) renderMsgs();
@@ -21566,7 +21725,7 @@ actor:msg.role==="me"?"me":charId,participants:[charId]});
 var author=mo.authorType==="me"?(S.persona&&S.persona.name||"我"):((S.characters||[]).filter(function(x){return x.id===mo.authorId;})[0]||{}).name||"角色";
 evs.push({id:uid("ev"),charId:mo.authorType==="char"?mo.authorId:"",sourceApp:"dynamic",
 type:"moment_post",ts:mo.ts||Date.now(),
-text:author+" 发了动态："+clipText((mo.title?mo.title+"。":"")+(mo.text||""),500),
+text:author+" 发了动态："+clipText(momentText(mo),500),
 refId:mo.id,scope:"global",actor:mo.authorType==="me"?"me":mo.authorId,
 participants:mo.authorType==="char"?[mo.authorId]:[]});
 (mo.comments||[]).forEach(function(cm,cmi){
@@ -38656,7 +38815,7 @@ function musicListenReply(char,trigger){
       +togetherVoiceNote(),
     humanChat:true,chatFormat:true,formatBlock:musicListenFormatBlock(char)});
   return generateChatItems(char,built.messages,
-    {stream:false,api:effectiveApi(char),preset:built.preset,usageSource:"音乐 · 一起听 · "+displayName(char)+" 回复"})
+    {stream:false,api:effectiveApi(char),preset:built.preset,noChatCards:true,usageSource:"音乐 · 一起听 · "+displayName(char)+" 回复"})
     .then(function(items){
       musicUI.listenTyping=false;
       var delivered=0;
@@ -44136,7 +44295,7 @@ function filmReply(item,char,trigger,extraHistory){
     return Promise.resolve(null);
   }
   return generateChatItems(char,built.messages,{
-    stream:false,api:effectiveApi(char),preset:built.preset,
+    stream:false,api:effectiveApi(char),preset:built.preset,noChatCards:true,
     usageSource:"影视 · 一起看 · "+displayName(char)+" 回复"
   }).then(function(items){
     filmUI.typing=false;
@@ -51285,7 +51444,7 @@ function pkCollectAlbum(char){
       if(!safeImgSrc(src)) return;
       out.push({src:src,ts:mo.ts||0,
         who:mo.authorType==="me"?"mine":"his",source:"动态",
-        caption:mo.title||mo.text||""});
+        caption:momentText(mo)});
     });
   });
   ensureXState();

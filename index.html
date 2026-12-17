@@ -11213,6 +11213,52 @@ function canCharSeeMoment(m,char){
   if(vis.type==="private") return false;
   return vis.friendIds.indexOf(char.id)>=0;
 }
+/* 动态（朋友圈）真实记录：和 X 块同一套思路——把角色能看到的动态
+   原文和时间给全，没有也要明说没有。之前聊天和线下都不带这块，
+   角色手里没有真实记录，就编出「你朋友圈凌晨一点半的音乐分享」
+   这种不存在的证据。只列对方发的和自己发的；别人发的动态不在
+   这块里，角色提及时同样以记忆和记录为准，不许现编。 */
+function momentsPromptBlock(char,mode){
+  if(!char||!S.moments) return "";
+  var slim=mode==="slim";
+  var userName=userNameFor(char);
+  var visible=S.moments.filter(function(m){return canCharSeeMoment(m,char);})
+    .slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  var theirs=visible.filter(function(m){return m.authorType==="me";});
+  var mine=visible.filter(function(m){return m.authorType==="char"&&m.authorId===char.id;});
+  function momentText(m){
+    var t=String(m.text||"").trim();
+    if(t) return "「"+clipText(t,slim?70:110)+"」";
+    return (m.images&&m.images.length)?"（只有配图，没有文字）":"（空动态）";
+  }
+  var lines=["[动态（朋友圈）真实记录 · 记录里没有的就是没发过]"];
+  if(theirs.length){
+    lines.push(userName+"发过你能看到的动态，最近的：");
+    theirs.slice(0,slim?2:5).forEach(function(m){
+      var line="- "+fmtTime(m.ts)+" "+userName+"发了动态："+momentText(m);
+      var myComment=(m.comments||[]).filter(function(cm){
+        return cm.authorType==="char"&&cm.authorId===char.id;
+      })[0];
+      if(myComment) line+="；你在下面评论过：「"+clipText(myComment.text,60)+"」";
+      lines.push(line);
+    });
+    if(theirs.length>(slim?2:5)) lines.push("（更早的还有 "+(theirs.length-(slim?2:5))+" 条，没列出来的细节不要凭印象补。）");
+  }else{
+    lines.push(userName+"没有发过你能看到的动态，一条都没有：不要说看到过"
+      +userName+"的动态、朋友圈或音乐分享，不要编造内容和发布时间，"
+      +"也不要拿不存在的动态当关心、吃醋或试探的由头。");
+  }
+  if(mine.length){
+    lines.push("你自己最近发的动态："+mine.slice(0,slim?1:3).map(function(m){
+      return fmtTime(m.ts)+" "+momentText(m);
+    }).join("；"));
+  }else{
+    lines.push("你自己还没有发过动态，不要假装发过。");
+  }
+  lines.push("聊到动态或朋友圈时以上面记录为准：只能提记录里有的，内容和时间照记录；"
+    +"记录里没有的动态、音乐分享、点赞和评论不要编造，也不要把没记录的事说成在朋友圈看到的。");
+  return lines.join("\n");
+}
 function momentMemoryScope(m){
   var vis=momentVisibility(m);
   if(vis.type==="private") return {scope:"user",participants:[]};
@@ -13961,7 +14007,11 @@ function channelAnchorReminder(channel){
    买好早饭在手里、紧接着又说走吧去吃早饭——计划与已完成、物品
    来源、位置时序三处一起穿帮。规则只写抽象原则，不带具体示例。
    后补主体归属一条：叙述里是角色自己跑下来的，对白却把「跑这么快」
-   说到对方头上——动作、状态的主人串了人，省略主语的关心句最容易串。 */
+   说到对方头上——动作、状态的主人串了人，省略主语的关心句最容易串。
+   再补事实依据一条：线下剧情里角色声称睡前看过对方朋友圈凌晨一点半
+   的音乐分享，但对方根本没发过——跨应用的既成事实没有真实记录兜底
+   时，模型会为了显得关心、试探而现编证据。动态真实记录另由
+   momentsPromptBlock 注入（没有也要明说没有），这条管所有场景。 */
 function logicCoherenceBlock(){
   return "[说话逻辑 · 时空、因果与主体一致 · 最高优先级]\n"
     +"开口或行动前，先在心里核对当前局面：此刻人在哪、刚从哪来、要去哪、正在做什么、"
@@ -13986,6 +14036,12 @@ function logicCoherenceBlock(){
     +"状态，不能拿自己的状态套到对方身上。\n"
     +"同一轮内部一致：几条消息或一段叙述里，前后句不能互相打架（状态、数量、时间、吃没吃、"
     +"到没到、答应没答应）；后一句不能推翻前一句刚确立的事，除非明确是改主意并说出来。\n"
+    +"事实依据：说到已经发生的事——对方或自己发过的动态、朋友圈、帖子、音乐分享、消息、"
+    +"点赞评论，听过的歌、去过的地方、说过的话、具体的时间点——只能依据提示里给出的真实"
+    +"记录、记忆和对话原文。记录里没有的，就是没发生：不要为了显得关心、吃醋、试探或推进"
+    +"剧情，编造对方发过什么、几点发的、分享过什么，也不要把猜测、梦里或想象的事说成亲眼"
+    +"看到的事实。想关心对方的作息、心情，就基于真实知道的事开口，或含糊地问，不要拿不"
+    +"存在的证据当由头。历史或旧文里若已有这类编造，不要延续、不要再引用，当它没发生过。\n"
     +"不确定就含糊带过或直接问，不要编具体细节填空；宁可少说一个细节，不要多编一个会和局面"
     +"冲突的细节。历史或旧文里已有矛盾时，以最近确立的局面和对方最新说法为准，不要延续错误，"
     +"也不要专门解释纠正。人设、世界书明确写了的超自然设定按设定来，但同样要前后一致，"
@@ -13994,7 +14050,8 @@ function logicCoherenceBlock(){
 function logicCoherenceReminder(){
   return "\n[逻辑] 开口前核对局面：人在哪、刚从哪来、手里有什么、事情到哪一步、约好的计划是什么；"
     +"没发生的事不说成已完成，计划中的事不说成已备好，物品要有来源，前后句不打架；"
-    +"动作和状态的主体不串人——谁做的就是谁，省略主语的话先确认主语是谁，别把自己的事说到对方头上。";
+    +"动作和状态的主体不串人——谁做的就是谁，省略主语的话先确认主语是谁，别把自己的事说到对方头上；"
+    +"记录里没有的事就是没发生，不要编造对方发过的动态、分享和具体时间来当由头。";
 }
 /* 回复格式拆成两半：气泡结构这类慢变的规则进前段；头像候选、分享
    候选、关注与播放器操作这类随当下状态变的，留到尾段，并且只在
@@ -15863,6 +15920,7 @@ function promptTopicFlags(char,history,opts,scene){
     forum:scene==="forum"||proactive||/论坛|帖子|回帖|楼主|板块|分享.*帖/.test(text),
     peek:scene==="peek"||/密码|锁屏|日记|日程|搜索记录|浏览记录|相册|查手机|偷看|你的手机|你手机里/.test(text),
     lianwo:scene==="lianwo"||/恋我|抽卡|卡池|周边|氪金|乙女|游戏/.test(text),
+    moments:scene==="moment"||/朋友圈|动态|音乐分享/.test(text),
     music:scene==="music"||proactive||/歌|音乐|播放|分享.*首|歌单|旋律|歌词|听听这/.test(text),
     film:scene==="film"||/电影|片子|视频|一起看|剧集|这一幕|字幕/.test(text),
     /* 头像候选只在聊到头像或纪念节点时才带：有图片、聊照片本身都不触发，
@@ -16104,7 +16162,9 @@ function buildPrompt(char,history,opts){
       return privateScene?peekPromptBlock(char,"slim"):"";
     }],
     ["恋我",function(){return (typeof lianwoPromptBlock==="function")
-      ?lianwoPromptBlock(char,topic.lianwo?"full":"slim"):"";}]
+      ?lianwoPromptBlock(char,topic.lianwo?"full":"slim"):"";}],
+    ["动态",function(){return (typeof momentsPromptBlock==="function")
+      ?momentsPromptBlock(char,topic.moments?"full":"slim"):"";}]
   ];
   appBlocks.forEach(function(pair){
     var text=pair[1]();
@@ -16210,6 +16270,25 @@ function stripVisionMessages(messages){
    后来的调用共用同一次结果，避免连点或多处同时触发造成重复扣费。
    流式、带取消信号或带增量回调的调用不去重（各自独立）。 */
 var apiInFlight={};
+/* 模型思考过程绝不能进正文：正规接口把思考放在 reasoning_content
+   等单独字段里，流式解析只取 content 就够了（见 callChatAPIInner）；
+   个别中转会把思考混进 content——<think> 包裹的、或 Gemini 式
+   「**英文小标题** + I am …」的思考摘要打头——这里做兜底清理。
+   只清打头的思考段：正文以中文段落开始、或通篇没有中文段落时
+   原样保留，不误伤英文正文。 */
+function stripModelMetaText(text){
+  var t=String(text==null?"":text);
+  t=t.replace(/<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?\s*>/gi,"");
+  var trimmed=t.replace(/^\s+/,"");
+  if(!/^\*\*[^*\n]{2,80}\*\*/.test(trimmed)) return t;
+  var paras=trimmed.split(/\n\s*\n/);
+  for(var i=0;i<paras.length;i++){
+    if(/[\u4e00-\u9fff]/.test(paras[i])){
+      return i===0?t:paras.slice(i).join("\n\n");
+    }
+  }
+  return t;
+}
 function callChatAPI(messages,opts){
   opts=opts||{};
   var dedupeKey="";
@@ -16307,6 +16386,7 @@ function callChatAPIInner(messages,opts){
         if(opts.raw) return msg||{role:"assistant",content:""};
         var c=msg&&msg.content;
         if(c==null) throw new Error("接口返回里没有回复内容："+JSON.stringify(j).slice(0,200));
+        c=stripModelMetaText(c); outText=c;
         return c;
       });
     }
@@ -16314,7 +16394,7 @@ function callChatAPIInner(messages,opts){
     var reader=res.body.getReader(),decoder=new TextDecoder(),buffer="",full="";
     function pump(){
       return reader.read().then(function(r){
-        if(r.done){ outText=full; return full; }
+        if(r.done){ full=stripModelMetaText(full); outText=full; return full; }
         buffer+=decoder.decode(r.value,{stream:true});
         var lines=buffer.split("\n");
         buffer=lines.pop();
@@ -16329,7 +16409,10 @@ function callChatAPIInner(messages,opts){
             var choice=j.choices&&j.choices[0];
             if(choice&&choice.finish_reason) finishReason=choice.finish_reason;
             var delta=choice&&choice.delta;
-            var piece=delta&&(delta.content||delta.reasoning_content);
+            /* 只取正文 content：reasoning_content / reasoning 是模型
+               的思考过程，拼进正文就会在线下剧情开头出现英文思考
+               摘要（**Establishing …** I am …），一律丢弃 */
+            var piece=delta&&typeof delta.content==="string"?delta.content:"";
             if(piece){full+=piece;outText=full;if(opts.onDelta)opts.onDelta(full);}
           }catch(e){}
         });
@@ -26340,7 +26423,7 @@ stable.push("[番外模式] 这是与主线无关的番外剧情：只依据角�
 stable.push(story.viewpoint==="first"
 ?"叙事视角：第一人称，以「"+personaName+"」的视角（我）叙述；其他角色的内心只能通过言行推测，不要全知。"
 :"叙事视角：第三人称，贴近人物感受叙述，可以写角色的细微心理，但不要替「"+personaName+"」做重大决定。");
-stable.push("本次输出长度："+len.chars+"，段落分明，一段一个意思。角色对白用「角色名：『……』」或自然融入叙述并标明说话人。对白、动作、神态、环境交织推进，不要大段独白，不要总结剧情，不要给出选项，不要提及自己是 AI。直接输出正文，不要标题和解释。");
+stable.push("本次输出长度："+len.chars+"，段落分明，一段一个意思。角色对白用「角色名：『……』」或自然融入叙述并标明说话人。对白、动作、神态、环境交织推进，不要大段独白，不要总结剧情，不要给出选项，不要提及自己是 AI。直接输出正文，不要标题和解释，不要输出构思、分析、规划等幕后思考，不要写英文小标题或提纲，正文第一句就是剧情本身。");
 /* 线下是叙事视角，但时空因果逻辑和线上对话同一套：见面缘由、开场
    设定和已写正文确立的局面（谁在哪等、刚从哪来、约好去做什么）不能
    被新写的对白和动作改写。 */
@@ -26455,6 +26538,13 @@ var xTopic=/(^|[^a-z])x([^a-z]|$)|推特|twitter|@[\w_]{2,}|账号|关注|粉丝
 .test(recentText+"\n"+instruction);
 var xb=xPromptBlock(primary,xTopic?"full":"slim");
 if(xb) tailParts.push(xb);
+}
+/* 动态（朋友圈）真实记录：没有也要明说没有，免得剧情里编出对方
+   发过音乐分享之类的不存在证据（番外不带，和 X 同一口径） */
+if(!story.sideStory&&primary&&typeof momentsPromptBlock==="function"){
+var momentsTopic=/朋友圈|动态|音乐分享/.test(recentText+"\n"+instruction);
+var mb=momentsPromptBlock(primary,momentsTopic?"full":"slim");
+if(mb) tailParts.push(mb);
 }
 var postHistory=(preset&&preset.postHistory)||(primary&&primary.postHistory)||"";
 if(preset&&preset.postHistory&&primary&&primary.postHistory
@@ -26571,9 +26661,9 @@ stream:stream,api:effectiveApi(primary),preset:built.preset,
 signal:offGen.abort?offGen.abort.signal:undefined,
 maxTokens:built.maxTokens,usageSource:"线下 · 剧情生成"+(isRegen?"（重写）":""),temperature:0.9,
 onDelta:function(full){
-partial=full;
+partial=stripModelMetaText(full);
 var el=document.querySelector('[data-seg-body="'+seg.id+'"]');
-if(el) el.innerHTML=offParagraphs(full);
+if(el) el.innerHTML=offParagraphs(partial);
 var sc=$("#off-scroll");
 if(sc&&sc.scrollHeight-sc.scrollTop-sc.clientHeight<320) sc.scrollTop=sc.scrollHeight;
 }

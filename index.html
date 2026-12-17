@@ -4669,20 +4669,26 @@
   .pk-lock-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;
     padding:14px 18px 0}
   .pk-lock-top .icon-btn{background:rgba(255,255,255,.82);border-color:transparent;color:#111114}
+  /* 内容比屏幕高时不能用 justify-content:center：溢出会从顶部裁掉
+     日期和大时间且滚不回去。用首尾 auto margin 居中，溢出时
+     auto margin 归零、从顶部正常滚动。 */
   .pk-lock-body{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;padding:10px 26px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    justify-content:flex-start;padding:10px 26px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     min-height:0;overflow-y:auto;scrollbar-width:none}
+  .pk-lock-body>*{flex:none}
+  .pk-lock-body>.pk-lock-clock{margin-top:auto}
+  .pk-lock-body>:last-child{margin-bottom:auto}
   .pk-lock-body::-webkit-scrollbar{display:none}
   .pk-lock-avatar{width:88px;height:88px;border-radius:50%;overflow:hidden;flex:none;
     display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;
     color:var(--av-ink);box-shadow:0 14px 34px rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.85)}
   .pk-lock-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-  .pk-lock-name{margin-top:16px;font-size:23px;font-weight:700;color:#fff;
+  .pk-lock-name{margin-top:12px;font-size:23px;font-weight:700;color:#fff;
     text-shadow:0 2px 14px rgba(0,0,0,.4);text-align:center;max-width:100%;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pk-lock-sub{margin-top:5px;font-size:13.5px;color:rgba(255,255,255,.85);
     text-shadow:0 1px 8px rgba(0,0,0,.4);text-align:center}
-  .pk-dots{display:flex;gap:14px;margin:26px 0 8px;min-height:14px}
+  .pk-dots{display:flex;gap:14px;margin:18px 0 4px;min-height:14px}
   .pk-dots i{width:13px;height:13px;border-radius:50%;border:1.8px solid rgba(255,255,255,.9);
     transition:background .12s,transform .12s}
   .pk-dots i.on{background:#fff;transform:scale(1.12)}
@@ -4690,8 +4696,8 @@
   @keyframes pkShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
   @media (prefers-reduced-motion:reduce){.pk-dots.shake{animation:none}}
-  .pk-keypad{display:grid;grid-template-columns:repeat(3,74px);gap:13px 22px;margin-top:16px}
-  .pk-key{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.22);
+  .pk-keypad{display:grid;grid-template-columns:repeat(3,70px);gap:11px 20px;margin-top:12px}
+  .pk-key{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.22);
     color:#fff;font-size:29px;font-weight:500;display:flex;flex-direction:column;
     align-items:center;justify-content:center;backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);transition:background .12s,transform .12s;line-height:1}
@@ -4699,7 +4705,7 @@
   .pk-key:active{background:rgba(255,255,255,.48);transform:scale(.94)}
   .pk-key.ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
   .pk-key.ghost svg{width:27px;height:27px}
-  .pk-lock-actions{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:320px}
+  .pk-lock-actions{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:320px}
   .pk-lock-btn{width:100%;min-height:52px;border-radius:999px;background:rgba(255,255,255,.92);
     color:#111114;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
   .pk-lock-btn svg{width:17px;height:17px;flex:none}
@@ -4929,10 +4935,10 @@
 
   /* 角色手机的壁纸 / Dock / 小组件（仿真实手机桌面） */
   .pk-wall{position:absolute;inset:0;pointer-events:none}
-  .pk-lock-clock{text-align:center;color:#fff;margin-bottom:20px;
+  .pk-lock-clock{text-align:center;color:#fff;margin-bottom:14px;
     text-shadow:0 2px 16px rgba(0,0,0,.35)}
   .pk-lock-clock .d{font-size:15px;font-weight:600;opacity:.94}
-  .pk-lock-clock .t{font-size:60px;font-weight:700;line-height:1.12;
+  .pk-lock-clock .t{font-size:54px;font-weight:700;line-height:1.15;
     font-variant-numeric:tabular-nums;letter-spacing:.5px}
   .pk-lock-avatar.sm{width:68px;height:68px;font-size:26px}
   .pk-home-pill{flex:none;width:134px;height:5px;border-radius:3px;
@@ -5050,6 +5056,13 @@
     border-radius:14px}
   .pk-tabbar button svg{width:22px;height:22px}
   .pk-tabbar button.on{color:var(--blue)}
+  /* 他手机里聊天应用的动态页：和我的动态同一套 feed 排版，
+     贴满 pk-scroll 的左右内边距 */
+  .pk-feed{margin:0 -18px -26px;background:var(--feed);min-height:100%}
+  .pk-feed .pk-gen-btn{width:calc(100% - 36px);margin:12px 18px 4px}
+  .pk-feed .moment-actions .pk-act{display:inline-flex;align-items:center;gap:6px;
+    font-size:14.5px;color:var(--ink)}
+  .pk-feed .moment-actions .pk-act svg{width:26px;height:26px}
   .pk-filmstrip{flex:none;display:flex;gap:6px;overflow-x:auto;
     padding:10px 18px 4px;scrollbar-width:none}
   .pk-filmstrip::-webkit-scrollbar{display:none}
@@ -12431,10 +12444,12 @@ toast("评论已删除，相关记忆也已清除");
 },true);
 }
 function momentsHTML(){
-  if(!S.moments.length){
+  /* 角色私人可见的动态在这里刷不到，只能去查手机里看 */
+  var visible=S.moments.filter(canUserSeeMoment);
+  if(!visible.length){
     return '<div class="feed-empty">还没有动态<br>点右上角的调节按钮，发第一条<br>或让角色来发一条</div>';
   }
-  return S.moments.slice().sort(function(a,b){return b.ts-a.ts;}).map(function(m){
+  return visible.slice().sort(function(a,b){return b.ts-a.ts;}).map(function(m){
     var a=authorOf(m);
     var mText=momentText(m);
     var open=!!expandedMoments[m.id];
@@ -12489,7 +12504,7 @@ function momentsHTML(){
       +(mText?'<div class="moment-body">'+linkify(mText)+'</div>':"")
       +(m.translation?'<div class="auto-trans"><span class="trans-label">译文 · 简体中文</span>'+esc(m.translation)+'</div>':"")
       +images
-      +visTagHTML(m)
+      +(m.authorType==="me"?visTagHTML(m):"")
       +'<div class="moment-actions">'
       +'<button data-like="'+m.id+'" class="'+(m.liked?"liked":"")+'" aria-label="点赞">'+ICONS.heart
       +((m.likes||0)>0?'<span class="like-count">'+m.likes+'</span>':"")+'</button>'
@@ -12599,7 +12614,8 @@ function bindMoments(){
       if(!m) return;
       var a=authorOf(m);
       openModal('<h3>'+esc(a.name)+'的动态</h3>'
-        +'<p class="m-sub">'+esc(fmtTime(m.ts))+' · '+(m.likes||0)+' 个赞 · '+((m.comments||[]).length)+' 条评论 · '+esc(visibilityLabel(momentVisibility(m)))+'</p>'
+        +'<p class="m-sub">'+esc(fmtTime(m.ts))+' · '+(m.likes||0)+' 个赞 · '+((m.comments||[]).length)+' 条评论'
+        +(m.authorType==="me"?' · '+esc(visibilityLabel(momentVisibility(m))):"")+'</p>'
         +'<div class="format-pre">'+esc(momentText(m))+'</div>'
         +(m.authorType==="me"?'<button class="btn-ghost" id="mi-visibility" style="margin-bottom:11px">修改可见范围（'+esc(visibilityLabel(momentVisibility(m)))+'）</button>':"")
         +'<button class="btn-danger" id="mi-delete" style="margin-bottom:11px">删除这条动态</button>' 
@@ -12653,7 +12669,7 @@ function openMomentSettings(){
     +'<div class="menu-list">'
     +'<button class="row" id="ms-compose"><div class="r-main"><div class="r-title">发一条动态</div><div class="r-sub">以'+esc(currentPersona().name||"我")+'的身份发布，可加本地图片、文字图，可设可见范围</div></div><span class="chev">'+ICONS.chev+'</span></button>'
     +'<button class="row" id="ms-generate"><div class="r-main"><div class="r-title">让角色发动态</div><div class="r-sub">'
-    +(momentEligibleChars().length?"随机一位允许发动态的好友（含小号），配不配图由 TA 自己决定":(anyApiReady()?"没有允许生成动态的角色，去聊天设置里开启":"还没配置 API，点这里去设置"))+'</div></div><span class="chev">'+ICONS.chev+'</span></button>'
+    +(momentEligibleChars().length?"随机一位允许发动态的好友（含小号），配不配图、谁能看到由 TA 自己决定":(anyApiReady()?"没有允许生成动态的角色，去聊天设置里开启":"还没配置 API，点这里去设置"))+'</div></div><span class="chev">'+ICONS.chev+'</span></button>'
     +'<div class="row"><div class="r-main"><div class="r-title">动态通知</div><div class="r-sub">角色发动态或回复评论时提醒</div></div>'
     +'<button class="switch'+(S.settings.notify?" on":"")+'" id="ms-notify" aria-label="动态通知开关"></button></div>'
     +'</div><button class="btn-ghost" id="ms-close">关闭</button>');
@@ -12666,10 +12682,14 @@ function openMomentSettings(){
     save();
   });
 }
-/* ---- 动态可见范围：public 公开 / friends 仅指定好友 / private 私人可见 ---- */
+/* ---- 动态可见范围 ----
+   我发的：public 公开 / friends 仅指定好友 / private 私人可见。
+   角色发的：public 公开（我刷动态能看到）/ user 仅我可见（只有我能
+   刷到）/ private 私人可见（我刷动态看不到，只能在他手机的动态里
+   看到）。角色动态下面不显示可见标签，只有我自己发的才显示。 */
 function momentVisibility(m){
   var v=(m&&m.visibility)||{};
-  var type=(v.type==="friends"||v.type==="private")?v.type:"public";
+  var type=(v.type==="friends"||v.type==="private"||v.type==="user")?v.type:"public";
   var ids=Array.isArray(v.friendIds)?v.friendIds.filter(function(id){return !!charById(id);}):[];
   if(type==="friends"&&!ids.length) type="private";
   return {type:type,friendIds:ids};
@@ -12677,6 +12697,7 @@ function momentVisibility(m){
 function visibilityLabel(vis){
   vis=vis&&vis.type?vis:momentVisibility(vis);
   if(vis.type==="private") return "私人可见";
+  if(vis.type==="user") return "仅我可见";
   if(vis.type==="friends"){
     var names=vis.friendIds.map(function(id){var c=charById(id);return c?displayName(c):"";}).filter(Boolean);
     if(names.length<=2) return "仅 "+names.join("、")+" 可见";
@@ -12686,19 +12707,39 @@ function visibilityLabel(vis){
 }
 function visibilityIcon(vis){
   var t=(vis&&vis.type)||"public";
-  return t==="private"?ICONS.lock:(t==="friends"?ICONS.users:ICONS.globe);
+  return t==="private"?ICONS.lock:(t==="friends"?ICONS.users:(t==="user"?ICONS.eye:ICONS.globe));
 }
-function visTagHTML(m){
+/* labelOverride：在他手机里看他自己的动态时，「仅我可见」要写成
+   「仅<我的名字>可见」，站在他的视角 */
+function visTagHTML(m,labelOverride){
   var vis=momentVisibility(m);
-  return '<div><span class="vis-tag">'+visibilityIcon(vis)+'<span>'+esc(visibilityLabel(vis))+'</span></span></div>';
+  return '<div><span class="vis-tag">'+visibilityIcon(vis)+'<span>'
+    +esc(labelOverride||visibilityLabel(vis))+'</span></span></div>';
+}
+/* 我刷自己的动态时能不能看到这条：我发的都能；角色发的公开和
+   仅我可见能刷到，私人可见刷不到（去查手机才看得到） */
+function canUserSeeMoment(m){
+  if(!m||m.authorType==="me") return true;
+  var vis=momentVisibility(m);
+  return vis.type==="public"||vis.type==="user";
+}
+function momentOwnerId(m){
+  if(!m||m.authorType!=="char") return "";
+  var c=charById(m.authorId);
+  return c?(c.isAlt?c.ownerCharId:c.id):m.authorId;
 }
 function canCharSeeMoment(m,char){
   if(!char) return false;
-  if(m.authorType==="char"&&m.authorId===char.id) return true;
+  /* 自己发的（含小号发的）自己都能看，私人可见也一样 */
+  if(m.authorType==="char"){
+    var ownerId=char.isAlt?char.ownerCharId:char.id;
+    if(momentOwnerId(m)===ownerId) return true;
+  }
   var vis=momentVisibility(m);
   if(vis.type==="public") return true;
-  if(vis.type==="private") return false;
-  return vis.friendIds.indexOf(char.id)>=0;
+  if(vis.type==="private"||vis.type==="user") return false;
+  return vis.friendIds.indexOf(char.id)>=0
+    ||vis.friendIds.indexOf(char.isAlt?char.ownerCharId:char.id)>=0;
 }
 /* 动态（朋友圈）真实记录：和 X 块同一套思路——把角色能看到的动态
    原文和时间给全，没有也要明说没有。之前聊天和线下都不带这块，
@@ -12737,7 +12778,10 @@ function momentsPromptBlock(char,mode){
   }
   if(mine.length){
     lines.push("你自己最近发的动态："+mine.slice(0,slim?1:3).map(function(m){
-      return fmtTime(m.ts)+" "+momentText(m);
+      var vt=momentVisibility(m).type;
+      var vnote=vt==="private"?"（私人可见，"+userName+"看不到，不要当成对方看过）"
+        :(vt==="user"?"（仅"+userName+"可见）":"（公开）");
+      return fmtTime(m.ts)+" "+momentText(m)+vnote;
     }).join("；"));
   }else{
     lines.push("你自己还没有发过动态，不要假装发过。");
@@ -12748,6 +12792,23 @@ function momentsPromptBlock(char,mode){
 }
 function momentMemoryScope(m){
   var vis=momentVisibility(m);
+  if(m.authorType==="char"){
+    /* 角色发的：私人可见只有他自己记得；仅我可见是他和我之间的事；
+       公开才进全局记忆，免得他私下发的动态被别的角色当成看过 */
+    var oid=momentOwnerId(m);
+    if(vis.type==="private"||vis.type==="user")
+      return {scope:"char",participants:oid?[oid]:[]};
+    if(vis.type==="friends"){
+      var owners2=oid?[oid]:[];
+      vis.friendIds.forEach(function(id){
+        var c2=charById(id); if(!c2) return;
+        var o2=c2.isAlt?c2.ownerCharId:c2.id;
+        if(owners2.indexOf(o2)<0) owners2.push(o2);
+      });
+      return {scope:"char",participants:owners2};
+    }
+    return {scope:"global",participants:oid?[oid]:[]};
+  }
   if(vis.type==="private") return {scope:"user",participants:[]};
   if(vis.type==="friends"){
     var owners=[];
@@ -13333,17 +13394,20 @@ function pickMomentChar(){
   return list[Math.floor(Math.random()*list.length)];
 }
 var momentGenBusy=false;
-function generateMoment(prepared){
+/* forcedCharId：在查手机的动态页点「让他发一条动态」时指定就是他 */
+function generateMoment(prepared,forcedCharId){
   if(momentGenBusy){ toast("正在生成动态，先等这一条发完"); return; }
   if(!S.characters.length){toast("先去角色应用添加一位角色");return;}
-  var c=pickMomentChar();
+  var c=forcedCharId
+    ?momentEligibleChars().filter(function(x){return x.id===forcedCharId;})[0]||null
+    :pickMomentChar();
   if(!c){
     if(!anyApiReady()) confirmModal("还没配置 API","让角色发动态需要调用你自己的接口。先去设置里填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
     else toast("没有允许生成动态的角色，去聊天设置里开启「允许朋友圈生成内容」");
     return;
   }
   if(!prepared&&embeddingReady()){
-    prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(function(){generateMoment(true);});
+    prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(function(){generateMoment(true,forcedCharId);});
     return;
   }
   momentGenBusy=true;
@@ -13352,11 +13416,16 @@ function generateMoment(prepared){
     ? "（你现在用小号「"+c.name+"」的身份发一条动态：表面身份是「"+(c.role||"陌生人")+"」，内容要符合这个小号的对外人设，不要暴露大号身份，也不要提只有大号才知道的细节。"
     : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
   momentTask+="不要加标题，直接写正文，60~140 字，自然口语，不要加引号。"
+    +"可见范围也由你自己决定：日常分享设公开（所有好友都能刷到）；只想让"+userNameFor(c)
+    +"看到、像是说给对方听的，设仅对方可见（只有对方能刷到）；不想让任何人看到的私密心事，设私人可见（"
+    +userNameFor(c)+"刷动态也看不到，只有你自己能看）。按内容和你当下的心情选，不要为了藏而藏："
+    +"大多数日常动态是公开的，私人可见只留给真的不想被看到的内容。"
     +"配不配图由你自己决定：只是碎碎念、感慨、转述事情时可以不配图；有具体画面时（风景、食物、宠物、物件、自拍、正在做的事）就配一张。"
+    +"正文之后单独一行写可见范围：[可见] 公开（或 [可见] 仅对方可见 / [可见] 私人可见）。"
     +(imageApiReady()&&imageApiIsNovelAi()
       ?"如果配图，最后一行单独写：[配图] 中文画面描述（20~60 字，写清主体、环境、光线和氛围；自拍写清你的外貌状态、穿着和姿势） ||| English comma-separated image tags for the same scene (who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle; only what is visible, no thoughts or dialogue)。如果不配图，最后一行单独写：[不配图]。"
       :"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。")
-    +"除最后一行外不要提配图，也不要解释，只输出正文和最后一行。）";
+    +"除最后两行外不要提可见范围和配图，也不要解释，只输出正文和最后两行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 发动态"}).then(function(text){
     var raw=String(text||"").trim();
@@ -13370,6 +13439,16 @@ function generateMoment(prepared){
       if(imgMatch2){ imgDesc=imgMatch2[1].trim(); raw=raw.replace(imgMatch2[0],"").trim(); }
     }
     raw=raw.replace(/\[不配图\]/g,"").trim();
+    /* 摘出角色自己定的可见范围：[可见] 公开 / 仅对方可见 / 私人可见，
+       不进正文；没写或写得认不出来就按公开（和以前一样） */
+    var visType="public";
+    var visMatch=raw.match(/\[可见(?:范围)?\]\s*[:：]?\s*([^\n]+)/);
+    if(visMatch){
+      var vv=visMatch[1];
+      if(/私人|仅自己|只有自己|谁都看不到|不公开/.test(vv)) visType="private";
+      else if(/仅对方|只给对方|仅你|只给你|仅她|仅他/.test(vv)) visType="user";
+      raw=raw.replace(visMatch[0],"").replace(/\n{3,}/g,"\n\n").trim();
+    }
     var imgPrompt="";
     if(imgDesc&&imgDesc.indexOf("|||")>=0){
       var imgParts=imgDesc.split("|||");
@@ -13383,10 +13462,13 @@ function generateMoment(prepared){
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
       imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
       imagePrompts:imgDesc?[imgPrompt]:[],
-      visibility:{type:"public",friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
+      visibility:{type:visType,friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
     S.moments.unshift(newMoment);
+    var memScope=momentMemoryScope(newMoment);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
-      text:c.name+" 发了动态："+body+(imgDesc?"（配图画面："+imgDesc+"）":"")});
+      scope:memScope.scope,participants:memScope.participants,
+      text:c.name+" 发了动态"+(visType==="private"?"（私人可见）":(visType==="user"?"（仅"+userNameFor(c)+"可见）":""))
+        +"："+body+(imgDesc?"（配图画面："+imgDesc+"）":"")});
     save();
     if(typeof maybeAutoTranslateItems==="function"){
       maybeAutoTranslateItems(c,[{id:newMoment.id,
@@ -13395,9 +13477,11 @@ function generateMoment(prepared){
         get translation(){return newMoment.translation||"";},
         set translation(v){newMoment.translation=v;}}],function(){
         if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:true});
+        else if(nav.app==="peek"&&peekUI.app==="chat"&&peekUI.chatTab==="moments") renderPeekApp();
       },"动态");
     }
     if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:false});
+    else if(nav.app==="peek"&&peekUI.app==="chat"&&peekUI.chatTab==="moments") renderPeekApp();
     toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":""));
   }).catch(function(err){ showApiError(err); })
   .then(function(){ momentGenBusy=false; });
@@ -14626,6 +14710,7 @@ function collectGalleryImages(){
     });
   });
   (S.moments||[]).forEach(function(mo){
+    if(!canUserSeeMoment(mo)) return;
     (mo.images||[]).forEach(function(src){ add(src,"动态配图"); });
   });
   return out.slice(0,60);
@@ -53559,7 +53644,7 @@ function renderWorkshopRunner(id){
    相机存了新照片、换了背景、删了东西）记在 phone.peekLog 里一并
    注入：他能隐约察觉有人动过他的手机，但不确定是谁，除非对方
    自己提起或证据明显，不会一上来就质问。 */
-var peekUI={view:"list",charId:"",app:"chat",tab:"",detailId:"",detailIdx:0,
+var peekUI={view:"list",charId:"",app:"chat",tab:"",chatTab:"messages",detailId:"",detailIdx:0,
   pin:"",attempts:0,showHint:false,busy:"",unlockedId:"",
   albumFilter:"all",albumTab:"library",albumQuery:"",
   musicTab:"recent",musicIdx:0,musicQuery:"",forumWorldId:""};
@@ -53627,7 +53712,7 @@ function peekRelock(){
   peekUI.pin=""; peekUI.attempts=0; peekUI.showHint=false;
 }
 function peekEnter(){
-  peekUI.view="list"; peekUI.charId=""; peekUI.detailId=""; peekUI.tab="";
+  peekUI.view="list"; peekUI.charId=""; peekUI.detailId=""; peekUI.tab=""; peekUI.chatTab="messages";
   peekRelock();
 }
 function peekChars(){
@@ -54165,7 +54250,7 @@ function renderPeekList(){
   $all("[data-pk-char]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       peekUI.charId=el.getAttribute("data-pk-char");
-      peekUI.detailId=""; peekUI.tab="";
+      peekUI.detailId=""; peekUI.tab=""; peekUI.chatTab="messages";
       peekUI.albumTab="library"; peekUI.albumFilter="all"; peekUI.albumQuery="";
       peekUI.musicTab="recent"; peekUI.musicIdx=0; peekUI.musicQuery="";
       peekUI.pin=""; peekUI.attempts=0; peekUI.showHint=false;
@@ -54393,7 +54478,7 @@ function renderPeekDesk(){
   $all("[data-pk-open]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       peekUI.app=el.getAttribute("data-pk-open");
-      peekUI.view="app"; peekUI.detailId=""; peekUI.tab="";
+      peekUI.view="app"; peekUI.detailId=""; peekUI.tab=""; peekUI.chatTab="messages";
       if(peekUI.app==="lianwo"&&typeof lwPeekUI!=="undefined"&&lwPeekUI){
         lwPeekUI.view="space"; lwPeekUI.postId="";
       }
@@ -54775,9 +54860,68 @@ function pkScrollBottom(){
   var el=$(".pk-scroll",screen);
   if(el) el.scrollTop=el.scrollHeight;
 }
+/* 他手机里聊天应用的四页，和我的一样：聊天 / 联系人 / 动态 / 我的。
+   动态页是站在他的视角刷：他自己发的全能看到（私人可见的也在这里，
+   带可见标签），我发的只看他能看到的，别人发的只看公开和指定给他的；
+   别人的动态下面不显示可见标签，和我刷动态时一个规矩。 */
+function pkChatGroupsOf(char){
+  return (S.groups||[]).filter(function(g){
+    return (g.memberIds||[]).some(function(id){
+      if(id===char.id) return true;
+      var m=charById(id);
+      return m&&m.isAlt&&m.ownerCharId===char.id;
+    });
+  });
+}
+function pkChatTabbarHTML(tab){
+  var tabs=[["messages","chat","聊天"],["contacts","users","联系人"],
+    ["moments","sparkle","动态"],["me","user","我的"]];
+  return '<nav class="tabbar">'+tabs.map(function(t){
+    return '<button class="tab'+(tab===t[0]?" on":"")+'" data-pk-ctab="'+t[0]+'">'
+      +ICONS[t[1]]+t[2]+'</button>';
+  }).join("")+'</nav>';
+}
+function pkMomentCardHTML(m,char){
+  var a=authorOf(m);
+  var mText=momentText(m);
+  var images=(m.images||[]).length
+    ?'<div class="moment-images">'+m.images.map(function(src){
+        var ss=safeImgSrc(src); if(!ss) return "";
+        return '<span class="moment-img-wrap"><img src="'+ss+'" alt="动态配图"></span>';
+      }).join("")+'</div>'
+    :"";
+  var own=momentOwnerId(m)===char.id;
+  var visTag="";
+  if(own){
+    var vt=momentVisibility(m).type;
+    visTag=visTagHTML(m,vt==="user"?"仅"+userNameFor(char)+"可见":"");
+  }
+  var comments=(m.comments||[]).map(function(cm){
+    var ca=authorOf(cm);
+    return '<div class="comment"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)
+      +(cm.translation?'<div class="auto-trans" style="margin-top:5px"><span class="trans-label">译文 · 简体中文</span>'+esc(cm.translation)+'</div>':"")
+      +'</div>';
+  }).join("");
+  return '<article class="moment">'
+    +'<div class="moment-side">'+avatarHTML(a.name,a.avatar)+'</div>'
+    +'<div class="moment-main">'
+    +(mText?'<div class="moment-body">'+linkify(mText)+'</div>':"")
+    +(m.translation?'<div class="auto-trans"><span class="trans-label">译文 · 简体中文</span>'+esc(m.translation)+'</div>':"")
+    +images+visTag
+    +'<div class="moment-actions">'
+    +'<span class="pk-act">'+ICONS.heart
+    +((m.likes||0)>0?'<span class="like-count">'+m.likes+'</span>':"")+'</span>'
+    +'<span class="pk-act">'+ICONS.chat+'讨论'
+    +((m.comments||[]).length?'<span class="like-count">'+m.comments.length+'</span>':"")+'</span>'
+    +'<span class="moment-meta"><span class="m-author">'+esc(a.name)+'</span><span>'
+    +fmtRelative(m.ts)+'</span></span>'
+    +'</div>'
+    +(comments?'<div class="comments">'+comments+'</div>':"")
+    +'</div></article>';
+}
 function renderPeekChat(char,phone){
   if(peekUI.detailId){
-    var title="",items=[];
+    var title="",sub="",items=[];
     if(peekUI.detailId==="me"){
       title=userNameFor(char);
       var persona=personaForChar(char);
@@ -54785,6 +54929,19 @@ function renderPeekChat(char,phone){
         return m.role==="me"
           ?{side:"them",name:title,avatar:persona?persona.avatar:"",msg:m}
           :{side:"me",name:displayName(char),avatar:chatAvatarOf(char),msg:m};
+      });
+    }else if(peekUI.detailId.indexOf("alt:")===0){
+      var alt=charById(peekUI.detailId.slice(4));
+      if(!alt||!alt.isAlt||alt.ownerCharId!==char.id){
+        peekUI.detailId=""; renderPeekChat(char,phone); return;
+      }
+      title=userNameFor(alt);
+      sub="小号「"+displayName(alt)+"」的聊天";
+      var altPersona=personaForChar(alt);
+      items=(S.chats[alt.id]||[]).map(function(m){
+        return m.role==="me"
+          ?{side:"them",name:title,avatar:altPersona?altPersona.avatar:"",msg:m}
+          :{side:"me",name:displayName(alt),avatar:chatAvatarOf(alt),msg:m};
       });
     }else if(peekUI.detailId.indexOf("group:")===0){
       var gid=peekUI.detailId.slice(6);
@@ -54806,6 +54963,7 @@ function renderPeekChat(char,phone){
       })[0];
       if(!contact){ peekUI.detailId=""; renderPeekChat(char,phone); return; }
       title=contact.name;
+      sub=contact.relation||"";
       items=contact.messages.map(function(m){
         return m.from==="me"
           ?{side:"me",name:displayName(char),avatar:chatAvatarOf(char),msg:m}
@@ -54813,48 +54971,63 @@ function renderPeekChat(char,phone){
       });
     }
     screen.innerHTML='<div class="pkapp">'
-      +pkSubHeadHTML(title,"")
+      +pkSubHeadHTML(title,sub)
       +'<div class="pk-scroll"><div class="pk-thread">'
       +pkThreadHTML(items)+'</div></div>'+homeBarHTML()+'</div>';
     pkBindSubBack(function(){ peekUI.detailId=""; renderPeekApp(); });
     pkScrollBottom();
     return;
   }
-  var meMsgs=S.chats[char.id]||[];
-  var meLast=meMsgs[meMsgs.length-1];
+  var tab=peekUI.chatTab;
+  if(["messages","contacts","moments","me"].indexOf(tab)<0)
+    tab=peekUI.chatTab="messages";
   var persona2=personaForChar(char);
-  var rows=[];
-  rows.push({id:"me",name:userNameFor(char),
-    avatar:persona2?persona2.avatar:"",tag:"置顶",
-    preview:meLast?pkMsgPreview(meLast):"还没有聊过",
-    ts:meLast?meLast.ts:0,pin:true});
-  (S.groups||[]).filter(function(g){
-    return (g.memberIds||[]).some(function(id){
-      if(id===char.id) return true;
-      var m=charById(id);
-      return m&&m.isAlt&&m.ownerCharId===char.id;
-    });
-  }).forEach(function(g){
-    var msgs=S.groupChats[g.id]||[];
-    var last=msgs[msgs.length-1];
-    rows.push({id:"group:"+g.id,name:groupDisplayName(g),avatar:g.avatar,
-      tag:"群聊",preview:last?pkMsgPreview(last):"",ts:last?last.ts:0});
-  });
-  phone.contacts.forEach(function(c){
-    var last=c.messages[c.messages.length-1];
-    rows.push({id:c.id,name:c.name,avatar:"",tag:c.relation||"",
-      preview:last?pkMsgPreview(last):"",ts:last?last.ts:0});
-  });
-  rows.sort(function(a,b){
-    if(a.pin&&!b.pin) return -1;
-    if(b.pin&&!a.pin) return 1;
-    return b.ts-a.ts;
-  });
+  var groups=pkChatGroupsOf(char);
+  var alts=linkedAltsOf(char);
   var genLabel=phone.contacts.length?"更新他和家人朋友的聊天":"生成他和家人朋友的聊天";
-  screen.innerHTML='<div class="pkapp">'
-    +pkSubHeadHTML("聊天",displayName(char)+" 的聊天记录")
-    +'<div class="pk-scroll">'
-    +'<div class="list-card">'+rows.map(function(r){
+  /* 群聊里的其他成员，也是他通讯录里的人 */
+  var memberRows=[],memberSeen={};
+  groups.forEach(function(g){
+    (g.memberIds||[]).forEach(function(id){
+      var mc=charById(id);
+      if(!mc||mc.isMaskThread) return;
+      var oid=mc.isAlt?mc.ownerCharId:mc.id;
+      if(oid===char.id||memberSeen[oid]) return;
+      memberSeen[oid]=true;
+      var owner=charById(oid)||mc;
+      memberRows.push({id:"group:"+g.id,name:displayName(owner),
+        avatar:chatAvatarOf(owner),tag:"群聊",
+        sub:"群聊「"+groupDisplayName(g)+"」成员"});
+    });
+  });
+  var friendCount=1+phone.contacts.length+memberRows.length;
+  var head="",body="";
+  if(tab==="messages"){
+    var meMsgs=S.chats[char.id]||[];
+    var meLast=meMsgs[meMsgs.length-1];
+    var rows=[];
+    rows.push({id:"me",name:userNameFor(char),
+      avatar:persona2?persona2.avatar:"",tag:"置顶",
+      preview:meLast?pkMsgPreview(meLast):"还没有聊过",
+      ts:meLast?meLast.ts:0,pin:true});
+    groups.forEach(function(g){
+      var msgs=S.groupChats[g.id]||[];
+      var last=msgs[msgs.length-1];
+      rows.push({id:"group:"+g.id,name:groupDisplayName(g),avatar:g.avatar,
+        tag:"群聊",preview:last?pkMsgPreview(last):"",ts:last?last.ts:0});
+    });
+    phone.contacts.forEach(function(c){
+      var last=c.messages[c.messages.length-1];
+      rows.push({id:c.id,name:c.name,avatar:"",tag:c.relation||"",
+        preview:last?pkMsgPreview(last):"",ts:last?last.ts:0});
+    });
+    rows.sort(function(a,b){
+      if(a.pin&&!b.pin) return -1;
+      if(b.pin&&!a.pin) return 1;
+      return b.ts-a.ts;
+    });
+    head=pkSubHeadHTML("聊天",displayName(char)+" 的聊天记录");
+    body='<div class="list-card">'+rows.map(function(r){
       return '<button class="conv" data-pk-thread="'+esc(r.id)+'">'
         +avatarHTML(r.name,r.avatar)
         +'<span class="conv-main"><span class="conv-top">'
@@ -54867,13 +55040,119 @@ function renderPeekChat(char,phone){
         +'</span></span></button>';
     }).join("")+'</div>'
     +'<div style="height:16px"></div>'
-    +pkGenBtnHTML("contacts",genLabel,phone.contacts.length>0)
-    +'</div>'+homeBarHTML()+'</div>';
+    +pkGenBtnHTML("contacts",genLabel,phone.contacts.length>0);
+  }else if(tab==="contacts"){
+    head=pkSubHeadHTML("联系人",friendCount+" 位好友");
+    function contactRow(id,name,avatar,sub,tag){
+      return '<button class="conv" data-pk-thread="'+esc(id)+'">'
+        +avatarHTML(name,avatar)
+        +'<span class="conv-main"><span class="conv-top">'
+        +'<span class="conv-name">'+esc(name)+'</span>'
+        +(tag?'<span class="pk-rel-tag">'+esc(tag)+'</span>':"")
+        +'</span><span class="conv-last">'
+        +'<span class="conv-preview">'+esc(sub)+'</span>'
+        +'</span></span><span class="chev">'+ICONS.chev+'</span></button>';
+    }
+    var friendRows=[contactRow("me",userNameFor(char),
+      persona2?persona2.avatar:"",
+      (persona2&&(persona2.desc||persona2.identity))||"好友","置顶")];
+    phone.contacts.forEach(function(c){
+      var last=c.messages[c.messages.length-1];
+      friendRows.push(contactRow(c.id,c.name,"",
+        last?pkMsgPreview(last):(c.relation||"好友"),c.relation||""));
+    });
+    memberRows.forEach(function(r){
+      friendRows.push(contactRow(r.id,r.name,r.avatar,r.sub,r.tag));
+    });
+    body="";
+    if(alts.length){
+      body+=contactSection("我的小号",alts.length+" 个",
+        '<div class="list-card">'+alts.map(function(a){
+          return contactRow("alt:"+a.id,displayName(a),chatAvatarOf(a),
+            a.role||"小号","小号");
+        }).join("")+'</div>');
+    }
+    body+=contactSection("我的好友",friendCount+" 位",
+      '<div class="list-card">'+friendRows.join("")+'</div>');
+    if(!phone.contacts.length)
+      body+='<div style="height:4px"></div>'+pkGenBtnHTML("contacts",genLabel,false);
+  }else if(tab==="moments"){
+    head='<header class="feed-head">'
+      +'<button class="feed-circle" id="pk-sub-back" aria-label="返回他的桌面">'
+      +ICONS.back+'</button>'
+      +'<button class="feed-persona" id="pk-feed-me" aria-label="我的">'
+      +avatarHTML(displayName(char),chatAvatarOf(char))
+      +'<span class="feed-persona-name">'+esc(displayName(char))+'</span></button>'
+      +'<button class="feed-circle right" data-pk-moment-gen aria-label="让他发一条动态">'
+      +ICONS.sparkle+'</button></header>';
+    var feed=(S.moments||[]).filter(function(m){
+      return canCharSeeMoment(m,char);
+    }).sort(function(a,b){return b.ts-a.ts;});
+    var canGen=momentEligibleChars().some(function(x){return x.id===char.id;});
+    body='<div class="pk-feed">'
+      +(canGen?'<button class="pk-gen-btn" data-pk-moment-gen'
+        +(momentGenBusy?" disabled":"")+'>'+ICONS.sparkle
+        +(momentGenBusy?"正在写动态…":"让他发一条动态")+'</button>':"")
+      +(feed.length
+        ?feed.map(function(m){return pkMomentCardHTML(m,char);}).join("")
+        :'<div class="feed-empty">还没有动态</div>')
+      +'</div>';
+  }else{
+    head=pkSubHeadHTML("我的",displayName(char));
+    var myMomentCount=(S.moments||[]).filter(function(m){
+      return momentOwnerId(m)===char.id;
+    }).length;
+    function meRow(go,icon,title,sub){
+      return '<button class="feature-card" data-pk-me-go="'+go+'">'
+        +'<span class="feature-ico">'+ICONS[icon]+'</span>'
+        +'<span class="r-main"><span class="r-title" style="display:block;font-size:16px">'
+        +title+'</span><span class="r-sub" style="display:block">'+esc(sub)
+        +'</span></span><span class="chev">'+ICONS.chev+'</span></button>';
+    }
+    body='<div class="me-hero">'+avatarHTML(displayName(char),chatAvatarOf(char))
+      +'<span class="r-main"><h3>'+esc(displayName(char))+'</h3>'
+      +'<p>'+esc(charSignature(char))+'</p></span></div>'
+      +meRow("moments","sparkle","我的动态",
+        myMomentCount?myMomentCount+" 条动态":"他发布过的动态")
+      +meRow("contacts","users","我的好友",friendCount+" 位好友")
+      +(alts.length?meRow("contacts","user","我的小号",alts.length+" 个小号"):"")
+      +meRow("messages","chat","群聊",
+        groups.length?groups.length+" 个群聊":"还没有群聊")
+      +meRow("settings","gear","设置","锁定、密码、背景都在这里");
+  }
+  screen.innerHTML='<div class="pkapp">'+head
+    +'<div class="pk-scroll">'+body+'</div>'
+    +pkChatTabbarHTML(tab)+homeBarHTML()+'</div>';
   pkBindSubBack();
   pkBindGen(screen,char);
+  $all("[data-pk-ctab]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      peekUI.chatTab=el.getAttribute("data-pk-ctab");
+      peekUI.detailId="";
+      renderPeekApp();
+    });
+  });
   $all("[data-pk-thread]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       peekUI.detailId=el.getAttribute("data-pk-thread");
+      renderPeekApp();
+    });
+  });
+  $all("[data-pk-moment-gen]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      generateMoment(false,char.id);
+    });
+  });
+  var feedMe=$("#pk-feed-me",screen);
+  if(feedMe) feedMe.addEventListener("click",function(){
+    peekUI.chatTab="me"; peekUI.detailId=""; renderPeekApp();
+  });
+  $all("[data-pk-me-go]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var go=el.getAttribute("data-pk-me-go");
+      peekUI.detailId="";
+      if(go==="settings"){ peekUI.app="settings"; }
+      else peekUI.chatTab=go;
       renderPeekApp();
     });
   });
@@ -55689,7 +55968,8 @@ function pkCollectAlbum(char){
   });
   (S.moments||[]).forEach(function(mo){
     if(mo.authorType!=="char"&&mo.authorType!=="me") return;
-    if(mo.authorType==="char"&&mo.authorId!==char.id) return;
+    if(mo.authorType==="char"&&momentOwnerId(mo)!==char.id) return;
+    if(mo.authorType==="me"&&!canCharSeeMoment(mo,char)) return;
     (mo.images||[]).forEach(function(src){
       if(!safeImgSrc(src)) return;
       out.push({src:src,ts:mo.ts||0,

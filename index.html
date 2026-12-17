@@ -4651,9 +4651,14 @@
   .rel-hero .avatar{width:58px;height:58px;border-radius:20px;font-size:23px;flex:none}
   .rel-hero h3{font-size:20px;font-weight:700;margin:0}
   .rel-hero p{font-size:13px;color:var(--ink3);margin:3px 0 0;line-height:1.5}
-  .rel-row{width:100%;text-align:left;background:none}
+  .rel-row{width:100%;text-align:left;background:none;align-items:flex-start}
   .rel-row .avatar{width:46px;height:46px;border-radius:16px;font-size:18px;flex:none}
-  .rel-tag{font-size:11.5px;color:var(--ink2);background:var(--card2);border-radius:999px;padding:3px 9px;flex:none;white-space:nowrap}
+  .rel-row .chev{align-self:center}
+  /* 关系标签跟在名字旁（同行放不下就换到名字下一行），描述独占整行宽度，
+     标签再长也不会把描述挤成窄列 */
+  .rel-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+  .rel-head .r-title{min-width:0;overflow-wrap:anywhere}
+  .rel-tag{font-size:11.5px;color:var(--ink2);background:var(--card2);border-radius:999px;padding:3px 9px;flex:none;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .rel-tag.on{color:var(--blue)}
   .rel-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;margin:2px 0 6px}
   .rel-actions button{min-height:48px;border-radius:999px;font-size:14.5px;font-weight:600;
@@ -14643,12 +14648,13 @@ function renderRelationsApp(){
   var peopleRows=people.map(function(p){
     return '<button class="row rel-row" data-rel-person="'+p.id+'">'
       +avatarHTML(p.name,p.avatar)
-      +'<span class="r-main"><span class="r-title" style="display:block">'
-      +esc(p.name)+'</span>'
+      +'<span class="r-main"><span class="rel-head">'
+      +'<span class="r-title">'+esc(p.name)+'</span>'
+      +(p.relation?'<span class="rel-tag">'+esc(p.relation)+'</span>':"")
+      +'</span>'
       +(p.desc?'<span class="r-sub" style="display:block">'
         +esc(p.desc)+'</span>':"")
       +'</span>'
-      +(p.relation?'<span class="rel-tag">'+esc(p.relation)+'</span>':"")
       +'<span class="chev">'+ICONS.chev+'</span></button>';
   }).join("");
   var others=chars.filter(function(c){ return c.id!==char.id; });
@@ -14657,12 +14663,13 @@ function renderRelationsApp(){
     var knows=charKnows(char,c)||charKnows(c,char);
     return '<button class="row rel-row" data-rel-know="'+c.id+'">'
       +avatarHTML(displayName(c),chatAvatarOf(c))
-      +'<span class="r-main"><span class="r-title" style="display:block">'
-      +esc(displayName(c))+'</span>'
-      +'<span class="r-sub" style="display:block">'
-      +esc(relKnowStatusText(char,c))+'</span></span>'
+      +'<span class="r-main"><span class="rel-head">'
+      +'<span class="r-title">'+esc(displayName(c))+'</span>'
       +(edge&&edge.relation&&knows
         ?'<span class="rel-tag on">'+esc(edge.relation)+'</span>':"")
+      +'</span>'
+      +'<span class="r-sub" style="display:block">'
+      +esc(relKnowStatusText(char,c))+'</span></span>'
       +'<span class="chev">'+ICONS.chev+'</span></button>';
   }).join("");
   screen.innerHTML='<header class="head">'

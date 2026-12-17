@@ -5351,7 +5351,7 @@ function emptyState(){
     favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
-    imageApi:{baseUrl:"",apiKey:"",model:"",size:"1024x1024"},
+    imageApi:{type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024",novelai:defaultNovelAiCfg()},
     voiceApi:defaultVoiceApi(),
     settings:{theme:"system",stream:true,notify:true,proactive:false,scanDepth:2,budget:30000,recursive:false,temperature:0.85,maxTokens:1200,islandOn:true,islandPos:"center",statusBarOn:true,
       floatBall:{on:false,tuck:"half",side:"right",y:0.62}}
@@ -6109,7 +6109,7 @@ function ensureState(){
   ensureBuiltinHumanChatPreset();
   if(!Array.isArray(S.apis)||!S.apis.length) S.apis=[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}];
   if(!S.apis.some(function(a){return a.id===S.activeApiId;})) S.activeApiId=S.apis[0].id;
-  if(!S.imageApi) S.imageApi={baseUrl:"",apiKey:"",model:"",size:"1024x1024"};
+  ensureImageApi();
   ensureVoiceApi();
   if(!Array.isArray(S.moments)) S.moments=[];
   if(!S.chats) S.chats={};
@@ -11141,15 +11141,16 @@ function aiGenerateMomentImage(momentId,idx){
   if(momentAiGenKey){ toast("有一张配图正在生成，等它完成再点"); return; }
   var desc=((m.imageDescs||[])[idx]||"").trim();
   if(!desc) desc=momentText(m);
+  var genPrompt=((m.imagePrompts||[])[idx]||"").trim()||desc;
   if(!imageApiReady()){
-    confirmModal("还没配置图片 API","这张是文字图。想把它换成 AI 生成的图片，先去「设置 · 图片 API 连接」填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
+    confirmModal("还没配置图片 API","这张是文字图。想把它换成 AI 生成的图片，先"+imageApiSetupText()+"。","去设置",function(){goApp("settings");});
     return;
   }
   function rerenderMoments(){
     if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp();
   }
   momentAiGenKey=m.id+":"+idx; rerenderMoments();
-  generateAiImage(desc,"动态 · AI 配图").then(function(src){
+  generateAiImage(genPrompt,"动态 · AI 配图").then(function(src){
     momentAiGenKey="";
     m.images[idx]=src;
     if(!Array.isArray(m.imageKinds)) m.imageKinds=[];
@@ -11355,12 +11356,180 @@ function shrinkDataUrl(dataUrl,maxSize,quality){
     img.src=dataUrl;
   });
 }
+/* 图片 API 两种类型：OpenAI 兼容 / NovelAI。两套配置各存各的，
+   切换类型不丢另一套；NovelAI 的 token 和其他 Key 一样只存本机、
+   导出备份不带 Key 时一并抹掉（见 serializeBackup）。 */
+function defaultNovelAiCfg(){
+  return {token:"",model:"nai-diffusion-4-5-full",size:"832x1216",
+    steps:28,scale:5,sampler:"k_euler_ancestral",seed:"",
+    negative:"lowres, worst quality, low quality, bad anatomy, bad hands, extra fingers, missing fingers, text, watermark, signature, blurry, jpeg artifacts",
+    baseUrl:""};
+}
+function ensureImageApi(){
+  if(!S.imageApi||typeof S.imageApi!=="object")
+    S.imageApi={type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024"};
+  var cfg=S.imageApi;
+  if(cfg.type!=="novelai") cfg.type="openai";
+  if(typeof cfg.baseUrl!=="string") cfg.baseUrl="";
+  if(typeof cfg.apiKey!=="string") cfg.apiKey="";
+  if(typeof cfg.model!=="string") cfg.model="";
+  if(!cfg.size) cfg.size="1024x1024";
+  var d=defaultNovelAiCfg(),nai=cfg.novelai;
+  if(!nai||typeof nai!=="object") nai=cfg.novelai={};
+  Object.keys(d).forEach(function(k){ if(nai[k]==null) nai[k]=d[k]; });
+  nai.steps=Math.min(50,Math.max(1,parseInt(nai.steps,10)||28));
+  nai.scale=Math.min(10,Math.max(0,parseFloat(nai.scale)));
+  if(!isFinite(nai.scale)) nai.scale=5;
+  return cfg;
+}
+function imageApiIsNovelAi(){ return ensureImageApi().type==="novelai"; }
+function imageApiModelLabel(){
+  var cfg=ensureImageApi();
+  return cfg.type==="novelai"?(cfg.novelai.model||"NovelAI"):(cfg.model||"");
+}
+function imageApiSetupText(){
+  return imageApiIsNovelAi()
+    ?"去「设置 · 图片 API 连接」填 NovelAI token 后就能 AI 生成"
+    :"去「设置 · 图片 API 连接」填 Base URL、Key 和模型后就能 AI 生成";
+}
 function imageApiReady(){
-  var cfg=S.imageApi||{};
+  var cfg=ensureImageApi();
+  if(cfg.type==="novelai") return !!(cfg.novelai.token&&cfg.novelai.model);
   return !!(cfg.baseUrl&&cfg.model);
 }
+/* NovelAI 返回 zip（里面是 PNG），浏览器端自己解：读中央目录找图片条目，
+   deflate 用 DecompressionStream 解压。接口若直接回 PNG/JPEG 也认。 */
+function novelAiExtractImage(buf){
+  var bytes=new Uint8Array(buf);
+  if(bytes.length>8&&bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47)
+    return Promise.resolve(new Blob([buf],{type:"image/png"}));
+  if(bytes.length>3&&bytes[0]===0xff&&bytes[1]===0xd8)
+    return Promise.resolve(new Blob([buf],{type:"image/jpeg"}));
+  var dv=new DataView(buf);
+  function u16(o){return dv.getUint16(o,true);}
+  function u32(o){return dv.getUint32(o,true);}
+  var eocd=-1;
+  for(var i=bytes.length-22;i>=0&&i>=bytes.length-22-65536;i--){
+    if(u32(i)===0x06054b50){ eocd=i; break; }
+  }
+  if(eocd<0) return Promise.reject(new Error("NovelAI 返回的内容不是图片包（zip），没法取图。"));
+  var count=u16(eocd+10),off=u32(eocd+16),entry=null,first=null;
+  for(var n=0;n<count&&off+46<=bytes.length;n++){
+    if(u32(off)!==0x02014b50) break;
+    var nameLen=u16(off+28),extraLen=u16(off+30),commentLen=u16(off+32);
+    var name="";
+    for(var k=0;k<nameLen;k++) name+=String.fromCharCode(bytes[off+46+k]);
+    var e={method:u16(off+10),compSize:u32(off+20),localOff:u32(off+42),name:name};
+    if(!first) first=e;
+    if(/\.(png|jpe?g|webp)$/i.test(name)){ entry=e; break; }
+    off+=46+nameLen+extraLen+commentLen;
+  }
+  entry=entry||first;
+  if(!entry) return Promise.reject(new Error("NovelAI 返回的图片包是空的。"));
+  var lo=entry.localOff;
+  if(lo+30>bytes.length||u32(lo)!==0x04034b50)
+    return Promise.reject(new Error("NovelAI 返回的图片包损坏，取不到图。"));
+  var dataStart=lo+30+u16(lo+26)+u16(lo+28);
+  var comp=bytes.slice(dataStart,dataStart+entry.compSize);
+  var mime=/\.jpe?g$/i.test(entry.name)?"image/jpeg"
+    :(/\.webp$/i.test(entry.name)?"image/webp":"image/png");
+  if(entry.method===0) return Promise.resolve(new Blob([comp],{type:mime}));
+  if(entry.method!==8)
+    return Promise.reject(new Error("NovelAI 图片包用了不支持的压缩方式（"+entry.method+"）。"));
+  if(typeof DecompressionStream==="undefined")
+    return Promise.reject(new Error("当前浏览器不支持解压 NovelAI 返回的图片包，换个浏览器试试。"));
+  var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Response(stream).blob().then(function(b){
+    return new Blob([b],{type:mime});
+  });
+}
+function novelAiErrorText(status,detail){
+  var head={400:"NovelAI 拒绝了这次请求（参数可能不对）",
+    401:"NovelAI token 无效或已过期，重新复制一份填上",
+    402:"NovelAI Anlas 不足或订阅到期，生成不了",
+    403:"NovelAI 拒绝访问（token 权限或账号状态问题）",
+    409:"NovelAI 正在处理上一张图，等一下再试",
+    429:"NovelAI 请求太频繁，稍等一会儿再试"}[status]
+    ||("NovelAI 接口返回 "+status);
+  return head+(detail?"："+detail:"")+"。";
+}
+function generateNovelAiImage(prompt,usageSource){
+  var cfg=ensureImageApi(),nai=cfg.novelai;
+  if(!nai.token||!nai.model){
+    return Promise.reject(new Error("还没配置 NovelAI：先去「设置 · 图片 API 连接」填 token。"));
+  }
+  var wh=String(nai.size||"832x1216").split("x");
+  var width=Math.min(2048,Math.max(64,parseInt(wh[0],10)||832));
+  var height=Math.min(2048,Math.max(64,parseInt(wh[1],10)||1216));
+  var seed=parseInt(nai.seed,10);
+  if(!isFinite(seed)||seed<0) seed=Math.floor(Math.random()*4294967295);
+  var neg=String(nai.negative||"");
+  var isV4=/diffusion-4/.test(nai.model);
+  var params={params_version:3,width:width,height:height,
+    scale:nai.scale,sampler:nai.sampler||"k_euler_ancestral",
+    steps:nai.steps,n_samples:1,seed:seed,ucPreset:0,qualityToggle:true,
+    sm:false,sm_dyn:false,dynamic_thresholding:false,
+    controlnet_strength:1,legacy:false,add_original_image:false,
+    uncond_scale:1,cfg_rescale:0,
+    noise_schedule:(nai.sampler==="ddim_v3"?"native":"karras"),
+    negative_prompt:neg,deliberate_euler_ancestral_bug:false,prefer_brownian:true};
+  if(isV4){
+    params.v4_prompt={caption:{base_caption:String(prompt||""),char_captions:[]},
+      use_coords:false,use_order:true};
+    params.v4_negative_prompt={caption:{base_caption:neg,char_captions:[]},legacy_uc:false};
+    params.use_coords=false; params.legacy_uc=false;
+    params.normalize_reference_strength_multiple=true;
+    params.skip_cfg_above_sigma=null;
+  }
+  var base=normalizeBase(nai.baseUrl)||"https://image.novelai.net";
+  var endpoint=/\/ai\/generate-image$/.test(base)?base:(base+"/ai/generate-image");
+  var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
+    model:nai.model,api:"NovelAI",base:base,
+    inChars:String(prompt||"").length,estimate:false,
+    note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步"});
+  var http=null;
+  return fetch(endpoint,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+nai.token},
+    body:JSON.stringify({input:String(prompt||""),model:nai.model,
+      action:"generate",parameters:params})
+  }).then(function(res){
+    http=res.status;
+    if(!res.ok){
+      return res.text().then(function(t){
+        var detail=t.slice(0,200);
+        try{var j=JSON.parse(t);detail=j.message||j.error||detail;}catch(e){}
+        var err=new Error(novelAiErrorText(res.status,detail));
+        err.httpStatus=res.status; throw err;
+      });
+    }
+    return res.arrayBuffer();
+  }).then(function(buf){
+    return novelAiExtractImage(buf);
+  }).then(function(blob){
+    return new Promise(function(resolve,reject){
+      var fr=new FileReader();
+      fr.onload=function(){ shrinkDataUrl(fr.result,1024,0.85).then(resolve); };
+      fr.onerror=function(){ reject(new Error("NovelAI 图片读取失败。")); };
+      fr.readAsDataURL(blob);
+    });
+  }).then(function(src){
+    logUsage({status:"ok",http:http,
+      note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步 · 种子 "+seed});
+    return src;
+  }).catch(function(err){
+    var out=err;
+    if(err&&/failed to fetch|networkerror|load failed/i.test(err.message||"")){
+      out=new Error("连不上 NovelAI（网络不通，或浏览器跨域被拦）。检查网络；还不行可以在图片 API 设置里填一个能转发 NovelAI 的接口地址。");
+    }
+    logUsage({status:apiUsageErrorStatus(out),
+      http:(out&&out.httpStatus)||http,error:apiErrorMessage(out)});
+    throw out;
+  });
+}
 function generateAiImage(prompt,usageSource){
-  var cfg=S.imageApi||{};
+  var cfg=ensureImageApi();
+  if(cfg.type==="novelai") return generateNovelAiImage(prompt,usageSource);
   if(!cfg.baseUrl||!cfg.model){
     return Promise.reject(new Error("还没配置图片 API：先去「设置 · 图片 API 连接」填 Base URL 和模型。"));
   }
@@ -11458,7 +11627,7 @@ function openComposeMoment(){
         +'<button data-text-mode="card" class="'+(state.textMode==="card"?"on":"")+'">文字卡片</button></div>'
         +(state.textMode==="ai"
           ? '<p class="hint" style="margin:0">'+(imageApiReady()
-              ? "调用「设置 · 图片 API 连接」里配置的生图接口（模型 "+esc(S.imageApi.model)+"），按上面的描述生成一张图。"
+              ? "调用「设置 · 图片 API 连接」里配置的生图接口（模型 "+esc(imageApiModelLabel())+"），按上面的描述生成一张图。"
               : "还没配置图片 API，AI 生成暂时用不了。可以先用文字卡片，或去设置里填图片 API。")+'</p>'
           : '<p class="hint" style="margin:0">在本机把描述文字排版成一张图片卡，不需要接口。</p>'
             +'<div class="style-swatches">'+swatches+'</div>')
@@ -11507,7 +11676,7 @@ function openComposeMoment(){
       return;
     }
     if(!imageApiReady()){
-      state.genError="还没配置图片 API：去「设置 · 图片 API 连接」填 Base URL、Key 和模型后就能 AI 生成。";
+      state.genError="还没配置图片 API："+imageApiSetupText()+"。";
       render();
       return;
     }
@@ -11651,7 +11820,9 @@ function generateMoment(prepared){
     : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
   momentTask+="不要加标题，直接写正文，60~140 字，自然口语，不要加引号。"
     +"配不配图由你自己决定：只是碎碎念、感慨、转述事情时可以不配图；有具体画面时（风景、食物、宠物、物件、自拍、正在做的事）就配一张。"
-    +"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。"
+    +(imageApiReady()&&imageApiIsNovelAi()
+      ?"如果配图，最后一行单独写：[配图] 中文画面描述（20~60 字，写清主体、环境、光线和氛围；自拍写清你的外貌状态、穿着和姿势） ||| English comma-separated image tags for the same scene (who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle; only what is visible, no thoughts or dialogue)。如果不配图，最后一行单独写：[不配图]。"
+      :"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。")
     +"除最后一行外不要提配图，也不要解释，只输出正文和最后一行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 发动态"}).then(function(text){
@@ -11666,12 +11837,19 @@ function generateMoment(prepared){
       if(imgMatch2){ imgDesc=imgMatch2[1].trim(); raw=raw.replace(imgMatch2[0],"").trim(); }
     }
     raw=raw.replace(/\[不配图\]/g,"").trim();
+    var imgPrompt="";
+    if(imgDesc&&imgDesc.indexOf("|||")>=0){
+      var imgParts=imgDesc.split("|||");
+      imgDesc=imgParts[0].trim();
+      imgPrompt=(imgParts[1]||"").trim().slice(0,800);
+    }
     var body=raw.replace(/^#+\s*/,"").trim();
     if(!body) throw new Error("接口没有返回动态内容，这次不发动态。");
     /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
     var newMoment={id:uid("m"),authorType:"char",authorId:c.id,text:body,
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
       imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
+      imagePrompts:imgDesc?[imgPrompt]:[],
       visibility:{type:"public",friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
     S.moments.unshift(newMoment);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
@@ -12823,7 +13001,7 @@ function openTextImageSender(char,mode){
       +'<button data-ti-mode="card" class="'+(state.textMode==="card"?"on":"")+'">文字卡片</button></div>'
       +(state.textMode==="ai"
         ? '<p class="hint" style="margin:0">'+(imageApiReady()
-            ? "调用「设置 · 图片 API 连接」里配置的生图接口（模型 "+esc(S.imageApi.model)+"）。"
+            ? "调用「设置 · 图片 API 连接」里配置的生图接口（模型 "+esc(imageApiModelLabel())+"）。"
             : "还没配置图片 API，AI 生成暂时用不了。可以先用文字卡片，或去设置里填图片 API。")+'</p>'
         : '<p class="hint" style="margin:0">在本机把描述文字排版成一张图片卡，不需要接口。</p>'
           +'<div class="style-swatches">'+swatches+'</div>')
@@ -12849,7 +13027,7 @@ function openTextImageSender(char,mode){
       render(); return;
     }
     if(!imageApiReady()){
-      state.error="还没配置图片 API：去「设置 · 图片 API 连接」填 Base URL、Key 和模型后就能 AI 生成。";
+      state.error="还没配置图片 API："+imageApiSetupText()+"。";
       render(); return;
     }
     state.generating=true; render();
@@ -13781,9 +13959,11 @@ function channelAnchorReminder(channel){
    各一份全文，尾段各一行短提醒贴生成位置；NPC 网友模拟那几处自拼
    system 的只带短提醒。起因是线下场景里角色刚从楼上下来，却说已经
    买好早饭在手里、紧接着又说走吧去吃早饭——计划与已完成、物品
-   来源、位置时序三处一起穿帮。规则只写抽象原则，不带具体示例。 */
+   来源、位置时序三处一起穿帮。规则只写抽象原则，不带具体示例。
+   后补主体归属一条：叙述里是角色自己跑下来的，对白却把「跑这么快」
+   说到对方头上——动作、状态的主人串了人，省略主语的关心句最容易串。 */
 function logicCoherenceBlock(){
-  return "[说话逻辑 · 时空与因果一致 · 最高优先级]\n"
+  return "[说话逻辑 · 时空、因果与主体一致 · 最高优先级]\n"
     +"开口或行动前，先在心里核对当前局面：此刻人在哪、刚从哪来、要去哪、正在做什么、"
     +"手里有什么、事情进行到哪一步、双方刚约好的计划是什么。台词、动作和叙述都以已经"
     +"确立的事实为准，和说话风格、文风倾向冲突时，逻辑优先。\n"
@@ -13798,6 +13978,12 @@ function logicCoherenceBlock(){
     +"取拿的东西。\n"
     +"位置与移动：移动需要过程和时间，人不能同时在两处；还在路上、马上到、刚到，要和距离"
     +"与上一句对得上；谁在哪等、谁去找谁，不要反转。\n"
+    +"主体归属：每个动作、状态和感受都有明确的主人——是谁做的、谁累的、谁冷谁饿谁受伤、"
+    +"谁在等谁、谁先开口。叙述、旁白、心声里写的是谁，对白里评价、关心、调侃、道歉的就"
+    +"必须还是谁：不能把自己刚做的事、自己身上的状态说到对方头上，也不能把对方做的事、"
+    +"对方的状态揽到自己身上。省略主语的句子最容易串，说出口前先确认这句话的主语到底是"
+    +"谁，主语和前文确立的行动者对不上就改说法或补明主语；关心对方的话只能基于对方真实的"
+    +"状态，不能拿自己的状态套到对方身上。\n"
     +"同一轮内部一致：几条消息或一段叙述里，前后句不能互相打架（状态、数量、时间、吃没吃、"
     +"到没到、答应没答应）；后一句不能推翻前一句刚确立的事，除非明确是改主意并说出来。\n"
     +"不确定就含糊带过或直接问，不要编具体细节填空；宁可少说一个细节，不要多编一个会和局面"
@@ -13807,12 +13993,24 @@ function logicCoherenceBlock(){
 }
 function logicCoherenceReminder(){
   return "\n[逻辑] 开口前核对局面：人在哪、刚从哪来、手里有什么、事情到哪一步、约好的计划是什么；"
-    +"没发生的事不说成已完成，计划中的事不说成已备好，物品要有来源，前后句不打架。";
+    +"没发生的事不说成已完成，计划中的事不说成已备好，物品要有来源，前后句不打架；"
+    +"动作和状态的主体不串人——谁做的就是谁，省略主语的话先确认主语是谁，别把自己的事说到对方头上。";
 }
 /* 回复格式拆成两半：气泡结构这类慢变的规则进前段；头像候选、分享
    候选、关注与播放器操作这类随当下状态变的，留到尾段，并且只在
    话题相关时才带——私聊里聊着日常，不必每轮塞论坛帖子编号和歌曲
    编号。topic 由组装处按最近对话判定，缺省全带（兼容旧调用）。 */
+/* 图片消息的格式说明。接了 NovelAI 时多要一份英文 tag 提示词：
+   description 仍是中文画面（文字图兜底和记录用），prompt 喂给生图。 */
+function imageFormatLine(){
+  if(imageApiReady()&&imageApiIsNovelAi()){
+    return '图片：{"type":"image","description":"你拍到或看到的画面，中文写具体些",'
+      +'"prompt":"the same scene as English comma-separated image tags: who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle",'
+      +'"caption":"配文，可留空"}'
+      +'（prompt 只写画面里看得见的东西，用英文 tag 罗列，不要写心理活动和对话；画面里有你自己就写清你的外貌和穿着，拍的是风景、食物或物品就只写景物本身）';
+  }
+  return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}';
+}
 function chatFormatParts(char,topic){
   topic=topic||{avatar:true,x:true,forum:true,music:true};
   var st=cs(char),rich=st.allowRichReply!==false;
@@ -13822,7 +14020,7 @@ function chatFormatParts(char,topic){
   stable.push(innerVoiceLine("对方"));
   stable.push('文字消息：{"type":"text","text":"消息正文"}');
   if(rich){
-    stable.push('图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}');
+    stable.push(imageFormatLine());
     if(voiceTtsReady(char)) stable.push('语音：{"type":"voice","text":"要说出口的话，口语短句"}');
     stable.push('转账：{"type":"transfer","amount":52,"note":"备注，可留空"}；红包：{"type":"redpacket","amount":8.88,"note":"祝福语，可留空"}');
     stable.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
@@ -13986,7 +14184,10 @@ function normalizeReplyItem(it){
   }
   if(type==="image"){
     var d=pick("description","desc","prompt","caption","text");
-    return d?{type:"image",description:d.slice(0,500),caption:pick("caption").slice(0,120)}:null;
+    var ip=pick("prompt","tags");
+    return d?{type:"image",description:d.slice(0,500),
+      imagePrompt:(ip&&ip!==d)?ip.slice(0,800):"",
+      caption:pick("caption").slice(0,120)}:null;
   }
   if(type==="voice"){
     var v=pick("text","content","transcript");
@@ -14509,9 +14710,10 @@ function materializeAssistantItem(char,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(desc,"聊天 · 角色发图片")
+      return generateAiImage(it.imagePrompt||desc,"聊天 · 角色发图片")
         .then(function(src){ return done(src,"ai"); })
-        .catch(function(){ return done(makeTextCardImage(desc,"white",displayName(char)),"text"); });
+        .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
+        return done(makeTextCardImage(desc,"white",displayName(char)),"text"); });
     }
     return Promise.resolve(done(makeTextCardImage(desc,"white",displayName(char)),"text"));
   }
@@ -19763,9 +19965,10 @@ function materializeGroupItem(group,member,it,flags){
         base({kind:"image",image:src,caption:cap,imageSource:source}));
     }
     if(imageApiReady()){
-      return generateAiImage(desc,"群聊 · 角色发图片")
+      return generateAiImage(it.imagePrompt||desc,"群聊 · 角色发图片")
         .then(function(src){ return done(src,"ai"); })
-        .catch(function(){ return done(makeTextCardImage(desc,"white",displayName(member)),"text"); });
+        .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
+        return done(makeTextCardImage(desc,"white",displayName(member)),"text"); });
     }
     return Promise.resolve(done(makeTextCardImage(desc,"white",displayName(member)),"text"));
   }
@@ -19995,7 +20198,7 @@ function groupFormatBlock(member,group){
   lines.push(innerVoiceLine("群里其他人"));
   lines.push('文字消息：{"type":"text","text":"消息正文"}');
   if(rich){
-    lines.push('图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}');
+    lines.push(imageFormatLine());
     if(voiceTtsReady(member)) lines.push('语音：{"type":"voice","text":"要说出口的话，口语短句"}');
     lines.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
     lines.push('群红包：{"type":"group_redpacket","amount":20,"count":5,"mode":"random","note":"恭喜发财"}（amount 是总金额，count 是份数，mode random=拼手气、equal=普通均分。想在群里发红包热闹一下、庆祝或感谢大家时发，份数别超过群里人数；发完大家可以抢）');
@@ -28555,7 +28758,10 @@ screen.innerHTML=headHTML("设置","连接、系统与数据")
 +esc(owner.name||"机主")+'</button></div></div>'
 +'<div class="label" style="margin-top:0">连接</div><div class="nav-group">'
 +navRow("api","zap","API 连接",(apiReady()?("当前："+api.name+" · "+api.model):"文字模型接口，还没配置")+" · 生成默认值")
-+navRow("image","image","图片 API 连接",S.imageApi.model?("模型："+S.imageApi.model+" · "+S.imageApi.size):"生图接口，还没配置")
++navRow("image","image","图片 API 连接",(function(){var c=ensureImageApi();
+return c.type==="novelai"
+?(c.novelai.token?("NovelAI · "+c.novelai.model+" · "+c.novelai.size):"NovelAI，还没填 token")
+:(c.model?("模型："+c.model+" · "+c.size):"生图接口，还没配置");})())
 +navRow("voice","mic","语音 API 连接",(function(){var c=voiceCfg();return c.model?(c.meta.name+" · "+c.model+(c.voice?" · 默认音色 "+c.voice:"")):"语音合成与识别，还没配置";})())
 +navRow("usage","chart","API 调用记录",apiUsageList().length
 ?("今日 "+usageToday.count+" 次 · "+fmtApiNum(usageToday.totalTok)+" token"
@@ -28629,15 +28835,78 @@ save(); toast("已保存");
 });
 }
 function renderSettingsImage(){
-var cfg=S.imageApi;
+var cfg=ensureImageApi();
+var nai=cfg.novelai;
+var isNai=cfg.type==="novelai";
+var seg='<div class="label" style="margin-top:6px">接口类型</div>'
++'<div class="seg" id="img-type-seg">'
++'<button data-img-type="openai"'+(!isNai?' class="on"':"")+'>OpenAI 兼容</button>'
++'<button data-img-type="novelai"'+(isNai?' class="on"':"")+'>NovelAI</button></div>';
+var panel="";
+if(isNai){
+var naiModels=[["nai-diffusion-4-5-full","NAI Diffusion V4.5 Full"],
+["nai-diffusion-4-5-curated","NAI Diffusion V4.5 Curated"],
+["nai-diffusion-4-full","NAI Diffusion V4 Full"],
+["nai-diffusion-4-curated-preview","NAI Diffusion V4 Curated"],
+["nai-diffusion-3","NAI Diffusion V3"],
+["nai-diffusion-furry-3","NAI Diffusion Furry V3"]];
+var naiModelKnown=naiModels.some(function(x){return x[0]===nai.model;});
+var naiModelOptions=naiModels.map(function(x){
+return '<option value="'+esc(x[0])+'"'+(nai.model===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
+}).join("")+'<option value="__custom"'+(!naiModelKnown?" selected":"")+'>自定义模型（手填）</option>';
+var naiSizes=[["832x1216","832 × 1216 · 竖图"],["1216x832","1216 × 832 · 横图"],
+["1024x1024","1024 × 1024 · 方图"],["768x1344","768 × 1344 · 长竖图"],
+["1344x768","1344 × 768 · 宽幅"],["1024x1536","1024 × 1536 · 大竖图"],
+["1536x1024","1536 × 1024 · 大横图"]];
+if(!naiSizes.some(function(x){return x[0]===nai.size;})) naiSizes.push([nai.size,nai.size]);
+var naiSizeOptions=naiSizes.map(function(x){
+return '<option value="'+esc(x[0])+'"'+(nai.size===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
+}).join("");
+var naiSamplers=[["k_euler_ancestral","Euler Ancestral"],["k_euler","Euler"],
+["k_dpmpp_2s_ancestral","DPM++ 2S Ancestral"],["k_dpmpp_2m_sde","DPM++ 2M SDE"],
+["k_dpmpp_sde","DPM++ SDE"],["ddim_v3","DDIM"]];
+if(!naiSamplers.some(function(x){return x[0]===nai.sampler;}))
+naiSamplers.push([nai.sampler,nai.sampler]);
+var naiSamplerOptions=naiSamplers.map(function(x){
+return '<option value="'+esc(x[0])+'"'+(nai.sampler===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
+}).join("");
+panel='<div class="group" style="padding-bottom:20px">'
++'<div class="field-label">NovelAI Token（只存本机）</div>'
++'<input class="text-input" id="nai-token" type="password" value="'+esc(nai.token)+'" placeholder="pst-…" autocapitalize="off" autocorrect="off">'
++'<div class="row"><div class="r-main"><div class="r-title">显示 Token</div></div>'
++'<button class="switch" id="nai-show-token" aria-label="显示或隐藏 NovelAI Token"></button></div>'
++'<div class="field-label">模型</div><select class="text-input" id="nai-model-preset">'+naiModelOptions+'</select>'
++'<div id="nai-model-custom-wrap"'+(naiModelKnown?' style="display:none"':"")+'>'
++'<div class="field-label">自定义模型名</div>'
++'<input class="text-input" id="nai-model-custom" value="'+esc(naiModelKnown?"":nai.model)+'" placeholder="如 nai-diffusion-4-5-full" autocapitalize="off" autocorrect="off"></div>'
++'<div class="field-label">默认尺寸</div><select class="text-input" id="nai-size">'+naiSizeOptions+'</select>'
++'<div style="display:flex;gap:12px">'
++'<div style="flex:1;min-width:0"><div class="field-label">步数</div>'
++'<input class="text-input" id="nai-steps" type="number" min="1" max="50" value="'+esc(nai.steps)+'"></div>'
++'<div style="flex:1;min-width:0"><div class="field-label">CFG（引导强度）</div>'
++'<input class="text-input" id="nai-scale" type="number" min="0" max="10" step="0.5" value="'+esc(nai.scale)+'"></div>'
++'</div>'
++'<div class="field-label">采样器</div><select class="text-input" id="nai-sampler">'+naiSamplerOptions+'</select>'
++'<div class="field-label">负面提示词</div>'
++'<textarea class="field" id="nai-negative" style="min-height:64px" autocapitalize="off" autocorrect="off">'+esc(nai.negative)+'</textarea>'
++'<div class="field-label">种子（留空随机）</div>'
++'<input class="text-input" id="nai-seed" type="number" min="0" value="'+esc(nai.seed)+'" placeholder="留空每次随机">'
++'<div class="field-label">接口地址（留空用官方）</div>'
++'<input class="text-input" id="nai-base" value="'+esc(nai.baseUrl)+'" placeholder="https://image.novelai.net" autocapitalize="off" autocorrect="off">'
++'<div style="height:14px"></div>'
++'<div class="btn-row"><button class="btn-ghost" id="nai-test">测试 Token</button></div>'
++'<div id="img-status" style="margin-top:14px"></div>'
++'</div>'
++'<button class="btn-primary" id="img-save">保存图片 API 配置</button>'
++'<p class="hint">角色发图、动态配图等生图会走 NovelAI（需订阅与 Anlas）。Token 在 NovelAI 官网账号设置里生成。</p>';
+}else{
 var sizes=[["1024x1024","1024 × 1024 · 方图"],["1024x1536","1024 × 1536 · 竖图"],
 ["1536x1024","1536 × 1024 · 横图"],["1792x1024","1792 × 1024 · 宽幅"],["1024x1792","1024 × 1792 · 长竖图"]];
 if(!sizes.some(function(x){return x[0]===cfg.size;})) sizes.push([cfg.size,cfg.size]);
 var sizeOptions=sizes.map(function(x){
 return '<option value="'+esc(x[0])+'"'+(cfg.size===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
 }).join("");
-screen.innerHTML=settingsHead("图片 API 连接","生图接口配置")
-+'<div class="scroll"><div class="group" style="padding-bottom:20px">'
+panel='<div class="group" style="padding-bottom:20px">'
 +'<div class="field-label">Base URL</div><input class="text-input" id="img-base" value="'+esc(cfg.baseUrl)+'" placeholder="https://api.example.com/v1" autocapitalize="off" autocorrect="off">'
 +'<div class="field-label">API Key（只存本机）</div><input class="text-input" id="img-key" type="password" value="'+esc(cfg.apiKey)+'" placeholder="sk-…" autocapitalize="off" autocorrect="off">'
 +'<div class="row"><div class="r-main"><div class="r-title">显示 Key</div></div>'
@@ -28653,14 +28922,90 @@ screen.innerHTML=settingsHead("图片 API 连接","生图接口配置")
 +'<div id="img-status" style="margin-top:14px"></div>'
 +'</div>'
 +'<button class="btn-primary" id="img-save">保存图片 API 配置</button>'
-+'<p class="hint">发动态时添加「文字图 · AI 生成」会调用这套接口（OpenAI 兼容 /images/generations）。拉取模型和测试连接会请求接口的 /models 列表；个别生图接口不支持这个列表，拉取或测试失败不一定代表生图不可用，模型也可以手动填写。</p>'
-+'</div>'+homeBarHTML();
++'<p class="hint">发动态时添加「文字图 · AI 生成」会调用这套接口（OpenAI 兼容 /images/generations）。拉取模型和测试连接会请求接口的 /models 列表；个别生图接口不支持这个列表，拉取或测试失败不一定代表生图不可用，模型也可以手动填写。</p>';
+}
+screen.innerHTML=settingsHead("图片 API 连接","生图接口配置")
++'<div class="scroll">'+seg+panel+'</div>'+homeBarHTML();
 bindSettingsBack();
+function status(html){var el=$("#img-status"); if(el) el.innerHTML=html;}
+function collectNai(){
+if(!$("#nai-token")) return;
+nai.token=$("#nai-token").value.trim();
+var preset=$("#nai-model-preset").value;
+nai.model=preset==="__custom"?$("#nai-model-custom").value.trim():preset;
+nai.size=$("#nai-size").value;
+nai.steps=Math.min(50,Math.max(1,parseInt($("#nai-steps").value,10)||28));
+var sc=parseFloat($("#nai-scale").value);
+nai.scale=isFinite(sc)?Math.min(10,Math.max(0,sc)):5;
+nai.sampler=$("#nai-sampler").value;
+nai.negative=$("#nai-negative").value.trim();
+nai.seed=$("#nai-seed").value.trim();
+nai.baseUrl=normalizeBase($("#nai-base").value);
+save();
+}
+function collectOpenAi(){
+if(!$("#img-base")) return;
+var newBase=normalizeBase($("#img-base").value);
+if(newBase!==cfg.baseUrl){cfg.modelsCache=[];cfg.modelsCacheBase="";modelList=[];closeModelPanel();}
+cfg.baseUrl=newBase;
+cfg.apiKey=$("#img-key").value.trim();
+cfg.model=$("#img-model").value.trim();
+cfg.size=$("#img-size").value;
+save();
+}
+function collect(){ if(isNai) collectNai(); else collectOpenAi(); }
+$all("#img-type-seg button",screen).forEach(function(btn){
+btn.addEventListener("click",function(){
+var t=btn.getAttribute("data-img-type");
+if(t===cfg.type) return;
+collect();
+cfg.type=t; save(); renderSettingsImage();
+});
+});
+$("#img-save").addEventListener("click",function(){
+collect(); toast("图片 API 配置已保存"); openSettings("home");
+});
+if(isNai){
+$("#nai-show-token").addEventListener("click",function(ev){
+ev.currentTarget.classList.toggle("on");
+$("#nai-token").type=ev.currentTarget.classList.contains("on")?"text":"password";
+});
+$("#nai-model-preset").addEventListener("change",function(ev){
+$("#nai-model-custom-wrap").style.display=
+ev.target.value==="__custom"?"":"none";
+});
+$("#nai-test").addEventListener("click",function(){
+collectNai();
+if(!nai.token){status('<p class="hint" style="margin:0">先填 NovelAI Token。</p>');return;}
+status('<p class="hint" style="margin:0">正在验证 Token …</p>');
+fetch("https://api.novelai.net/user/data",{
+headers:{"Authorization":"Bearer "+nai.token}
+}).then(function(res){
+if(res.status===401) throw new Error("Token 无效或已过期，重新复制一份填上。");
+if(!res.ok) throw new Error("NovelAI 返回 "+res.status+"，稍后再试。");
+return res.json();
+}).then(function(j){
+var sub=(j&&j.subscription)||{};
+var tierName={0:"无订阅",1:"Tablet",2:"Scroll",3:"Opus"}[sub.tier]||"";
+var left=sub.trainingStepsLeft||{};
+var anlas=(left.fixedTrainingStepsLeft||0)+(left.purchasedTrainingSteps||0);
+status('<p class="hint" style="margin:0">Token 有效'
++(tierName?" · 订阅 "+esc(tierName):"")
++(anlas?" · Anlas 约 "+anlas:"")
++'。点「保存图片 API 配置」完成。</p>');
+}).catch(function(err){
+var msg=/failed to fetch|networkerror|load failed/i.test((err&&err.message)||"")
+?"连不上 NovelAI（网络不通，或浏览器跨域被拦）。生成时若也这样，在上方接口地址里填一个能转发 NovelAI 的地址。"
+:apiErrorMessage(err);
+status('<div class="err-note" style="margin:0"><b>验证失败。</b>'+esc(msg)+'</div>');
+});
+});
+return;
+}
 $("#img-show-key").addEventListener("click",function(ev){
 ev.currentTarget.classList.toggle("on");
 $("#img-key").type=ev.currentTarget.classList.contains("on")?"text":"password";
 });
-function status(html){$("#img-status").innerHTML=html;}
 /* 模型选择：与聊天 API 一致，不用原生 datalist，用自带搜索的下拉面板；
    拉取失败只提示，不动已填的模型（也可手填）。 */
 var modelList=(Array.isArray(cfg.modelsCache)&&cfg.modelsCacheBase===normalizeBase(cfg.baseUrl))?cfg.modelsCache.slice():[];
@@ -28727,17 +29072,8 @@ modelQuery=ev.target.value;
 renderModelList();
 });
 if(modelList.length) status('<p class="hint" style="margin:0">已拉取 '+modelList.length+' 个模型，点模型框右侧箭头选择（可搜索），也可以重新拉取。</p>');
-function collect(){
-var newBase=normalizeBase($("#img-base").value);
-if(newBase!==cfg.baseUrl){cfg.modelsCache=[];cfg.modelsCacheBase="";modelList=[];closeModelPanel();}
-cfg.baseUrl=newBase;
-cfg.apiKey=$("#img-key").value.trim();
-cfg.model=$("#img-model").value.trim();
-cfg.size=$("#img-size").value;
-save();
-}
 function fetchModels(){
-collect();
+collectOpenAi();
 if(!cfg.baseUrl){status('<p class="hint" style="margin:0">先填 Base URL。</p>');return Promise.reject(new Error("no base"));}
 status('<p class="hint" style="margin:0">正在请求 '+esc(cfg.baseUrl)+'/models …</p>');
 var headers={};
@@ -28772,11 +29108,8 @@ throw err;
 }
 $("#img-fetch-models").addEventListener("click",function(){fetchModels().catch(function(){});});
 $("#img-test").addEventListener("click",function(){
-collect();
+collectOpenAi();
 testModelsEndpoint(cfg.baseUrl,cfg.apiKey,$("#img-status"),"图片 API ");
-});
-$("#img-save").addEventListener("click",function(){
-collect(); toast("图片 API 配置已保存"); openSettings("home");
 });
 }
 function renderSettingsVoice(){
@@ -29425,7 +29758,8 @@ var apiKeyHolders=[],tokenHolders=[],cookieHolders=[],
 voiceHolders=[],providerHolders=[];
 if(!includeKey){
 (S.apis||[]).forEach(function(a){apiKeyHolders.push(a);});
-if(S.imageApi) apiKeyHolders.push(S.imageApi);
+if(S.imageApi){apiKeyHolders.push(S.imageApi);
+if(S.imageApi.novelai) tokenHolders.push(S.imageApi.novelai);}
 if(S.memory&&S.memory.settings&&S.memory.settings.embedding)
 apiKeyHolders.push(S.memory.settings.embedding);
 (S.characters||[]).forEach(function(c){

@@ -28,7 +28,7 @@
   @media (pointer:coarse){
     .search input,.wp-search input,.text-input,select.text-input,textarea.field,.composer textarea,
     .comment-box input,.call-input-row input,.vc-composer input,.x-reply-box input,.x-searchbox input,
-    .x-dm-input input,.x-poll-editor select,.x-poll-input,.forum-search input,.forum-reply-input,.forum-dm-input{font-size:16px !important}
+    .x-dm-input input,.x-poll-editor select,.x-poll-input,.forum-search input,.forum-reply-input,.forum-dm-input,.yt-search-box input,.yt-comment-input{font-size:16px !important}
   }
   img,video,canvas,svg{max-width:100%}
   button,input,select,textarea{font:inherit;color:inherit}
@@ -120,7 +120,7 @@
   .homebar i{display:block;width:134px;height:5px;border-radius:3px;background:var(--ink);opacity:.32}
   /* 键盘弹出时把底部菜单/输入栏顶到键盘上方（--kb 由 visualViewport 计算，见文件末尾） */
   html.kb-open #screen{padding-bottom:var(--kb,0px)}
-  html.kb-open .homebar,html.kb-open .tabbar,html.kb-open .x-nav,html.kb-open .forum-nav,html.kb-open .lw-tabbar{display:none}
+  html.kb-open .homebar,html.kb-open .tabbar,html.kb-open .x-nav,html.kb-open .forum-nav,html.kb-open .lw-tabbar,html.kb-open .yt-nav{display:none}
   html.kb-open .modal-sheet{bottom:var(--kb,0px);max-height:calc(92dvh - var(--kb,0px))}
   html.kb-open .toast{bottom:calc(110px + var(--kb,0px))}
   /* 键盘弹出时桌面不跟着压缩：格子边长平时同时受高度约束，键盘一弹
@@ -2021,6 +2021,24 @@
     font-size:12.5px;color:var(--ink3);min-width:0}
   .fsc-open{display:inline-flex;align-items:center;gap:1px;color:var(--blue);font-weight:600;flex:none}
   .fsc-open svg{width:14px;height:14px}
+  /* 聊天里的 YouTube 分享卡 */
+  .youtube-share-card{width:min(272px,76vw);background:var(--card);border-radius:20px;box-shadow:var(--card-shadow);
+    overflow:hidden;text-align:left;display:block;padding:0}
+  .ysc-thumb{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;
+    color:#fff;font-weight:700;font-size:16px;line-height:1.45;text-align:center;padding:14px 18px;
+    word-break:break-word;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+  .ysc-play{position:absolute;left:12px;bottom:10px;width:34px;height:24px;border-radius:6px;background:#f03;
+    display:flex;align-items:center;justify-content:center}
+  .ysc-play svg{width:14px;height:14px;color:#fff}
+  .ysc-dur{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.8);color:#fff;font-size:11.5px;
+    font-weight:600;padding:2px 6px;border-radius:5px}
+  .ysc-title{display:block;font-size:15px;font-weight:700;color:var(--ink);padding:10px 14px 0;
+    line-height:1.45;word-break:break-word}
+  .ysc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px 12px;
+    font-size:12.5px;color:var(--ink3);min-width:0}
+  .ysc-foot>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ysc-open{display:inline-flex;align-items:center;gap:1px;color:var(--blue);font-weight:600;flex:none}
+  .ysc-open svg{width:14px;height:14px}
   .forumapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;overflow:hidden}
   .forum-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:4px 18px 26px;
     scrollbar-width:none;min-height:0;min-width:0;width:100%;-webkit-overflow-scrolling:touch}
@@ -5133,6 +5151,280 @@
   .bt-css{max-height:calc(11lh + 26px)}
   .ws-code{max-height:calc(11lh + 28px)}
   .pk-cam-desc{max-height:min(11lh,38dvh)}
+  /* ================= YouTube app（小手机内部仿真，不连接真实 YouTube） ================= */
+  .app-icon .tile.yt-tile{background:#fff;color:#f03}
+  .app-icon .tile.yt-tile svg{width:72%;height:72%}
+  .ytapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;overflow:hidden;
+    --yt-bg:#fff;--yt-ink:#0f0f0f;--yt-ink2:#606060;--yt-chip:#f2f2f2;--yt-chip-on:#0f0f0f;--yt-chip-on-ink:#fff;
+    --yt-line:#e5e5e5;--yt-red:#f03;--yt-blue:#065fd4;--yt-hover:#f2f2f2;background:var(--yt-bg);color:var(--yt-ink)}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) .ytapp{--yt-bg:#0f0f0f;--yt-ink:#f1f1f1;--yt-ink2:#aaa;--yt-chip:#272727;
+      --yt-chip-on:#f1f1f1;--yt-chip-on-ink:#0f0f0f;--yt-line:#272727;--yt-blue:#3ea6ff;--yt-hover:#272727}
+  }
+  :root[data-theme="dark"] .ytapp{--yt-bg:#0f0f0f;--yt-ink:#f1f1f1;--yt-ink2:#aaa;--yt-chip:#272727;
+    --yt-chip-on:#f1f1f1;--yt-chip-on-ink:#0f0f0f;--yt-line:#272727;--yt-blue:#3ea6ff;--yt-hover:#272727}
+  .yt-top{flex:none;display:flex;align-items:center;gap:2px;padding:6px 8px 4px;background:var(--yt-bg);z-index:6}
+  .yt-logo{display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:10px;min-width:0}
+  .yt-logo:active{background:var(--yt-hover)}
+  .yt-logo .yt-mark{width:30px;height:21px;flex:none}
+  .yt-logo b{font-size:19px;font-weight:700;letter-spacing:-.6px;color:var(--yt-ink)}
+  .yt-logo sup{font-size:10px;color:var(--yt-ink2);font-weight:400;margin-left:1px;letter-spacing:0}
+  .yt-top .spacer{flex:1}
+  .yt-icon-btn{position:relative;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--yt-ink);flex:none}
+  .yt-icon-btn:active{background:var(--yt-hover)}
+  .yt-icon-btn svg{width:23px;height:23px}
+  .yt-icon-btn .yt-badge{position:absolute;top:3px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+    background:var(--yt-red);color:#fff;font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .yt-top .avatar{width:30px;height:30px;border-radius:50%;font-size:13px;margin:0 6px}
+  .yt-back-title{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+  .yt-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;min-height:0}
+  .yt-scroll::-webkit-scrollbar{display:none}
+  .yt-ptr{height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--yt-red)}
+  .yt-ptr svg{width:24px;height:24px;transition:transform .2s}
+  .yt-ptr.spin svg{animation:ytspin .9s linear infinite}
+  @keyframes ytspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.yt-ptr.spin svg{animation:none}}
+  .yt-chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:6px 12px 10px;scrollbar-width:none;background:var(--yt-bg)}
+  .yt-chips::-webkit-scrollbar{display:none}
+  .yt-chip{flex:none;padding:7px 12px;border-radius:8px;background:var(--yt-chip);color:var(--yt-ink);
+    font-size:14px;font-weight:500;white-space:nowrap}
+  .yt-chip.on{background:var(--yt-chip-on);color:var(--yt-chip-on-ink)}
+  .yt-video{display:block;width:100%;text-align:left;padding:0 0 22px}
+  .yt-thumb{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#111}
+  .yt-thumb .yt-thumb-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:18px 26px;text-align:center;color:#fff;font-size:27px;font-weight:800;line-height:1.3;
+    text-shadow:0 2px 14px rgba(0,0,0,.45);word-break:break-word}
+  .yt-thumb .yt-thumb-sub{position:absolute;left:14px;bottom:12px;color:rgba(255,255,255,.92);font-size:12.5px;
+    font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.5);max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;
+    font-weight:500;padding:2px 5px;border-radius:5px;font-variant-numeric:tabular-nums}
+  .yt-thumb-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.35)}
+  .yt-thumb-prog i{display:block;height:100%;background:var(--yt-red)}
+  .yt-vmeta{display:flex;gap:11px;padding:11px 12px 0;align-items:flex-start}
+  .yt-vmeta .avatar{width:38px;height:38px;border-radius:50%;font-size:15px;flex:none}
+  .yt-vmain{flex:1;min-width:0}
+  .yt-vtitle{font-size:15.5px;font-weight:500;line-height:1.42;color:var(--yt-ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .yt-vsub{font-size:12.5px;color:var(--yt-ink2);margin-top:3px;line-height:1.45;word-break:break-word}
+  .yt-vmore{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--yt-ink)}
+  .yt-vmore:active{background:var(--yt-hover)}
+  .yt-vmore svg{width:19px;height:19px}
+  .yt-empty{text-align:center;color:var(--yt-ink2);padding:52px 30px;font-size:14px;line-height:1.8}
+  .yt-empty h3{color:var(--yt-ink);font-size:18px;margin:0 0 8px}
+  .yt-empty .yt-mark{width:64px;height:45px;margin:0 auto 16px;display:block}
+  .yt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--yt-chip-on);
+    color:var(--yt-chip-on-ink);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;white-space:nowrap}
+  .yt-btn:active{opacity:.8}
+  .yt-btn.ghost{background:var(--yt-chip);color:var(--yt-ink)}
+  .yt-btn.subbed{background:var(--yt-chip);color:var(--yt-ink)}
+  .yt-btn:disabled{opacity:.45}
+  .yt-nav{flex:none;display:flex;background:var(--yt-bg);border-top:1px solid var(--yt-line);
+    padding:2px 4px calc(2px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .yt-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;
+    font-size:10.5px;color:var(--yt-ink);border-radius:12px;min-width:0}
+  .yt-nav button svg{width:24px;height:24px}
+  .yt-nav button:active{background:var(--yt-hover)}
+  .yt-nav .yt-create svg{width:34px;height:34px}
+  .yt-nav .avatar{width:24px;height:24px;border-radius:50%;font-size:11px}
+  /* 播放页 */
+  .yt-player{position:relative;flex:none;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;color:#fff}
+  .yt-player.expanded{position:absolute;inset:0;z-index:20;aspect-ratio:auto;height:100%}
+  .yt-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:34px 30px 58px;text-align:center;transition:background .5s}
+  .yt-scene-visual{font-size:19px;font-weight:600;line-height:1.65;text-shadow:0 2px 16px rgba(0,0,0,.55);
+    word-break:break-word;max-width:560px}
+  .yt-scene-chan{position:absolute;top:12px;left:14px;font-size:12.5px;font-weight:600;
+    text-shadow:0 1px 6px rgba(0,0,0,.6);max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-subtitle{position:absolute;left:50%;transform:translateX(-50%);bottom:52px;max-width:94%;
+    background:rgba(0,0,0,.72);color:#fff;font-size:13px;line-height:1.45;padding:3px 8px;border-radius:6px;
+    text-align:center;white-space:nowrap}
+  .yt-big-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .yt-big-play span{width:64px;height:45px;border-radius:12px;background:rgba(0,0,0,.65);
+    display:flex;align-items:center;justify-content:center}
+  .yt-big-play svg{width:26px;height:26px;color:#fff}
+  .yt-controls{position:absolute;left:0;right:0;bottom:0;padding:0 10px 6px;
+    background:linear-gradient(transparent,rgba(0,0,0,.55))}
+  .yt-seek-row{display:flex;align-items:center;gap:4px}
+  .yt-ctl-btn{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;font-size:12px;font-weight:700}
+  .yt-ctl-btn svg{width:22px;height:22px}
+  .yt-ctl-btn:active{background:rgba(255,255,255,.18)}
+  .yt-time{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 2px}
+  .yt-seek{flex:1;-webkit-appearance:none;appearance:none;height:22px;background:transparent;cursor:pointer;min-width:0}
+  .yt-seek::-webkit-slider-runnable-track{height:3px;border-radius:2px;
+    background:linear-gradient(to right,#f03 var(--p,0%),rgba(255,255,255,.35) var(--p,0%))}
+  .yt-seek::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:#f03;margin-top:-5px}
+  .yt-seek::-moz-range-track{height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+  .yt-seek::-moz-range-progress{height:3px;border-radius:2px;background:#f03}
+  .yt-seek::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;background:#f03}
+  .yt-watch-body{padding:12px 12px 26px}
+  .yt-watch-title{font-size:18px;font-weight:700;line-height:1.42;word-break:break-word}
+  .yt-watch-sub{font-size:12.5px;color:var(--yt-ink2);margin-top:5px;line-height:1.55;word-break:break-word}
+  .yt-watch-sub .yt-tag{color:var(--yt-blue)}
+  .yt-chan-row{display:flex;align-items:center;gap:11px;margin-top:13px;min-width:0}
+  .yt-chan-row .avatar{width:40px;height:40px;border-radius:50%;font-size:16px;flex:none}
+  .yt-chan-main{flex:1;min-width:0;text-align:left}
+  .yt-chan-name{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-chan-sub{font-size:12.5px;color:var(--yt-ink2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-actions{display:flex;gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .yt-actions::-webkit-scrollbar{display:none}
+  .yt-act{flex:none;display:inline-flex;align-items:center;gap:6px;background:var(--yt-chip);color:var(--yt-ink);
+    border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600}
+  .yt-act svg{width:19px;height:19px}
+  .yt-act:active{opacity:.75}
+  .yt-act.on svg{fill:currentColor}
+  .yt-act.like-pill{padding:0;overflow:hidden}
+  .yt-act.like-pill button{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;font-size:13.5px;font-weight:600;color:var(--yt-ink)}
+  .yt-act.like-pill button+button{border-left:1px solid var(--yt-line);padding:8px 11px}
+  .yt-act.like-pill button.on svg{fill:currentColor}
+  .yt-act.like-pill svg{width:19px;height:19px}
+  .yt-desc-box{background:var(--yt-chip);border-radius:12px;padding:11px 13px;margin-top:14px;
+    font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .yt-chapters{margin-top:10px}
+  .yt-chapter{display:flex;gap:12px;width:100%;text-align:left;padding:8px 4px;border-radius:10px;align-items:baseline}
+  .yt-chapter:active{background:var(--yt-hover)}
+  .yt-chapter .yt-ch-time{color:var(--yt-blue);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+  .yt-chapter .yt-ch-text{font-size:13.5px;line-height:1.5;word-break:break-word}
+  .yt-chapter.now .yt-ch-text{font-weight:700}
+  .yt-sec-title{font-size:16px;font-weight:700;margin:20px 0 4px;display:flex;align-items:baseline;gap:8px}
+  .yt-sec-title span{font-size:13px;color:var(--yt-ink2);font-weight:500}
+  .yt-comment{display:flex;gap:11px;padding:11px 0;align-items:flex-start}
+  .yt-comment .avatar{width:36px;height:36px;border-radius:50%;font-size:14px;flex:none}
+  .yt-comment.reply{margin-left:47px}
+  .yt-comment .avatar.sm{width:28px;height:28px;font-size:12px}
+  .yt-cmain{flex:1;min-width:0}
+  .yt-chead{font-size:12.5px;color:var(--yt-ink2)}
+  .yt-chead b{color:var(--yt-ink);font-weight:600}
+  .yt-chead .yt-pin{color:var(--yt-ink2);font-weight:600}
+  .yt-ctext{font-size:14px;line-height:1.6;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+  .yt-cacts{display:flex;align-items:center;gap:2px;margin-top:5px;color:var(--yt-ink2)}
+  .yt-cacts button{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;
+    font-size:12.5px;font-weight:600;color:var(--yt-ink2)}
+  .yt-cacts button:active{background:var(--yt-hover)}
+  .yt-cacts svg{width:16px;height:16px}
+  .yt-cacts button.on{color:var(--yt-ink)}
+  .yt-cacts button.on svg{fill:currentColor}
+  .yt-comment-bar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;
+    border-top:1px solid var(--yt-line);background:var(--yt-bg);
+    padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .yt-comment-bar .avatar{width:34px;height:34px;border-radius:50%;font-size:14px;flex:none}
+  .yt-comment-input{flex:1;min-width:0;border:none;border-bottom:1px solid var(--yt-line);background:none;
+    outline:none;padding:7px 2px;font-size:14.5px;color:var(--yt-ink)}
+  .yt-comment-input:focus{border-bottom-color:var(--yt-ink)}
+  .yt-comment-send{flex:none;color:var(--yt-blue);font-weight:700;font-size:14px;padding:8px 6px}
+  .yt-comment-send:disabled{color:var(--yt-ink2);opacity:.5}
+  .yt-upnext{margin-top:6px}
+  .yt-mini{display:flex;gap:11px;width:100%;text-align:left;padding:8px 0;align-items:flex-start}
+  .yt-mini .yt-thumb{width:158px;flex:none;border-radius:10px}
+  .yt-mini .yt-thumb .yt-thumb-text{font-size:15px;padding:8px 10px}
+  .yt-mini .yt-thumb .yt-thumb-sub{display:none}
+  .yt-mini-main{flex:1;min-width:0}
+  .yt-mini-title{font-size:14px;font-weight:500;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .yt-mini-sub{font-size:12px;color:var(--yt-ink2);margin-top:3px;line-height:1.5;word-break:break-word}
+  /* Shorts */
+  .yt-shorts{flex:1;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;
+    min-height:0;background:#000;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .yt-shorts::-webkit-scrollbar{display:none}
+  .yt-short{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;color:#fff}
+  .yt-short-end{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:30px;text-align:center;background:linear-gradient(170deg,#1c1c22,#000)}
+  .yt-short-end .yt-mark{width:64px;height:45px}
+  .yt-short-end h3{margin:4px 0 0;font-size:18px}
+  .yt-short-end p{margin:0;color:rgba(255,255,255,.72);font-size:13.5px;line-height:1.7}
+  .yt-short-end .yt-btn{background:#fff;color:#111;margin-top:8px;padding:11px 22px;font-size:14.5px}
+  .yt-short-scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:40px 64px 130px 26px;text-align:left;align-items:flex-start}
+  .yt-short-visual{font-size:21px;font-weight:700;line-height:1.6;text-shadow:0 2px 16px rgba(0,0,0,.55);word-break:break-word}
+  .yt-short-line{margin-top:14px;background:rgba(0,0,0,.66);padding:4px 9px;border-radius:7px;
+    font-size:13px;line-height:1.45;white-space:nowrap;max-width:100%}
+  .yt-short-meta{position:absolute;left:14px;right:76px;bottom:16px}
+  .yt-short-chan{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14.5px}
+  .yt-short-chan .avatar{width:34px;height:34px;border-radius:50%;font-size:14px}
+  .yt-short-title{margin-top:9px;font-size:14.5px;line-height:1.5;word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .yt-short-acts{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;gap:16px;align-items:center}
+  .yt-short-acts button{display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;
+    font-size:12px;font-weight:600}
+  .yt-short-acts .yt-sa-ico{width:48px;height:48px;border-radius:50%;background:rgba(40,40,40,.62);
+    display:flex;align-items:center;justify-content:center}
+  .yt-short-acts svg{width:23px;height:23px}
+  .yt-short-acts button.on svg{fill:#fff}
+  /* 频道页 / 订阅 / 我 */
+  .yt-banner{height:92px;width:100%}
+  .yt-chan-head{padding:16px 16px 6px}
+  .yt-chan-head .avatar{width:76px;height:76px;border-radius:50%;font-size:30px}
+  .yt-chan-head h2{margin:12px 0 0;font-size:23px;font-weight:700;word-break:break-word}
+  .yt-chan-head .yt-chan-sub{font-size:13px;margin-top:4px;white-space:normal}
+  .yt-chan-bio{font-size:13.5px;color:var(--yt-ink2);line-height:1.65;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+  .yt-chan-head .yt-btn{width:100%;margin-top:14px;padding:11px 16px}
+  .yt-tabs{flex:none;display:flex;border-bottom:1px solid var(--yt-line);padding:0 8px;background:var(--yt-bg)}
+  .yt-tabs button{padding:11px 14px;font-size:14.5px;font-weight:600;color:var(--yt-ink2);
+    border-bottom:2px solid transparent;margin-bottom:-1px}
+  .yt-tabs button.on{color:var(--yt-ink);border-bottom-color:var(--yt-ink)}
+  .yt-sub-avatars{display:flex;gap:16px;overflow-x:auto;padding:14px 16px 6px;scrollbar-width:none}
+  .yt-sub-avatars::-webkit-scrollbar{display:none}
+  .yt-sub-av{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:62px}
+  .yt-sub-av .avatar{width:54px;height:54px;border-radius:50%;font-size:20px}
+  .yt-sub-av span{font-size:11.5px;color:var(--yt-ink);max-width:62px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-me-head{display:flex;align-items:center;gap:15px;padding:18px 16px 8px}
+  .yt-me-head .avatar{width:72px;height:72px;border-radius:50%;font-size:28px;flex:none}
+  .yt-me-head h2{margin:0;font-size:22px;font-weight:700;word-break:break-word}
+  .yt-me-head .yt-chan-sub{white-space:normal;font-size:13px;margin-top:3px}
+  .yt-row-sec{margin-top:18px}
+  .yt-row-head{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+  .yt-row-head h3{margin:0;font-size:18px;font-weight:700}
+  .yt-row-head button{color:var(--yt-blue);font-size:13.5px;font-weight:600;padding:6px 4px}
+  .yt-hrow{display:flex;gap:12px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+  .yt-hrow::-webkit-scrollbar{display:none}
+  .yt-hcard{flex:none;width:168px;text-align:left}
+  .yt-hcard .yt-thumb{border-radius:10px}
+  .yt-hcard .yt-thumb .yt-thumb-text{font-size:15.5px;padding:8px 10px}
+  .yt-hcard .yt-thumb .yt-thumb-sub{display:none}
+  .yt-hcard-title{font-size:13.5px;font-weight:500;line-height:1.42;margin-top:8px;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .yt-hcard-sub{font-size:12px;color:var(--yt-ink2);margin-top:2px}
+  .yt-list{padding:8px 16px 26px}
+  .yt-menu-row{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:14px 16px;font-size:15px}
+  .yt-menu-row:active{background:var(--yt-hover)}
+  .yt-menu-row svg{width:23px;height:23px;flex:none}
+  .yt-menu-row .yt-menu-sub{margin-left:auto;font-size:13px;color:var(--yt-ink2)}
+  .yt-acct-row{display:flex;align-items:center;gap:13px;padding:13px 16px;width:100%;text-align:left}
+  .yt-acct-row:active{background:var(--yt-hover)}
+  .yt-acct-row .avatar{width:46px;height:46px;border-radius:50%;font-size:18px;flex:none}
+  .yt-acct-main{flex:1;min-width:0}
+  .yt-acct-name{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yt-acct-sub{font-size:12.5px;color:var(--yt-ink2);margin-top:2px;line-height:1.5;word-break:break-word}
+  .yt-notif{display:flex;gap:12px;padding:13px 16px;width:100%;text-align:left;align-items:flex-start}
+  .yt-notif:active{background:var(--yt-hover)}
+  .yt-notif .avatar{width:44px;height:44px;border-radius:50%;font-size:17px;flex:none}
+  .yt-notif-main{flex:1;min-width:0;font-size:14px;line-height:1.55;word-break:break-word}
+  .yt-notif-main span{color:var(--yt-ink2);font-size:12.5px;display:block;margin-top:2px}
+  .yt-notif .yt-thumb{width:86px;flex:none;border-radius:8px}
+  .yt-notif .yt-thumb .yt-thumb-text{font-size:10.5px;padding:4px 6px}
+  .yt-notif .yt-thumb .yt-thumb-sub,.yt-notif .yt-dur{display:none}
+  .yt-notif.unread{background:var(--yt-hover)}
+  .yt-search-bar{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px 8px;background:var(--yt-bg)}
+  .yt-search-box{flex:1;display:flex;align-items:center;gap:8px;background:var(--yt-chip);
+    border-radius:999px;padding:0 14px;min-width:0}
+  .yt-search-box svg{width:19px;height:19px;color:var(--yt-ink2);flex:none}
+  .yt-search-box input{flex:1;min-width:0;border:none;background:none;outline:none;height:42px;
+    font-size:15.5px;color:var(--yt-ink)}
+  .yt-search-box input::placeholder{color:var(--yt-ink2)}
+  .yt-suggest{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:12px 18px;font-size:15px}
+  .yt-suggest:active{background:var(--yt-hover)}
+  .yt-suggest svg{width:20px;height:20px;color:var(--yt-ink2);flex:none}
+  .yt-sheet-row{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:15px 6px;font-size:15.5px}
+  .yt-sheet-row svg{width:25px;height:25px;flex:none}
+  .yt-sheet-row small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;line-height:1.5}
+  .yt-form label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+  .yt-form .field{width:100%}
+  .yt-switch-row{display:flex;align-items:center;gap:12px;padding:13px 16px}
+  .yt-switch-row .yt-acct-main{flex:1}
+  .yt-spin-row{display:flex;align-items:center;justify-content:center;gap:9px;padding:16px;
+    color:var(--yt-ink2);font-size:13.5px}
+  .yt-spin-row svg{width:19px;height:19px;animation:ytspin .9s linear infinite;color:var(--yt-red)}
+  @media (prefers-reduced-motion:reduce){.yt-spin-row svg{animation:none}}
 </style>
 </head>
 <body>
@@ -5256,6 +5548,7 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
   repo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 5.2 4.8A1.6 1.6 0 0 1 6.8 3.5h10.4a1.6 1.6 0 0 1 1.6 1.3L20 10.5"/><path d="M4 10.5a2.6 2.6 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.6 2.6 0 0 0 5.3 0"/><path d="M5.5 13.2V19a1.5 1.5 0 0 0 1.5 1.5h10A1.5 1.5 0 0 0 18.5 19v-5.8"/><path d="M9.8 20.5v-4.2a2.2 2.2 0 0 1 4.4 0v4.2"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
   minimize:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5H3"/><path d="m3 3 6 6"/><path d="M16 21v-5h5"/><path d="m21 21-6-6"/></svg>',
+  youtube:'<svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="currentColor"/><path d="M10 9.2v5.6L15.2 12z" fill="#fff"/></svg>',
   sendPlane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>'
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -5352,7 +5645,7 @@ function emptyState(){
     personas:[], activePersonaId:"",
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024",novelai:defaultNovelAiCfg()},
@@ -6162,6 +6455,7 @@ function ensureState(){
   ensureReadingState();
   if(typeof ensureFilmState==="function") ensureFilmState();
   ensureBeautyState();
+  if(typeof ensureYoutubeState==="function") ensureYoutubeState();
   if(typeof ensureWorkshopState==="function") ensureWorkshopState();
   if(typeof ensurePeekState==="function") ensurePeekState();
   ensureDesktopState();
@@ -6658,6 +6952,9 @@ function msgPreviewText(char,m){
   else if(m.kind==="image") text="[图片]"+(m.caption?" "+m.caption:"");
   else if(m.kind==="voice") text="[语音] "+(m.transcript||"");
   else if(m.kind==="location") text="[位置] "+(m.place||"");
+  else if(m.kind==="youtube_share") text="[YouTube] "+(m.ytTitle||"视频");
+  else if(m.kind==="forum_share") text="[论坛帖子] "+(m.forumTitle||"帖子");
+  else if(m.kind==="music_share") text="[音乐] "+(m.musicTitle||"歌曲");
   else{
     text=m.text||"";
     if(char&&m.role==="assistant"&&cs(char).filterBrackets) text=filterActionText(text);
@@ -7091,6 +7388,9 @@ function miniMsgContentHTML(t,m){
   }else if(m.kind==="music_share"){
     return '<button class="bubble" data-mini-music="'+esc(m.id)+'">'
       +esc("[音乐] "+(m.musicTitle||"歌曲"))+'</button>';
+  }else if(m.kind==="youtube_share"){
+    return '<button class="bubble" data-mini-yt="'+esc(m.id)+'">'
+      +esc("[YouTube] "+(m.ytTitle||"视频"))+'</button>';
   }else{
     text=m.text||"";
     if(m.role==="assistant"&&char&&cs(char).filterBrackets
@@ -7336,6 +7636,14 @@ function bindMiniMsgActions(t){
       var m=miniFindMsg(t,el.getAttribute("data-mini-music"));
       if(m&&typeof musicOpenSharedTrack==="function"){
         closeMiniChat(); musicOpenSharedTrack(m);
+      }
+    });
+  });
+  $all("[data-mini-yt]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=miniFindMsg(t,el.getAttribute("data-mini-yt"));
+      if(m&&typeof ytOpenSharedVideo==="function"){
+        closeMiniChat(); ytOpenSharedVideo(m);
       }
     });
   });
@@ -8217,6 +8525,7 @@ function navUIForApp(app){
   if(app==="peek"&&typeof peekUI!=="undefined") return peekUI;
   if(app==="lianwo"&&typeof lwUI!=="undefined") return lwUI;
   if(app==="repo"&&typeof repoUI!=="undefined") return repoUI;
+  if(app==="youtube"&&typeof ytUI!=="undefined") return ytUI;
   if(app==="memory"&&typeof memUI!=="undefined") return memUI;
   return null;
 }
@@ -8356,6 +8665,7 @@ function navLeaveCleanup(app){
   if(app!=="offline") screen.classList.remove("offline-scope");
   if(typeof musicSyncMini==="function") setTimeout(musicSyncMini,0);
   if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
+  if(app!=="youtube"&&typeof ytLeaveApp==="function") ytLeaveApp();
   if(app!=="peek"&&typeof peekRelock==="function") peekRelock();
   if(app!=="lianwo"&&app!=="peek"
       &&typeof lwSetDarkSb==="function") lwSetDarkSb(false);
@@ -8421,6 +8731,7 @@ function goApp(app,opts){
   if(app!=="desktop"&&typeof deskEdit!=="undefined") deskEdit=false;
   if(typeof musicSyncMini==="function") setTimeout(musicSyncMini,0);
   if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
+  if(app!=="youtube"&&typeof ytLeaveApp==="function") ytLeaveApp();
   if(app!=="peek"&&typeof peekRelock==="function") peekRelock();
   if(app!=="lianwo"&&app!=="peek"&&typeof lwSetDarkSb==="function") lwSetDarkSb(false);
   if(app!=="chat") setPhoneBg("");
@@ -8433,6 +8744,7 @@ function goApp(app,opts){
   else if(app==="music") renderMusicApp();
   else if(app==="reading") renderReadingApp();
   else if(app==="film") renderFilmApp();
+  else if(app==="youtube") renderYoutubeApp();
   else if(app==="beauty") renderBeautyApp();
   else if(app==="workshop"){
     if(!opts.returning&&!opts.keepWorkshop&&typeof workshopUI!=="undefined"){
@@ -8483,6 +8795,7 @@ var APPS=[
   {id:"music",name:"音乐",icon:"music"},
   {id:"reading",name:"阅读",icon:"reading"},
   {id:"film",name:"影视",icon:"film"},
+  {id:"youtube",name:"YouTube",icon:"youtube"},
   {id:"beauty",name:"美化",icon:"palette"},
   {id:"workshop",name:"工坊",icon:"workshop"},
   {id:"repo",name:"仓库",icon:"repo"},
@@ -8556,7 +8869,7 @@ function defaultDesktop(){
       {t:"a",id:"forum",r:3,c:2},{t:"a",id:"music",r:3,c:3},
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
       {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3},
-      {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"repo",r:5,c:3}]],
+      {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"youtube",r:5,c:3}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
@@ -8730,9 +9043,10 @@ function deskBadgeHTML(app,unread){
   var chatBadge=unread+pendingRequestCount();
   var xBadge=app.id==="x"?xTotalBadge():0;
   var forumBadge=app.id==="forum"?forumTotalBadge():0;
+  var ytBadge=app.id==="youtube"&&typeof ytUnreadCount==="function"?ytUnreadCount():0;
   var repoBadge=app.id==="repo"&&S.repo
     ?(S.repo.updateCount||0)+(S.repo.notifyCount||0):0;
-  var n=(app.id==="chat"&&chatBadge)?chatBadge:(forumBadge||xBadge||memPending||repoBadge||0);
+  var n=(app.id==="chat"&&chatBadge)?chatBadge:(forumBadge||xBadge||memPending||repoBadge||ytBadge||0);
   return n?'<span class="dot-badge">'+n+'</span>':"";
 }
 /* 显式落位：data-r/data-c 供拖动与存档读取，inline grid 位置负责显示 */
@@ -8752,7 +9066,7 @@ function deskAppItemHTML(app,withLabel,unread,zone,pos){
   return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+esc(app.id)+'"'
     +(pos?deskPosAttrs(pos.r,pos.c,1,1):"")+'>'
     +'<div class="desk-inner"><button class="app-icon" data-open-app="'+esc(app.id)+'" aria-label="打开'+esc(app.name)+'">'
-    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
+    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":app.id==="youtube"?" yt-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
     +tileInner
     +deskBadgeHTML(app,unread)+'</span>'
     +(withLabel?'<span class="app-name">'+esc(app.name)+'</span>':"")
@@ -14303,7 +14617,7 @@ function imageFormatLine(){
   return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","caption":"配文，可留空"}';
 }
 function chatFormatParts(char,topic){
-  topic=topic||{avatar:true,x:true,forum:true,music:true};
+  topic=topic||{avatar:true,x:true,forum:true,music:true,youtube:true};
   var st=cs(char),rich=st.allowRichReply!==false;
   var stable=[],tail=[];
   stable.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
@@ -14366,6 +14680,15 @@ function chatFormatParts(char,topic){
     if(musicLine) tail.push(musicLine);
   }else if(typeof musicShareSnapshots!=="undefined"){
     musicShareSnapshots[char.id]=[];
+  }
+  if(topic.youtube&&typeof ytShareFormatLine==="function"){
+    var ytLine=ytShareFormatLine(char);
+    if(ytLine) tail.push(ytLine);
+    var ytSubLine=ytSubscribeFormatLine(char);
+    if(ytSubLine) tail.push(ytSubLine);
+  }else{
+    if(typeof ytShareSnapshots!=="undefined") ytShareSnapshots[char.id]=[];
+    if(typeof ytSubSnapshots!=="undefined") ytSubSnapshots[char.id]=[];
   }
   if(typeof musicActionFormatLine==="function"){
     var musicActLine=musicActionFormatLine(char);
@@ -14454,6 +14777,12 @@ function normalizeReplyItem(it){
     "群收款":"group_collect",grab:"grab_redpacket","抢红包":"grab_redpacket",
     pay:"pay_collect","付款":"pay_collect",
     share_music:"music_share",song:"music_share","分享歌曲":"music_share","音乐分享":"music_share",
+    share_youtube:"youtube_share",yt_share:"youtube_share",youtube:"youtube_share",
+    "分享视频":"youtube_share","视频分享":"youtube_share",
+    yt_subscribe:"youtube_subscribe",subscribe:"youtube_subscribe",
+    "订阅频道":"youtube_subscribe","订阅":"youtube_subscribe",
+    yt_unsubscribe:"youtube_unsubscribe",unsubscribe:"youtube_unsubscribe",
+    "取消订阅":"youtube_unsubscribe","取关":"youtube_unsubscribe",
     music:"music_action","音乐操作":"music_action",
     film:"film_action",video_action:"film_action",watch_action:"film_action",
     "影视操作":"film_action","播放器操作":"film_action"};
@@ -14507,6 +14836,26 @@ function normalizeReplyItem(it){
     if(/^\d+$/.test(ms)) return {type:type,track:parseInt(ms,10)};
     var mk=pick("trackKey","key","id");
     if(mk) return {type:type,trackKey:mk};
+    return null;
+  }
+  if(type==="youtube_share"){
+    var yv=it.video!=null?it.video:(it.index!=null?it.index:(it.n!=null?it.n:null));
+    if(typeof yv==="number"&&isFinite(yv)) return {type:type,video:Math.round(yv)};
+    var ys=String(yv==null?"":yv).trim();
+    if(/^\d+$/.test(ys)) return {type:type,video:parseInt(ys,10)};
+    var yid=pick("videoId","id");
+    if(yid) return {type:type,videoId:yid};
+    if(ys) return {type:type,videoId:ys};
+    return null;
+  }
+  if(type==="youtube_subscribe"||type==="youtube_unsubscribe"){
+    var yc=it.channel!=null?it.channel:(it.index!=null?it.index:(it.n!=null?it.n:null));
+    if(typeof yc==="number"&&isFinite(yc)) return {type:type,channel:Math.round(yc)};
+    var ycs=String(yc==null?"":yc).trim();
+    if(/^\d+$/.test(ycs)) return {type:type,channel:parseInt(ycs,10)};
+    var yh=pick("handle","account","channelId","id");
+    if(yh) return {type:type,handle:yh.replace(/^@/,"")};
+    if(ycs) return {type:type,handle:ycs.replace(/^@/,"")};
     return null;
   }
   if(type==="music_action"){
@@ -14629,7 +14978,7 @@ function parseReplyItems(raw){
   return innerSalvage?[innerSalvage].concat(plainItems):plainItems;
 }
 function processReplyItems(char,items,opts){
-  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false;
+  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false;
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
   /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
@@ -14707,6 +15056,18 @@ function processReplyItems(char,items,opts){
         var mtrack=musicResolveShareItem(char,it);
         if(mtrack){ musicShareSeen=true; out.push({type:"music_share",trackKey:musicTrackKey(mtrack)}); }
       }
+    }else if(it.type==="youtube_share"){
+      /* 只能分享提示词里列出的真实视频（自己频道或订阅频道的），每轮最多一张卡 */
+      if(!ytShareSeen&&typeof ytResolveShareItem==="function"){
+        var yvideo=ytResolveShareItem(char,it);
+        if(yvideo){ ytShareSeen=true; out.push({type:"youtube_share",videoId:yvideo.id}); }
+      }
+    }else if(it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"){
+      /* 订阅/取消订阅只能对提示词里列出的真实频道，每轮最多一次 */
+      if(!ytSubSeen&&typeof ytResolveSubscribeItem==="function"){
+        var ytarget=ytResolveSubscribeItem(char,it);
+        if(ytarget){ ytSubSeen=true; out.push({type:it.type,accountId:ytarget.id}); }
+      }
     }else if(it.type==="music_action"){
       /* 只有正在和这个角色一起听时，他才能真的操作播放器 */
       if(!musicActionSeen&&typeof musicListenActiveWith==="function"&&musicListenActiveWith(char.id)){
@@ -14767,7 +15128,7 @@ function processReplyItems(char,items,opts){
     char.altRevealPending=false; save();
   }
   if(cs(char).allowRichReply===false){
-    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="grab_redpacket"||it.type==="pay_collect"||it.type==="create_alt";});
+    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="youtube_share"||it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"||it.type==="grab_redpacket"||it.type==="pay_collect"||it.type==="create_alt";});
   }
   var result=out.slice(0,8);
   if(innerVoice){
@@ -14801,7 +15162,7 @@ function typingLabelForItem(it){
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
     change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在输入",
-    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
+    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",youtube_share:"正在分享视频",youtube_subscribe:"正在输入",youtube_unsubscribe:"正在输入",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -15060,6 +15421,17 @@ function materializeAssistantItem(char,it,flags){
     if(!mt2) return Promise.resolve(null);
     var mmsg=musicShareMessageFields(mt2);
     return Promise.resolve(appendAssistantMessage(char,mmsg.text,base(mmsg.fields)));
+  }
+  if(it.type==="youtube_share"){
+    var yv2=(typeof ytVideoById==="function")?ytVideoById(it.videoId):null;
+    if(!yv2) return Promise.resolve(null);
+    var ymsg=ytShareMessageFields(yv2);
+    return Promise.resolve(appendAssistantMessage(char,ymsg.text,base(ymsg.fields)));
+  }
+  if(it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"){
+    if(typeof ytApplyCharSubscribe==="function")
+      ytApplyCharSubscribe(char,it.accountId,it.type==="youtube_subscribe");
+    return Promise.resolve(null);
   }
   if(it.type==="music_action"){
     if(typeof musicApplyCharAction==="function") musicApplyCharAction(char,it);
@@ -16157,6 +16529,7 @@ function promptTopicFlags(char,history,opts,scene){
     moments:scene==="moment"||/朋友圈|动态|音乐分享/.test(text),
     music:scene==="music"||proactive||/歌|音乐|播放|分享.*首|歌单|旋律|歌词|听听这/.test(text),
     film:scene==="film"||/电影|片子|视频|一起看|剧集|这一幕|字幕/.test(text),
+    youtube:proactive||/youtube|油管|频道|订阅|up主|shorts|分享.*视频|视频分享/i.test(text),
     /* 头像候选只在聊到头像或纪念节点时才带：有图片、聊照片本身都不触发，
        免得他发张照片就顺手把头像换了 */
     avatar:/头像|情头|纪念日|合照|在一起|第一次见面|终于见面|重逢|生日|新发型|剪了头发|染了头发|换了造型|官宣|表白成功/.test(text)
@@ -16398,7 +16771,9 @@ function buildPrompt(char,history,opts){
     ["恋我",function(){return (typeof lianwoPromptBlock==="function")
       ?lianwoPromptBlock(char,topic.lianwo?"full":"slim"):"";}],
     ["动态",function(){return (typeof momentsPromptBlock==="function")
-      ?momentsPromptBlock(char,topic.moments?"full":"slim"):"";}]
+      ?momentsPromptBlock(char,topic.moments?"full":"slim"):"";}],
+    ["YouTube",function(){return (typeof ytPromptBlock==="function")
+      ?ytPromptBlock(char,topic.youtube?"full":"slim"):"";}]
   ];
   appBlocks.forEach(function(pair){
     var text=pair[1]();
@@ -17258,7 +17633,7 @@ function quoteSnippetOf(char,m){
   else if(m.kind==="location") text="[位置] "+(m.place||"");
   else if(m.kind==="call_scene") text="[对方画面] "+(m.text||"");
   else if(m.kind==="call_my_scene") text="[我的画面] "+(m.text||"");
-  else if(m.kind==="redpacket"||m.kind==="transfer"||m.kind==="forum_share") text=m.text||"";
+  else if(m.kind==="redpacket"||m.kind==="transfer"||m.kind==="forum_share"||m.kind==="music_share"||m.kind==="youtube_share") text=m.text||"";
   else{
     text=m.text||"";
     if(m.role==="assistant"&&cs(char).filterBrackets) text=filterActionText(text);
@@ -17678,7 +18053,7 @@ function msgHTML(char,m,idx,opts){
     +'<button data-msg-copy="'+idx+'">复制</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
-    +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share","music_share","call_scene","call_my_scene"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
+    +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share","music_share","youtube_share","call_scene","call_my_scene"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
     +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&st.filterBrackets?'<button data-msg-original="'+idx+'">'+(showOriginal[m.id]?"看过滤后":"查看原文")+'</button>':"")
@@ -17744,6 +18119,15 @@ function msgHTML(char,m,idx,opts){
       +'<span class="msc-artist">'+esc([m.musicArtist,m.musicAlbum].filter(Boolean).join(" · ")||"未知歌手")+'</span></span></span>'
       +'<span class="msc-foot"><span>'+esc(m.musicDuration?musicFmtClock(m.musicDuration):"")+'</span>'
       +'<span class="msc-open">去音乐听'+ICONS.chev+'</span></span></button>';
+  }else if(m.kind==="youtube_share"){
+    content='<button class="youtube-share-card" data-msg="'+idx+'" data-yt-open="'+idx+'" aria-label="打开 YouTube 视频 '+esc(m.ytTitle||"")+'">'
+      +'<span class="ysc-thumb" style="background:'+esc(m.ytGrad||"#333")+'">'+esc(m.ytThumbText||m.ytTitle||"YouTube")
+      +'<span class="ysc-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>'
+      +(m.ytDuration?'<span class="ysc-dur">'+esc(m.ytIsShort?"Shorts":ytFmtDur(m.ytDuration))+'</span>':"")
+      +'</span>'
+      +'<span class="ysc-title">'+esc(m.ytTitle||"视频")+'</span>'
+      +'<span class="ysc-foot"><span>'+esc(m.ytChannel||"YouTube")+(m.ytHandle?" · @"+esc(m.ytHandle):"")+'</span>'
+      +'<span class="ysc-open">去 YouTube 看'+ICONS.chev+'</span></span></button>';
   }else if(m.kind==="location"){
     content=btLocationCardHTML(m,idx,struct);
   }else{
@@ -18589,6 +18973,12 @@ function renderMsgs(streamingText){
       if(m&&typeof musicOpenSharedTrack==="function") musicOpenSharedTrack(m);
     });
   });
+  $all("[data-yt-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-yt-open")];
+      if(m&&typeof ytOpenSharedVideo==="function") ytOpenSharedVideo(m);
+    });
+  });
   $all("[data-invite-accept]",box).forEach(function(el){
     el.addEventListener("click",function(){
       var m=msgs[+el.getAttribute("data-invite-accept")];
@@ -19381,7 +19771,7 @@ function groupMsgHTML(group,m,idx,opts){
     +'<button data-msg-copy="'+idx+'">复制</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
-    +(["sticker","image","voice","location","forum_share","music_share","group_redpacket","group_collect"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
+    +(["sticker","image","voice","location","forum_share","music_share","youtube_share","group_redpacket","group_collect"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
     +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&speaker?'<button data-msg-translate="'+idx+'">'+(m.translation?"重新翻译":"翻译")+'</button>':"")
@@ -19442,6 +19832,15 @@ function groupMsgHTML(group,m,idx,opts){
       +'<span class="msc-artist">'+esc([m.musicArtist,m.musicAlbum].filter(Boolean).join(" · ")||"未知歌手")+'</span></span></span>'
       +'<span class="msc-foot"><span>'+esc(m.musicDuration?musicFmtClock(m.musicDuration):"")+'</span>'
       +'<span class="msc-open">去音乐听'+ICONS.chev+'</span></span></button>';
+  }else if(m.kind==="youtube_share"){
+    content='<button class="youtube-share-card" data-msg="'+idx+'" data-yt-open="'+idx+'" aria-label="打开 YouTube 视频 '+esc(m.ytTitle||"")+'">'
+      +'<span class="ysc-thumb" style="background:'+esc(m.ytGrad||"#333")+'">'+esc(m.ytThumbText||m.ytTitle||"YouTube")
+      +'<span class="ysc-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>'
+      +(m.ytDuration?'<span class="ysc-dur">'+esc(m.ytIsShort?"Shorts":ytFmtDur(m.ytDuration))+'</span>':"")
+      +'</span>'
+      +'<span class="ysc-title">'+esc(m.ytTitle||"视频")+'</span>'
+      +'<span class="ysc-foot"><span>'+esc(m.ytChannel||"YouTube")+(m.ytHandle?" · @"+esc(m.ytHandle):"")+'</span>'
+      +'<span class="ysc-open">去 YouTube 看'+ICONS.chev+'</span></span></button>';
   }else if(m.kind==="location"){
     content=btLocationCardHTML(m,idx,struct);
   }else{
@@ -19562,6 +19961,12 @@ function renderGroupMsgs(streamingText){
     el.addEventListener("click",function(){
       var m=msgs[+el.getAttribute("data-music-open")];
       if(m&&typeof musicOpenSharedTrack==="function") musicOpenSharedTrack(m);
+    });
+  });
+  $all("[data-yt-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-yt-open")];
+      if(m&&typeof ytOpenSharedVideo==="function") ytOpenSharedVideo(m);
     });
   });
   $all("[data-voice-play]",box).forEach(function(el){
@@ -20355,6 +20760,18 @@ function materializeGroupItem(group,member,it,flags){
     if(typeof xApplyCharFollowMe==="function") xApplyCharFollowMe(member,{source:"group"});
     return Promise.resolve(null);
   }
+  if(it.type==="youtube_share"){
+    var gyv=(typeof ytVideoById==="function")?ytVideoById(it.videoId):null;
+    if(!gyv) return Promise.resolve(null);
+    var gymsg=ytShareMessageFields(gyv);
+    return Promise.resolve(appendGroupAssistantMessage(group,member,gymsg.text,
+      base(gymsg.fields)));
+  }
+  if(it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"){
+    if(typeof ytApplyCharSubscribe==="function")
+      ytApplyCharSubscribe(member,it.accountId,it.type==="youtube_subscribe");
+    return Promise.resolve(null);
+  }
   if(it.type==="voice"){
     if(voiceTtsReady(member)){
       return synthesizeVoiceDataUrl(it.text,"群聊 · 角色语音",member).then(function(audio){
@@ -20566,6 +20983,18 @@ function groupFormatBlock(member,group){
       lines.push('关注对方的 X 账号：{"type":"x_follow"}（只有你已经知道对方的 X 账号、并且你自己决定现在就关注时才加；还不知道时不要加）');
     }
   }
+  var gRecent=(S.groupChats[group.id]||[]).slice(-8)
+    .map(function(m){return m.text||"";}).join("\n");
+  if(/youtube|油管|频道|订阅|up主|shorts|视频/i.test(gRecent)
+      &&typeof ytShareFormatLine==="function"){
+    var gYtLine=ytShareFormatLine(member);
+    if(gYtLine) lines.push(gYtLine);
+    var gYtSub=ytSubscribeFormatLine(member);
+    if(gYtSub) lines.push(gYtSub);
+  }else{
+    if(typeof ytShareSnapshots!=="undefined") ytShareSnapshots[member.id]=[];
+    if(typeof ytSubSnapshots!=="undefined") ytSubSnapshots[member.id]=[];
+  }
   lines.push(rich
     ?"群里只能发上面这些，不要发私聊的红包/转账，不要打电话，不要发线下邀约，也不要换头像。群红包、群收款按剧情和你的经济情况偶尔发，别动不动大额；别人发了群红包或群收款时，按提示决定抢不抢、付不付。"
     :"群里只能发上面这些，不要发红包、转账、群红包、群收款，不要打电话，不要发线下邀约，也不要换头像。");
@@ -20699,9 +21128,10 @@ function generateGroupReply(onlyCharId,opts){
             signal:groupGen.abort?groupGen.abort.signal:undefined,group:true,usageSource:"群聊 · "+displayName(member)+" 回复"
           }).then(function(items){
             var allowed={text:1,sticker:1,image:1,voice:1,location:1,x_follow:1,
+              youtube_share:1,youtube_subscribe:1,youtube_unsubscribe:1,
               group_redpacket:1,group_collect:1,grab_redpacket:1,pay_collect:1};
             var visible={text:1,sticker:1,image:1,voice:1,location:1,
-              group_redpacket:1,group_collect:1};
+              youtube_share:1,group_redpacket:1,group_collect:1};
             var innerVoice=items.innerVoice||"";
             items=items.filter(function(it){return allowed[it.type];});
             if(innerVoice) items.innerVoice=innerVoice;
@@ -21515,6 +21945,7 @@ function deleteCharacter(charId){
   if(typeof filmRemoveChar==="function") filmRemoveChar(charId);
   if(typeof peekRemoveChar==="function") peekRemoveChar(charId);
   if(typeof lianwoRemoveChar==="function") lianwoRemoveChar(charId);
+  if(typeof ytRemoveChar==="function") ytRemoveChar(charId);
   S.characters=S.characters.filter(function(x){return x.id!==charId;});
   delete S.chats[charId]; delete S.unread[charId]; delete S.chatStarted[charId];
   S.books.forEach(function(b){b.charIds=(b.charIds||[]).filter(function(id){return id!==charId;});});
@@ -23687,7 +24118,7 @@ ev.text="[小号「"+altChar.name+"」会话] "+ev.text;
 }
 if(app==="dynamic"&&!st.shareMoments) return null;
 if(app==="call"&&!st.shareCalls) return null;
-if(["chat","alt-chat","dynamic","call","manual","friend","offline","x","group","forum","music","reading","film","lianwo"].indexOf(app)<0&&!st.shareFuture) return null;
+if(["chat","alt-chat","dynamic","call","manual","friend","offline","x","group","forum","music","reading","film","lianwo","youtube"].indexOf(app)<0&&!st.shareFuture) return null;
 if(ev.refId){
 var dup=S.memory.events.filter(function(e){return e.refId===ev.refId&&e.type===ev.type;})[0];
 if(dup) return dup;
@@ -60884,6 +61315,2670 @@ function renderRepoSettings(){
   });
 }
 
+/* ================= YouTube app（小手机内部仿真，不连接真实 YouTube） =================
+   角色绑定频道后能发视频，画面用文字分镜呈现：不同进度位置对应不同画面与字幕台词。
+   下拉刷新时 NPC 频道发新视频并同步生成评论（走用户自己的 API，没有 API 不编造内容）；
+   角色频道可手动「立即发一条」，也可开启自动发布（默认关，开了才不用手动触发）。
+   观看记录、稍后观看、喜欢、订阅、通知都存在本机存档 S.youtube。 */
+var YT_CATS=["音乐","游戏","美食","生活","科技","影视","运动","知识","搞笑","旅行","宠物","时尚","体育","新闻"];
+var YT_GRADS=[
+  "linear-gradient(135deg,#3a1c71,#d76d77 55%,#ffaf7b)",
+  "linear-gradient(135deg,#0f2027,#203a43 55%,#2c5364)",
+  "linear-gradient(135deg,#134e5e,#71b280)",
+  "linear-gradient(135deg,#41295a,#2f0743)",
+  "linear-gradient(135deg,#870000,#190a05)",
+  "linear-gradient(135deg,#1a2a6c,#b21f1f 60%,#fdbb2d)",
+  "linear-gradient(135deg,#0b486b,#3b8686)",
+  "linear-gradient(135deg,#42275a,#734b6d)",
+  "linear-gradient(135deg,#16222a,#3a6073)",
+  "linear-gradient(135deg,#603813,#b29f94)",
+  "linear-gradient(135deg,#232526,#414345)",
+  "linear-gradient(135deg,#7f00ff,#e100ff)"
+];
+var YTICONS={
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 10.2 12 3l8.5 7.2V20a1.6 1.6 0 0 1-1.6 1.6h-4.4v-6.2h-5v6.2H5.1A1.6 1.6 0 0 1 3.5 20z"/></svg>',
+  homeFill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6 2.8 10.4v9.9A1.7 1.7 0 0 0 4.5 22h4.7v-6.4h5.6V22h4.7a1.7 1.7 0 0 0 1.7-1.7v-9.9z"/></svg>',
+  shorts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10.2 2.8c.5-.3 1.2-.1 1.5.4l1.6 2.6c.3.5 1 .7 1.5.4l2.7-1.4c.6-.3 1.3 0 1.5.6l1 3c.2.6-.2 1.2-.8 1.4l-3 .9c-.6.2-.9.8-.7 1.4l1 3c.2.6-.2 1.2-.8 1.4l-3 .9c-.6.2-1.2-.2-1.4-.8l-.9-3c-.2-.6-.8-.9-1.4-.7l-3 1c-.6.2-1.2-.2-1.4-.8l-1-3c-.2-.6.2-1.2.8-1.4l3-.9c.6-.2.9-.8.7-1.4l-1-3c-.2-.6.2-1.2.8-1.4l2.3-1.2z" transform="rotate(8 12 12)"/><path d="m10.4 9.2 4.6 2.8-4.6 2.8z" fill="currentColor" stroke="none"/></svg>',
+  subs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="13" rx="3"/><path d="M7 3.5h10M5 5.5h14"/><path d="m10.4 11 4.6 2.8-4.6 2.8z" fill="currentColor" stroke="none"/></svg>',
+  subsFill:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2.8h10a1 1 0 0 1 0 2H7a1 1 0 0 1 0-2ZM5 5.6h14a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2Z"/><path d="M3 9.5A2.5 2.5 0 0 1 5.5 7h13A2.5 2.5 0 0 1 21 9.5v9A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5z"/><path d="m10.2 11.2 5 3-5 3z" fill="var(--yt-bg)"/></svg>',
+  create:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 8v8M8 12h8"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m20.5 20.5-4.9-4.9"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16.5v-5a6 6 0 1 0-12 0v5L4.6 19a.8.8 0 0 0 .7 1.2h13.4a.8.8 0 0 0 .7-1.2z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M10.5 6 4.5 12l6 6"/></svg>',
+  moreV:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
+  thumbUp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 21.5H4.8A1.3 1.3 0 0 1 3.5 20.2v-8.4A1.3 1.3 0 0 1 4.8 10.5H7z"/><path d="M7 21.5v-11l4.6-7.2c1.9 0 3.2 1.4 2.9 3.2L13.8 10h5.4a2 2 0 0 1 2 2.4l-1.2 6.6a2 2 0 0 1-2 1.6H7z"/></svg>',
+  thumbDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 2.5H4.8A1.3 1.3 0 0 0 3.5 3.8v8.4A1.3 1.3 0 0 0 4.8 13.5H7z"/><path d="M7 2.5v11l4.6 7.2c1.9 0 3.2-1.4 2.9-3.2L13.8 14h5.4a2 2 0 0 0 2-2.4L20 5a2 2 0 0 0-2-1.6H7z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.5 20 12l-6.5 6.5v-4C8 14.5 5 16 3.5 19 3.8 12.5 7 9.5 13.5 9.5z"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3.5h12V21l-6-4.4L6 21z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6.1"/><path d="M3.5 21.5v-4.4h4.4"/><path d="M12 7.5V12l3 2"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+  replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 1 2.5 6.1"/><path d="M3.5 21.5v-4.4h4.4"/></svg>',
+  full:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5H4.5A1 1 0 0 0 3.5 4.5V8M16 3.5h3.5a1 1 0 0 1 1 1V8M8 20.5H4.5a1 1 0 0 1-1-1V16M16 20.5h3.5a1 1 0 0 0 1-1V16"/></svg>',
+  comment:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 11.8a8.3 8.3 0 0 1-8.3 8.3c-1.5 0-2.9-.4-4.1-1L3.4 20.4l1.4-5A8.3 8.3 0 1 1 21 11.8Z"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V17"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5V7M6.5 7l.9 12.2A2 2 0 0 0 9.4 21h5.2a2 2 0 0 0 2-1.8L17.5 7"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6.1"/><path d="M20.8 2.8v4.4h-4.4"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 3.2a1.4 1.4 0 0 1 2 0l4.3 4.3a1.4 1.4 0 0 1 0 2l-1.7 1.7-4.2-.9-3 3.4 4.2-1.9 1.9-1.7-1.7.4-4.2-3.4-3.4-3.6.5L.5 9l3.9-3.9.4 3.6 3.4 3.4 3-3-.9-4.2z" transform="rotate(20 12 12)"/></svg>'
+};
+function ytLogoSVG(cls){
+  return '<svg class="'+(cls||"yt-mark")+'" viewBox="0 0 30 21" aria-hidden="true">'
+    +'<rect width="30" height="21" rx="5" fill="#f03"/>'
+    +'<path d="M12.2 5.6v9.8L20.6 10.5z" fill="#fff"/></svg>';
+}
+function defaultYoutubeState(){
+  return {settings:{npcEnabled:true,notify:true},
+    accounts:[],videos:[],comments:[],subs:[],history:[],
+    liked:{},disliked:{},likedComments:{},saved:[],notifications:[]};
+}
+function ensureYoutubeState(){
+  if(!S.youtube||typeof S.youtube!=="object") S.youtube=defaultYoutubeState();
+  var y=S.youtube,d=defaultYoutubeState();
+  if(!y.settings||typeof y.settings!=="object") y.settings=d.settings;
+  Object.keys(d.settings).forEach(function(k){ if(y.settings[k]==null) y.settings[k]=d.settings[k]; });
+  ["accounts","videos","comments","subs","history","saved","notifications"].forEach(function(k){
+    if(!Array.isArray(y[k])) y[k]=[];
+  });
+  ["liked","disliked","likedComments"].forEach(function(k){
+    if(!y[k]||typeof y[k]!=="object"||Array.isArray(y[k])) y[k]={};
+  });
+  y.accounts.forEach(function(a){
+    if(!a.id) a.id=uid("yta");
+    if(a.name==null) a.name="频道";
+    if(a.handle==null) a.handle="";
+    if(a.bio==null) a.bio="";
+    if(a.style==null) a.style="";
+    if(a.avatar==null) a.avatar="";
+    if(a.subsBase==null) a.subsBase=0;
+    if(a.autoPost==null) a.autoPost=false;
+    if(a.autoFreqMin==null) a.autoFreqMin=1440;
+    if(a.nextAutoAt==null) a.nextAutoAt=0;
+    if(a.joinedAt==null) a.joinedAt=Date.now();
+  });
+  y.videos.forEach(function(v){
+    if(!Array.isArray(v.scenes)) v.scenes=[];
+    if(!Array.isArray(v.tags)) v.tags=[];
+    if(v.views==null) v.views=0;
+    if(v.likesBase==null) v.likesBase=0;
+    if(v.durationSec==null) v.durationSec=300;
+  });
+  y.comments.forEach(function(c){ if(c.likes==null) c.likes=0; });
+  ytEnsureMyAccount();
+  return y;
+}
+function ytSettings(){ ensureYoutubeState(); return S.youtube.settings; }
+function ytHashNum(s){ var h=0; s=String(s||"yt"); for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h; }
+function ytGradFor(seed){ return YT_GRADS[ytHashNum(seed)%YT_GRADS.length]; }
+function ytHandleTaken(handle,exceptId){
+  var t=String(handle||"").toLowerCase();
+  return (S.youtube?S.youtube.accounts:[]).some(function(a){
+    return a.id!==exceptId&&String(a.handle||"").toLowerCase()===t;
+  });
+}
+function ytSuggestHandle(name,seedId){
+  var latin=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  var base=latin.length>=3?latin:("channel_"+(ytHashNum((seedId||"")+name)%90000+10000));
+  base=base.slice(0,24);
+  var h=base,n=1;
+  while(ytHandleTaken(h,"")){ n++; h=base.slice(0,24-String(n).length)+n; }
+  return h;
+}
+function ytAccountById(id){
+  return (S.youtube?S.youtube.accounts:[]).filter(function(a){return a.id===id;})[0]||null;
+}
+function ytAccountOfChar(charId){
+  return (S.youtube?S.youtube.accounts:[]).filter(function(a){
+    return a.ownerType==="char"&&a.charId===charId;
+  })[0]||null;
+}
+function ytMyAccount(){
+  return (S.youtube?S.youtube.accounts:[]).filter(function(a){return a.ownerType==="me";})[0]||null;
+}
+function ytEnsureMyAccount(){
+  if(!S.youtube) return null;
+  var mine=ytMyAccount();
+  var p=(typeof currentPersona==="function")?currentPersona():null;
+  if(!mine){
+    mine={id:uid("yta"),ownerType:"me",charId:"",
+      name:(p&&p.name)||"我",handle:ytSuggestHandle(p&&p.name?p.name:"我",p&&p.id?p.id:"me"),
+      avatar:"",bio:"",style:"",subsBase:0,autoPost:false,autoFreqMin:1440,nextAutoAt:0,
+      joinedAt:Date.now()};
+    S.youtube.accounts.push(mine);
+  }
+  return mine;
+}
+function ytAccountAlive(a){
+  if(!a) return false;
+  if(a.ownerType==="me"||a.ownerType==="npc") return true;
+  return !!charById(a.charId);
+}
+function ytCharOfAccount(a){ return a&&a.ownerType==="char"?charById(a.charId):null; }
+function ytDisplayName(a){
+  if(!a) return "已删除频道";
+  if(a.ownerType==="me"){
+    var p=currentPersona();
+    return a.name||(p&&p.name)||"我";
+  }
+  return a.name||"频道";
+}
+function ytDisplayAvatar(a){
+  if(!a) return "";
+  if(a.avatar) return a.avatar;
+  if(a.ownerType==="me"){ var p=currentPersona(); return p?p.avatar||"":""; }
+  var c=ytCharOfAccount(a);
+  return c?c.avatar||"":"";
+}
+function ytAvatarHTML(a,cls){
+  return avatarHTML(ytDisplayName(a),ytDisplayAvatar(a),cls||"");
+}
+function ytSubsCount(a){
+  if(!a) return 0;
+  return (a.subsBase||0)+S.youtube.subs.filter(function(s){return s.to===a.id;}).length;
+}
+function ytIsSubbed(accountId){
+  var me=ytMyAccount();
+  if(!me) return false;
+  return S.youtube.subs.some(function(s){return s.from===me.id&&s.to===accountId;});
+}
+function ytVideoById(id){
+  return (S.youtube?S.youtube.videos:[]).filter(function(v){return v.id===id;})[0]||null;
+}
+function ytVideosOf(accountId){
+  return S.youtube.videos.filter(function(v){return v.accountId===accountId;})
+    .sort(function(a,b){return b.ts-a.ts;});
+}
+function ytCommentsOf(videoId){
+  return S.youtube.comments.filter(function(c){return c.videoId===videoId;})
+    .sort(function(a,b){
+      if(!!b.pinned!==!!a.pinned) return b.pinned?1:-1;
+      return a.ts-b.ts;
+    });
+}
+function ytCommentCount(videoId){
+  return S.youtube.comments.filter(function(c){return c.videoId===videoId;}).length;
+}
+function ytLikesOf(v){
+  return (v.likesBase||0)+(S.youtube.liked[v.id]?1:0);
+}
+function ytFmtCount(n){
+  n=Math.max(0,Math.round(n||0));
+  if(n>=100000000) return (n/100000000).toFixed(1).replace(/\.0$/,"")+"亿";
+  if(n>=10000) return (n/10000).toFixed(1).replace(/\.0$/,"")+"万";
+  if(n>=1000) return n.toLocaleString("en-US");
+  return String(n);
+}
+function ytRelTime(ts){
+  var diff=Date.now()-(ts||0);
+  if(diff<60*1000) return "刚刚";
+  if(diff<60*60*1000) return Math.floor(diff/60000)+"分钟前";
+  if(diff<24*60*60*1000) return Math.floor(diff/3600000)+"小时前";
+  if(diff<30*24*60*60*1000) return Math.floor(diff/86400000)+"天前";
+  if(diff<365*24*60*60*1000) return Math.floor(diff/(30*86400000))+"个月前";
+  return Math.floor(diff/(365*86400000))+"年前";
+}
+function ytFmtDur(sec){
+  sec=Math.max(0,Math.round(sec||0));
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  var mm=h?(("0"+m).slice(-2)):String(m);
+  return (h?h+":":"")+mm+":"+("0"+s).slice(-2);
+}
+function ytDateText(ts){
+  var d=new Date(ts||Date.now());
+  return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+}
+function ytHistoryOf(videoId){
+  return S.youtube.history.filter(function(h){return h.videoId===videoId;})[0]||null;
+}
+function ytTouchHistory(videoId,progressSec){
+  ensureYoutubeState();
+  var rest=S.youtube.history.filter(function(h){return h.videoId!==videoId;});
+  rest.unshift({videoId:videoId,ts:Date.now(),
+    progressSec:Math.max(0,Math.round(progressSec||0))});
+  S.youtube.history=rest.slice(0,200);
+}
+function ytNotify(type,fromAccountId,videoId,text){
+  ensureYoutubeState();
+  if(ytSettings().notify===false) return;
+  var me=ytMyAccount();
+  if(!me||fromAccountId===me.id) return;
+  S.youtube.notifications.unshift({id:uid("ytn"),type:type,
+    fromAccountId:fromAccountId||"",videoId:videoId||"",text:text||"",
+    ts:Date.now(),read:false});
+  if(S.youtube.notifications.length>200)
+    S.youtube.notifications=S.youtube.notifications.slice(0,200);
+}
+function ytUnreadCount(){
+  if(!S.youtube||!Array.isArray(S.youtube.notifications)) return 0;
+  return S.youtube.notifications.filter(function(n){return !n.read;}).length;
+}
+function ytRemoveChar(charId){
+  if(!S.youtube) return;
+  ensureYoutubeState();
+  var acct=ytAccountOfChar(charId);
+  if(!acct) return;
+  var vids=S.youtube.videos.filter(function(v){return v.accountId===acct.id;})
+    .map(function(v){return v.id;});
+  S.youtube.videos=S.youtube.videos.filter(function(v){return v.accountId!==acct.id;});
+  S.youtube.comments=S.youtube.comments.filter(function(c){
+    return c.accountId!==acct.id&&vids.indexOf(c.videoId)<0;
+  });
+  S.youtube.subs=S.youtube.subs.filter(function(s){
+    return s.from!==acct.id&&s.to!==acct.id;
+  });
+  S.youtube.history=S.youtube.history.filter(function(h){return vids.indexOf(h.videoId)<0;});
+  S.youtube.saved=S.youtube.saved.filter(function(id){return vids.indexOf(id)<0;});
+  S.youtube.notifications=S.youtube.notifications.filter(function(n){
+    return n.fromAccountId!==acct.id&&vids.indexOf(n.videoId)<0;
+  });
+  S.youtube.accounts=S.youtube.accounts.filter(function(a){return a.id!==acct.id;});
+}
+
+/* ---- 视频与评论的落库 ---- */
+function ytRandInt(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+function ytNormalizeScenes(raw,durationSec){
+  var scenes=[];
+  (Array.isArray(raw)?raw:[]).forEach(function(s){
+    if(!s||typeof s!=="object") return;
+    var visual=String(s.visual||s.scene||s.desc||"").trim().slice(0,220);
+    var line=String(s.line||s.subtitle||s.text||"").trim().slice(0,160);
+    if(!visual&&!line) return;
+    var at=Number(s.at);
+    if(!isFinite(at)) at=scenes.length*(durationSec/Math.max(1,(raw||[]).length));
+    scenes.push({at:Math.max(0,Math.min(durationSec-1,Math.round(at))),
+      visual:visual||line,line:line});
+  });
+  scenes.sort(function(a,b){return a.at-b.at;});
+  if(!scenes.length) scenes=[{at:0,visual:"画面开始",line:""}];
+  scenes[0].at=0;
+  /* 相邻分镜至少隔 3 秒，免得进度条一动画面乱跳 */
+  for(var i=1;i<scenes.length;i++){
+    if(scenes[i].at<scenes[i-1].at+3) scenes[i].at=Math.min(durationSec-1,scenes[i-1].at+3);
+  }
+  return scenes.slice(0,14);
+}
+function ytCreateVideo(account,data,opts){
+  opts=opts||{};
+  ensureYoutubeState();
+  var durationSec=Math.max(12,Math.min(3600,Math.round(Number(data.durationSec)||300)));
+  var isShort=!!data.isShort||durationSec<=60;
+  if(isShort) durationSec=Math.min(durationSec,60);
+  var subs=ytSubsCount(account);
+  var views=data.views!=null?Math.max(0,Math.round(Number(data.views)||0))
+    :Math.round(subs*(0.04+Math.random()*0.9))+ytRandInt(3,900);
+  var video={id:uid("ytv"),accountId:account.id,
+    title:String(data.title||"未命名视频").trim().slice(0,110)||"未命名视频",
+    desc:String(data.desc||"").trim().slice(0,1600),
+    category:String(data.category||"生活").trim().slice(0,12)||"生活",
+    tags:(Array.isArray(data.tags)?data.tags:[]).map(function(t){
+      return String(t||"").replace(/^#/,"").trim().slice(0,24);
+    }).filter(Boolean).slice(0,6),
+    durationSec:durationSec,isShort:isShort,
+    thumbText:String(data.thumbText||"").trim().slice(0,26),
+    grad:ytGradFor(account.id+(data.title||"")+Date.now()),
+    views:views,
+    likesBase:data.likesBase!=null?Math.max(0,Math.round(Number(data.likesBase)||0))
+      :Math.round(views*(0.01+Math.random()*0.07)),
+    scenes:ytNormalizeScenes(data.scenes,durationSec),
+    ts:opts.ts||Date.now()};
+  if(!video.thumbText) video.thumbText=video.title.slice(0,16);
+  S.youtube.videos.unshift(video);
+  if(S.youtube.videos.length>600) S.youtube.videos=S.youtube.videos.slice(0,600);
+  /* 订阅了这个频道，新视频进通知 */
+  if(account.ownerType!=="me"&&ytIsSubbed(account.id)){
+    ytNotify("upload",account.id,video.id,"发布了新视频："+video.title);
+  }
+  /* 订阅了这个频道的角色也知道它发了新视频，聊天时能自然提起 */
+  if(typeof logMemoryEvent==="function"){
+    ytSubscribersOf(account.id).forEach(function(sub){
+      var sc=ytCharOfAccount(sub);
+      if(!sc) return;
+      logMemoryEvent({sourceApp:"youtube",charId:sc.id,type:"youtube_upload",
+        scope:"char",refId:video.id+"@"+sc.id,actor:account.ownerType==="char"?account.charId:"me",
+        text:"YouTube 频道「"+ytDisplayName(account)+"」发布了新视频《"+video.title+"》，"
+          +sc.name+" 订阅了这个频道"});
+    });
+  }
+  return video;
+}
+function ytEnsureNpcAccount(name,handle,persona,bio,subs){
+  ensureYoutubeState();
+  name=String(name||"").trim().slice(0,26);
+  if(!name) return null;
+  var hit=S.youtube.accounts.filter(function(a){
+    return a.ownerType==="npc"&&a.name===name;
+  })[0];
+  if(hit){
+    if(persona&&!hit.style) hit.style=String(persona).slice(0,220);
+    if(bio&&!hit.bio) hit.bio=String(bio).slice(0,220);
+    return hit;
+  }
+  var npcs=S.youtube.accounts.filter(function(a){return a.ownerType==="npc";});
+  if(npcs.length>=90) return npcs[Math.floor(Math.random()*npcs.length)];
+  var cleanHandle=String(handle||"").replace(/^@/,"").replace(/[^A-Za-z0-9_]/g,"").slice(0,24);
+  if(cleanHandle.length<3||ytHandleTaken(cleanHandle,""))
+    cleanHandle=ytSuggestHandle(name,name);
+  var account={id:uid("yta"),ownerType:"npc",charId:"",name:name,handle:cleanHandle,
+    avatar:"",bio:String(bio||"").slice(0,220),style:String(persona||"").slice(0,220),
+    subsBase:Math.max(0,Math.min(8000000,Math.round(Number(subs)||ytRandInt(800,480000)))),
+    autoPost:false,autoFreqMin:1440,nextAutoAt:0,joinedAt:Date.now()};
+  S.youtube.accounts.push(account);
+  return account;
+}
+function ytCreateComment(account,video,text,opts){
+  opts=opts||{};
+  ensureYoutubeState();
+  text=String(text||"").trim().slice(0,600);
+  if(!account||!video||!text) return null;
+  var comment={id:uid("ytc"),videoId:video.id,accountId:account.id,text:text,
+    replyToId:opts.replyToId||"",pinned:!!opts.pinned,
+    likes:opts.likes!=null?Math.max(0,Math.round(Number(opts.likes)||0))
+      :ytRandInt(0,Math.max(2,Math.round((video.views||0)*0.002))),
+    ts:opts.ts||Date.now()};
+  S.youtube.comments.push(comment);
+  var perVideo=S.youtube.comments.filter(function(c){return c.videoId===video.id;});
+  if(perVideo.length>400){
+    var drop={};
+    perVideo.slice(0,perVideo.length-400).forEach(function(c){drop[c.id]=true;});
+    S.youtube.comments=S.youtube.comments.filter(function(c){return !drop[c.id];});
+  }
+  var me=ytMyAccount();
+  var owner=ytAccountById(video.accountId);
+  if(me&&account.id!==me.id){
+    if(owner&&owner.id===me.id&&!opts.quiet)
+      ytNotify("comment",account.id,video.id,"评论了你的视频："+text);
+    else if(opts.replyToId){
+      var parent=S.youtube.comments.filter(function(c){return c.id===opts.replyToId;})[0];
+      if(parent&&parent.accountId===me.id)
+        ytNotify("reply",account.id,video.id,"回复了你的评论："+text);
+    }
+  }
+  return comment;
+}
+function ytIngestComments(video,rawComments,baseTs){
+  var made=0;
+  (Array.isArray(rawComments)?rawComments:[]).slice(0,8).forEach(function(rc,i){
+    if(!rc||typeof rc!=="object") return;
+    var account=ytEnsureNpcAccount(rc.name||rc.npc||rc.author,rc.handle,rc.persona,rc.bio,rc.subs);
+    if(!account||account.id===video.accountId) return;
+    var c=ytCreateComment(account,video,rc.text||rc.body,{
+      ts:(baseTs||Date.now())+i*47000+ytRandInt(0,30000),
+      likes:rc.likes});
+    if(c) made++;
+  });
+  return made;
+}
+function ytReservedNamesText(){
+  var names=[];
+  (S.characters||[]).forEach(function(c){ if(c.name) names.push(c.name); });
+  var p=currentPersona();
+  if(p&&p.name) names.push(p.name);
+  S.youtube.accounts.forEach(function(a){
+    if(a.ownerType!=="npc") names.push(ytDisplayName(a));
+  });
+  return names.slice(0,30).join("、");
+}
+function ytExistingNpcText(){
+  var npcs=S.youtube.accounts.filter(function(a){return a.ownerType==="npc";}).slice(-16);
+  if(!npcs.length) return "";
+  return "\n[已经在 YouTube 上的频道（优先复用他们，保持频道名、handle、人设和风格前后一致；复用时 persona、bio、subs 可以省略）]\n"
+    +npcs.map(function(a){
+      return "- "+a.name+"（@"+a.handle+"，"+ytFmtCount(ytSubsCount(a))+" 订阅）"
+        +(a.style?"："+clipText(a.style,110):"");
+    }).join("\n");
+}
+function ytRecentTitlesText(limit){
+  var recent=S.youtube.videos.slice(0,limit||10);
+  if(!recent.length) return "（首页还没有视频）";
+  return recent.map(function(v,i){
+    var a=ytAccountById(v.accountId);
+    return "P"+(i+1)+" 《"+v.title+"》— "+(a?ytDisplayName(a):"频道")
+      +"（"+v.category+"，"+ytFmtCount(v.views)+" 次观看，"+ytCommentCount(v.id)+" 条评论）";
+  }).join("\n");
+}
+var YT_VIDEO_SCHEMA='{"title":"视频标题，像真实 YouTube 标题，有信息量和钩子，不要标题党到离谱",'
+  +'"desc":"视频简介 2~4 句，可以带时间轴和话题标签","category":"分类，从 音乐/游戏/美食/生活/科技/影视/运动/知识/搞笑/旅行/宠物/时尚/体育/新闻 里选一个",'
+  +'"tags":["标签1","标签2"],"durationSec":480,"isShort":false,'
+  +'"thumbText":"封面大字，8~16 字，一眼看懂看点",'
+  +'"scenes":[{"at":0,"visual":"这一段的画面：谁在画面里、在做什么、场景、镜头怎么动，30~70 字","line":"这一段说的话/旁白字幕，写成 1~4 句短句、每句不超过 15 字，没有就留空"}]}';
+var YT_SCENE_RULES="- scenes 是分镜：普通视频 6~10 个、Shorts 3~5 个，at 是开始秒数从 0 递增、都小于 durationSec，"
+  +"相邻至少隔 20 秒（Shorts 至少隔 6 秒）。每个分镜的画面要明显不同、能看出进度在推进：开场钩子、展开、转折、高潮、收尾。"
+  +"visual 写观众实际看到的画面（人物动作、表情、场景、道具、镜头），不要写心理活动；line 写这时说出口的话或旁白字幕，口语自然。"
+  +"字幕是一句话一条、逐句显示的：line 写成 1~4 句短句，每句不超过 15 字（含标点），长句拆开用句号或逗号断句，不要把一长串话写成一句。\n"
+  +"- durationSec 普通视频 180~900 秒，Shorts 20~58 秒且 isShort 写 true。\n";
+var YT_COMMENT_RULES="- 评论要像真实 YouTube 评论区：接住视频里的具体细节（某个时间点、某句话、某个画面），"
+  +"角度各不相同：共鸣、玩梗、专业补充、讲自己经历、吐槽、提问、时间戳党（写 3:24 这种）。长短混搭，6~90 字，"
+  +"口语网感，emoji 最多偶尔一个。评论者互不相识，也和作者没有私交，不要写得像熟人。\n";
+function ytParseGenerated(text){
+  var parsed=(typeof forumParseJSON==="function")?forumParseJSON(text):null;
+  if(!parsed||typeof parsed!=="object")
+    throw new Error("生成内容解析失败，请再试一次。");
+  return parsed;
+}
+
+/* ---- NPC 频道刷新生成：新视频 + 同步评论 ---- */
+var ytBusy=false;
+var ytGenBusy={};
+function ytNpcBatch(){
+  ensureYoutubeState();
+  if(ytBusy) return Promise.resolve([]);
+  if(!apiReady())
+    return Promise.reject(new Error("还没配置 API：NPC 频道发视频需要先在设置里填接口。"));
+  ytBusy=true;
+  var wantVideos=ytRandInt(2,3);
+  /* Shorts 还很少时刷新必带一条，不然短视频页滑两下就没了 */
+  var shortCount=S.youtube.videos.filter(function(v){return v.isShort;}).length;
+  var wantShort=(shortCount<3||Math.random()<0.45)?1:0;
+  var commentPlan=[];
+  for(var i=0;i<wantVideos;i++){
+    var roll=Math.random();
+    commentPlan.push(roll<0.12?0:roll<0.45?ytRandInt(1,2)
+      :roll<0.85?ytRandInt(3,4):ytRandInt(5,6));
+  }
+  var recent=S.youtube.videos.slice(0,8);
+  var wantExisting=recent.length?ytRandInt(0,3):0;
+  var reserved=ytReservedNamesText();
+  var instruction="你正在模拟 YouTube 移动端首页的刷新：几个频道刚发布了新视频，评论区也跟着热闹起来。"
+    +"效果要像真实的中文 YouTube：频道定位鲜明、标题有钩子、评论区有梗有共鸣。\n"
+    +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+    +'{"videos":[{"channel":{"name":"频道名","handle":"english_handle","persona":"频道定位+up主性格+说话习惯，40~80 字","bio":"频道简介","subs":128000},'
+    +'"video":'+YT_VIDEO_SCHEMA+','
+    +'"comments":[{"name":"评论者昵称","handle":"english_handle","persona":"人设 30~60 字","text":"评论内容","likes":128}]}],'
+    +'"commentsOnExisting":[{"target":"P1","name":"评论者昵称","handle":"english_handle","persona":"人设","text":"评论内容"}]}\n'
+    +"要求：\n"
+    +"- 生成 "+wantVideos+" 条新视频"+(wantShort?"，其中恰好 1 条是 Shorts（isShort:true，竖屏短视频）":"，这次不要 Shorts")+"。\n"
+    +"- 每条新视频配的评论数依次是："+commentPlan.join("、")+" 条，紧跟在它自己的 comments 里；配 0 条就是暂时没人评论，不要硬凑。\n"
+    +(wantExisting?"- 再给首页已有视频补 "+wantExisting+" 条新评论放进 commentsOnExisting，target 写已有视频的 P 编号，接住那条视频的标题和内容。\n"
+      :"- commentsOnExisting 留空数组。\n")
+    +"- 频道类型每次混搭、不要两条一个样：生活 vlog、美食探店、游戏实况、科技测评、影视解说、知识科普、"
+    +"音乐翻唱/演奏、运动健身、旅行记录、宠物日常、搞笑整活、手工 DIY、学习打卡等。频道名本身带定位或梗，"
+    +"handle 和频道名呼应。不要用「频道1」「up主甲」这种名字。\n"
+    +YT_SCENE_RULES
+    +YT_COMMENT_RULES
+    +"- 视频里出现的人物用虚构的，不要影射真实明星、真实频道或真实事件；不要提「NPC」「AI」「设定」之类的话。\n"
+    +(reserved?"- 铁律：以下名字是已经存在的账号，绝不能冒充他们：不用相同或相近的频道名和 handle，不自称是他们，不编造他们的私事："+reserved+"。\n":"")
+    +"- 语言以中文为主；偶尔可以有一个海外频道用英文标题和字幕（最多一个）。\n\n"
+    +"[首页已有的视频（不要和它们撞题）]\n"+ytRecentTitlesText(8)
+    +ytExistingNpcText();
+  var messages=[
+    {role:"system",content:"你负责模拟 YouTube 上的频道与观众：每个频道定位鲜明，观众互不相识，评论区像真实中文 YouTube 一样有梗有共鸣。只输出要求的 JSON。"+logicCoherenceReminder()},
+    {role:"user",content:instruction}
+  ];
+  return callChatAPI(messages,{stream:false,maxTokens:6800,temperature:0.95,
+    usageSource:"YouTube · NPC 频道发视频"})
+  .then(function(text){
+    var parsed=ytParseGenerated(text);
+    var list=Array.isArray(parsed.videos)?parsed.videos:[];
+    if(!list.length) throw new Error("生成内容解析失败，请再刷新一次。");
+    var created=[],baseTs=Date.now()-list.length*60000;
+    list.slice(0,wantVideos).forEach(function(item,idx){
+      if(!item||typeof item!=="object") return;
+      var ch=item.channel||{};
+      var account=ytEnsureNpcAccount(ch.name,ch.handle,ch.persona,ch.bio,ch.subs);
+      if(!account) return;
+      var vdata=item.video&&typeof item.video==="object"?item.video:item;
+      var video=ytCreateVideo(account,vdata,{ts:baseTs+idx*60000});
+      var made=ytIngestComments(video,item.comments,video.ts+120000);
+      created.push({video:video,comments:made});
+    });
+    var extra=0;
+    (Array.isArray(parsed.commentsOnExisting)?parsed.commentsOnExisting:[])
+      .slice(0,4).forEach(function(rc){
+        if(!rc||typeof rc!=="object") return;
+        var m=String(rc.target||"").trim().toUpperCase().match(/^P(\d+)$/);
+        var target=m?recent[parseInt(m[1],10)-1]:null;
+        if(!target) return;
+        var account=ytEnsureNpcAccount(rc.name||rc.npc,rc.handle,rc.persona,rc.bio,rc.subs);
+        if(!account||account.id===target.accountId) return;
+        if(ytCreateComment(account,target,rc.text||rc.body,{})) extra++;
+      });
+    save();
+    return {videos:created,extraComments:extra};
+  })
+  .then(function(r){ ytBusy=false; return r; },
+        function(e){ ytBusy=false; throw e; });
+}
+/* ---- 角色频道发视频 ---- */
+function ytCharPublish(account,opts){
+  opts=opts||{};
+  ensureYoutubeState();
+  var char=ytCharOfAccount(account);
+  if(!char) return Promise.reject(new Error("角色不存在"));
+  if(ytGenBusy[account.id]) return Promise.resolve(null);
+  if(!apiReadyFor(char))
+    return Promise.reject(new Error("「"+char.name+"」还没有可用的 API，无法在 YouTube 生成视频。配好接口后才会发。"));
+  if(cs(char).blocked)
+    return Promise.reject(new Error("「"+char.name+"」已被拉黑，不会发视频。"));
+  ytGenBusy[account.id]=true;
+  var own=ytVideosOf(account.id).slice(0,5);
+  var ownText=own.length?own.map(function(v){
+    return "- 《"+v.title+"》（"+v.category+"，"+ytRelTime(v.ts)+"）";
+  }).join("\n"):"（还没发过视频，这是第一条）";
+  var personaLines=[];
+  if(char.role) personaLines.push("身份："+clipText(char.role,200));
+  if(char.desc) personaLines.push(clipText(char.desc,1400));
+  if(char.personality) personaLines.push("性格："+clipText(char.personality,600));
+  if(char.scenario) personaLines.push("处境："+clipText(char.scenario,500));
+  var wantComments=ytRandInt(2,5);
+  var instruction="你就是「"+char.name+"」本人，正在自己的 YouTube 频道发布一条新视频。"
+    +"视频内容要贴合你的人设、生活和频道定位，像你真的会拍的东西，不要为了流量硬蹭不属于你的领域。\n"
+    +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+    +'{"video":'+YT_VIDEO_SCHEMA+','
+    +'"comments":[{"name":"观众昵称","handle":"english_handle","persona":"观众人设 30~60 字","text":"评论内容","likes":64}]}\n'
+    +"要求：\n"
+    +(opts.isShort?"- 这次发一条 Shorts：isShort 写 true，durationSec 20~58 秒，竖屏随手拍的感觉。\n"
+      :"- 这次发一条普通视频：isShort 写 false。\n")
+    +(opts.topic?"- 这条视频的选题方向："+opts.topic+"（贴合你的人设来拍，不要生硬）\n":"")
+    +YT_SCENE_RULES
+    +"- 画面里出现的是你自己和你生活里的人/物；line 是你对着镜头说的话或旁白，用你平时说话的语气和语言。\n"
+    +"- 给这条视频配 "+wantComments+" 条观众评论放进 comments。\n"
+    +YT_COMMENT_RULES
+    +"- 观众是陌生网友：他们只认识频道里的你，不认识你的私生活，不要让评论写得像熟人，"
+    +"不要提聊天、私信、线下见面之类的事。不要提「NPC」「AI」「设定」之类的话。\n\n"
+    +"[你的人设]\n"+personaLines.join("\n")
+    +"\n\n[你的频道] "+ytDisplayName(account)+"（@"+account.handle+"，"
+    +ytFmtCount(ytSubsCount(account))+" 订阅）"
+    +(account.bio?"\n简介："+account.bio:"")
+    +(account.style?"\n频道风格："+account.style:"")
+    +"\n\n[你最近发过的视频，避免撞题]\n"+ownText;
+  var messages=[
+    {role:"system",content:"你就是「"+char.name+"」本人，在自己的 YouTube 频道发视频。只输出要求的 JSON。"+logicCoherenceReminder()},
+    {role:"user",content:instruction}
+  ];
+  return callChatAPI(messages,{stream:false,api:effectiveApi(char),maxTokens:4200,
+    temperature:0.92,usageSource:"YouTube · "+displayName(char)+" 发视频"})
+  .then(function(text){
+    var parsed=ytParseGenerated(text);
+    var vdata=parsed.video&&typeof parsed.video==="object"?parsed.video:parsed;
+    if(opts.isShort) vdata.isShort=true;
+    var video=ytCreateVideo(account,vdata,{});
+    var made=ytIngestComments(video,parsed.comments,Date.now()+90000);
+    account.nextAutoAt=Date.now()+(account.autoFreqMin||1440)*60000;
+    save();
+    return {video:video,comments:made};
+  })
+  .then(function(r){ ytGenBusy[account.id]=false; return r; },
+        function(e){ ytGenBusy[account.id]=false; throw e; });
+}
+/* ---- 给某条视频补评论（播放页下拉刷新 / 评论区刷新） ---- */
+function ytGenComments(video,count){
+  ensureYoutubeState();
+  if(ytBusy) return Promise.resolve(0);
+  if(!apiReady())
+    return Promise.reject(new Error("还没配置 API，观众评论需要先在设置里填接口。"));
+  ytBusy=true;
+  var owner=ytAccountById(video.accountId);
+  var existing=ytCommentsOf(video.id).slice(-8);
+  var existingText=existing.length?existing.map(function(c){
+    var a=ytAccountById(c.accountId);
+    return "- "+(a?ytDisplayName(a):"观众")+"：「"+clipText(c.text,90)+"」";
+  }).join("\n"):"（还没有评论）";
+  var sceneText=video.scenes.map(function(s){
+    return ytFmtDur(s.at)+" "+clipText(s.visual,70)+(s.line?"「"+clipText(s.line,50)+"」":"");
+  }).join("\n");
+  var reserved=ytReservedNamesText();
+  var instruction="你正在模拟 YouTube 一条视频的评论区：刚有 "+count+" 位观众看完视频留下了评论。\n"
+    +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+    +'{"comments":[{"name":"观众昵称","handle":"english_handle","persona":"人设 30~60 字","text":"评论内容","likes":64}]}\n'
+    +"要求：\n"+YT_COMMENT_RULES
+    +"- 不要重复已有评论说过的话，角度和已有评论错开。\n"
+    +(reserved?"- 铁律：不要冒充这些已存在的账号："+reserved+"。\n":"")
+    +"\n[视频] 《"+video.title+"》— "+(owner?ytDisplayName(owner):"频道")
+    +"（"+video.category+"，"+ytFmtDur(video.durationSec)+"，"+ytFmtCount(video.views)+" 次观看）"
+    +(video.desc?"\n简介："+clipText(video.desc,300):"")
+    +"\n[视频分镜]\n"+sceneText
+    +"\n\n[已有评论]\n"+existingText
+    +ytExistingNpcText();
+  var messages=[
+    {role:"system",content:"你负责模拟 YouTube 评论区的观众：互不相识，评论像真实中文 YouTube。只输出要求的 JSON。"+logicCoherenceReminder()},
+    {role:"user",content:instruction}
+  ];
+  return callChatAPI(messages,{stream:false,maxTokens:2600,temperature:0.95,
+    usageSource:"YouTube · 观众评论"})
+  .then(function(text){
+    var parsed=ytParseGenerated(text);
+    var made=ytIngestComments(video,parsed.comments,Date.now());
+    save();
+    return made;
+  })
+  .then(function(r){ ytBusy=false; return r; },
+        function(e){ ytBusy=false; throw e; });
+}
+/* ---- 我评论后，频道主回复（角色按人设，NPC 按频道人设） ---- */
+function ytOwnerReply(video,myComment){
+  ensureYoutubeState();
+  var owner=ytAccountById(video.accountId);
+  var me=ytMyAccount();
+  if(!owner||!me||owner.id===me.id) return Promise.resolve(null);
+  var char=ytCharOfAccount(owner);
+  var useApi=char?apiReadyFor(char):apiReady();
+  if(!useApi) return Promise.resolve(null);
+  var personaText="";
+  if(char){
+    var lines=[];
+    if(char.role) lines.push("身份："+clipText(char.role,200));
+    if(char.desc) lines.push(clipText(char.desc,1000));
+    if(char.personality) lines.push("性格："+clipText(char.personality,500));
+    personaText="\n[你的人设]\n"+lines.join("\n");
+  }else if(owner.style){
+    personaText="\n[你的频道人设] "+owner.style;
+  }
+  var instruction="你就是 YouTube 频道「"+ytDisplayName(owner)+"」的 up 主本人。"
+    +"一位观众在你的视频《"+video.title+"》下评论：「"+clipText(myComment.text,300)+"」\n"
+    +"直接回复这条评论，贴合你的性格和视频内容，10~80 字，口语自然，"
+    +"不要解释、不要加引号、不要带 @，只输出回复正文。"
+    +"这位观众是普通网友，你不认识他，不要写得像熟人，不要提私聊或线下见面。"
+    +personaText;
+  var messages=[
+    {role:"system",content:"你就是频道「"+ytDisplayName(owner)+"」的 up 主本人，在回复观众评论。"+logicCoherenceReminder()},
+    {role:"user",content:instruction}
+  ];
+  var opts={stream:false,maxTokens:300,temperature:0.9,
+    usageSource:"YouTube · "+ytDisplayName(owner)+" 回复评论"};
+  if(char) opts.api=effectiveApi(char);
+  return callChatAPI(messages,opts).then(function(text){
+    var clean=String(text||"").trim().replace(/^```[a-z]*\n?/i,"").replace(/```$/,"")
+      .replace(/^[\"“「]|[\"”」]$/g,"").trim().slice(0,400);
+    if(!clean) return null;
+    var c=ytCreateComment(owner,video,clean,{replyToId:myComment.id,likes:ytRandInt(0,40)});
+    save();
+    return c;
+  });
+}
+/* ---- 我发布视频时 AI 补分镜 ---- */
+function ytGenScenes(title,desc,durationSec,isShort){
+  if(!apiReady())
+    return Promise.reject(new Error("还没配置 API，没法自动生成分镜。"));
+  var instruction="为一条 YouTube "+(isShort?"Shorts 短视频":"视频")+"设计文字分镜。\n"
+    +"标题：《"+title+"》\n简介："+(desc||"（无）")+"\n时长："+durationSec+" 秒\n"
+    +"只输出一个 JSON 对象，不要解释、不要 Markdown 代码块，格式：\n"
+    +'{"thumbText":"封面大字 8~16 字","scenes":[{"at":0,"visual":"画面描述 30~70 字","line":"台词/旁白字幕，1~4 句短句、每句不超过 15 字"}]}\n'
+    +"要求：\n"+YT_SCENE_RULES;
+  var messages=[
+    {role:"system",content:"你负责为视频设计文字分镜。只输出要求的 JSON。"},
+    {role:"user",content:instruction}
+  ];
+  return callChatAPI(messages,{stream:false,maxTokens:2200,temperature:0.9,
+    usageSource:"YouTube · 生成分镜"})
+  .then(function(text){ return ytParseGenerated(text); });
+}
+/* ---- 角色频道自动发布（默认关，用户在频道设置里打开才跑） ---- */
+function checkYoutubeAuto(){
+  if(!S.youtube) return;
+  ensureYoutubeState();
+  var now=Date.now();
+  var due=S.youtube.accounts.filter(function(a){
+    var c=ytCharOfAccount(a);
+    return a.ownerType==="char"&&a.autoPost&&c&&!cs(c).blocked
+      &&apiReadyFor(c)&&a.nextAutoAt&&a.nextAutoAt<=now&&!ytGenBusy[a.id];
+  });
+  if(!due.length) return;
+  ytCharPublish(due[0],{}).then(function(r){
+    if(r&&nav.app==="youtube") renderYoutubeApp(true);
+  }).catch(function(){});
+}
+
+/* ================= YouTube 界面 ================= */
+var ytUI={tab:"home",view:"tab",cat:"全部",videoId:"",channelId:"",channelTab:"videos",
+  q:"",listKind:"",backStack:[],refreshing:false,commentReplyTo:"",descOpen:false};
+var ytPlayer={videoId:"",t:0,playing:false,speed:1,timer:null,expanded:false,ended:false};
+function ytGo(view,params){
+  ytUI.backStack.push({view:ytUI.view,tab:ytUI.tab,videoId:ytUI.videoId,
+    channelId:ytUI.channelId,channelTab:ytUI.channelTab,q:ytUI.q,
+    listKind:ytUI.listKind,cat:ytUI.cat});
+  if(ytUI.backStack.length>30) ytUI.backStack.splice(0,ytUI.backStack.length-30);
+  ytUI.view=view;
+  if(params) Object.keys(params).forEach(function(k){ ytUI[k]=params[k]; });
+  ytUI.commentReplyTo="";
+  ytUI.descOpen=false;
+  renderYoutubeApp(false);
+}
+function ytBack(){
+  var prev=ytUI.backStack.pop();
+  if(!prev){ ytUI.view="tab"; renderYoutubeApp(false); return; }
+  Object.keys(prev).forEach(function(k){ ytUI[k]=prev[k]; });
+  ytUI.commentReplyTo="";
+  renderYoutubeApp(false);
+}
+function ytOpenVideo(videoId){
+  var video=ytVideoById(videoId);
+  if(!video) return;
+  ytPlayerPause(true);
+  video.views=(video.views||0)+1;
+  var hist=ytHistoryOf(videoId);
+  var resume=hist&&hist.progressSec>3&&hist.progressSec<video.durationSec-5
+    ?hist.progressSec:0;
+  ytTouchHistory(videoId,resume);
+  save();
+  ytPlayer={videoId:videoId,t:resume,playing:true,speed:ytPlayer.speed||1,
+    timer:null,expanded:false,ended:false};
+  ytGo("watch",{videoId:videoId});
+  ytPlayerStart();
+}
+function ytLeaveApp(){
+  ytPlayerPause(true);
+  ytPlayer.expanded=false;
+}
+function ytThumbHTML(video,cls){
+  var owner=ytAccountById(video.accountId);
+  var hist=ytHistoryOf(video.id);
+  var pct=hist&&video.durationSec>0
+    ?Math.min(100,hist.progressSec/video.durationSec*100):0;
+  return '<span class="yt-thumb '+(cls||"")+'" style="background:'+video.grad+'">'
+    +'<span class="yt-thumb-text">'+esc(video.thumbText||video.title)+'</span>'
+    +'<span class="yt-thumb-sub">'+esc(owner?ytDisplayName(owner):"")+'</span>'
+    +'<span class="yt-dur">'+ytFmtDur(video.durationSec)+'</span>'
+    +(pct>1?'<span class="yt-thumb-prog"><i style="width:'+pct+'%"></i></span>':"")
+    +'</span>';
+}
+function ytVideoCardHTML(video,opts){
+  opts=opts||{};
+  var owner=ytAccountById(video.accountId);
+  return '<div class="yt-video">'
+    +'<button style="display:block;width:100%" data-yt="open-video" data-id="'+video.id+'" '
+    +'aria-label="播放 '+esc(video.title)+'">'+ytThumbHTML(video)+'</button>'
+    +'<div class="yt-vmeta">'
+    +(opts.hideAvatar?""
+      :'<button data-yt="open-channel" data-id="'+video.accountId+'" aria-label="打开频道">'
+        +ytAvatarHTML(owner)+'</button>')
+    +'<button class="yt-vmain" style="text-align:left" data-yt="open-video" data-id="'+video.id+'">'
+    +'<div class="yt-vtitle">'+esc(video.title)+'</div>'
+    +'<div class="yt-vsub">'+esc(owner?ytDisplayName(owner):"已删除频道")
+    +' · '+ytFmtCount(video.views)+' 次观看 · '+ytRelTime(video.ts)+'</div>'
+    +'</button>'
+    +'<button class="yt-vmore" data-yt="video-menu" data-id="'+video.id+'" aria-label="更多操作">'
+    +YTICONS.moreV+'</button>'
+    +'</div></div>';
+}
+function ytMiniCardHTML(video){
+  var owner=ytAccountById(video.accountId);
+  return '<button class="yt-mini" data-yt="open-video" data-id="'+video.id+'">'
+    +ytThumbHTML(video)
+    +'<span class="yt-mini-main"><span class="yt-mini-title">'+esc(video.title)+'</span>'
+    +'<span class="yt-mini-sub" style="display:block">'
+    +esc(owner?ytDisplayName(owner):"已删除频道")+'<br>'
+    +ytFmtCount(video.views)+' 次观看 · '+ytRelTime(video.ts)+'</span></span>'
+    +'</button>';
+}
+function ytTopBarHTML(){
+  var me=ytMyAccount();
+  var unread=ytUnreadCount();
+  if(ytUI.view!=="tab"){
+    var titles={watch:"",channel:"",search:"",notifications:"通知",
+      accounts:"频道管理",list:{history:"观看记录",saved:"稍后观看",
+        liked:"喜欢的视频",mine:"我的视频"}[ytUI.listKind]||""};
+    if(ytUI.view==="search") return ytSearchBarHTML();
+    return '<div class="yt-top">'
+      +'<button class="yt-icon-btn" data-yt="back" aria-label="返回">'+YTICONS.back+'</button>'
+      +'<div class="yt-back-title">'+esc(titles[ytUI.view]||"")+'</div>'
+      +'<div class="spacer"></div>'
+      +'<button class="yt-icon-btn" data-yt="open-search" aria-label="搜索">'+YTICONS.search+'</button>'
+      +'<button class="yt-icon-btn" data-yt="open-notifications" aria-label="通知">'
+      +YTICONS.bell+(unread?'<span class="yt-badge">'+(unread>99?"99+":unread)+'</span>':"")
+      +'</button></div>';
+  }
+  return '<div class="yt-top">'
+    +'<button class="yt-logo" data-yt="go-desktop" aria-label="返回小手机桌面">'
+    +ytLogoSVG()+'<b>YouTube</b><sup>CN</sup></button>'
+    +'<div class="spacer"></div>'
+    +'<button class="yt-icon-btn" data-yt="open-search" aria-label="搜索">'+YTICONS.search+'</button>'
+    +'<button class="yt-icon-btn" data-yt="open-notifications" aria-label="通知">'
+    +YTICONS.bell+(unread?'<span class="yt-badge">'+(unread>99?"99+":unread)+'</span>':"")
+    +'</button>'
+    +'<button data-yt="tab" data-tab="me" aria-label="我的频道">'+ytAvatarHTML(me)+'</button>'
+    +'</div>';
+}
+function ytSearchBarHTML(){
+  return '<div class="yt-search-bar">'
+    +'<button class="yt-icon-btn" data-yt="back" aria-label="返回">'+YTICONS.back+'</button>'
+    +'<div class="yt-search-box">'+YTICONS.search
+    +'<input id="yt-search-input" type="search" placeholder="搜索 YouTube" '
+    +'value="'+esc(ytUI.q)+'" autocomplete="off"></div>'
+    +'</div>';
+}
+function ytNavHTML(){
+  var me=ytMyAccount();
+  function item(tab,icon,iconFill,label){
+    var on=ytUI.view==="tab"&&ytUI.tab===tab;
+    return '<button data-yt="tab" data-tab="'+tab+'" aria-label="'+label+'">'
+      +(on&&iconFill?iconFill:icon)+'<span>'+label+'</span></button>';
+  }
+  return '<nav class="yt-nav">'
+    +item("home",YTICONS.home,YTICONS.homeFill,"首页")
+    +item("shorts",YTICONS.shorts,null,"Shorts")
+    +'<button class="yt-create" data-yt="create" aria-label="创建">'+YTICONS.create+'</button>'
+    +item("subs",YTICONS.subs,YTICONS.subsFill,"订阅")
+    +'<button data-yt="tab" data-tab="me" aria-label="我">'+ytAvatarHTML(me)+'<span>我</span></button>'
+    +'</nav>';
+}
+function ytFeedVideos(){
+  var list=S.youtube.videos.filter(function(v){
+    return ytAccountAlive(ytAccountById(v.accountId));
+  });
+  if(ytUI.cat==="角色频道"){
+    list=list.filter(function(v){
+      var a=ytAccountById(v.accountId);
+      return a&&a.ownerType==="char";
+    });
+  }else if(ytUI.cat!=="全部"){
+    list=list.filter(function(v){return v.category===ytUI.cat;});
+  }
+  return list.sort(function(a,b){return b.ts-a.ts;});
+}
+function ytHomeHTML(){
+  var cats=["全部","角色频道"].concat(YT_CATS);
+  var chips='<div class="yt-chips">'+cats.map(function(c){
+    return '<button class="yt-chip'+(ytUI.cat===c?" on":"")+'" data-yt="cat" '
+      +'data-cat="'+esc(c)+'">'+esc(c)+'</button>';
+  }).join("")+'</div>';
+  var videos=ytFeedVideos();
+  var body;
+  if(ytUI.refreshing&&!videos.length){
+    body='<div class="yt-spin-row">'+YTICONS.refresh+'正在刷新，频道们在发新视频…</div>';
+  }else if(!videos.length){
+    var bound=S.youtube.accounts.some(function(a){return a.ownerType==="char";});
+    body='<div class="yt-empty">'+ytLogoSVG("yt-mark")
+      +'<h3>'+(ytUI.cat==="全部"?"首页还没有视频":"这个分类还没有视频")+'</h3>'
+      +'<p>'+(apiReady()
+        ?"下拉刷新，NPC 频道会发新视频并同步生成评论；"
+          +(bound?"绑定的角色也能在「创建」里发视频。":"把角色绑定到频道后，他们也能发视频。")
+        :"先在设置里配置 API，下拉刷新时 NPC 频道才会发新视频；"
+          +"绑定角色频道后，角色也能发视频。你也可以点底部「+」自己发布。")
+      +'</p><div style="height:16px"></div>'
+      +'<button class="yt-btn" data-yt="refresh">刷新看看</button>'
+      +(bound?"":' <button class="yt-btn ghost" data-yt="open-accounts">绑定角色频道</button>')
+      +'</div>';
+  }else{
+    body=videos.map(function(v){return ytVideoCardHTML(v);}).join("");
+    if(ytUI.refreshing)
+      body='<div class="yt-spin-row">'+YTICONS.refresh+'正在刷新…</div>'+body;
+  }
+  return chips+'<div class="yt-scroll" id="yt-scroll">'
+    +'<div class="yt-ptr" id="yt-ptr">'+YTICONS.refresh+'</div>'+body+'</div>';
+}
+function ytShortsHTML(){
+  var shorts=S.youtube.videos.filter(function(v){
+    return v.isShort&&ytAccountAlive(ytAccountById(v.accountId));
+  }).sort(function(a,b){return b.ts-a.ts;});
+  if(!shorts.length){
+    return '<div class="yt-scroll"><div class="yt-empty">'+ytLogoSVG("yt-mark")
+      +'<h3>还没有 Shorts</h3><p>下拉刷新首页时偶尔会有 Shorts，'
+      +'绑定的角色也能发 Shorts，你也可以自己发布一条。</p>'
+      +'<div style="height:16px"></div>'
+      +'<button class="yt-btn" data-yt="refresh">刷新看看</button></div></div>';
+  }
+  return '<div class="yt-shorts" id="yt-shorts">'+shorts.map(function(v){
+    var owner=ytAccountById(v.accountId);
+    var scene=v.scenes[0]||{visual:"",line:""};
+    var liked=!!S.youtube.liked[v.id];
+    return '<section class="yt-short" data-short-id="'+v.id+'">'
+      +'<div class="yt-short-scene" style="background:'+v.grad+'">'
+      +'<div class="yt-short-visual">'+esc(scene.visual)+'</div>'
+      +(scene.line?'<div class="yt-short-line">'
+        +esc(ytSubtitleCues(scene.line)[0]||"")+'</div>':"")
+      +'</div>'
+      +'<div class="yt-short-meta">'
+      +'<button class="yt-short-chan" data-yt="open-channel" data-id="'+v.accountId+'">'
+      +ytAvatarHTML(owner)+'<span>@'+esc(owner?owner.handle:"")+'</span></button>'
+      +'<div class="yt-short-title">'+esc(v.title)+'</div></div>'
+      +'<div class="yt-short-acts">'
+      +'<button class="'+(liked?"on":"")+'" data-yt="like-video" data-id="'+v.id+'" aria-label="喜欢">'
+      +'<span class="yt-sa-ico">'+YTICONS.thumbUp+'</span>'+ytFmtCount(ytLikesOf(v))+'</button>'
+      +'<button data-yt="open-video" data-id="'+v.id+'" aria-label="评论">'
+      +'<span class="yt-sa-ico">'+YTICONS.comment+'</span>'+ytFmtCount(ytCommentCount(v.id))+'</button>'
+      +'<button data-yt="share-video" data-id="'+v.id+'" aria-label="分享">'
+      +'<span class="yt-sa-ico">'+YTICONS.share+'</span>分享</button>'
+      +'</div></section>';
+  }).join("")
+    /* 尾页：滑到底有明确落点（只有一条时也能上下滑），刷新出新 Shorts */
+    +'<section class="yt-short yt-short-end">'+ytLogoSVG("yt-mark")
+    +'<h3>到底了</h3><p>现在就这 '+shorts.length+' 条 Shorts，<br>刷新一下，看看有没有新的。</p>'
+    +'<button class="yt-btn" data-yt="refresh">刷新看看</button></section>'
+    +'</div>';
+}
+function ytSubsHTML(){
+  var me=ytMyAccount();
+  var subbed=S.youtube.subs.filter(function(s){return s.from===me.id;})
+    .map(function(s){return ytAccountById(s.to);})
+    .filter(function(a){return ytAccountAlive(a);});
+  if(!subbed.length){
+    return '<div class="yt-scroll"><div class="yt-empty">'+ytLogoSVG("yt-mark")
+      +'<h3>还没有订阅频道</h3><p>在视频页点「订阅」，这个频道的新视频就会出现在这里，'
+      +'发布时还会收到通知。</p><div style="height:16px"></div>'
+      +'<button class="yt-btn" data-yt="tab" data-tab="home">去首页看看</button></div></div>';
+  }
+  var ids=subbed.map(function(a){return a.id;});
+  var videos=S.youtube.videos.filter(function(v){return ids.indexOf(v.accountId)>=0;})
+    .sort(function(a,b){return b.ts-a.ts;});
+  return '<div class="yt-scroll" id="yt-scroll">'
+    +'<div class="yt-sub-avatars">'+subbed.map(function(a){
+      return '<button class="yt-sub-av" data-yt="open-channel" data-id="'+a.id+'">'
+        +ytAvatarHTML(a)+'<span>'+esc(ytDisplayName(a))+'</span></button>';
+    }).join("")+'</div>'
+    +(videos.length?videos.map(function(v){return ytVideoCardHTML(v);}).join("")
+      :'<div class="yt-empty"><h3>订阅的频道还没发视频</h3>'
+        +'<p>下拉刷新首页，或让绑定的角色发一条。</p></div>')
+    +'</div>';
+}
+function ytHRowHTML(title,kind,videos){
+  if(!videos.length) return "";
+  return '<section class="yt-row-sec"><div class="yt-row-head"><h3>'+title+'</h3>'
+    +'<button data-yt="open-list" data-kind="'+kind+'">查看全部</button></div>'
+    +'<div class="yt-hrow">'+videos.slice(0,12).map(function(v){
+      var owner=ytAccountById(v.accountId);
+      return '<button class="yt-hcard" data-yt="open-video" data-id="'+v.id+'">'
+        +ytThumbHTML(v)
+        +'<div class="yt-hcard-title">'+esc(v.title)+'</div>'
+        +'<div class="yt-hcard-sub">'+esc(owner?ytDisplayName(owner):"")+'</div>'
+        +'</button>';
+    }).join("")+'</div></section>';
+}
+function ytMeHTML(){
+  var me=ytMyAccount();
+  var history=S.youtube.history.map(function(h){return ytVideoById(h.videoId);})
+    .filter(Boolean);
+  var saved=S.youtube.saved.map(ytVideoById).filter(Boolean);
+  var liked=Object.keys(S.youtube.liked).filter(function(id){
+    return S.youtube.liked[id];
+  }).map(ytVideoById).filter(Boolean);
+  var mine=ytVideosOf(me.id);
+  var boundCount=S.youtube.accounts.filter(function(a){
+    return a.ownerType==="char"&&ytAccountAlive(a);
+  }).length;
+  var html='<div class="yt-scroll" id="yt-scroll">'
+    +'<div class="yt-me-head">'+ytAvatarHTML(me)
+    +'<div style="min-width:0"><h2>'+esc(ytDisplayName(me))+'</h2>'
+    +'<div class="yt-chan-sub">@'+esc(me.handle)+' · '
+    +ytFmtCount(ytSubsCount(me))+' 位订阅者 · '+mine.length+' 条视频</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    +'<button class="yt-btn ghost" data-yt="open-channel" data-id="'+me.id+'">查看频道</button>'
+    +'<button class="yt-btn ghost" data-yt="edit-my-channel">编辑频道</button>'
+    +'</div></div></div>'
+    +ytHRowHTML("观看记录","history",history)
+    +ytHRowHTML("稍后观看","saved",saved)
+    +ytHRowHTML("喜欢的视频","liked",liked)
+    +ytHRowHTML("我的视频","mine",mine)
+    +'<div style="height:14px"></div>'
+    +'<button class="yt-menu-row" data-yt="open-accounts">'+YTICONS.users
+    +'角色频道<span class="yt-menu-sub">已绑定 '+boundCount+' 位</span></button>'
+    +'<button class="yt-menu-row" data-yt="open-list" data-kind="history">'+YTICONS.history
+    +'观看记录<span class="yt-menu-sub">'+history.length+' 条</span></button>'
+    +'<button class="yt-menu-row" data-yt="open-list" data-kind="saved">'+YTICONS.clock
+    +'稍后观看<span class="yt-menu-sub">'+saved.length+' 条</span></button>'
+    +'<button class="yt-menu-row" data-yt="yt-settings">'+YTICONS.gear+'设置</button>'
+    +'<div style="height:20px"></div></div>';
+  return html;
+}
+
+/* ---- 播放页 ---- */
+function ytSceneAt(video,t){
+  var cur=video.scenes[0]||{at:0,visual:"",line:""};
+  video.scenes.forEach(function(s){ if(t>=s.at) cur=s; });
+  return cur;
+}
+/* 字幕拆条：一句话一条，单条不超过 15 字（含标点），单行显示不换行。
+   已生成的旧视频 line 是一整段，播放时在这里拆开逐句显示，不用重新生成。 */
+var YT_SUB_MAX=15;
+function ytSubLen(s){ return Array.from(String(s||"")).length; }
+function ytSubHardPieces(text){
+  /* 没有标点可断的长串：均分成几段，每段都不超过上限，段首不落标点 */
+  var chars=Array.from(text);
+  var n=Math.ceil(chars.length/YT_SUB_MAX);
+  var base=Math.floor(chars.length/n),rem=chars.length%n,pieces=[],i=0;
+  for(var k=0;k<n;k++){
+    var size=base+(k<rem?1:0);
+    if(i+size<chars.length&&size>1
+      &&/[，。！？、；：…,.!?;:%）」』”’]/.test(chars[i+size])) size--;
+    pieces.push(chars.slice(i,i+size).join(""));
+    i+=size;
+  }
+  if(i<chars.length) pieces.push(chars.slice(i).join(""));
+  return pieces;
+}
+function ytSubtitleCues(line){
+  var text=String(line||"").replace(/\s+/g," ").trim();
+  if(!text) return [];
+  var sentences=text.match(/[^。！？!?；;…]+(?:[。！？!?；;…]+|\.(?=\s|$))[”」』）)]*|[^。！？!?；;…]+$/g)
+    ||[text];
+  var cues=[];
+  sentences.forEach(function(sentence){
+    sentence=sentence.trim();
+    if(!sentence) return;
+    /* 纯标点的一截并到上一条，塞不下才单独成条 */
+    if(!/[0-9A-Za-zÀ-ɏͰ-ӿ֐-࿿぀-ヿ㐀-鿿가-힯豈-﫿]/.test(sentence)){
+      if(cues.length&&ytSubLen(cues[cues.length-1])+ytSubLen(sentence)<=YT_SUB_MAX)
+        cues[cues.length-1]+=sentence;
+      else cues.push(sentence);
+      return;
+    }
+    if(ytSubLen(sentence)<=YT_SUB_MAX){ cues.push(sentence); return; }
+    /* 长句按逗号等分句断开，再把相邻短分句拼到上限以内 */
+    var clauses=sentence.match(/[^，、：:,]+[，、：:,]+[”」』）)]*|[^，、：:,]+$/g)
+      ||[sentence];
+    var buf="";
+    var flush=function(){ if(buf.trim()) cues.push(buf.trim()); buf=""; };
+    clauses.forEach(function(clause){
+      clause=clause.trim();
+      if(!clause) return;
+      if(ytSubLen(clause)>YT_SUB_MAX){
+        flush();
+        if(clause.indexOf(" ")>=0){
+          /* 英文长分句按单词拼条 */
+          clause.split(" ").forEach(function(word){
+            if(!word) return;
+            if(ytSubLen(word)>YT_SUB_MAX){
+              flush();
+              ytSubHardPieces(word).forEach(function(p){ cues.push(p); });
+              return;
+            }
+            if(buf&&ytSubLen(buf)+1+ytSubLen(word)>YT_SUB_MAX) flush();
+            buf=buf?buf+" "+word:word;
+          });
+          flush();
+        }else{
+          ytSubHardPieces(clause).forEach(function(piece){
+            if(buf&&ytSubLen(buf)+ytSubLen(piece)>YT_SUB_MAX) flush();
+            buf+=piece;
+          });
+        }
+        return;
+      }
+      if(buf&&ytSubLen(buf)+ytSubLen(clause)>YT_SUB_MAX) flush();
+      buf+=clause;
+    });
+    flush();
+  });
+  return cues.filter(function(c){ return c.trim(); });
+}
+/* 当前进度该显示哪一条字幕：一个分镜的几条字幕按字数比例分掉这段时长，逐句轮换 */
+function ytSubtitleAt(video,t){
+  var scenes=(video&&video.scenes)||[];
+  if(!scenes.length) return "";
+  var idx=0;
+  scenes.forEach(function(s,i){ if(t>=s.at) idx=i; });
+  var scene=scenes[idx];
+  var cues=ytSubtitleCues(scene.line);
+  if(!cues.length) return "";
+  if(cues.length===1) return cues[0];
+  var start=scene.at||0;
+  var end=idx+1<scenes.length?scenes[idx+1].at:(video.durationSec||start+1);
+  if(!(end>start)) end=start+1;
+  var pos=Math.max(0,Math.min(0.999999,(t-start)/(end-start)));
+  var total=0;
+  cues.forEach(function(c){ total+=Math.max(1,ytSubLen(c)); });
+  var acc=0;
+  for(var i=0;i<cues.length;i++){
+    acc+=Math.max(1,ytSubLen(cues[i]))/total;
+    if(pos<acc) return cues[i];
+  }
+  return cues[cues.length-1];
+}
+function ytPlayerHTML(video){
+  var owner=ytAccountById(video.accountId);
+  var scene=ytSceneAt(video,ytPlayer.t);
+  var subtitle=ytSubtitleAt(video,ytPlayer.t);
+  var pct=video.durationSec>0?ytPlayer.t/video.durationSec*100:0;
+  return '<div class="yt-player'+(ytPlayer.expanded?" expanded":"")+'" id="yt-player">'
+    +'<div class="yt-scene" id="yt-scene" style="background:'+video.grad+'">'
+    +'<div class="yt-scene-visual" id="yt-scene-visual">'+esc(scene.visual)+'</div>'
+    +'</div>'
+    +'<div class="yt-scene-chan">'+esc(owner?ytDisplayName(owner):"")+'</div>'
+    +(subtitle?'<div class="yt-subtitle" id="yt-subtitle">'+esc(subtitle)+'</div>'
+      :'<div class="yt-subtitle" id="yt-subtitle" style="display:none"></div>')
+    +'<button class="yt-big-play" id="yt-big-play" data-yt="toggle-play" '
+    +'aria-label="播放或暂停" style="'+(ytPlayer.playing?"display:none":"")+'">'
+    +'<span>'+(ytPlayer.ended?YTICONS.replay:YTICONS.play)+'</span></button>'
+    +'<div class="yt-controls"><div class="yt-seek-row">'
+    +'<button class="yt-ctl-btn" data-yt="toggle-play" aria-label="播放或暂停" id="yt-play-btn">'
+    +(ytPlayer.playing?YTICONS.pause:YTICONS.play)+'</button>'
+    +'<span class="yt-time" id="yt-time">'+ytFmtDur(ytPlayer.t)+' / '
+    +ytFmtDur(video.durationSec)+'</span>'
+    +'<input class="yt-seek" id="yt-seek" type="range" min="0" max="'+video.durationSec
+    +'" step="1" value="'+Math.round(ytPlayer.t)+'" style="--p:'+pct+'%" aria-label="播放进度">'
+    +'<button class="yt-ctl-btn" data-yt="speed" aria-label="播放速度" id="yt-speed-btn">'
+    +(ytPlayer.speed===1?"1x":ytPlayer.speed+"x")+'</button>'
+    +'<button class="yt-ctl-btn" data-yt="expand" aria-label="全屏">'+YTICONS.full+'</button>'
+    +'</div></div></div>';
+}
+function ytCommentHTML(c,video){
+  var a=ytAccountById(c.accountId);
+  var me=ytMyAccount();
+  var liked=!!S.youtube.likedComments[c.id];
+  var replies=S.youtube.comments.filter(function(x){return x.replyToId===c.id;})
+    .sort(function(x,y){return x.ts-y.ts;});
+  var html='<div class="yt-comment'+(c.replyToId?" reply":"")+'">'
+    +'<button data-yt="open-channel" data-id="'+c.accountId+'" aria-label="打开频道">'
+    +ytAvatarHTML(a,c.replyToId?"sm":"")+'</button>'
+    +'<div class="yt-cmain">'
+    +'<div class="yt-chead">'+(c.pinned?'<span class="yt-pin">已置顶 · </span>':"")
+    +'<b>@'+esc(a?a.handle:"")+'</b> · '+ytRelTime(c.ts)+'</div>'
+    +'<div class="yt-ctext">'+esc(c.text)+'</div>'
+    +'<div class="yt-cacts">'
+    +'<button class="'+(liked?"on":"")+'" data-yt="like-comment" data-id="'+c.id+'" aria-label="喜欢这条评论">'
+    +YTICONS.thumbUp+(c.likes+(liked?1:0)?ytFmtCount(c.likes+(liked?1:0)):"")+'</button>'
+    +'<button data-yt="reply-comment" data-id="'+c.id+'">回复</button>'
+    +(a&&me&&a.id===me.id
+      ?'<button data-yt="delete-comment" data-id="'+c.id+'">删除</button>':"")
+    +'</div></div></div>';
+  if(!c.replyToId&&replies.length){
+    html+=replies.map(function(r){return ytCommentHTML(r,video);}).join("");
+  }
+  return html;
+}
+function ytWatchHTML(){
+  var video=ytVideoById(ytUI.videoId);
+  if(!video) return '<div class="yt-scroll"><div class="yt-empty"><h3>视频不存在了</h3></div></div>';
+  var owner=ytAccountById(video.accountId);
+  var me=ytMyAccount();
+  var isMine=owner&&me&&owner.id===me.id;
+  var subbed=owner&&ytIsSubbed(owner.id);
+  var liked=!!S.youtube.liked[video.id];
+  var disliked=!!S.youtube.disliked[video.id];
+  var saved=S.youtube.saved.indexOf(video.id)>=0;
+  var comments=ytCommentsOf(video.id).filter(function(c){return !c.replyToId;});
+  var upNext=S.youtube.videos.filter(function(v){
+    return v.id!==video.id&&ytAccountAlive(ytAccountById(v.accountId));
+  }).sort(function(a,b){
+    var sa=(a.category===video.category?2:0)+(a.accountId===video.accountId?3:0);
+    var sb=(b.category===video.category?2:0)+(b.accountId===video.accountId?3:0);
+    return sb-sa||b.ts-a.ts;
+  }).slice(0,14);
+  var curScene=ytSceneAt(video,ytPlayer.t);
+  var descHTML="";
+  if(ytUI.descOpen||video.desc||video.scenes.length>1){
+    descHTML='<div class="yt-desc-box">'
+      +ytFmtCount(video.views)+' 次观看 · '+ytDateText(video.ts)
+      +(video.tags.length?" · "+video.tags.map(function(t){return "#"+esc(t);}).join(" "):"")
+      +(video.desc?"\n"+esc(video.desc):"")
+      +(video.scenes.length>1
+        ?'<div class="yt-chapters"><div style="font-weight:700;margin:6px 0 2px">章节</div>'
+          +video.scenes.map(function(s){
+            return '<button class="yt-chapter'+(s===curScene?" now":"")+'" data-yt="seek-to" '
+              +'data-at="'+s.at+'"><span class="yt-ch-time">'+ytFmtDur(s.at)+'</span>'
+              +'<span class="yt-ch-text">'+esc(clipText(s.visual,60))+'</span></button>';
+          }).join("")+'</div>'
+        :"")
+      +'</div>';
+  }
+  var replyTarget=ytUI.commentReplyTo
+    ?S.youtube.comments.filter(function(c){return c.id===ytUI.commentReplyTo;})[0]:null;
+  var replyAcct=replyTarget?ytAccountById(replyTarget.accountId):null;
+  return ytPlayerHTML(video)
+    +'<div class="yt-scroll" id="yt-scroll"><div class="yt-watch-body">'
+    +'<div class="yt-watch-title">'+esc(video.title)+'</div>'
+    +'<div class="yt-watch-sub">'+ytFmtCount(video.views)+' 次观看 · '+ytRelTime(video.ts)
+    +(video.tags.length?' · <span class="yt-tag">'
+      +video.tags.map(function(t){return "#"+esc(t);}).join(" ")+'</span>':"")
+    +' · <button data-yt="toggle-desc" style="color:var(--yt-ink);font-weight:600">'
+    +(ytUI.descOpen?"收起":"…更多")+'</button></div>'
+    +'<div class="yt-chan-row">'
+    +'<button data-yt="open-channel" data-id="'+video.accountId+'" aria-label="打开频道">'
+    +ytAvatarHTML(owner)+'</button>'
+    +'<button class="yt-chan-main" data-yt="open-channel" data-id="'+video.accountId+'">'
+    +'<div class="yt-chan-name">'+esc(owner?ytDisplayName(owner):"已删除频道")+'</div>'
+    +'<div class="yt-chan-sub">'+ytFmtCount(ytSubsCount(owner))+' 位订阅者</div></button>'
+    +(isMine?'<button class="yt-btn ghost" data-yt="video-menu" data-id="'+video.id+'">管理</button>'
+      :'<button class="yt-btn'+(subbed?" subbed":"")+'" data-yt="toggle-sub" data-id="'
+        +video.accountId+'">'+(subbed?"已订阅":"订阅")+'</button>')
+    +'</div>'
+    +'<div class="yt-actions">'
+    +'<span class="yt-act like-pill">'
+    +'<button class="'+(liked?"on":"")+'" data-yt="like-video" data-id="'+video.id+'" aria-label="喜欢">'
+    +YTICONS.thumbUp+ytFmtCount(ytLikesOf(video))+'</button>'
+    +'<button class="'+(disliked?"on":"")+'" data-yt="dislike-video" data-id="'+video.id+'" aria-label="不喜欢">'
+    +YTICONS.thumbDown+'</button></span>'
+    +'<button class="yt-act" data-yt="share-video" data-id="'+video.id+'">'+YTICONS.share+'分享</button>'
+    +'<button class="yt-act'+(saved?" on":"")+'" data-yt="save-video" data-id="'+video.id+'">'
+    +YTICONS.save+(saved?"已保存":"保存")+'</button>'
+    +'<button class="yt-act" data-yt="gen-comments" data-id="'+video.id+'">'+YTICONS.refresh+'新评论</button>'
+    +'</div>'
+    +(ytUI.descOpen?descHTML:"")
+    +'<div class="yt-sec-title">评论<span>'+ytCommentCount(video.id)+' 条</span></div>'
+    +(comments.length
+      ?comments.map(function(c){return ytCommentHTML(c,video);}).join("")
+      :'<div style="color:var(--yt-ink2);font-size:13.5px;padding:10px 0 4px">'
+        +'还没有评论。点上面的「新评论」让观众来聊聊，或者你先说一句。</div>')
+    +(upNext.length
+      ?'<div class="yt-sec-title">接下来播放</div><div class="yt-upnext">'
+        +upNext.map(ytMiniCardHTML).join("")+'</div>'
+      :"")
+    +'</div></div>'
+    +'<div class="yt-comment-bar">'+ytAvatarHTML(me)
+    +'<input class="yt-comment-input" id="yt-comment-input" '
+    +'placeholder="'+(replyAcct?"回复 @"+esc(replyAcct.handle)+"…":"添加评论…")+'" '
+    +'autocomplete="off">'
+    +(replyTarget?'<button class="yt-comment-send" data-yt="cancel-reply">取消</button>':"")
+    +'<button class="yt-comment-send" id="yt-comment-send" data-yt="send-comment">评论</button>'
+    +'</div>';
+}
+/* 播放器计时：只更新播放器 DOM，不整页重渲染 */
+function ytPlayerSyncDOM(){
+  var video=ytVideoById(ytPlayer.videoId);
+  if(!video||nav.app!=="youtube"||ytUI.view!=="watch") return;
+  var scene=ytSceneAt(video,ytPlayer.t);
+  var visual=$("#yt-scene-visual"),sub=$("#yt-subtitle"),seek=$("#yt-seek"),
+    time=$("#yt-time"),big=$("#yt-big-play"),playBtn=$("#yt-play-btn");
+  if(visual&&visual.textContent!==scene.visual) visual.textContent=scene.visual;
+  if(sub){
+    var subtitle=ytSubtitleAt(video,ytPlayer.t);
+    if(subtitle){ sub.style.display=""; if(sub.textContent!==subtitle) sub.textContent=subtitle; }
+    else sub.style.display="none";
+  }
+  if(seek&&document.activeElement!==seek){
+    seek.value=Math.round(ytPlayer.t);
+    seek.style.setProperty("--p",(video.durationSec>0
+      ?ytPlayer.t/video.durationSec*100:0)+"%");
+  }
+  if(time) time.textContent=ytFmtDur(ytPlayer.t)+" / "+ytFmtDur(video.durationSec);
+  if(big){
+    big.style.display=ytPlayer.playing?"none":"flex";
+    big.innerHTML="<span>"+(ytPlayer.ended?YTICONS.replay:YTICONS.play)+"</span>";
+  }
+  if(playBtn) playBtn.innerHTML=ytPlayer.playing?YTICONS.pause:YTICONS.play;
+}
+function ytPlayerStart(){
+  if(ytPlayer.timer) clearInterval(ytPlayer.timer);
+  ytPlayer.timer=setInterval(function(){
+    if(!ytPlayer.playing) return;
+    var video=ytVideoById(ytPlayer.videoId);
+    if(!video){ ytPlayerPause(false); return; }
+    ytPlayer.t+=0.25*ytPlayer.speed;
+    if(ytPlayer.t>=video.durationSec){
+      ytPlayer.t=video.durationSec;
+      ytPlayer.playing=false;
+      ytPlayer.ended=true;
+      ytTouchHistory(video.id,video.durationSec);
+      save();
+    }
+    ytPlayerSyncDOM();
+  },250);
+}
+function ytPlayerPause(saveProgress){
+  if(ytPlayer.timer){ clearInterval(ytPlayer.timer); ytPlayer.timer=null; }
+  if(ytPlayer.playing&&saveProgress&&ytPlayer.videoId){
+    ytTouchHistory(ytPlayer.videoId,ytPlayer.t);
+    save();
+  }
+  ytPlayer.playing=false;
+  ytPlayerSyncDOM();
+}
+function ytPlayerToggle(){
+  var video=ytVideoById(ytPlayer.videoId);
+  if(!video) return;
+  if(ytPlayer.ended||ytPlayer.t>=video.durationSec){
+    ytPlayer.t=0; ytPlayer.ended=false;
+  }
+  ytPlayer.playing=!ytPlayer.playing;
+  if(ytPlayer.playing) ytPlayerStart();
+  else ytTouchHistory(video.id,ytPlayer.t),save();
+  ytPlayerSyncDOM();
+}
+function ytPlayerSeek(t){
+  var video=ytVideoById(ytPlayer.videoId);
+  if(!video) return;
+  ytPlayer.t=Math.max(0,Math.min(video.durationSec,Number(t)||0));
+  ytPlayer.ended=ytPlayer.t>=video.durationSec;
+  ytTouchHistory(video.id,ytPlayer.t);
+  save();
+  ytPlayerSyncDOM();
+}
+
+/* ---- 频道页 / 搜索 / 通知 / 账号管理 / 列表 ---- */
+function ytChannelHTML(){
+  var account=ytAccountById(ytUI.channelId);
+  if(!account||!ytAccountAlive(account))
+    return '<div class="yt-scroll"><div class="yt-empty"><h3>频道不存在了</h3></div></div>';
+  var me=ytMyAccount();
+  var isMine=me&&account.id===me.id;
+  var subbed=ytIsSubbed(account.id);
+  var videos=ytVideosOf(account.id);
+  var char=ytCharOfAccount(account);
+  var head='<div class="yt-banner" style="background:'+ytGradFor(account.id+account.name)+'"></div>'
+    +'<div class="yt-chan-head">'+ytAvatarHTML(account)
+    +'<h2>'+esc(ytDisplayName(account))+'</h2>'
+    +'<div class="yt-chan-sub">@'+esc(account.handle)+' · '
+    +ytFmtCount(ytSubsCount(account))+' 位订阅者 · '+videos.length+' 条视频'
+    +(char?" · 角色频道":account.ownerType==="npc"?"":"")+'</div>'
+    +(account.bio?'<div class="yt-chan-bio">'+esc(account.bio)+'</div>':"")
+    +(isMine
+      ?'<button class="yt-btn ghost" data-yt="edit-my-channel">编辑频道</button>'
+      :'<button class="yt-btn'+(subbed?" subbed":"")+'" data-yt="toggle-sub" data-id="'
+        +account.id+'">'+(subbed?"已订阅":"订阅")+'</button>')
+    +(char?'<div style="display:flex;gap:8px;margin-top:10px">'
+      +'<button class="yt-btn ghost" style="flex:1" data-yt="char-publish" data-id="'
+      +account.id+'">让 TA 发一条视频</button>'
+      +'<button class="yt-btn ghost" style="flex:1" data-yt="edit-char-channel" data-id="'
+      +account.id+'">频道设置</button></div>':"")
+    +'</div>'
+    +'<div class="yt-tabs">'
+    +'<button class="'+(ytUI.channelTab==="videos"?"on":"")+'" data-yt="channel-tab" data-tab="videos">视频</button>'
+    +'<button class="'+(ytUI.channelTab==="shorts"?"on":"")+'" data-yt="channel-tab" data-tab="shorts">Shorts</button>'
+    +'<button class="'+(ytUI.channelTab==="about"?"on":"")+'" data-yt="channel-tab" data-tab="about">简介</button>'
+    +'</div>';
+  var body="";
+  if(ytUI.channelTab==="about"){
+    body='<div class="yt-list" style="padding-top:16px">'
+      +(account.bio?'<div style="font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word">'
+        +esc(account.bio)+'</div>':"")
+      +(account.style&&account.ownerType!=="npc"
+        ?'<div style="font-size:13.5px;color:var(--yt-ink2);line-height:1.7;margin-top:12px">频道风格：'
+          +esc(account.style)+'</div>':"")
+      +'<div style="font-size:13.5px;color:var(--yt-ink2);line-height:1.9;margin-top:14px">'
+      +'加入时间：'+ytDateText(account.joinedAt)+'<br>'
+      +'订阅者：'+ytFmtCount(ytSubsCount(account))+'<br>'
+      +'视频：'+videos.length+' 条<br>'
+      +'总观看：'+ytFmtCount(videos.reduce(function(s,v){return s+(v.views||0);},0))+' 次'
+      +'</div>'+ytChannelRelationsHTML(account)+'</div>';
+  }else{
+    var list=videos.filter(function(v){
+      return ytUI.channelTab==="shorts"?v.isShort:!v.isShort;
+    });
+    body=list.length
+      ?list.map(function(v){return ytVideoCardHTML(v,{hideAvatar:true});}).join("")
+      :'<div class="yt-empty"><h3>还没有'+(ytUI.channelTab==="shorts"?" Shorts":"视频")+'</h3>'
+        +(char?'<p>点上面「让 TA 发一条视频」，TA 会按自己的人设拍一条。</p>'
+          :isMine?'<p>点底部「+」发布你的第一条视频。</p>':"")
+        +'</div>';
+  }
+  return '<div class="yt-scroll" id="yt-scroll">'+head+body+'</div>';
+}
+function ytSearchHTML(){
+  var q=ytUI.q.trim().toLowerCase();
+  if(!q){
+    var tags={};
+    S.youtube.videos.forEach(function(v){
+      (v.tags||[]).forEach(function(t){ tags[t]=(tags[t]||0)+1; });
+      if(v.category) tags[v.category]=(tags[v.category]||0)+1;
+    });
+    var hot=Object.keys(tags).sort(function(a,b){return tags[b]-tags[a];}).slice(0,8);
+    var recent=S.youtube.history.slice(0,5).map(function(h){
+      return ytVideoById(h.videoId);
+    }).filter(Boolean);
+    return '<div class="yt-scroll">'
+      +(hot.length?hot.map(function(t){
+        return '<button class="yt-suggest" data-yt="suggest" data-q="'+esc(t)+'">'
+          +YTICONS.search+esc(t)+'</button>';
+      }).join(""):"")
+      +(recent.length?'<div class="yt-sec-title" style="padding:14px 18px 0">最近观看</div>'
+        +'<div class="yt-list">'+recent.map(ytMiniCardHTML).join("")+'</div>':"")
+      +(!hot.length&&!recent.length
+        ?'<div class="yt-empty"><h3>搜索 YouTube</h3><p>搜视频标题、频道名或标签。</p></div>':"")
+      +'</div>';
+  }
+  var channels=S.youtube.accounts.filter(function(a){
+    return ytAccountAlive(a)&&(ytDisplayName(a).toLowerCase().indexOf(q)>=0
+      ||String(a.handle||"").toLowerCase().indexOf(q)>=0);
+  });
+  var videos=S.youtube.videos.filter(function(v){
+    var a=ytAccountById(v.accountId);
+    return ytAccountAlive(a)&&(v.title.toLowerCase().indexOf(q)>=0
+      ||(v.desc||"").toLowerCase().indexOf(q)>=0
+      ||v.category.toLowerCase().indexOf(q)>=0
+      ||(v.tags||[]).some(function(t){return t.toLowerCase().indexOf(q)>=0;})
+      ||(a&&ytDisplayName(a).toLowerCase().indexOf(q)>=0));
+  }).sort(function(a,b){return b.views-a.views;});
+  return '<div class="yt-scroll">'
+    +channels.map(function(a){
+      var subbed=ytIsSubbed(a.id);
+      var me=ytMyAccount();
+      return '<div class="yt-acct-row">'
+        +'<button data-yt="open-channel" data-id="'+a.id+'" aria-label="打开频道">'
+        +ytAvatarHTML(a)+'</button>'
+        +'<button class="yt-acct-main" style="text-align:left" data-yt="open-channel" data-id="'+a.id+'">'
+        +'<div class="yt-acct-name">'+esc(ytDisplayName(a))+'</div>'
+        +'<div class="yt-acct-sub">@'+esc(a.handle)+' · '
+        +ytFmtCount(ytSubsCount(a))+' 位订阅者</div></button>'
+        +(me&&a.id!==me.id
+          ?'<button class="yt-btn'+(subbed?" subbed":"")+'" data-yt="toggle-sub" data-id="'
+            +a.id+'">'+(subbed?"已订阅":"订阅")+'</button>':"")
+        +'</div>';
+    }).join("")
+    +(videos.length?videos.map(function(v){return ytVideoCardHTML(v);}).join("")
+      :'<div class="yt-empty"><h3>没有找到相关视频</h3><p>换个关键词试试，'
+        +'或者下拉首页刷新，让频道们发点新的。</p></div>')
+    +'</div>';
+}
+function ytNotificationsHTML(){
+  var list=S.youtube.notifications;
+  if(!list.length)
+    return '<div class="yt-scroll"><div class="yt-empty">'+ytLogoSVG("yt-mark")
+      +'<h3>暂无通知</h3><p>订阅的频道发新视频、有人评论你的视频或回复你的评论时，会出现在这里。</p></div></div>';
+  return '<div class="yt-scroll">'+list.map(function(n){
+    var a=ytAccountById(n.fromAccountId);
+    var v=n.videoId?ytVideoById(n.videoId):null;
+    return '<button class="yt-notif'+(n.read?"":" unread")+'" data-yt="open-notif" data-id="'+n.id+'">'
+      +ytAvatarHTML(a)
+      +'<span class="yt-notif-main"><b>'+esc(a?ytDisplayName(a):"频道")+'</b> '
+      +esc(n.text)+'<span>'+ytRelTime(n.ts)+'</span></span>'
+      +(v?ytThumbHTML(v):"")
+      +'</button>';
+  }).join("")+'</div>';
+}
+function ytAccountsHTML(){
+  var chars=(S.characters||[]).filter(function(c){return !c.isAlt;});
+  if(!chars.length){
+    return '<div class="yt-scroll"><div class="yt-empty"><h3>还没有角色</h3>'
+      +'<p>先去「角色」应用添加角色，再回来绑定 YouTube 频道。</p></div></div>';
+  }
+  return '<div class="yt-scroll"><div style="height:6px"></div>'
+    +chars.map(function(c){
+      var a=ytAccountOfChar(c.id);
+      if(!a){
+        return '<div class="yt-acct-row">'+avatarHTML(c.name,c.avatar)
+          +'<div class="yt-acct-main"><div class="yt-acct-name">'+esc(displayName(c))+'</div>'
+          +'<div class="yt-acct-sub">未绑定频道 · 不会出现在 YouTube</div></div>'
+          +'<button class="yt-btn" data-yt="bind-char" data-id="'+c.id+'">绑定频道</button></div>';
+      }
+      return '<div class="yt-acct-row">'
+        +'<button data-yt="open-channel" data-id="'+a.id+'" aria-label="打开频道">'
+        +ytAvatarHTML(a)+'</button>'
+        +'<div class="yt-acct-main"><div class="yt-acct-name">'+esc(ytDisplayName(a))+'</div>'
+        +'<div class="yt-acct-sub">@'+esc(a.handle)+' · '
+        +ytFmtCount(ytSubsCount(a))+' 位订阅者 · '+ytVideosOf(a.id).length+' 条视频'
+        +' · 订阅了 '+ytSubscriptionsOf(a.id).length+' 个频道'
+        +(a.autoPost?" · 自动发布开":"")+'</div></div>'
+        +'<button class="yt-btn ghost" data-yt="char-publish" data-id="'+a.id+'">发视频</button>'
+        +'<button class="yt-btn ghost" data-yt="edit-char-channel" data-id="'+a.id+'">设置</button>'
+        +'</div>';
+    }).join("")
+    +'<p style="color:var(--yt-ink2);font-size:13px;line-height:1.7;margin:14px 18px 26px">'
+    +'绑定后角色会以频道主身份发视频、回评论；自动发布默认关，在频道设置里打开后才会按间隔自己发。</p>'
+    +'</div>';
+}
+function ytListHTML(){
+  var kind=ytUI.listKind;
+  var videos=[];
+  if(kind==="history")
+    videos=S.youtube.history.map(function(h){return ytVideoById(h.videoId);}).filter(Boolean);
+  else if(kind==="saved")
+    videos=S.youtube.saved.map(ytVideoById).filter(Boolean);
+  else if(kind==="liked")
+    videos=Object.keys(S.youtube.liked).filter(function(id){
+      return S.youtube.liked[id];
+    }).map(ytVideoById).filter(Boolean);
+  else if(kind==="mine")
+    videos=ytVideosOf(ytMyAccount().id);
+  if(!videos.length){
+    var empty={history:["还没有观看记录","看过的视频会出现在这里，还能接着上次的进度看。"],
+      saved:["稍后观看是空的","在视频页点「保存」，想看的时候再回来。"],
+      liked:["还没有喜欢的视频","点过喜欢的视频会出现在这里。"],
+      mine:["还没有发布视频","点底部「+」发布你的第一条视频。"]}[kind]||["这里是空的",""];
+    return '<div class="yt-scroll"><div class="yt-empty"><h3>'+empty[0]+'</h3><p>'
+      +empty[1]+'</p></div></div>';
+  }
+  return '<div class="yt-scroll"><div class="yt-list">'
+    +(kind==="history"
+      ?'<div style="text-align:right;padding:4px 0 8px">'
+        +'<button data-yt="clear-history" style="color:var(--yt-blue);font-weight:600;font-size:13.5px">'
+        +'清除全部观看记录</button></div>':"")
+    +videos.map(function(v){
+      return '<div style="display:flex;align-items:flex-start;gap:4px">'
+        +'<div style="flex:1;min-width:0">'+ytMiniCardHTML(v)+'</div>'
+        +(kind==="history"
+          ?'<button class="yt-vmore" data-yt="remove-history" data-id="'+v.id+'" aria-label="从观看记录移除">'
+            +YTICONS.moreV+'</button>'
+          :kind==="saved"
+            ?'<button class="yt-vmore" data-yt="save-video" data-id="'+v.id+'" aria-label="移出稍后观看">'
+              +YTICONS.moreV+'</button>':"")
+        +'</div>';
+    }).join("")
+    +'</div></div>';
+}
+function renderYoutubeApp(keepScroll){
+  ensureYoutubeState();
+  var prevScroll=null;
+  if(keepScroll){
+    var old=$("#yt-scroll",screen)||$("#yt-shorts",screen);
+    if(old) prevScroll=old.scrollTop;
+  }
+  var body="";
+  if(ytUI.view==="watch") body=ytWatchHTML();
+  else if(ytUI.view==="channel") body=ytChannelHTML();
+  else if(ytUI.view==="search") body=ytSearchHTML();
+  else if(ytUI.view==="notifications") body=ytNotificationsHTML();
+  else if(ytUI.view==="accounts") body=ytAccountsHTML();
+  else if(ytUI.view==="list") body=ytListHTML();
+  else if(ytUI.tab==="shorts") body=ytShortsHTML();
+  else if(ytUI.tab==="subs") body=ytSubsHTML();
+  else if(ytUI.tab==="me") body=ytMeHTML();
+  else body=ytHomeHTML();
+  screen.innerHTML='<div class="ytapp" id="ytapp">'
+    +ytTopBarHTML()+body
+    +(ytUI.view==="watch"?"":ytNavHTML())
+    +'</div>'+homeBarHTML();
+  bindNav(screen);
+  ytBindEvents();
+  if(prevScroll!=null){
+    var sc=$("#yt-scroll",screen)||$("#yt-shorts",screen);
+    if(sc) sc.scrollTop=prevScroll;
+  }
+  if(ytUI.shortsToTop&&ytUI.view==="tab"&&ytUI.tab==="shorts"){
+    ytUI.shortsToTop=false;
+    var sh=$("#yt-shorts",screen);
+    if(sh) sh.scrollTop=0;
+  }
+  if(ytUI.view==="watch"){
+    ytPlayerSyncDOM();
+    if(ytPlayer.playing) ytPlayerStart();
+  }
+  if(ytUI.view==="search"){
+    var input=$("#yt-search-input",screen);
+    if(input&&!ytUI.q) setTimeout(function(){ input.focus(); },60);
+  }
+}
+
+/* ---- 刷新 ---- */
+function ytRefresh(){
+  ensureYoutubeState();
+  if(ytBusy||ytUI.refreshing){ toast("正在刷新，稍等一下"); return; }
+  if(!apiReady()){
+    toast("还没配置 API，NPC 频道暂时没法发视频");
+    return;
+  }
+  ytUI.refreshing=true;
+  if(nav.app==="youtube") renderYoutubeApp(true);
+  var jobs=[];
+  /* 到期的角色自动发布也顺带跑一条（只有用户开过自动发布的频道） */
+  var due=S.youtube.accounts.filter(function(a){
+    var c=ytCharOfAccount(a);
+    return a.ownerType==="char"&&a.autoPost&&c&&!cs(c).blocked
+      &&apiReadyFor(c)&&a.nextAutoAt&&a.nextAutoAt<=Date.now()&&!ytGenBusy[a.id];
+  });
+  if(due.length)
+    jobs.push(ytCharPublish(due[0],{}).catch(function(){return null;}));
+  if(ytSettings().npcEnabled!==false)
+    jobs.push(ytNpcBatch());
+  if(!jobs.length){
+    ytUI.refreshing=false;
+    toast("已是最新");
+    if(nav.app==="youtube") renderYoutubeApp(true);
+    return;
+  }
+  Promise.all(jobs).then(function(results){
+    ytUI.refreshing=false;
+    var npc=results[results.length-1];
+    var parts=[];
+    if(npc&&npc.videos&&npc.videos.length){
+      parts.push(npc.videos.length+" 条新视频");
+      var cc=npc.videos.reduce(function(s,x){return s+(x.comments||0);},0)
+        +(npc.extraComments||0);
+      if(cc) parts.push(cc+" 条新评论");
+    }
+    if(due.length) parts.push("角色频道更新了");
+    if(nav.app==="youtube") renderYoutubeApp(true);
+    toast(parts.length?"已刷新："+parts.join(" · "):"已是最新");
+  }).catch(function(err){
+    ytUI.refreshing=false;
+    if(nav.app==="youtube") renderYoutubeApp(true);
+    showApiError(err);
+  });
+}
+function ytBindPullRefresh(){
+  var sc=$("#yt-scroll",screen),ptr=$("#yt-ptr",screen);
+  if(!sc||!ptr||ytUI.view!=="tab"||ytUI.tab!=="home") return;
+  var startY=0,pulling=false,dist=0;
+  sc.addEventListener("touchstart",function(e){
+    if(sc.scrollTop<=0){ startY=e.touches[0].clientY; pulling=true; dist=0; }
+  },{passive:true});
+  sc.addEventListener("touchmove",function(e){
+    if(!pulling) return;
+    dist=e.touches[0].clientY-startY;
+    if(dist>0&&sc.scrollTop<=0){
+      ptr.style.height=Math.min(64,dist*0.55)+"px";
+      var svg=ptr.querySelector("svg");
+      if(svg) svg.style.transform="rotate("+Math.min(270,dist*2.4)+"deg)";
+    }
+  },{passive:true});
+  sc.addEventListener("touchend",function(){
+    if(!pulling) return;
+    pulling=false;
+    if(dist>78){
+      ptr.classList.add("spin");
+      ptr.style.height="46px";
+      ytRefresh();
+    }else ptr.style.height="0";
+    dist=0;
+  },{passive:true});
+}
+/* ---- 创建 / 发布 ---- */
+function ytCreateSheet(){
+  ensureYoutubeState();
+  var bound=S.youtube.accounts.filter(function(a){
+    return a.ownerType==="char"&&ytAccountAlive(a);
+  });
+  openModal('<h3>创建</h3>'
+    +'<button class="yt-sheet-row" data-yt-sheet="upload">'+YTICONS.upload
+    +'<span>发布视频<small>自己写标题和简介，分镜可以手写或让 AI 补</small></span></button>'
+    +'<button class="yt-sheet-row" data-yt-sheet="upload-short">'+YTICONS.shorts
+    +'<span>发布 Shorts<small>60 秒以内的竖屏短视频</small></span></button>'
+    +(bound.length
+      ?bound.map(function(a){
+        return '<button class="yt-sheet-row" data-yt-sheet="char" data-id="'+a.id+'">'
+          +ytAvatarHTML(a)+'<span>让 '+esc(ytDisplayName(a))+' 发视频'
+          +'<small>@'+esc(a.handle)+' · 按 TA 的人设生成</small></span></button>';
+      }).join("")
+      :'<button class="yt-sheet-row" data-yt-sheet="accounts">'+YTICONS.users
+        +'<span>绑定角色频道<small>绑定后角色能发视频、回评论</small></span></button>')
+    +'<div style="height:8px"></div>');
+  $all("[data-yt-sheet]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var kind=el.getAttribute("data-yt-sheet");
+      var id=el.getAttribute("data-id");
+      closeModal();
+      if(kind==="upload") ytUploadModal(false);
+      else if(kind==="upload-short") ytUploadModal(true);
+      else if(kind==="accounts") ytGo("accounts");
+      else if(kind==="char"){
+        var account=ytAccountById(id);
+        if(account) ytCharPublishFlow(account,false);
+      }
+    });
+  });
+}
+function ytCharPublishFlow(account,isShort){
+  var char=ytCharOfAccount(account);
+  if(!char) return;
+  if(!apiReadyFor(char)){
+    toast("「"+char.name+"」还没有可用的 API，配好接口后才能发视频");
+    return;
+  }
+  toast(ytDisplayName(account)+" 正在拍视频…");
+  ytCharPublish(account,{isShort:!!isShort}).then(function(r){
+    if(!r) return;
+    toast("已发布：《"+r.video.title+"》");
+    if(nav.app==="youtube") renderYoutubeApp(true);
+  }).catch(function(err){ showApiError(err); });
+}
+function ytParseSceneLines(text,durationSec){
+  var scenes=[];
+  String(text||"").split(/\n+/).forEach(function(line){
+    line=line.trim();
+    if(!line) return;
+    var at=null;
+    var m=line.match(/^(\d+):(\d{1,2})\s*/);
+    if(m){ at=Number(m[1])*60+Number(m[2]); line=line.slice(m[0].length); }
+    var parts=line.split(/\s*[|｜]\s*/);
+    scenes.push({at:at,visual:(parts[0]||"").trim(),line:(parts[1]||"").trim()});
+  });
+  scenes.forEach(function(s,i){
+    if(s.at==null) s.at=Math.floor(durationSec*i/Math.max(1,scenes.length));
+  });
+  return scenes;
+}
+function ytUploadModal(isShort){
+  ensureYoutubeState();
+  var me=ytMyAccount();
+  openModal('<h3>'+(isShort?"发布 Shorts":"发布视频")+'</h3>'
+    +'<div class="yt-form">'
+    +'<label>标题</label><input class="field" id="yt-up-title" maxlength="110" placeholder="给视频起个标题">'
+    +'<label>分类</label><select class="field" id="yt-up-cat">'
+    +YT_CATS.map(function(c){return '<option>'+c+'</option>';}).join("")+'</select>'
+    +'<label>简介</label><textarea class="field" id="yt-up-desc" rows="3" '
+    +'placeholder="介绍一下这条视频，可以带 #标签"></textarea>'
+    +(isShort
+      ?'<label>时长（秒）</label><input class="field" id="yt-up-dur" type="number" min="10" max="60" value="35">'
+      :'<label>时长（分钟）</label><input class="field" id="yt-up-dur" type="number" min="1" max="60" value="6">')
+    +'<label>封面大字</label><input class="field" id="yt-up-thumb" maxlength="26" placeholder="留空就用标题">'
+    +'<label>分镜画面（一行一段：分:秒 画面描述 | 台词字幕）</label>'
+    +'<textarea class="field" id="yt-up-scenes" rows="5" '
+    +'placeholder="0:00 对着镜头打招呼，桌上摆着材料 | 今天带大家做这个&#10;1:20 特写手部动作 | 这一步最关键"></textarea>'
+    +'<div style="display:flex;gap:10px;margin-top:14px">'
+    +'<button class="btn-ghost" id="yt-up-ai" style="flex:1">AI 生成分镜</button>'
+    +'<button class="btn-primary" id="yt-up-ok" style="flex:1">发布</button>'
+    +'</div></div><div style="height:6px"></div>');
+  function durSec(){
+    var v=Number($("#yt-up-dur",modalSheet).value)||(isShort?35:6);
+    return isShort?Math.max(10,Math.min(60,v)):Math.max(60,Math.min(3600,v*60));
+  }
+  $("#yt-up-ai",modalSheet).addEventListener("click",function(){
+    var title=$("#yt-up-title",modalSheet).value.trim();
+    if(!title){ toast("先写个标题"); return; }
+    var btn=this;
+    btn.disabled=true; btn.textContent="生成中…";
+    ytGenScenes(title,$("#yt-up-desc",modalSheet).value.trim(),durSec(),isShort)
+    .then(function(data){
+      var scenes=ytNormalizeScenes(data.scenes,durSec());
+      $("#yt-up-scenes",modalSheet).value=scenes.map(function(s){
+        return ytFmtDur(s.at)+" "+s.visual+(s.line?" | "+s.line:"");
+      }).join("\n");
+      if(data.thumbText&&!$("#yt-up-thumb",modalSheet).value.trim())
+        $("#yt-up-thumb",modalSheet).value=String(data.thumbText).slice(0,26);
+      btn.disabled=false; btn.textContent="AI 生成分镜";
+      toast("分镜已生成，可以再改");
+    }).catch(function(err){
+      btn.disabled=false; btn.textContent="AI 生成分镜";
+      showApiError(err);
+    });
+  });
+  $("#yt-up-ok",modalSheet).addEventListener("click",function(){
+    var title=$("#yt-up-title",modalSheet).value.trim();
+    if(!title){ toast("先写个标题"); return; }
+    var desc=$("#yt-up-desc",modalSheet).value.trim();
+    var tags=[];
+    desc.replace(/#([^\s#，。！？、；：,.!?;:]+)/g,function(_,t){
+      if(tags.indexOf(t)<0) tags.push(t);
+      return _;
+    });
+    var durationSec=durSec();
+    var scenes=ytParseSceneLines($("#yt-up-scenes",modalSheet).value,durationSec);
+    if(!scenes.length)
+      scenes=[{at:0,visual:desc||title,line:""}];
+    var video=ytCreateVideo(me,{title:title,desc:desc,
+      category:$("#yt-up-cat",modalSheet).value,tags:tags,
+      durationSec:durationSec,isShort:isShort,
+      thumbText:$("#yt-up-thumb",modalSheet).value.trim(),
+      scenes:scenes,views:0,likesBase:0},{});
+    save();
+    closeModal();
+    toast("已发布");
+    ytOpenVideo(video.id);
+  });
+}
+/* ---- 绑定 / 编辑频道 ---- */
+function ytChannelEditModal(account,char){
+  var isNew=!account;
+  var name=account?ytDisplayName(account):(char?char.name:"");
+  var handle=account?account.handle:ytSuggestHandle(name,char?char.id:"me");
+  openModal('<h3>'+(isNew?"绑定频道":char?"频道设置":"编辑频道")+'</h3>'
+    +'<div class="yt-form">'
+    +'<label>频道名</label><input class="field" id="yt-ch-name" maxlength="40" value="'+esc(name)+'">'
+    +'<label>Handle（@ 后面的英文名）</label><input class="field" id="yt-ch-handle" maxlength="24" value="'+esc(handle)+'">'
+    +'<label>频道简介</label><textarea class="field" id="yt-ch-bio" rows="3" placeholder="介绍一下这个频道">'
+    +esc(account?account.bio:"")+'</textarea>'
+    +(char?'<label>频道风格（发视频时参考）</label>'
+      +'<textarea class="field" id="yt-ch-style" rows="2" placeholder="比如：日常 vlog，口语化，爱整活">'
+      +esc(account?account.style:"")+'</textarea>'
+      +'<label>自动发布</label>'
+      +'<div style="display:flex;align-items:center;gap:12px;padding:4px 0">'
+      +'<span style="flex:1;font-size:14px;color:var(--ink2);line-height:1.55">'
+      +'打开后按间隔自己发视频（调用 API），默认关</span>'
+      +'<button type="button" class="switch'+(account&&account.autoPost?" on":"")+'" id="yt-ch-auto" aria-label="自动发布"></button></div>'
+      +'<label>自动发布间隔</label><select class="field" id="yt-ch-freq">'
+      +[[360,"每 6 小时"],[720,"每 12 小时"],[1440,"每天"],[2880,"每 2 天"],[10080,"每周"]]
+        .map(function(o){
+          return '<option value="'+o[0]+'"'
+            +(account&&account.autoFreqMin===o[0]?" selected":"")+'>'+o[1]+'</option>';
+        }).join("")+'</select>'
+      :"")
+    +'<div style="height:16px"></div>'
+    +'<button class="btn-primary" id="yt-ch-ok" style="margin-bottom:11px">'
+    +(isNew?"创建并绑定":"保存")+'</button>'
+    +(!isNew&&char
+      ?'<button class="btn-ghost" id="yt-ch-unbind" style="margin-bottom:11px;color:var(--danger)">解绑频道</button>'
+      :"")
+    +'<button class="btn-ghost" id="yt-ch-cancel">取消</button>'
+    +'</div>');
+  var autoBtn=$("#yt-ch-auto",modalSheet);
+  if(autoBtn) autoBtn.addEventListener("click",function(){
+    autoBtn.classList.toggle("on");
+  });
+  $("#yt-ch-cancel",modalSheet).addEventListener("click",closeModal);
+  var unbind=$("#yt-ch-unbind",modalSheet);
+  if(unbind) unbind.addEventListener("click",function(){
+    confirmModal("解绑频道","解绑后这个频道和它的视频、评论都会从 YouTube 移除，角色本身不受影响。",
+      "解绑",function(){
+        ytRemoveChar(char.id);
+        save();
+        toast("已解绑");
+        if(nav.app==="youtube") renderYoutubeApp(true);
+      },true);
+  });
+  $("#yt-ch-ok",modalSheet).addEventListener("click",function(){
+    var newName=$("#yt-ch-name",modalSheet).value.trim();
+    var newHandle=$("#yt-ch-handle",modalSheet).value.trim()
+      .replace(/^@/,"").replace(/[^A-Za-z0-9_]/g,"");
+    if(!newName){ toast("频道名不能为空"); return; }
+    if(newHandle.length<3){ toast("Handle 至少 3 个英文字符"); return; }
+    if(ytHandleTaken(newHandle,account?account.id:"")){
+      toast("@"+newHandle+" 已被占用，换一个"); return;
+    }
+    if(isNew){
+      account={id:uid("yta"),ownerType:char?"char":"me",
+        charId:char?char.id:"",name:newName,handle:newHandle,avatar:"",
+        bio:"",style:"",subsBase:char?ytRandInt(120,86000):0,
+        autoPost:false,autoFreqMin:1440,nextAutoAt:0,joinedAt:Date.now()};
+      S.youtube.accounts.push(account);
+    }
+    account.name=newName;
+    account.handle=newHandle;
+    account.bio=$("#yt-ch-bio",modalSheet).value.trim();
+    if(char){
+      account.style=$("#yt-ch-style",modalSheet).value.trim();
+      var wasAuto=account.autoPost;
+      account.autoPost=!!(autoBtn&&autoBtn.classList.contains("on"));
+      account.autoFreqMin=Number($("#yt-ch-freq",modalSheet).value)||1440;
+      if(account.autoPost&&(!wasAuto||!account.nextAutoAt))
+        account.nextAutoAt=Date.now()+account.autoFreqMin*60000;
+    }
+    save();
+    closeModal();
+    toast(isNew?"已绑定 @"+newHandle:"频道资料已保存");
+    if(nav.app==="youtube") renderYoutubeApp(true);
+  });
+}
+function ytSettingsModal(){
+  var st=ytSettings();
+  openModal('<h3>YouTube 设置</h3>'
+    +'<div class="yt-switch-row" style="padding-left:0;padding-right:0">'
+    +'<div class="yt-acct-main"><div class="yt-acct-name">刷新生成 NPC 视频</div>'
+    +'<div class="yt-acct-sub">下拉刷新或点 logo 时，NPC 频道发新视频并同步生成评论（调用 API）</div></div>'
+    +'<button type="button" class="switch'+(st.npcEnabled!==false?" on":"")+'" id="yt-set-npc" aria-label="刷新生成 NPC 视频"></button></div>'
+    +'<div class="yt-switch-row" style="padding-left:0;padding-right:0">'
+    +'<div class="yt-acct-main"><div class="yt-acct-name">通知</div>'
+    +'<div class="yt-acct-sub">订阅频道发新视频、评论与回复提醒</div></div>'
+    +'<button type="button" class="switch'+(st.notify!==false?" on":"")+'" id="yt-set-notify" aria-label="通知"></button></div>'
+    +'<div style="height:10px"></div>'
+    +'<button class="btn-ghost" id="yt-set-close">完成</button>');
+  $("#yt-set-npc",modalSheet).addEventListener("click",function(){
+    st.npcEnabled=st.npcEnabled===false?true:false;
+    this.classList.toggle("on",st.npcEnabled);
+    save();
+  });
+  $("#yt-set-notify",modalSheet).addEventListener("click",function(){
+    st.notify=st.notify===false?true:false;
+    this.classList.toggle("on",st.notify);
+    save();
+  });
+  $("#yt-set-close",modalSheet).addEventListener("click",closeModal);
+}
+function ytVideoMenu(video){
+  var me=ytMyAccount();
+  var saved=S.youtube.saved.indexOf(video.id)>=0;
+  var isMine=me&&video.accountId===me.id;
+  openModal('<h3>'+esc(clipText(video.title,40))+'</h3>'
+    +'<button class="yt-sheet-row" data-yt-menu="save">'+YTICONS.clock
+    +'<span>'+(saved?"移出稍后观看":"保存到稍后观看")+'</span></button>'
+    +'<button class="yt-sheet-row" data-yt-menu="channel">'+YTICONS.users
+    +'<span>打开频道</span></button>'
+    +'<button class="yt-sheet-row" data-yt-menu="share">'+YTICONS.share
+    +'<span>分享</span></button>'
+    +'<button class="yt-sheet-row" data-yt-menu="delete" style="color:var(--danger)">'
+    +YTICONS.trash+'<span>删除视频</span></button>'
+    +'<div style="height:8px"></div>');
+  $all("[data-yt-menu]",modalSheet).forEach(function(el){
+    el.addEventListener("click",function(){
+      var kind=el.getAttribute("data-yt-menu");
+      closeModal();
+      if(kind==="save") ytToggleSave(video.id);
+      else if(kind==="channel") ytGo("channel",{channelId:video.accountId,channelTab:"videos"});
+      else if(kind==="share") ytShareVideo(video);
+      else if(kind==="delete"){
+        confirmModal("删除视频","《"+clipText(video.title,40)+"》和它的评论都会被删除。",
+          "删除",function(){
+            S.youtube.videos=S.youtube.videos.filter(function(v){return v.id!==video.id;});
+            S.youtube.comments=S.youtube.comments.filter(function(c){return c.videoId!==video.id;});
+            S.youtube.history=S.youtube.history.filter(function(h){return h.videoId!==video.id;});
+            S.youtube.saved=S.youtube.saved.filter(function(id){return id!==video.id;});
+            delete S.youtube.liked[video.id];
+            delete S.youtube.disliked[video.id];
+            save();
+            toast("已删除");
+            if(ytUI.view==="watch"&&ytUI.videoId===video.id) ytBack();
+            else if(nav.app==="youtube") renderYoutubeApp(true);
+          },true);
+      }
+    });
+  });
+}
+function ytToggleSave(videoId){
+  ensureYoutubeState();
+  var idx=S.youtube.saved.indexOf(videoId);
+  if(idx>=0){ S.youtube.saved.splice(idx,1); toast("已移出稍后观看"); }
+  else{ S.youtube.saved.unshift(videoId); toast("已保存到稍后观看"); }
+  save();
+  if(nav.app==="youtube") renderYoutubeApp(true);
+}
+/* ---- 与聊天互通：分享卡片、角色订阅、角色认知 ----
+   和 X / 论坛 / 音乐同一套做法：分享进聊天的是结构化卡片，消息正文
+   带标题、频道、简介和分镜节选，角色光看聊天记录就能认出内容；
+   角色也能把自己频道或订阅频道的视频分享回来、在聊天里决定订阅
+   哪个频道。订阅关系就存在 subs 里（from/to 都是频道 id），角色
+   订阅和用户订阅同一张表，订阅数、频道页、通知都现算。
+   身份认知和 X 一样设门：角色默认不知道用户的频道是哪个，用户把
+   自己频道的视频分享给他、或在聊天里告诉他 @handle，他才知道；
+   判定从聊天记录现扫，删掉分享/消息就不再知道（删除即忘）。 */
+function ytSubbedBy(fromId,toId){
+  return !!(S.youtube&&S.youtube.subs.some(function(s){
+    return s.from===fromId&&s.to===toId;
+  }));
+}
+function ytSubscriptionsOf(accountId){
+  if(!S.youtube) return [];
+  return S.youtube.subs.filter(function(s){return s.from===accountId;})
+    .map(function(s){return ytAccountById(s.to);})
+    .filter(function(a){return a&&ytAccountAlive(a);});
+}
+function ytSubscribersOf(accountId){
+  if(!S.youtube) return [];
+  return S.youtube.subs.filter(function(s){return s.to===accountId;})
+    .map(function(s){return ytAccountById(s.from);})
+    .filter(function(a){return a&&ytAccountAlive(a);});
+}
+function ytOwnerCharOf(char){
+  if(!char) return null;
+  return char.isAlt?(ownerCharOf(char)||char):char;
+}
+function ytKnowsMyChannel(char){
+  if(!char||!S.youtube) return false;
+  ensureYoutubeState();
+  var me=ytMyAccount();
+  if(!me) return false;
+  var owner=ytOwnerCharOf(char);
+  var ids=[owner.id];
+  if(char.id!==owner.id) ids.push(char.id);
+  var handle=String(me.handle||"").toLowerCase();
+  function scan(msgs){
+    return (msgs||[]).some(function(m){
+      if(!m||m.role!=="me") return false;
+      if(m.kind==="youtube_share"&&m.ytOwnerType==="me") return true;
+      var t=String(m.text||"");
+      return !!handle&&t.toLowerCase().indexOf("@"+handle)>=0
+        &&/youtube|油管|频道|订阅/i.test(t);
+    });
+  }
+  if(ids.some(function(id){return scan((S.chats||{})[id]);})) return true;
+  return Object.keys(S.groupChats||{}).some(function(gid){
+    var g=groupById(gid);
+    if(!g||(g.memberIds||[]).indexOf(owner.id)<0) return false;
+    return scan(S.groupChats[gid]);
+  });
+}
+function ytShareMessageFields(video){
+  var owner=ytAccountById(video.accountId);
+  var excerpt=(video.scenes||[]).slice(0,4).map(function(sc){
+    var parts=[];
+    if(sc.visual) parts.push(sc.visual);
+    if(sc.line) parts.push("字幕「"+sc.line+"」");
+    return parts.join("，");
+  }).filter(Boolean).join("；");
+  var text="[YouTube 视频分享] 《"+video.title+"》"
+    +(video.isShort?"（Shorts · "+ytFmtDur(video.durationSec)+"）"
+      :"（时长 "+ytFmtDur(video.durationSec)+"）")
+    +"\n频道："+(owner?ytDisplayName(owner):"YouTube")
+    +(owner&&owner.handle?"（@"+owner.handle+"）":"")
+    +(video.desc?"\n简介："+clipText(video.desc,220):"")
+    +(excerpt?"\n内容节选："+clipText(excerpt,420):"");
+  return {text:text,fields:{kind:"youtube_share",ytVideoId:video.id,
+    ytTitle:video.title,ytChannel:owner?ytDisplayName(owner):"",
+    ytHandle:owner?owner.handle||"":"",
+    ytOwnerType:owner?owner.ownerType:"",
+    ytThumbText:video.thumbText||"",ytGrad:video.grad||"",
+    ytDuration:video.durationSec||0,ytIsShort:!!video.isShort}};
+}
+function ytSharePicker(video){
+  ensureYoutubeState();
+  var owner=ytAccountById(video.accountId);
+  var friends=(S.characters||[]).filter(function(c){
+    return isFriendChar(c)&&!cs(c).blocked;
+  });
+  var groups=S.groups||[];
+  var html='<h3>分享视频</h3><p class="m-sub">《'+esc(video.title)+'》'
+    +(owner?' · '+esc(ytDisplayName(owner)):"")+'</p>';
+  if(!friends.length&&!groups.length){
+    html+='<p class="m-sub">还没有好友角色，先去聊天里加好友。</p>';
+  }
+  if(friends.length){
+    html+='<div class="menu-list">'+friends.map(function(c){
+      return '<button class="forum-pick-row" data-ytshare-char="'+c.id+'">'
+        +avatarHTML(displayName(c),chatAvatarOf(c))
+        +'<span class="forum-pick-main"><span class="forum-pick-name">'
+        +esc(displayName(c))+'</span>'
+        +'<span class="forum-pick-sub">发到聊天里聊这个视频</span></span></button>';
+    }).join("")+'</div>';
+  }
+  if(groups.length){
+    html+='<div class="label" style="margin-top:14px">群聊</div><div class="menu-list">'
+      +groups.map(function(g){
+        return '<button class="forum-pick-row" data-ytshare-group="'+g.id+'">'
+          +groupAvatarHTML(g)
+          +'<span class="forum-pick-main"><span class="forum-pick-name">'
+          +esc(groupDisplayName(g))+'</span>'
+          +'<span class="forum-pick-sub">'+(g.memberIds||[]).length
+          +' 位成员</span></span></button>';
+      }).join("")+'</div>';
+  }
+  html+='<button class="btn-ghost" id="ytshare-copy">复制视频信息</button>'
+    +'<button class="btn-ghost" id="ytshare-cancel">取消</button>';
+  openModal(html);
+  $("#ytshare-cancel").addEventListener("click",closeModal);
+  $("#ytshare-copy").addEventListener("click",function(){
+    closeModal(); ytCopyVideoInfo(video);
+  });
+  $all("[data-ytshare-char]").forEach(function(el){
+    el.addEventListener("click",function(){
+      var c=charById(el.getAttribute("data-ytshare-char"));
+      if(!c) return;
+      if(cs(c).blocked){ toast("已拉黑，无法发送消息"); return; }
+      var f=ytShareMessageFields(video);
+      var msg={id:uid("msg"),role:"me",text:f.text,ts:Date.now()};
+      Object.keys(f.fields).forEach(function(k){ msg[k]=f.fields[k]; });
+      appendMyMessage(c,msg);
+      logMemoryEvent({sourceApp:"youtube",charId:c.id,type:"youtube_share",
+        scope:"char",refId:msg.id+"_share",actor:"me",
+        text:userNameFor(c)+" 把 YouTube 视频《"+video.title+"》（频道「"
+          +(owner?ytDisplayName(owner):"")+"」）分享给 "+c.name+" 聊"
+          +(video.desc?"：「"+clipText(video.desc,160)+"」":"")});
+      closeModal();
+      ytPlayerPause(true);
+      openChatRoom(c.id);
+      toast(apiReadyFor(c)
+        ?"视频已分享，点发送让"+displayName(c)+"和你聊聊"
+        :"视频已分享；配置 API 后角色才能回复");
+    });
+  });
+  $all("[data-ytshare-group]").forEach(function(el){
+    el.addEventListener("click",function(){
+      var g=groupById(el.getAttribute("data-ytshare-group"));
+      if(!g) return;
+      var f=ytShareMessageFields(video);
+      var msg={id:uid("msg"),role:"me",text:f.text,ts:Date.now()};
+      Object.keys(f.fields).forEach(function(k){ msg[k]=f.fields[k]; });
+      appendMyGroupMessage(g,msg);
+      (g.memberIds||[]).forEach(function(cid){
+        var mc=charById(cid);
+        if(mc) logMemoryEvent({sourceApp:"youtube",charId:mc.id,
+          type:"youtube_share",scope:"char",refId:msg.id+"@"+mc.id,actor:"me",
+          text:userNameFor(mc)+" 把 YouTube 视频《"+video.title+"》（频道「"
+            +(owner?ytDisplayName(owner):"")+"」）分享到群聊里聊"});
+      });
+      closeModal();
+      ytPlayerPause(true);
+      openGroupRoom(g.id);
+      toast(groupApiReady(g)?"视频已分享到群聊，点发送让成员聊聊"
+        :"视频已分享到群聊；配置 API 后群成员才能回复");
+    });
+  });
+}
+function ytCopyVideoInfo(video){
+  var owner=ytAccountById(video.accountId);
+  var text="《"+video.title+"》— "+(owner?ytDisplayName(owner):"YouTube")
+    +"（小手机 YouTube）";
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      toast("已复制视频信息");
+    }).catch(function(){ toast(text); });
+  }else toast(text);
+}
+function ytShareVideo(video){ ytSharePicker(video); }
+function ytOpenSharedVideo(msg){
+  ensureYoutubeState();
+  var video=ytVideoById(msg.ytVideoId);
+  if(!video){ toast("这个视频已经不在了"); return; }
+  if(nav.app==="youtube"){ ytOpenVideo(video.id); return; }
+  navPushReturn("youtube:watch:"+video.id);
+  nav.app="youtube";
+  navLeaveCleanup("youtube");
+  ytUI.view="tab"; ytUI.tab="home"; ytUI.backStack=[];
+  ytOpenVideo(video.id);
+}
+/* 角色分享候选：自己频道的 + 订阅频道的最新视频，编号只能从这里选 */
+var ytShareSnapshots={};
+function ytShareCandidates(char){
+  if(!char||!S.youtube) return [];
+  ensureYoutubeState();
+  var owner=ytOwnerCharOf(char);
+  var account=ytAccountOfChar(owner.id);
+  if(!account) return [];
+  var seen={},out=[];
+  ytVideosOf(account.id).slice(0,3).forEach(function(v){
+    seen[v.id]=true; out.push(v);
+  });
+  var subIds=ytSubscriptionsOf(account.id).map(function(a){return a.id;});
+  S.youtube.videos.filter(function(v){
+    return subIds.indexOf(v.accountId)>=0&&!seen[v.id]
+      &&ytAccountAlive(ytAccountById(v.accountId));
+  }).sort(function(a,b){return b.ts-a.ts;}).forEach(function(v){
+    if(out.length<6){ seen[v.id]=true; out.push(v); }
+  });
+  return out.slice(0,6);
+}
+function ytShareFormatLine(char){
+  var cands=ytShareCandidates(char);
+  ytShareSnapshots[char.id]=cands;
+  if(!cands.length) return "";
+  var lines=['分享 YouTube 视频：{"type":"youtube_share","video":编号}（想把一个视频分享给'
+    +userNameFor(char)+'一起看或聊聊时，先用一两条文字自然开口，再把这个元素放在数组里，'
+    +"它会以视频卡片的形式发过去。编号只能从下面这些真实存在的视频里选，不要编造视频；"
+    +"不是每轮都要分享，聊到视频或真的觉得好看时才分享。）"];
+  cands.forEach(function(v,i){
+    var a=ytAccountById(v.accountId);
+    lines.push((i+1)+". 《"+v.title+"》"+(a?"（频道「"+ytDisplayName(a)+"」）":"")
+      +(v.desc?"："+clipText(v.desc,60):""));
+  });
+  return lines.join("\n");
+}
+function ytResolveShareItem(char,it){
+  var cands=ytShareSnapshots[char.id]||ytShareCandidates(char);
+  if(typeof it.video==="number") return cands[it.video-1]||null;
+  if(it.videoId){
+    var hit=cands.filter(function(v){return v.id===it.videoId;})[0];
+    if(hit) return hit;
+  }
+  return null;
+}
+/* 角色订阅候选：有视频的真实频道里还没订阅的，按最近更新排。
+   用户的频道混在里面不标注，除非角色已经知道那是对方的。 */
+var ytSubSnapshots={};
+function ytSubscribeCandidates(char){
+  if(!char||!S.youtube) return [];
+  ensureYoutubeState();
+  var owner=ytOwnerCharOf(char);
+  var account=ytAccountOfChar(owner.id);
+  if(!account) return [];
+  return S.youtube.accounts.filter(function(a){
+    return a.id!==account.id&&ytAccountAlive(a)
+      &&!ytSubbedBy(account.id,a.id)
+      &&(ytVideosOf(a.id).length>0||a.ownerType==="char"||a.ownerType==="me");
+  }).sort(function(a,b){
+    var av=ytVideosOf(a.id)[0],bv=ytVideosOf(b.id)[0];
+    return ((bv?bv.ts:0)-(av?av.ts:0))||(ytSubsCount(b)-ytSubsCount(a));
+  }).slice(0,8);
+}
+function ytSubscribeFormatLine(char){
+  var owner=ytOwnerCharOf(char);
+  var account=S.youtube?ytAccountOfChar(owner.id):null;
+  var cands=ytSubscribeCandidates(char);
+  ytSubSnapshots[char.id]=cands;
+  if(!account) return "";
+  var lines=[];
+  if(cands.length){
+    var knows=ytKnowsMyChannel(char);
+    var me=ytMyAccount();
+    lines.push('订阅 YouTube 频道：{"type":"youtube_subscribe","channel":编号}（你真的可以订阅，'
+      +"订阅了对方频道页的订阅者会多一个你，之后它发新视频你也会知道。"
+      +"只有你自己决定现在就订阅时才加，通常放在数组最后；不要只在文字里说订阅了却不加这一条，"
+      +"也不要每轮都订阅。编号只能从下面这些真实频道里选：）");
+    cands.forEach(function(a,i){
+      var latest=ytVideosOf(a.id)[0];
+      lines.push((i+1)+". 「"+ytDisplayName(a)+"」@"+a.handle
+        +(knows&&me&&a.id===me.id?"（这是"+userNameFor(char)+"的频道）":"")
+        +(latest?"，最近发了《"+latest.title+"》":"，还没有发过视频"));
+    });
+  }
+  var subs=ytSubscriptionsOf(account.id);
+  if(subs.length){
+    lines.push("你已经订阅了："+subs.map(function(a){
+      return "「"+ytDisplayName(a)+"」@"+a.handle;
+    }).join("、")
+      +'。想取消订阅某个时用 {"type":"youtube_unsubscribe","handle":"@handle"}，不要只在文字里说取关。');
+  }
+  return lines.join("\n");
+}
+function ytResolveSubscribeItem(char,it){
+  if(!char||!S.youtube) return null;
+  ensureYoutubeState();
+  var owner=ytOwnerCharOf(char);
+  var account=ytAccountOfChar(owner.id);
+  if(!account) return null;
+  var target=null;
+  if(it.type==="youtube_subscribe"&&typeof it.channel==="number"){
+    var cands=ytSubSnapshots[char.id]||ytSubscribeCandidates(char);
+    target=cands[it.channel-1]||null;
+  }else if(it.handle){
+    var h=String(it.handle).replace(/^@/,"").toLowerCase();
+    target=S.youtube.accounts.filter(function(a){
+      return String(a.handle||"").toLowerCase()===h;
+    })[0]||null;
+  }
+  if(!target||target.id===account.id||!ytAccountAlive(target)) return null;
+  if(it.type==="youtube_subscribe"&&ytSubbedBy(account.id,target.id)) return null;
+  if(it.type==="youtube_unsubscribe"&&!ytSubbedBy(account.id,target.id)) return null;
+  return target;
+}
+function ytApplyCharSubscribe(char,accountId,on){
+  if(!char||!S.youtube) return false;
+  ensureYoutubeState();
+  var owner=ytOwnerCharOf(char);
+  var account=ytAccountOfChar(owner.id);
+  var target=ytAccountById(accountId);
+  if(!account||!target||target.id===account.id||cs(owner).blocked) return false;
+  var already=ytSubbedBy(account.id,target.id);
+  if(on===already) return false;
+  if(on) S.youtube.subs.push({from:account.id,to:target.id,ts:Date.now()});
+  else S.youtube.subs=S.youtube.subs.filter(function(s){
+    return !(s.from===account.id&&s.to===target.id);
+  });
+  save();
+  logMemoryEvent({sourceApp:"youtube",charId:owner.id,
+    type:on?"youtube_subscribe":"youtube_unsubscribe",scope:"char",
+    refId:"ytsub_"+account.id+"_"+target.id+"_"+(on?"on":"off")+"_"+Date.now(),
+    actor:owner.id,
+    text:owner.name+(on?" 订阅了":" 取消订阅了")+" YouTube 频道「"
+      +ytDisplayName(target)+"」（@"+target.handle+"）"});
+  var targetChar=ytCharOfAccount(target);
+  if(targetChar){
+    logMemoryEvent({sourceApp:"youtube",charId:targetChar.id,
+      type:on?"youtube_subscriber":"youtube_unsubscriber",scope:"char",
+      refId:"ytsubr_"+account.id+"_"+target.id+"_"+(on?"on":"off")+"_"+Date.now(),
+      actor:owner.id,
+      text:"YouTube 频道「"+ytDisplayName(account)+"」（@"+account.handle+"）"
+        +(on?" 订阅了 ":" 取消订阅了 ")+targetChar.name+" 的频道"});
+  }
+  var me=ytMyAccount();
+  if(on&&me&&target.id===me.id){
+    ytNotify("sub",account.id,"","订阅了你的频道");
+    pushSystemNote(owner,displayName(owner)+" 在 YouTube 订阅了你的频道");
+    if(typeof isViewingRoom==="function"&&isViewingRoom(owner.id)) renderMsgs();
+    else if(nav.app==="chat"&&nav.chatTab==="messages"&&chatAppOnScreen())
+      renderChatApp();
+    if(S.settings.notify) toast(displayName(owner)+" 在 YouTube 订阅了你的频道");
+  }
+  if(nav.app==="youtube") renderYoutubeApp(true);
+  return true;
+}
+/* 聊天提示词里的 YouTube 记录：从频道/订阅/视频/评论的真实数据现拼，
+   和 X 一样逐字为准；删掉的内容自动不在记录里。 */
+function ytPromptBlock(char,mode){
+  if(!char||!S.youtube) return "";
+  ensureYoutubeState();
+  var slim=mode==="slim";
+  var owner=ytOwnerCharOf(char);
+  var account=ytAccountOfChar(owner.id);
+  var me=ytMyAccount();
+  var userName=userNameFor(char);
+  if(!account){
+    if(slim) return "";
+    return "[YouTube] 你还没有 YouTube 频道，也没有订阅过任何频道。"
+      +userName+"分享给你的视频卡片，内容以卡片上的标题、频道、简介和节选为准，"
+      +"没写到的画面和台词不要编造，也不要假装自己看过整条视频。";
+  }
+  var knows=ytKnowsMyChannel(char);
+  var myVideos=ytVideosOf(account.id);
+  var lines=["[你在 YouTube 上的频道] 「"+ytDisplayName(account)+"」@"+account.handle
+    +"，订阅者 "+ytFmtCount(ytSubsCount(account))+"，视频 "+myVideos.length+" 条"];
+  if(me){
+    if(knows){
+      lines[0]+="。"+userName+"的 YouTube 频道是「"+ytDisplayName(me)+"」@"+me.handle
+        +"，你知道这个频道就是"+userName+"本人的"
+        +(ytSubbedBy(account.id,me.id)?"，你已经订阅了它"
+          :ytSubbedBy(me.id,account.id)?"，TA 已经订阅了你的频道，你还没有订阅 TA 的"
+          :"，你们还没有互相关注订阅")+"。";
+    }else{
+      lines[0]+="。你还不知道"+userName+"的 YouTube 频道是哪个，也不要默认某个频道就是 TA 本人的；"
+        +"对方主动告诉你或把自己频道的视频分享给你之后，你才知道。";
+    }
+  }
+  var subs=ytSubscriptionsOf(account.id);
+  lines.push(subs.length
+    ?"你订阅的频道："+subs.slice(0,slim?5:10).map(function(a){
+        return "「"+ytDisplayName(a)+"」@"+a.handle
+          +(knows&&me&&a.id===me.id?"（"+userName+"的）":"");
+      }).join("、")+(subs.length>(slim?5:10)?" 等 "+subs.length+" 个":"")
+    :"你还没有订阅任何频道。");
+  var subscribers=ytSubscribersOf(account.id);
+  if(subscribers.length){
+    lines.push("订阅了你的频道里能看到的账号："
+      +subscribers.slice(0,slim?4:8).map(function(a){
+        if(me&&a.id===me.id)
+          return knows?userName+"的频道「"+ytDisplayName(a)+"」@"+a.handle
+            :"账号「"+ytDisplayName(a)+"」@"+a.handle+"（你不知道这是谁，不要默认是"+userName+"）";
+        return "「"+ytDisplayName(a)+"」@"+a.handle;
+      }).join("、"));
+  }
+  if(myVideos.length){
+    lines.push("你最近发的视频："+myVideos.slice(0,slim?1:3).map(function(v){
+      return "《"+v.title+"》（"+ytFmtCount(v.views)+" 次观看）";
+    }).join("；"));
+  }
+  if(!slim){
+    if(knows&&me){
+      var meVideos=ytVideosOf(me.id);
+      if(meVideos.length) lines.push(userName+"最近发的视频："
+        +meVideos.slice(0,3).map(function(v){return "《"+v.title+"》";}).join("；"));
+    }
+    var events=[];
+    S.youtube.comments.forEach(function(c){
+      var v=ytVideoById(c.videoId);
+      if(!v) return;
+      if(me&&c.accountId===me.id&&v.accountId===account.id){
+        events.push({ts:c.ts,text:(knows?userName:"账号「"+ytDisplayName(me)+"」@"+me.handle)
+          +"在你的视频《"+v.title+"》下评论：「"+clipText(c.text,120)+"」"});
+      }else if(c.accountId===account.id&&v.accountId!==account.id){
+        var va=ytAccountById(v.accountId);
+        events.push({ts:c.ts,text:"你在频道「"+(va?ytDisplayName(va):"")+"」的视频《"
+          +v.title+"》下评论：「"+clipText(c.text,120)+"」"});
+      }
+    });
+    events.sort(function(a,b){return a.ts-b.ts;});
+    events=events.slice(-6);
+    if(events.length) lines.push("[你在 YouTube 上的互动记录 · 真实发生的，照此为准]\n"
+      +events.map(function(e){return "- "+e.text;}).join("\n"));
+    lines.push("聊到 YouTube 相关话题时以上面的记录为准：记录里没有的视频、评论和订阅不要编造，"
+      +"不要假装已经订阅了没订阅的频道，也不要假装看过没看过的视频；"
+      +userName+"分享给你的视频卡片，内容以卡片上的标题、频道、简介和节选为准。"
+      +"这是你自己真实的频道，不要说自己没有 YouTube 账号。");
+  }
+  return lines.join("\n");
+}
+function ytChannelRelationsHTML(account){
+  var subs=ytSubscriptionsOf(account.id);
+  var subscribers=ytSubscribersOf(account.id);
+  function rows(list){
+    return list.map(function(a){
+      return '<button class="yt-acct-row" style="width:100%;text-align:left" '
+        +'data-yt="open-channel" data-id="'+a.id+'">'+ytAvatarHTML(a)
+        +'<span class="yt-acct-main"><span class="yt-acct-name" style="display:block">'
+        +esc(ytDisplayName(a))+'</span>'
+        +'<span class="yt-acct-sub" style="display:block">@'+esc(a.handle)+' · '
+        +ytFmtCount(ytSubsCount(a))+' 位订阅者</span></span></button>';
+    }).join("");
+  }
+  var html="";
+  if(subs.length) html+='<div class="yt-sec-title">订阅了 '+subs.length+' 个频道</div>'+rows(subs);
+  if(subscribers.length) html+='<div class="yt-sec-title">订阅者</div>'+rows(subscribers);
+  return html?'<div style="margin:0 -16px">'+html+'</div>':"";
+}
+
+/* ---- 事件 ---- */
+function ytBindEvents(){
+  var root=$("#ytapp",screen);
+  if(!root) return;
+  ytBindPullRefresh();
+  root.addEventListener("click",function(e){
+    var el=e.target.closest?e.target.closest("[data-yt]"):null;
+    if(!el) return;
+    var act=el.getAttribute("data-yt");
+    var id=el.getAttribute("data-id")||"";
+    ensureYoutubeState();
+    if(act==="tab"){
+      ytPlayerPause(true);
+      ytUI.tab=el.getAttribute("data-tab");
+      ytUI.view="tab";
+      ytUI.backStack=[];
+      renderYoutubeApp(false);
+    }
+    else if(act==="back"){
+      if(ytUI.view==="watch") ytPlayerPause(true);
+      ytBack();
+    }
+    else if(act==="go-desktop"){
+      /* 左上角 logo 回小手机桌面（真机上 home 条隐藏，这是出口）；
+         刷新只留下拉。goApp("desktop") 会清返回栈并停播放 */
+      ytPlayerPause(true);
+      goApp("desktop");
+    }
+    else if(act==="refresh"){
+      /* 在 Shorts 尾页刷新：新条排在最前，刷完回顶部看新的 */
+      if(ytUI.view==="tab"&&ytUI.tab==="shorts") ytUI.shortsToTop=true;
+      ytRefresh();
+    }
+    else if(act==="cat"){
+      ytUI.cat=el.getAttribute("data-cat");
+      renderYoutubeApp(false);
+    }
+    else if(act==="create") ytCreateSheet();
+    else if(act==="open-video") ytOpenVideo(id);
+    else if(act==="open-channel"){
+      if(ytUI.view==="watch") ytPlayerPause(true);
+      ytGo("channel",{channelId:id,channelTab:"videos"});
+    }
+    else if(act==="channel-tab"){
+      ytUI.channelTab=el.getAttribute("data-tab");
+      renderYoutubeApp(true);
+    }
+    else if(act==="open-search") ytGo("search",{q:""});
+    else if(act==="suggest"){
+      ytUI.q=el.getAttribute("data-q")||"";
+      renderYoutubeApp(false);
+      var si=$("#yt-search-input",screen);
+      if(si) si.value=ytUI.q;
+    }
+    else if(act==="open-notifications"){
+      ytGo("notifications");
+      S.youtube.notifications.forEach(function(n){ n.read=true; });
+      save();
+      setTimeout(function(){
+        if(nav.app==="youtube"&&ytUI.view==="notifications") renderYoutubeApp(true);
+      },900);
+    }
+    else if(act==="open-notif"){
+      var n=S.youtube.notifications.filter(function(x){return x.id===id;})[0];
+      if(n){
+        n.read=true; save();
+        if(n.videoId&&ytVideoById(n.videoId)) ytOpenVideo(n.videoId);
+        else if(n.fromAccountId) ytGo("channel",{channelId:n.fromAccountId,channelTab:"videos"});
+      }
+    }
+    else if(act==="open-accounts") ytGo("accounts");
+    else if(act==="open-list") ytGo("list",{listKind:el.getAttribute("data-kind")});
+    else if(act==="bind-char"){
+      var c=charById(id);
+      if(c) ytChannelEditModal(null,c);
+    }
+    else if(act==="edit-char-channel"){
+      var a=ytAccountById(id);
+      if(a) ytChannelEditModal(a,ytCharOfAccount(a));
+    }
+    else if(act==="edit-my-channel") ytChannelEditModal(ytMyAccount(),null);
+    else if(act==="char-publish"){
+      var acct=ytAccountById(id);
+      if(acct) ytCharPublishFlow(acct,false);
+    }
+    else if(act==="yt-settings") ytSettingsModal();
+    else if(act==="toggle-sub"){
+      var me=ytMyAccount();
+      if(!me||id===me.id) return;
+      var subTarget=ytAccountById(id);
+      var subChar=subTarget?ytCharOfAccount(subTarget):null;
+      if(ytIsSubbed(id)){
+        S.youtube.subs=S.youtube.subs.filter(function(s){
+          return !(s.from===me.id&&s.to===id);
+        });
+        toast("已取消订阅");
+        if(subChar) logMemoryEvent({sourceApp:"youtube",charId:subChar.id,
+          type:"youtube_unsubscriber",scope:"char",
+          refId:"ytsubr_"+me.id+"_"+id+"_off_"+Date.now(),actor:"me",
+          text:"YouTube 账号「"+ytDisplayName(me)+"」（@"+me.handle+"）取消订阅了 "
+            +subChar.name+" 的频道"});
+      }else{
+        S.youtube.subs.push({from:me.id,to:id,ts:Date.now()});
+        toast("已订阅，新视频会通知你");
+        if(subChar) logMemoryEvent({sourceApp:"youtube",charId:subChar.id,
+          type:"youtube_subscriber",scope:"char",
+          refId:"ytsubr_"+me.id+"_"+id+"_on_"+Date.now(),actor:"me",
+          text:"YouTube 账号「"+ytDisplayName(me)+"」（@"+me.handle+"）订阅了 "
+            +subChar.name+" 的频道"});
+      }
+      save();
+      renderYoutubeApp(true);
+    }
+    else if(act==="like-video"){
+      if(S.youtube.liked[id]) delete S.youtube.liked[id];
+      else{ S.youtube.liked[id]=true; delete S.youtube.disliked[id]; }
+      save();
+      renderYoutubeApp(true);
+    }
+    else if(act==="dislike-video"){
+      if(S.youtube.disliked[id]) delete S.youtube.disliked[id];
+      else{ S.youtube.disliked[id]=true; delete S.youtube.liked[id]; }
+      save();
+      renderYoutubeApp(true);
+    }
+    else if(act==="save-video") ytToggleSave(id);
+    else if(act==="share-video"){
+      var v=ytVideoById(id);
+      if(v) ytShareVideo(v);
+    }
+    else if(act==="video-menu"){
+      var mv=ytVideoById(id);
+      if(mv) ytVideoMenu(mv);
+    }
+    else if(act==="toggle-play") ytPlayerToggle();
+    else if(act==="seek-to") ytPlayerSeek(Number(el.getAttribute("data-at"))||0);
+    else if(act==="speed"){
+      var speeds=[1,1.25,1.5,2,0.5];
+      var idx=speeds.indexOf(ytPlayer.speed);
+      ytPlayer.speed=speeds[(idx+1)%speeds.length];
+      var sb=$("#yt-speed-btn",screen);
+      if(sb) sb.textContent=ytPlayer.speed===1?"1x":ytPlayer.speed+"x";
+      toast("播放速度 "+ytPlayer.speed+"x");
+    }
+    else if(act==="expand"){
+      ytPlayer.expanded=!ytPlayer.expanded;
+      var player=$("#yt-player",screen);
+      if(player) player.classList.toggle("expanded",ytPlayer.expanded);
+    }
+    else if(act==="toggle-desc"){
+      ytUI.descOpen=!ytUI.descOpen;
+      renderYoutubeApp(true);
+    }
+    else if(act==="gen-comments"){
+      var gv=ytVideoById(id);
+      if(!gv) return;
+      if(ytBusy){ toast("正在生成，稍等一下"); return; }
+      toast("观众正在赶来评论…");
+      ytGenComments(gv,ytRandInt(3,5)).then(function(made){
+        toast(made?"新增 "+made+" 条评论":"没有新评论");
+        if(nav.app==="youtube") renderYoutubeApp(true);
+      }).catch(function(err){ showApiError(err); });
+    }
+    else if(act==="like-comment"){
+      if(S.youtube.likedComments[id]) delete S.youtube.likedComments[id];
+      else S.youtube.likedComments[id]=true;
+      save();
+      renderYoutubeApp(true);
+    }
+    else if(act==="reply-comment"){
+      ytUI.commentReplyTo=id;
+      renderYoutubeApp(true);
+      var ci=$("#yt-comment-input",screen);
+      if(ci) setTimeout(function(){ ci.focus(); },60);
+    }
+    else if(act==="cancel-reply"){
+      ytUI.commentReplyTo="";
+      renderYoutubeApp(true);
+    }
+    else if(act==="delete-comment"){
+      S.youtube.comments=S.youtube.comments.filter(function(c){
+        return c.id!==id&&c.replyToId!==id;
+      });
+      save();
+      renderYoutubeApp(true);
+    }
+    else if(act==="send-comment") ytSendComment();
+    else if(act==="clear-history"){
+      confirmModal("清除观看记录","全部观看记录和播放进度都会被清除。","清除",function(){
+        S.youtube.history=[];
+        save();
+        renderYoutubeApp(true);
+      },true);
+    }
+    else if(act==="remove-history"){
+      S.youtube.history=S.youtube.history.filter(function(h){return h.videoId!==id;});
+      save();
+      renderYoutubeApp(true);
+    }
+  });
+  var seek=$("#yt-seek",root);
+  if(seek){
+    seek.addEventListener("input",function(){
+      var video=ytVideoById(ytPlayer.videoId);
+      ytPlayer.t=Number(seek.value)||0;
+      ytPlayer.ended=video&&ytPlayer.t>=video.durationSec;
+      seek.style.setProperty("--p",(video&&video.durationSec>0
+        ?ytPlayer.t/video.durationSec*100:0)+"%");
+      ytPlayerSyncDOM();
+    });
+    seek.addEventListener("change",function(){ ytPlayerSeek(Number(seek.value)||0); });
+  }
+  var scene=$("#yt-scene",root);
+  if(scene){
+    scene.addEventListener("click",function(){ ytPlayerToggle(); });
+  }
+  var searchInput=$("#yt-search-input",root);
+  if(searchInput){
+    var searchTimer=null;
+    searchInput.addEventListener("input",function(){
+      clearTimeout(searchTimer);
+      var val=searchInput.value;
+      searchTimer=setTimeout(function(){
+        ytUI.q=val;
+        var pos=searchInput.selectionStart;
+        renderYoutubeApp(false);
+        var ni=$("#yt-search-input",screen);
+        if(ni){ ni.focus(); try{ ni.setSelectionRange(pos,pos); }catch(e){} }
+      },260);
+    });
+  }
+  var commentInput=$("#yt-comment-input",root);
+  if(commentInput){
+    commentInput.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"){ ev.preventDefault(); ytSendComment(); }
+    });
+  }
+  /* Shorts 滑到哪条，哪条记观看记录并涨一次观看 */
+  var shorts=$("#yt-shorts",root);
+  if(shorts){
+    var seenShort={};
+    var markShort=function(){
+      var idx=Math.round(shorts.scrollTop/Math.max(1,shorts.clientHeight));
+      var sections=shorts.querySelectorAll("[data-short-id]");
+      var sec=sections[idx];
+      if(!sec) return;
+      var vid=sec.getAttribute("data-short-id");
+      if(seenShort[vid]) return;
+      seenShort[vid]=true;
+      var v=ytVideoById(vid);
+      if(v){
+        v.views=(v.views||0)+1;
+        ytTouchHistory(vid,v.durationSec);
+        save();
+      }
+    };
+    var shortTimer=null;
+    shorts.addEventListener("scroll",function(){
+      clearTimeout(shortTimer);
+      shortTimer=setTimeout(markShort,350);
+    },{passive:true});
+    setTimeout(markShort,400);
+    /* Shorts 字幕也是一次一条：当前这条的台词拆开后逐句轮换，滑到下一条重新开始 */
+    var cueVid="",cueStart=Date.now();
+    var cueTimer=setInterval(function(){
+      if(!document.contains(shorts)){ clearInterval(cueTimer); return; }
+      var idx=Math.round(shorts.scrollTop/Math.max(1,shorts.clientHeight));
+      var sec=shorts.querySelectorAll("[data-short-id]")[idx];
+      if(!sec) return;
+      var vid=sec.getAttribute("data-short-id");
+      if(vid!==cueVid){ cueVid=vid; cueStart=Date.now(); }
+      var el=sec.querySelector(".yt-short-line");
+      var v=ytVideoById(vid);
+      if(!el||!v) return;
+      var cues=ytSubtitleCues((v.scenes[0]||{}).line);
+      if(cues.length<2) return;
+      var cue=cues[Math.floor((Date.now()-cueStart)/2600)%cues.length];
+      if(el.textContent!==cue) el.textContent=cue;
+    },400);
+  }
+}
+function ytSendComment(){
+  ensureYoutubeState();
+  var input=$("#yt-comment-input",screen);
+  var video=ytVideoById(ytUI.videoId);
+  if(!input||!video) return;
+  var text=input.value.trim();
+  if(!text){ toast("先写点什么"); return; }
+  var me=ytMyAccount();
+  var comment=ytCreateComment(me,video,text,{
+    replyToId:ytUI.commentReplyTo||"",likes:0,quiet:true});
+  ytUI.commentReplyTo="";
+  save();
+  renderYoutubeApp(true);
+  toast("评论已发布");
+  /* 频道主可能会回复：角色按人设，NPC 按频道人设；没 API 就不回，不编造 */
+  if(comment&&video.accountId!==me.id&&Math.random()<0.85){
+    setTimeout(function(){
+      ytOwnerReply(video,comment).then(function(reply){
+        if(reply){
+          toast(ytDisplayName(ytAccountById(video.accountId))+" 回复了你的评论");
+          if(nav.app==="youtube") renderYoutubeApp(true);
+        }
+      }).catch(function(){});
+    },1200);
+  }
+}
+
 /* ================= init ================= */
 tickClock();
 loadState().then(function(loaded){
@@ -60907,6 +64002,7 @@ loadState().then(function(loaded){
   setInterval(checkFriendEvents,60000);
   setInterval(checkXAuto,90000);
   setInterval(checkForumAuto,90000);
+  setInterval(checkYoutubeAuto,90000);
   setInterval(checkLianwoAuto,90000);
   setTimeout(checkLianwoAuto,8000);
   setTimeout(checkXAuto,5000);

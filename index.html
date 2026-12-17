@@ -4661,7 +4661,8 @@
   .pk-lock-state svg{width:13px;height:13px}
   .pk-lock-state.open{color:var(--blue)}
   /* 锁屏 */
-  .pk-lock{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:0}
+  .pk-lock{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:0;
+    overscroll-behavior:none;touch-action:none}
   .pk-lock-bg{position:absolute;inset:-40px;background-size:cover;background-position:center;
     filter:blur(38px) saturate(1.15);opacity:.55;pointer-events:none}
   .pk-lock-shade{position:absolute;inset:0;pointer-events:none;
@@ -4669,52 +4670,58 @@
   .pk-lock-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;
     padding:14px 18px 0}
   .pk-lock-top .icon-btn{background:rgba(255,255,255,.82);border-color:transparent;color:#111114}
-  /* 内容比屏幕高时不能用 justify-content:center：溢出会从顶部裁掉
-     日期和大时间且滚不回去。用首尾 auto margin 居中，溢出时
-     auto margin 归零、从顶部正常滚动。 */
+  /* 锁屏固定一屏，不可上下滑动：overflow hidden + touch-action none，
+     头像/键盘尺寸都按 dvh 收缩保证整页塞得下。用首尾 auto margin 居中。
+     锁屏不显示日期时间，给数字键盘留足高度。 */
   .pk-lock-body{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;
-    justify-content:flex-start;padding:10px 26px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    min-height:0;overflow-y:auto;scrollbar-width:none}
+    justify-content:flex-start;padding:6px 20px 10px;
+    min-height:0;overflow:hidden;overscroll-behavior:none;touch-action:none}
   .pk-lock-body>*{flex:none}
-  .pk-lock-body>.pk-lock-clock{margin-top:auto}
+  .pk-lock-body>.pk-lock-avatar{margin-top:auto}
   .pk-lock-body>:last-child{margin-bottom:auto}
-  .pk-lock-body::-webkit-scrollbar{display:none}
-  .pk-lock-avatar{width:88px;height:88px;border-radius:50%;overflow:hidden;flex:none;
+  .pk-lock-avatar{width:clamp(64px,10dvh,88px);height:clamp(64px,10dvh,88px);border-radius:50%;overflow:hidden;flex:none;
     display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;
     color:var(--av-ink);box-shadow:0 14px 34px rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.85)}
   .pk-lock-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-  .pk-lock-name{margin-top:12px;font-size:23px;font-weight:700;color:#fff;
+  .pk-lock-name{margin-top:clamp(8px,1.6dvh,14px);font-size:clamp(22px,3.4dvh,26px);font-weight:700;color:#fff;
     text-shadow:0 2px 14px rgba(0,0,0,.4);text-align:center;max-width:100%;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pk-lock-sub{margin-top:5px;font-size:13.5px;color:rgba(255,255,255,.85);
+  .pk-lock-sub{margin-top:6px;font-size:15px;color:rgba(255,255,255,.85);
     text-shadow:0 1px 8px rgba(0,0,0,.4);text-align:center}
-  .pk-dots{display:flex;gap:14px;margin:18px 0 4px;min-height:14px}
-  .pk-dots i{width:13px;height:13px;border-radius:50%;border:1.8px solid rgba(255,255,255,.9);
+  .pk-dots{display:flex;gap:16px;margin:clamp(10px,2dvh,17px) 0 4px;min-height:15px}
+  .pk-dots i{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
     transition:background .12s,transform .12s}
   .pk-dots i.on{background:#fff;transform:scale(1.12)}
   .pk-dots.shake{animation:pkShake .42s cubic-bezier(.36,.07,.19,.97)}
   @keyframes pkShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
     30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
   @media (prefers-reduced-motion:reduce){.pk-dots.shake{animation:none}}
-  .pk-keypad{display:grid;grid-template-columns:repeat(3,70px);gap:11px 20px;margin-top:12px}
-  .pk-key{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.22);
-    color:#fff;font-size:29px;font-weight:500;display:flex;flex-direction:column;
+  .pk-keypad{--pk-key:clamp(50px,min(20.5vw,8dvh),72px);display:grid;
+    grid-template-columns:repeat(3,var(--pk-key));
+    gap:clamp(8px,1.4dvh,14px) clamp(20px,6vw,27px);margin-top:clamp(8px,1.6dvh,14px)}
+  .pk-key{width:var(--pk-key);height:var(--pk-key);border-radius:50%;
+    background:rgba(255,255,255,.22);
+    color:#fff;font-size:clamp(27px,4.1dvh,33px);font-weight:500;display:flex;flex-direction:column;
     align-items:center;justify-content:center;backdrop-filter:blur(6px);
     -webkit-backdrop-filter:blur(6px);transition:background .12s,transform .12s;line-height:1}
-  .pk-key small{font-size:9.5px;letter-spacing:2.5px;opacity:.75;margin-top:3px;font-weight:600}
+  .pk-key small{font-size:10.5px;letter-spacing:3px;opacity:.75;margin-top:4px;font-weight:600}
   .pk-key:active{background:rgba(255,255,255,.48);transform:scale(.94)}
   .pk-key.ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .pk-key.ghost svg{width:27px;height:27px}
-  .pk-lock-actions{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:320px}
-  .pk-lock-btn{width:100%;min-height:52px;border-radius:999px;background:rgba(255,255,255,.92);
-    color:#111114;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+  .pk-key.ghost svg{width:30px;height:30px}
+  .pk-lock-actions{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:340px}
+  /* 有密码时「问他要密码/密码提示」固定在锁屏底部（键盘下方、Home 条上方），
+     不进可滚动区，免得被键盘挤出屏幕看不到 */
+  .pk-lock-actions.foot{position:relative;z-index:1;margin:0 auto;max-width:380px;
+    padding:2px 20px 0;gap:0}
+  .pk-lock-btn{width:100%;min-height:56px;border-radius:999px;background:rgba(255,255,255,.92);
+    color:#111114;font-size:16.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
   .pk-lock-btn svg{width:17px;height:17px;flex:none}
   .pk-lock-btn:active{transform:scale(.98)}
   .pk-lock-btn:disabled{opacity:.55}
-  .pk-lock-link{color:#fff;font-size:14px;font-weight:500;padding:10px 16px;
+  .pk-lock-link{color:#fff;font-size:15.5px;font-weight:500;padding:12px 18px;
     text-shadow:0 1px 8px rgba(0,0,0,.45)}
   .pk-lock-link:active{opacity:.7}
-  .pk-lock-hint{margin-top:4px;font-size:13.5px;color:rgba(255,255,255,.92);text-align:center;
+  .pk-lock-hint{margin-top:4px;font-size:14.5px;color:rgba(255,255,255,.92);text-align:center;
     line-height:1.65;text-shadow:0 1px 8px rgba(0,0,0,.45);max-width:300px}
   .pk-spin{width:17px;height:17px;flex:none;border-radius:50%;border:2.2px solid currentColor;
     border-top-color:transparent;animation:pkSpin .8s linear infinite;opacity:.85}
@@ -4935,12 +4942,7 @@
 
   /* 角色手机的壁纸 / Dock / 小组件（仿真实手机桌面） */
   .pk-wall{position:absolute;inset:0;pointer-events:none}
-  .pk-lock-clock{text-align:center;color:#fff;margin-bottom:14px;
-    text-shadow:0 2px 16px rgba(0,0,0,.35)}
-  .pk-lock-clock .d{font-size:15px;font-weight:600;opacity:.94}
-  .pk-lock-clock .t{font-size:54px;font-weight:700;line-height:1.15;
-    font-variant-numeric:tabular-nums;letter-spacing:.5px}
-  .pk-lock-avatar.sm{width:68px;height:68px;font-size:26px}
+  .pk-lock-avatar.sm{width:clamp(54px,8.6dvh,78px);height:clamp(54px,8.6dvh,78px);font-size:32px}
   .pk-home-pill{flex:none;width:134px;height:5px;border-radius:3px;
     background:rgba(255,255,255,.85);margin:14px auto
     calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -12580,7 +12582,7 @@ function bindMoments(){
       var cpNow=currentPersona();
       var newCm={id:uid("cmt"),authorType:"me",authorId:"me",text:v,authorName:cpNow.name,authorAvatar:cpNow.avatar};
       m.comments.push(newCm);
-      var cms=m.authorType==="me"?momentMemoryScope(m):{scope:"global",participants:[m.authorId]};
+      var cms=momentCommentMemoryScope(m,newCm);
       logMemoryEvent({sourceApp:"dynamic",charId:m.authorType==="char"?m.authorId:"",
         type:"moment_comment",refId:newCm.id,actor:"me",
         scope:cms.scope,participants:cms.participants,
@@ -12728,18 +12730,219 @@ function momentOwnerId(m){
   var c=charById(m.authorId);
   return c?(c.isAlt?c.ownerCharId:c.id):m.authorId;
 }
-function canCharSeeMoment(m,char){
-  if(!char) return false;
-  /* 自己发的（含小号发的）自己都能看，私人可见也一样 */
-  if(m.authorType==="char"){
-    var ownerId=char.isAlt?char.ownerCharId:char.id;
-    if(momentOwnerId(m)===ownerId) return true;
+/* ---- 角色之间认不认识 ----
+   每个角色都是独立的：默认互不认识。只有三种情况算认识——
+   1) 人设或世界书里写了他们之间认识、有关系（提到对方名字；
+      全局/双方共用的世界书条目要同一句里写明关系，免得一本
+      世界观书里各写各的条目就把所有人串成熟人；写明「不认识」
+      的以不认识为准）；
+   2) 在同一个群聊里都说过话（交流过才算，只在群里没出声不算）；
+   3) 在同一场群线下里一起出场过（番外不算，不进主线关系）。
+   不认识的角色之间动态不串台：公开动态也刷不到、评论也看不到。 */
+function charOwnerIdOf(c){
+  if(!c) return "";
+  if(c.isAlt) return c.ownerCharId||c.id;
+  if(c.isMaskThread) return c.realCharId||c.id;
+  return c.id;
+}
+function charNamesForMatch(owner){
+  var names=[];
+  function add(n){
+    n=String(n||"").trim();
+    if(n.length>=2&&names.indexOf(n)<0) names.push(n);
   }
+  add(owner.name);
+  (S.characters||[]).forEach(function(c){
+    if(c&&c.isAlt&&c.ownerCharId===owner.id) add(c.name);
+  });
+  return names;
+}
+function knowEscapeReg(t){ return String(t||"").replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function mentionNegative(text,name){
+  var n=knowEscapeReg(name);
+  return new RegExp("(不认识|没见过|从未见过|互不相识|素不相识|不知道有|没听说过)[^。\\n；;]{0,16}"+n).test(text)
+    ||new RegExp(n+"[^。\\n；;]{0,16}(不认识|没见过|互不相识|素不相识|是陌生人|只是陌生人)").test(text);
+}
+function mentionState(text,names){
+  text=String(text||"");
+  if(!text) return "";
+  var hit=false;
+  for(var i=0;i<names.length;i++){
+    if(text.indexOf(names[i])<0) continue;
+    if(mentionNegative(text,names[i])) return "no";
+    hit=true;
+  }
+  return hit?"yes":"";
+}
+var KNOW_REL_WORDS=/(认识|朋友|好友|闺蜜|兄弟|姐妹|家人|亲人|哥哥|姐姐|弟弟|妹妹|父亲|母亲|爸爸|妈妈|恋人|情侣|夫妻|丈夫|妻子|男友|女友|男朋友|女朋友|同学|同事|邻居|青梅竹马|发小|室友|师父|师傅|徒弟|老板|下属|敌人|对手|暗恋|喜欢|相爱|关系|伙伴|搭档|队友|同桌|前任|未婚|订婚|结婚|表哥|表姐|表弟|表妹|堂哥|堂姐|堂弟|堂妹|一起长大|从小一起)/;
+function sharedEntryState(text,ownerNames,otherNames){
+  var sentences=String(text||"").split(/[。\n；;！？]/);
+  var state="";
+  for(var i=0;i<sentences.length;i++){
+    var line=sentences[i];
+    var other=otherNames.filter(function(n){return line.indexOf(n)>=0;})[0];
+    if(!other) continue;
+    if(!ownerNames.some(function(n){return line.indexOf(n)>=0;})) continue;
+    if(mentionNegative(line,other)) return "no";
+    if(KNOW_REL_WORDS.test(line)) state="yes";
+  }
+  return state;
+}
+function bookBoundToChar(book,char){
+  var oid=charOwnerIdOf(char);
+  return (book.charIds||[]).indexOf(oid)>=0
+    ||((char.bookIds||[]).indexOf(book.id)>=0);
+}
+function settingMentionState(owner,other){
+  var otherNames=charNamesForMatch(other);
+  if(!otherNames.length) return "";
+  var ownerNames=charNamesForMatch(owner);
+  var personaText=[owner.role,owner.desc,owner.personality,owner.scenario,
+    owner.systemPrompt,owner.example,owner.creatorNotes]
+    .filter(Boolean).join("\n");
+  var state=mentionState(personaText,otherNames);
+  if(state==="no") return "no";
+  var books=[];
+  try{ books=applicableBooks(owner)||[]; }catch(e){}
+  for(var i=0;i<books.length;i++){
+    var book=books[i];
+    var shared=book.scope==="global"||bookBoundToChar(book,other);
+    var entries=book.entries||[];
+    for(var j=0;j<entries.length;j++){
+      var en=entries[j];
+      if(!en||en.enabled===false) continue;
+      var text=[en.title,(en.keys||[]).join("、"),en.content]
+        .filter(Boolean).join("\n");
+      var st=shared?sharedEntryState(text,ownerNames,otherNames)
+        :mentionState(text,otherNames);
+      if(st==="no") return "no";
+      if(st==="yes") state="yes";
+    }
+  }
+  return state;
+}
+function groupInteractionKnow(aId,bId){
+  return (S.groups||[]).some(function(g){
+    var owners=(g.memberIds||[]).map(function(id){
+      var c=charById(id); return c?charOwnerIdOf(c):id;
+    });
+    if(owners.indexOf(aId)<0||owners.indexOf(bId)<0) return false;
+    var spokeA=false,spokeB=false;
+    var msgs=(S.groupChats&&S.groupChats[g.id])||[];
+    for(var i=0;i<msgs.length;i++){
+      var m=msgs[i];
+      if(!m||m.role==="me"||m.role==="system"||!m.charId) continue;
+      var c=charById(m.charId);
+      var oid=c?charOwnerIdOf(c):m.charId;
+      if(oid===aId) spokeA=true;
+      else if(oid===bId) spokeB=true;
+      if(spokeA&&spokeB) return true;
+    }
+    return false;
+  });
+}
+function offlineInteractionKnow(aId,bId){
+  return (S.offlineStories||[]).some(function(st){
+    if(!st||st.sideStory) return false;
+    var owners=(st.charIds||[]).map(function(id){
+      var c=charById(id); return c?charOwnerIdOf(c):id;
+    });
+    if(owners.indexOf(aId)<0||owners.indexOf(bId)<0) return false;
+    return (st.segments||[]).some(function(seg){
+      return seg&&seg.kind==="narration";
+    });
+  });
+}
+function knowSettingSig(owner){
+  var persona=[owner.role,owner.desc,owner.personality,owner.scenario,
+    owner.systemPrompt,owner.example,owner.creatorNotes]
+    .filter(Boolean).join("\n");
+  var h=0;
+  for(var i=0;i<persona.length;i++) h=(h*31+persona.charCodeAt(i))>>>0;
+  var bookSig="";
+  try{
+    bookSig=(applicableBooks(owner)||[]).map(function(b){
+      var n=0;
+      (b.entries||[]).forEach(function(en){
+        n+=String(en&&en.content||"").length+String(en&&en.title||"").length;
+      });
+      return b.id+":"+(b.entries||[]).length+":"+n;
+    }).join(",");
+  }catch(e){}
+  return owner.name+"|"+h+"|"+bookSig;
+}
+function knowInteractionSig(aId,bId){
+  var parts=[];
+  (S.groups||[]).forEach(function(g){
+    var owners=(g.memberIds||[]).map(function(id){
+      var c=charById(id); return c?charOwnerIdOf(c):id;
+    });
+    if(owners.indexOf(aId)>=0&&owners.indexOf(bId)>=0)
+      parts.push("g"+g.id+":"+(((S.groupChats||{})[g.id])||[]).length);
+  });
+  (S.offlineStories||[]).forEach(function(st){
+    if(!st) return;
+    var owners=(st.charIds||[]).map(function(id){
+      var c=charById(id); return c?charOwnerIdOf(c):id;
+    });
+    if(owners.indexOf(aId)>=0&&owners.indexOf(bId)>=0)
+      parts.push("o"+st.id+":"+(st.segments||[]).length);
+  });
+  return parts.join(",");
+}
+var knowPairCache={};
+function charsKnowEachOther(a,b){
+  if(!a||!b) return false;
+  var aId=charOwnerIdOf(a),bId=charOwnerIdOf(b);
+  if(!aId||!bId) return false;
+  if(aId===bId) return true;
+  var aOwner=charById(aId)||a,bOwner=charById(bId)||b;
+  var key=aId<bId?aId+"|"+bId:bId+"|"+aId;
+  var sig=knowSettingSig(aOwner)+"#"+knowSettingSig(bOwner)
+    +"#"+knowInteractionSig(aId,bId);
+  var hit=knowPairCache[key];
+  if(hit&&hit.sig===sig) return hit.val;
+  var val;
+  if(groupInteractionKnow(aId,bId)||offlineInteractionKnow(aId,bId)){
+    val=true;
+  }else{
+    var s1=settingMentionState(aOwner,bOwner);
+    var s2=s1==="no"?"":settingMentionState(bOwner,aOwner);
+    val=s1!=="no"&&s2!=="no"&&(s1==="yes"||s2==="yes");
+  }
+  if(Object.keys(knowPairCache).length>300) knowPairCache={};
+  knowPairCache[key]={sig:sig,val:val};
+  return val;
+}
+function knownOtherChars(char){
+  var oid=charOwnerIdOf(char);
+  var seen={},out=[];
+  (S.characters||[]).forEach(function(c){
+    if(!c||c.isAlt||c.isMaskThread||c.id===oid||seen[c.id]) return;
+    seen[c.id]=true;
+    if(charsKnowEachOther(char,c)) out.push(c);
+  });
+  return out;
+}
+function canCharSeeMoment(m,char){
+  if(!char||!m) return false;
   var vis=momentVisibility(m);
+  if(m.authorType==="char"){
+    /* 自己发的（含小号发的）自己都能看，私人可见也一样 */
+    if(momentOwnerId(m)===charOwnerIdOf(char)) return true;
+    if(vis.type==="private"||vis.type==="user") return false;
+    /* 其他角色的动态：先得认识作者，不认识就算是公开也刷不到 */
+    var author=charById(momentOwnerId(m))||charById(m.authorId);
+    if(!author||!charsKnowEachOther(char,author)) return false;
+    if(vis.type==="public") return true;
+    return vis.friendIds.indexOf(char.id)>=0
+      ||vis.friendIds.indexOf(charOwnerIdOf(char))>=0;
+  }
+  /* 我发的：公开所有好友能看，指定好友只有勾选的能看 */
   if(vis.type==="public") return true;
   if(vis.type==="private"||vis.type==="user") return false;
   return vis.friendIds.indexOf(char.id)>=0
-    ||vis.friendIds.indexOf(char.isAlt?char.ownerCharId:char.id)>=0;
+    ||vis.friendIds.indexOf(charOwnerIdOf(char))>=0;
 }
 /* 动态（朋友圈）真实记录：和 X 块同一套思路——把角色能看到的动态
    原文和时间给全，没有也要明说没有。之前聊天和线下都不带这块，
@@ -12786,6 +12989,19 @@ function momentsPromptBlock(char,mode){
   }else{
     lines.push("你自己还没有发过动态，不要假装发过。");
   }
+  var knownOthers=knownOtherChars(char);
+  if(knownOthers.length){
+    lines.push("你认识的其他角色只有："
+      +knownOthers.map(function(c){return c.name;}).join("、")
+      +"。除此之外，你和其他角色互不认识。");
+  }else{
+    lines.push("你不认识其他任何角色：你们是彼此独立的人。");
+  }
+  lines.push("没在你的人设、世界书里写明关系、也没在群聊或群线下里交流过的角色，"
+    +"你不知道他们是谁，看不到他们的动态和私事，不要假装认识他们，"
+    +"不要提和他们有关的共同经历。对方提起一个你不认识的角色时，按陌生人反应"
+    +"（可以好奇、追问、吃醋，但不要装熟、不要替对方补这个人的事）。"
+    +"你人设里写明的家人朋友不受这条影响。");
   lines.push("聊到动态或朋友圈时以上面记录为准：只能提记录里有的，内容和时间照记录；"
     +"记录里没有的动态、音乐分享、点赞和评论不要编造，也不要把没记录的事说成在朋友圈看到的。");
   return lines.join("\n");
@@ -12794,7 +13010,8 @@ function momentMemoryScope(m){
   var vis=momentVisibility(m);
   if(m.authorType==="char"){
     /* 角色发的：私人可见只有他自己记得；仅我可见是他和我之间的事；
-       公开才进全局记忆，免得他私下发的动态被别的角色当成看过 */
+       公开也只进他自己和认识他的角色的记忆——不认识他的角色刷不到
+       这条动态，就不能记得它，免得角色之间串台 */
     var oid=momentOwnerId(m);
     if(vis.type==="private"||vis.type==="user")
       return {scope:"char",participants:oid?[oid]:[]};
@@ -12807,7 +13024,12 @@ function momentMemoryScope(m){
       });
       return {scope:"char",participants:owners2};
     }
-    return {scope:"global",participants:oid?[oid]:[]};
+    var author=oid?charById(oid):null;
+    var parts=oid?[oid]:[];
+    if(author) knownOtherChars(author).forEach(function(c){
+      if(parts.indexOf(c.id)<0) parts.push(c.id);
+    });
+    return {scope:"char",participants:parts};
   }
   if(vis.type==="private") return {scope:"user",participants:[]};
   if(vis.type==="friends"){
@@ -12820,6 +13042,42 @@ function momentMemoryScope(m){
     return {scope:"char",participants:owners};
   }
   return {scope:"global",participants:m.authorType==="char"?[m.authorId]:[]};
+}
+/* 评论的记忆只归评论者和动态作者（以及本来就能看到这条动态的人）：
+   不认识的角色不能因为一条公开动态的评论就「记得」对方 */
+function momentCommentMemoryScope(m,cm){
+  var parts=momentMemoryScope(m).participants.slice();
+  var ao=momentOwnerId(m);
+  if(ao&&parts.indexOf(ao)<0) parts.push(ao);
+  if(cm&&cm.authorType==="char"){
+    var cc=charById(cm.authorId);
+    var co=cc?charOwnerIdOf(cc):cm.authorId;
+    if(co&&parts.indexOf(co)<0) parts.push(co);
+  }
+  return {scope:"char",participants:parts};
+}
+var momentMemRepairFor=null; /* 按存档对象记，异步读入/导入备份换了 S 就重算 */
+/* 老存档里角色公开动态的记忆是全局的，不认识的角色也能召回。
+   加载后按现在的可见规则重算一次，之后新发的直接按新规则记。 */
+function repairMomentMemoryScopes(){
+  if(!S.memory||!Array.isArray(S.memory.events)||!Array.isArray(S.moments)) return;
+  var byId={},commentMoment={};
+  S.moments.forEach(function(m){
+    byId[m.id]=m;
+    (m.comments||[]).forEach(function(cm){
+      if(cm.id) commentMoment[cm.id]={m:m,cm:cm};
+    });
+  });
+  S.memory.events.forEach(function(e){
+    if(e.type==="moment_post"&&byId[e.refId]){
+      var ms=momentMemoryScope(byId[e.refId]);
+      e.scope=ms.scope; e.participants=ms.participants;
+    }else if(e.type==="moment_comment"&&commentMoment[e.refId]){
+      var hit=commentMoment[e.refId];
+      var cs=momentCommentMemoryScope(hit.m,hit.cm);
+      e.scope=cs.scope; e.participants=cs.participants;
+    }
+  });
 }
 function syncMomentMemoryVisibility(m){
   var ms=momentMemoryScope(m);
@@ -13427,9 +13685,13 @@ function generateMoment(prepared,forcedCharId){
       :"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。")
     +"除最后两行外不要提可见范围和配图，也不要解释，只输出正文和最后两行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 发动态"}).then(function(text){
+  /* 解析一次生成结果：摘出 [可见] 和 [配图]/[不配图] 两行尾巴，
+     并判断是不是被输出额度截断了（尾巴两行都没写到、正文又断在半句，
+     或接口明确报 finish_reason=length） */
+  function parseMomentResult(text,finishReason){
     var raw=String(text||"").trim();
     if(!raw) throw new Error("接口没有返回动态内容，这次不发动态。");
+    var hasTail=/\[可见(?:范围)?\]|\[配图\]|\[不配图\]/.test(raw);
     /* 摘出角色自己决定的配图：[配图] 画面描述 / [不配图]，不进正文 */
     var imgDesc="";
     var imgMatch=raw.match(/\n?\s*\[配图\]\s*[:：]?\s*([^\n]+)\s*$/);
@@ -13457,6 +13719,32 @@ function generateMoment(prepared,forcedCharId){
     }
     var body=raw.replace(/^#+\s*/,"").trim();
     if(!body) throw new Error("接口没有返回动态内容，这次不发动态。");
+    var endsComplete=/[。！？!?…~～」』）)】"”'’]$/.test(body)
+      ||/[\uD83C-\uDBFF][\uDC00-\uDFFF]$/.test(body);
+    return {body:body,imgDesc:imgDesc,imgPrompt:imgPrompt,visType:visType,
+      truncated:!hasTail&&(finishReason==="length"||!endsComplete),
+      cutByLength:finishReason==="length"&&!hasTail};
+  }
+  /* 发动态单独留足输出额度（下限 2000，不被预设/设置里的小额度压住）：
+     正文 60~140 字加最后两行本身不多，但思考型模型的思考也算额度，
+     额度不够时正文写到一半就被切断、尾巴两行也写不到。
+     检测到截断就加大额度重试一次；重试还被额度切断就不发半截的。 */
+  function attemptMoment(budget,isRetry){
+    var finishReason="";
+    return callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,
+      maxTokens:budget,maxTokensFloor:true,
+      onMeta:function(meta){ finishReason=meta.finishReason||""; },
+      usageSource:"动态 · "+displayName(c)+" 发动态"+(isRetry?"（截断重试）":"")
+    }).then(function(text){
+      var parsed=parseMomentResult(text,finishReason);
+      if(parsed.truncated&&!isRetry) return attemptMoment(4000,true);
+      if(parsed.cutByLength)
+        throw new Error("这次动态生成到一半被接口的输出额度截断了，没有发出去，再点一次试试。");
+      return parsed;
+    });
+  }
+  attemptMoment(2000,false).then(function(parsed){
+    var body=parsed.body,imgDesc=parsed.imgDesc,imgPrompt=parsed.imgPrompt,visType=parsed.visType;
     /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
     var newMoment={id:uid("m"),authorType:"char",authorId:c.id,text:body,
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
@@ -13509,23 +13797,25 @@ function charCommentMoment(momentId,btn,prepared){
   var thread="动态正文："+mText
     +((m.images||[]).length?"\n（配图 "+m.images.length+" 张"+(((m.imageDescs||[]).filter(Boolean).length)?"，画面："+(m.imageDescs||[]).filter(Boolean).join("；"):"")+"）":"")
     +"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
-  var built=buildPrompt(c,[{role:"user",text:"（"+userNameFor(c)+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:mText});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 评论"}).then(function(text){
+  var authorName=m.authorType==="me"?userNameFor(c):authorOf(m).name;
+  var built=buildPrompt(c,[{role:"user",text:"（"+authorName+"在动态里发了下面的内容，你能看到这条动态。留一条简短自然的评论，20~60 字，只输出评论正文。）\n"+thread,ts:Date.now()}],{forMoment:true,recallQuery:mText});
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,maxTokens:1000,maxTokensFloor:true,usageSource:"动态 · "+displayName(c)+" 评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
     var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
     m.comments.push(newCm);
     m.likes=(m.likes||0)+1;
+    var cms2=momentCommentMemoryScope(m,newCm);
     logMemoryEvent({sourceApp:"dynamic",charId:c.isAlt?c.ownerCharId:c.id,type:"moment_comment",
-      refId:newCm.id,actor:c.id,scope:"char",
-      participants:[c.isAlt?c.ownerCharId:c.id],
+      refId:newCm.id,actor:c.id,scope:cms2.scope,
+      participants:cms2.participants,
       text:displayName(c)+" 评论了 "+authorOf(m).name+" 的动态："+text.trim()});
     expandedMoments[m.id]=true;
     save(); if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp();
     if(typeof maybeAutoTranslateItems==="function"){
       maybeAutoTranslateItems(c,[newCm],function(){ if(chatAppOnScreen()&&nav.chatTab==="moments") renderChatApp(); },"动态评论");
     }
-    toast(displayName(c)+" 评论了你的动态");
+    toast(displayName(c)+" 评论了"+(m.authorType==="me"?"你":authorOf(m).name)+"的动态");
   }).catch(function(err){ btn.disabled=false; btn.textContent="让好友来评论"; showApiError(err); });
 }
 function charReplyMoment(momentId,btn,prepared){
@@ -13544,7 +13834,7 @@ function charReplyMoment(momentId,btn,prepared){
   var mText=momentText(m);
   var thread="动态正文："+mText+"\n评论："+(m.comments||[]).map(function(cm){return authorOf(cm).name+"："+cm.text;}).join("\n");
   var built=buildPrompt(c,[{role:"user",text:"（这是你在动态里发的内容和收到的评论：\n"+thread+"\n回一条简短自然的评论，20~60 字，只输出评论正文。）",ts:Date.now()}],{forMoment:true,recallQuery:mText});
-  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,usageSource:"动态 · "+displayName(c)+" 回复评论"}).then(function(text){
+  callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,maxTokens:1000,maxTokensFloor:true,usageSource:"动态 · "+displayName(c)+" 回复评论"}).then(function(text){
     if(!String(text||"").trim()) throw new Error("接口没有返回评论内容，这次不发评论。");
     m.comments=m.comments||[];
     var newCm={id:uid("cmt"),authorType:"char",authorId:c.id,text:text.trim()};
@@ -18073,13 +18363,18 @@ function callChatAPIInner(messages,opts){
   var api=opts.api||activeApi();
   if(!api||!api.baseUrl||!api.model) return Promise.reject(new Error("还没配置 API：请先在设置里填 Base URL 和模型，或在聊天设置里给该角色单独配置。"));
   var preset=opts.preset||null;
+  var maxTok=api.maxTokens?api.maxTokens:(opts.maxTokens||(preset&&preset.maxTokens?preset.maxTokens:S.settings.maxTokens));
+  /* maxTokensFloor：本次任务有最低输出需求（如发动态要写完正文和最后两行），
+     预设/设置/单角色接口里的小额度不能把它压到写不完——思考型模型的
+     思考也算进 max_tokens，额度小了正文写到一半就被接口切断 */
+  if(opts.maxTokensFloor&&opts.maxTokens) maxTok=Math.max(maxTok||0,opts.maxTokens);
   var body={
     model:api.model,
     messages:messages,
     stream:!!opts.stream,
     temperature:api.temperature!=null?api.temperature:(opts.temperature!=null?opts.temperature:(preset&&preset.temperature!=null?preset.temperature:S.settings.temperature)),
     top_p:preset&&preset.top_p!=null?preset.top_p:undefined,
-    max_tokens:api.maxTokens?api.maxTokens:(opts.maxTokens||(preset&&preset.maxTokens?preset.maxTokens:S.settings.maxTokens))
+    max_tokens:maxTok
   };
   if(opts.tools&&opts.tools.length){body.tools=opts.tools;body.tool_choice="auto";}
   /* 流式时请接口在最后一块带上 usage，这样记录里是真实 token；
@@ -18163,6 +18458,8 @@ function callChatAPIInner(messages,opts){
   }).then(function(result){
     logUsage({status:"ok",http:httpStatus,usage:usageRaw,outText:outText,
       note:finishReason&&finishReason!=="stop"?("结束原因 "+finishReason):""});
+    /* onMeta：把结束原因交给调用方（如发动态据此判断是不是被额度截断） */
+    if(opts.onMeta) opts.onMeta({finishReason:finishReason});
     return result;
   }).catch(function(err){
     var msg=(err&&err.message)||"";
@@ -25315,6 +25612,10 @@ Object.keys(d.settings).forEach(function(k){ if(m.settings[k]==null) m.settings[
 if(!m.settings.embedding||typeof m.settings.embedding!=="object") m.settings.embedding=d.settings.embedding;
 ["baseUrl","apiKey","model"].forEach(function(k){ if(m.settings.embedding[k]==null) m.settings.embedding[k]="";});
 if(fresh) backfillMemoryEvents();
+if(momentMemRepairFor!==S){
+momentMemRepairFor=S;
+try{ repairMomentMemoryScopes(); }catch(e){}
+}
 }
 function memSettings(){ ensureMemory(); return S.memory.settings;}
 function memMeta(charId){
@@ -25339,18 +25640,20 @@ actor:msg.role==="me"?"me":charId,participants:[charId]});
 });
 (S.moments||[]).forEach(function(mo){
 var author=mo.authorType==="me"?(S.persona&&S.persona.name||"我"):((S.characters||[]).filter(function(x){return x.id===mo.authorId;})[0]||{}).name||"角色";
+var ms0=momentMemoryScope(mo);
 evs.push({id:uid("ev"),charId:mo.authorType==="char"?mo.authorId:"",sourceApp:"dynamic",
 type:"moment_post",ts:mo.ts||Date.now(),
 text:author+" 发了动态："+clipText(momentText(mo),500),
-refId:mo.id,scope:"global",actor:mo.authorType==="me"?"me":mo.authorId,
-participants:mo.authorType==="char"?[mo.authorId]:[]});
+refId:mo.id,scope:ms0.scope,actor:mo.authorType==="me"?"me":mo.authorId,
+participants:ms0.participants});
 (mo.comments||[]).forEach(function(cm,cmi){
 var ca=cm.authorType==="me"?(S.persona&&S.persona.name||"我"):((S.characters||[]).filter(function(x){return x.id===cm.authorId;})[0]||{}).name||"角色";
+var cs0=momentCommentMemoryScope(mo,cm);
 evs.push({id:uid("ev"),charId:cm.authorType==="char"?cm.authorId:(mo.authorType==="char"?mo.authorId:""),
 sourceApp:"dynamic",type:"moment_comment",ts:mo.ts||Date.now(),
 text:ca+" 评论了 "+author+" 的动态："+clipText(cm.text,300),
-refId:cm.id||(mo.id+":"+cmi),scope:"global",actor:cm.authorType==="me"?"me":cm.authorId,
-participants:mo.authorType==="char"?[mo.authorId]:[]});
+refId:cm.id||(mo.id+":"+cmi),scope:cs0.scope,actor:cm.authorType==="me"?"me":cm.authorId,
+participants:cs0.participants});
 });
 });
 evs.sort(function(a,b){return a.ts-b.ts;});
@@ -53883,16 +54186,82 @@ function pkDateLabel(dateStr){
   if(diff===-1) return "昨天 · "+base;
   return base;
 }
+/* 模型给查手机生成内容时不总守 JSON 格式：正文前后带解释、字符串里
+   直接换行、用中文标点分隔字段、用弯引号或单引号，都出现过。这里
+   按平衡括号截出第一个对象/数组，再逐级修复重试，修不好才算失败。 */
+function pkRepairJson(s){
+  var out="",inStr=false,esc=false;
+  for(var i=0;i<s.length;i++){
+    var c=s[i];
+    if(inStr){
+      if(esc){ out+=c; esc=false; continue; }
+      if(c==="\\"){ out+=c; esc=true; continue; }
+      if(c==='"'){ out+=c; inStr=false; continue; }
+      if(c==="\n"){ out+="\\n"; continue; }
+      if(c==="\r"){ out+="\\r"; continue; }
+      if(c==="\t"){ out+="\\t"; continue; }
+      if(c<" "){ continue; }
+      out+=c; continue;
+    }
+    if(c==='"'){ inStr=true; out+=c; continue; }
+    if(c==="，"){ out+=","; continue; }
+    if(c==="："){ out+=":"; continue; }
+    out+=c;
+  }
+  return out.replace(/,\s*([}\]])/g,"$1");
+}
 function pkParseJson(text){
   var t=String(text||"").replace(/```(?:json)?/gi,"").trim();
   var a=t.search(/[\[{]/);
   if(a<0) return null;
+  /* 平衡截取：解释文字里再有括号也不会把切片撑坏 */
+  var depth=0,inStr=false,esc=false,end=-1;
+  for(var i=a;i<t.length;i++){
+    var c=t[i];
+    if(inStr){
+      if(esc) esc=false;
+      else if(c==="\\") esc=true;
+      else if(c==='"') inStr=false;
+      continue;
+    }
+    if(c==='"') inStr=true;
+    else if(c==="{"||c==="[") depth++;
+    else if(c==="}"||c==="]"){
+      depth--;
+      if(depth<=0){ end=i; break; }
+    }
+  }
+  var slices=[];
+  if(end>a) slices.push(t.slice(a,end+1));
   var b=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));
-  if(b<=a) return null;
-  var slice=t.slice(a,b+1);
-  try{ return JSON.parse(slice); }catch(e){}
-  try{ return JSON.parse(slice.replace(/,\s*([}\]])/g,"$1")); }catch(e){}
+  if(b>a&&slices.indexOf(t.slice(a,b+1))<0) slices.push(t.slice(a,b+1));
+  for(var si=0;si<slices.length;si++){
+    var slice=slices[si];
+    var variants=[slice,pkRepairJson(slice)];
+    if(/[“”]/.test(slice))
+      variants.push(pkRepairJson(slice.replace(/[“”]/g,'"')));
+    if(slice.indexOf('"')<0&&slice.indexOf("'")>=0)
+      variants.push(pkRepairJson(slice.replace(/'/g,'"')));
+    for(var vi=0;vi<variants.length;vi++){
+      try{ return JSON.parse(variants[vi]); }catch(e){}
+    }
+  }
   return null;
+}
+/* 密码生成的兜底：模型没守 JSON、直接用一句话说出密码时，
+   把它明说的 4 到 6 位数字抠出来用，不因为格式整段丢弃。
+   只认紧跟在「密码/password/pin」后面或被引号括住的数字，
+   不会误抓正文里的年份日期。 */
+function pkExtractPasswordObj(text){
+  var t=String(text||"");
+  var m=/(?:password|密码|pin)["'”’]?\s*[:：=是为]?\s*[「『【“"'\s]*(\d{4,6})(?!\d)/i.exec(t)
+    ||/["“「](\d{4,6})["”」](?!\d)/.exec(t);
+  if(!m) return null;
+  var hint=/(?:hint|密码提示)["'”’]?\s*[:：]\s*["“「]([^"”」\n]{1,80})["”」]/.exec(t)
+    ||/密码提示\s*[:：]\s*([^\n，。}]{2,60})/.exec(t);
+  var reason=/(?:reason|原因|理由)["'”’]?\s*[:：]\s*["“「]([^"”」\n]{1,160})["”」]/.exec(t);
+  return {password:m[1],hint:hint?hint[1].trim():"",
+    reason:reason?reason[1].trim():""};
 }
 function pkRecentChat(char,n){
   return (S.chats[char.id]||[]).filter(function(m){ return m.role!=="system"; })
@@ -54171,24 +54540,69 @@ function peekGenerate(char,kind){
   var instruction=peekGenInstruction(char,kind,phone);
   var history=pkRecentChat(char,30)
     .concat([{role:"user",text:instruction,ts:Date.now()}]);
+  /* 格式要求完整写进 finalNote（组装的最后一条）：只留一句「只输出
+     JSON」，预设/后置提示词里的聊天格式就会把模型带偏，回成气泡
+     数组或一句人话，内容解析不出来（好友申请判定踩过同一个坑）。
+     这和有没有问过他密码无关：点「看看他的手机」就是让他按人设
+     把密码定下来，问密码是解锁时才用的。 */
+  var pwFormat=kind==="password"
+    ?"password 必须是 4 到 6 位纯数字组成的字符串，不要带字母、空格、"
+      +"日期分隔符，也不要超过 6 位（想用完整日期就只取月日，"
+      +"或年份后两位加月日）。":"";
   var built=buildPrompt(char,history,{
     scene:"peek",
     recallQuery:char.name+" 与 "+userNameFor(char)+" 的关系、最近聊到的事",
-    finalNote:"只输出上面要求的 JSON，不要解释。"});
-  var maxTokens={password:500,contacts:3400,browser:3400,diary:2800,
+    finalNote:"只输出上面要求的 JSON，不要解释。"
+      +"\n[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，"
+      +"这一次只输出任务里要求的那一个 JSON 对象，不要聊天用的 JSON 数组、"
+      +"不要心声 inner、不要气泡分条、不要解释、不要 Markdown 代码块。"
+      +"字符串里不要用英文双引号，引用时用「」；字符串里不要直接换行。"
+      +pwFormat});
+  var maxTokens={password:1200,contacts:3400,browser:3400,diary:2800,
     schedule:2300,music:1700}[kind]||2000;
-  function attempt(n){
-    return callChatAPI(built.messages,{stream:false,api:effectiveApi(char),
+  var kindKey={password:"password",contacts:"contacts",browser:"searches",
+    diary:"entries",schedule:"items",music:"songs"}[kind];
+  function attempt(messages,isRetry){
+    return callChatAPI(messages,{stream:false,api:effectiveApi(char),
       preset:built.preset,temperature:0.9,maxTokens:maxTokens,
       usageSource:"查手机 · "+char.name+" · "+PEEK_GEN_LABEL[kind]})
     .then(function(text){
       var obj=pkParseJson(text);
+      /* 回成聊天数组时，里面若有一项带着本次要的字段就用那一项 */
+      if(Array.isArray(obj)){
+        var hit=obj.filter(function(x){
+          return x&&typeof x==="object"&&kindKey&&x[kindKey]!=null;
+        })[0];
+        if(hit) obj=hit;
+      }
       if(obj&&peekApplyGenerated(char,kind,phone,obj)) return true;
-      if(n<1) return attempt(n+1);
-      throw new Error("这次生成的内容没解析出来，什么都没保存，再试一次。");
+      if(kind==="password"){
+        var ex=pkExtractPasswordObj(text);
+        if(ex&&peekApplyGenerated(char,kind,phone,ex)) return true;
+      }
+      if(!isRetry){
+        /* 解析不出就带上他上一条原话纠正一次：内容保持不变，只重排格式。
+           之前是原样重发同一份提示，模型大概率再错一次同样的格式。 */
+        return attempt(messages.concat([
+          {role:"assistant",content:String(text||"").trim().slice(0,1500)
+            ||"（没有输出）"},
+          {role:"system",content:"[格式纠正] 你上一条没有按要求输出，"
+            +"系统没法解析。内容本身不要变：上一条里已经定好的就保持，"
+            +"还没定的现在按你的人设和上面的任务定。这一次只输出任务里"
+            +"要求的那一个 JSON 对象，不要解释、不要 Markdown 代码块、"
+            +"不要聊天用的 JSON 数组、不要心声。字符串里不要用英文双引号，"
+            +"引用时用「」；字符串里不要直接换行。"+pwFormat}
+        ]),true);
+      }
+      var clean=String(text||"").replace(/\s+/g," ").trim();
+      throw new Error(clean
+        ?"这次生成的内容没解析出来（开头："+clipText(clean,40)
+          +"），什么都没保存，再点一次试试。"
+        :"接口返回了空内容，可能是思考占满了输出额度，"
+          +"什么都没保存，再点一次试试。");
     });
   }
-  return attempt(0).then(function(){
+  return attempt(built.messages,false).then(function(){
     phone.genAt[kind]=Date.now();
     peekUI.busy="";
     save();
@@ -54311,7 +54725,6 @@ function renderPeekLock(){
   var phone=peekPhone(char.id,true);
   var hasPw=!!phone.password;
   var busy=peekUI.busy==="password";
-  var clock=deskClockParts(false,false);
   var dots="";
   if(hasPw){
     dots='<div class="pk-dots" id="pk-dots">'
@@ -54339,7 +54752,7 @@ function renderPeekLock(){
       +(busy?'<span class="pk-spin"></span>正在想他的密码…'
         :ICONS.lock+'看看他的手机')+'</button></div>';
   }else{
-    actions='<div class="pk-lock-actions">';
+    actions='<div class="pk-lock-actions foot">';
     if(peekUI.showHint&&phone.passwordHint)
       actions+='<div class="pk-lock-hint">密码提示：'+esc(phone.passwordHint)+'</div>';
     else if(peekUI.attempts>=2&&phone.passwordHint)
@@ -54354,13 +54767,12 @@ function renderPeekLock(){
     +'<button class="icon-btn back-btn" id="pk-lock-back" aria-label="返回角色列表">'
     +ICONS.back+'</button><span class="head-spacer"></span></div>'
     +'<div class="pk-lock-body">'
-    +'<div class="pk-lock-clock"><div class="d">'+esc(clock.date)+'</div>'
-    +'<div class="t">'+esc(clock.time)+'</div></div>'
     +pkAvatarBigHTML(char,"pk-lock-avatar"+(hasPw?" sm":""))
     +'<div class="pk-lock-name">'+esc(displayName(char))+'</div>'
     +'<div class="pk-lock-sub">'+(hasPw?"输入密码解锁":"他的手机锁着")+'</div>'
-    +dots+keypad+actions
-    +'</div><div class="pk-home-pill" aria-hidden="true"></div></div></div>';
+    +dots+keypad+(hasPw?"":actions)
+    +'</div>'+(hasPw?actions:"")
+    +'<div class="pk-home-pill" aria-hidden="true"></div></div></div>';
   $("#pk-lock-back",screen).addEventListener("click",function(){
     peekUI.view="list"; peekUI.pin=""; renderPeekApp();
   });
@@ -54862,7 +55274,8 @@ function pkScrollBottom(){
 }
 /* 他手机里聊天应用的四页，和我的一样：聊天 / 联系人 / 动态 / 我的。
    动态页是站在他的视角刷：他自己发的全能看到（私人可见的也在这里，
-   带可见标签），我发的只看他能看到的，别人发的只看公开和指定给他的；
+   带可见标签），我发的只看他能看到的，其他角色发的只看他认识的人
+   发的（不认识的角色动态不串台，评论也一样）；
    别人的动态下面不显示可见标签，和我刷动态时一个规矩。 */
 function pkChatGroupsOf(char){
   return (S.groups||[]).filter(function(g){
@@ -54896,7 +55309,14 @@ function pkMomentCardHTML(m,char){
     var vt=momentVisibility(m).type;
     visTag=visTagHTML(m,vt==="user"?"仅"+userNameFor(char)+"可见":"");
   }
-  var comments=(m.comments||[]).map(function(cm){
+  var visibleComments=(m.comments||[]).filter(function(cm){
+    if(cm.authorType==="me") return true;
+    var cc=charById(cm.authorId);
+    if(!cc) return false;
+    if(charOwnerIdOf(cc)===char.id) return true;
+    return charsKnowEachOther(char,cc);
+  });
+  var comments=visibleComments.map(function(cm){
     var ca=authorOf(cm);
     return '<div class="comment"><b>'+esc(ca.name)+'</b>：'+esc(cm.text)
       +(cm.translation?'<div class="auto-trans" style="margin-top:5px"><span class="trans-label">译文 · 简体中文</span>'+esc(cm.translation)+'</div>':"")
@@ -54912,7 +55332,7 @@ function pkMomentCardHTML(m,char){
     +'<span class="pk-act">'+ICONS.heart
     +((m.likes||0)>0?'<span class="like-count">'+m.likes+'</span>':"")+'</span>'
     +'<span class="pk-act">'+ICONS.chat+'讨论'
-    +((m.comments||[]).length?'<span class="like-count">'+m.comments.length+'</span>':"")+'</span>'
+    +(visibleComments.length?'<span class="like-count">'+visibleComments.length+'</span>':"")+'</span>'
     +'<span class="moment-meta"><span class="m-author">'+esc(a.name)+'</span><span>'
     +fmtRelative(m.ts)+'</span></span>'
     +'</div>'
@@ -55088,11 +55508,7 @@ function renderPeekChat(char,phone){
     var feed=(S.moments||[]).filter(function(m){
       return canCharSeeMoment(m,char);
     }).sort(function(a,b){return b.ts-a.ts;});
-    var canGen=momentEligibleChars().some(function(x){return x.id===char.id;});
     body='<div class="pk-feed">'
-      +(canGen?'<button class="pk-gen-btn" data-pk-moment-gen'
-        +(momentGenBusy?" disabled":"")+'>'+ICONS.sparkle
-        +(momentGenBusy?"正在写动态…":"让他发一条动态")+'</button>':"")
       +(feed.length
         ?feed.map(function(m){return pkMomentCardHTML(m,char);}).join("")
         :'<div class="feed-empty">还没有动态</div>')

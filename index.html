@@ -2676,6 +2676,8 @@
     -webkit-user-select:none;-webkit-touch-callout:none;opacity:1;
     transition:transform .38s cubic-bezier(.3,.9,.3,1),opacity .45s ease}
   .float-ball.on{display:flex}
+  /* 首次出现直接落位，不从左上角滑下来（JS 定位后即移除） */
+  .float-ball.no-anim,.float-ball.no-anim svg{transition:none}
   .float-ball svg{width:23px;height:23px;pointer-events:none;transition:transform .38s cubic-bezier(.3,.9,.3,1)}
   .float-ball.tucked{opacity:.45}
   .float-ball.dragging{transition:none;cursor:grabbing;opacity:1}
@@ -10423,10 +10425,19 @@ function floatBallSync(){
   var cur=activeApi();
   ball.setAttribute("aria-label","悬浮球，当前 API 配置「"
     +(cur?cur.name:"未配置")+"」，点按切换配置，拖动可移动");
+  /* 首次出现（新打开/刷新页面、刚在设置里开启、恢复备份后开启）
+     直接落在存好的位置：球默认在左上角且带 transform/opacity
+     过渡，不抑制的话每次打开都会从顶部滑下来再变半透明 */
+  var firstShow=!!fb.on&&!ball.classList.contains("on");
+  if(firstShow) ball.classList.add("no-anim");
   ball.classList.toggle("on",!!fb.on);
   if(!fb.on){ fbClosePanel(true); return; }
-  if(fbDrag) return;
+  if(fbDrag){ ball.classList.remove("no-anim"); return; }
   if(fbPanelOpen) fbApplyOut(); else fbApplyTucked();
+  if(firstShow){
+    void ball.offsetWidth; /* 提交无过渡的位置，再恢复过渡 */
+    ball.classList.remove("no-anim");
+  }
 }
 function fbApiSub(a){
   var host="";

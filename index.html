@@ -719,9 +719,12 @@
   .err-actions button{background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:13.5px;
     border-radius:999px;padding:9px 16px}
   /* rich messages: image / voice / location */
-  .img-msg{display:block;width:min(224px,64vw);text-align:left}
-  .img-msg img{width:100%;max-height:290px;object-fit:cover;border-radius:18px;display:block;background:var(--card2)}
-  .img-cap{display:block;font-size:13px;line-height:1.55;color:var(--ink2);margin-top:7px;word-break:break-word}
+  .img-msg{display:block;width:fit-content;max-width:min(248px,68vw);text-align:left;cursor:zoom-in}
+  .img-msg img{width:auto;height:auto;max-width:100%;max-height:360px;object-fit:contain;
+    border-radius:18px;display:block;background:var(--card2)}
+  .img-cap{display:block;max-width:248px;font-size:13px;line-height:1.55;color:var(--ink2);margin-top:7px;word-break:break-word}
+  .msg.me .img-msg{margin-left:auto}
+  .msg.me .img-msg img{margin-left:auto}
   .msg.me .img-cap{text-align:right}
   .voice-wrap{display:flex;align-items:center;gap:4px;max-width:100%}
   .voice-card{display:flex;align-items:center;gap:10px;min-width:158px;max-width:min(248px,66vw);padding:12px 15px;
@@ -967,10 +970,11 @@
     max-width:calc(100% + 18px);margin:12px -18px 2px 0;padding-right:18px;
     scrollbar-width:none;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
   .moment-images::-webkit-scrollbar{display:none}
-  .moment-images img{flex:none;width:min(82%,330px);aspect-ratio:1/.94;object-fit:cover;border-radius:16px;
-    scroll-snap-align:start;background:var(--card2);display:block}
-  .moment-img-wrap{position:relative;flex:none;width:min(82%,330px);scroll-snap-align:start}
-  .moment-images .moment-img-wrap img{width:100%}
+  .moment-images img{flex:none;width:auto;height:auto;max-width:min(82%,330px);max-height:430px;
+    object-fit:contain;border-radius:16px;scroll-snap-align:start;background:var(--card2);display:block}
+  .moment-img-wrap{position:relative;flex:none;width:fit-content;max-width:min(82%,330px);scroll-snap-align:start}
+  .moment-img-open{display:block;max-width:100%;cursor:zoom-in;border-radius:16px}
+  .moment-images .moment-img-wrap img{max-width:100%}
   .moment-ai-btn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:5px;
     padding:7px 12px;border-radius:999px;background:rgba(17,17,20,.62);color:#fff;
     font-size:12.5px;font-weight:600;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -1110,10 +1114,42 @@
   .menu-list{background:var(--card);border-radius:24px;padding:6px 18px;box-shadow:var(--card-shadow);margin-bottom:12px}
   .menu-list .row{font-size:15.5px}
   .debug-pre{background:var(--card);border-radius:20px;padding:16px;font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:var(--ink2);box-shadow:var(--card-shadow);margin:0 0 14px;font-family:ui-monospace,Menlo,monospace}
-  .toast{position:absolute;left:50%;bottom:110px;transform:translate(-50%,14px);z-index:90;background:var(--ink);color:var(--phone);
+  .toast{position:absolute;left:50%;bottom:110px;transform:translate(-50%,14px);z-index:120;background:var(--ink);color:var(--phone);
     font-size:13.5px;font-weight:500;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;
     white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 10px 28px rgba(0,0,0,.25)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* 聊天 / 动态图片大图查看：全屏黑底，双击或双指放大，放大后拖动看细节 */
+  .img-viewer{position:absolute;inset:0;z-index:98;background:rgba(5,5,8,.97);color:#fff;
+    overflow:hidden;overscroll-behavior:none;animation:imgViewerIn .18s ease}
+  .img-viewer[hidden],.img-viewer [hidden]{display:none!important}
+  @keyframes imgViewerIn{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.img-viewer{animation:none}}
+  .img-viewer-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    overflow:hidden;touch-action:none;cursor:grab}
+  .img-viewer-stage:active{cursor:grabbing}
+  .img-viewer-stage img{max-width:100%;max-height:100%;object-fit:contain;display:block;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none;
+    will-change:transform}
+  .img-viewer-top{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;
+    justify-content:space-between;padding:calc(48px + env(safe-area-inset-top,0px)) 16px 10px;
+    pointer-events:none}
+  .img-viewer-close{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);
+    color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+  .img-viewer-close svg{width:20px;height:20px}
+  .img-viewer-close:active{background:rgba(255,255,255,.3)}
+  .img-viewer-bottom{position:absolute;left:0;right:0;bottom:0;z-index:2;
+    padding:12px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(transparent,rgba(0,0,0,.55));pointer-events:none}
+  .img-viewer-caption{max-width:560px;margin:0 auto 12px;font-size:13.5px;line-height:1.55;
+    color:rgba(255,255,255,.86);text-align:center;word-break:break-word;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .img-viewer-tools{display:flex;justify-content:center;gap:10px;pointer-events:auto}
+  .img-viewer-tools button{min-height:46px;border-radius:999px;padding:0 20px;display:inline-flex;
+    align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}
+  .img-viewer-tools svg{width:19px;height:19px}
+  .img-viewer-reset{background:rgba(255,255,255,.16);color:#fff}
+  .img-viewer-save{background:#fff;color:#111114;min-width:150px}
+  .img-viewer-tools button:active{transform:scale(.97)}
   .hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
   .conv-tags{display:inline-flex;gap:5px;margin-left:7px;vertical-align:2px}
   .conv-tag{font-size:10.5px;font-weight:600;color:var(--ink2);background:var(--card2);border-radius:999px;padding:2px 7px}
@@ -1266,7 +1302,7 @@
   .chat-mini.dragging,.chat-mini.resizing{transition:none}
   .phone.mini-open .modal-wrap{z-index:93}
   .phone.mini-open .msg-banner{z-index:95}
-  .phone.mini-open .toast{z-index:97}
+  .phone.mini-open .toast{z-index:120}
   /* 全屏通话时小窗退到通话界面之下，接听/挂断不被挡；通话缩成
      小窗后聊天小窗恢复置顶 */
   .phone:has(>.call-wrap.on:not(.mini)) .chat-mini{z-index:79}
@@ -1300,8 +1336,8 @@
   .mini-msgs .sys-note{font-size:12px;margin:0 14px 10px}
   .mini-msgs .time-sep{margin:2px 0 10px}
   .mini-msgs .sticker-msg{max-width:96px;max-height:96px}
-  .mini-msgs .img-msg{width:min(190px,100%)}
-  .mini-msgs .img-msg img{max-width:190px;max-height:220px}
+  .mini-msgs .img-msg{max-width:min(190px,100%)}
+  .mini-msgs .img-msg img{max-width:190px;max-height:260px}
   .mini-money{display:flex;align-items:center;gap:9px;text-align:left;
     background:#f59e0b;color:#fff;border-radius:16px;padding:10px 13px;
     font-size:14px;font-weight:600;line-height:1.45;max-width:100%}
@@ -5580,6 +5616,26 @@
     <div class="msg-banner" id="msg-banner" hidden role="button" tabindex="0" aria-label="新消息，点按打开聊天，左滑打开聊天小窗口，右滑关闭"></div>
     <div class="chat-mini" id="chat-mini" hidden role="dialog" aria-label="聊天小窗口"></div>
     <div class="music-mini" id="music-mini"></div>
+    <div class="img-viewer" id="img-viewer" hidden role="dialog" aria-modal="true" aria-label="查看大图">
+      <div class="img-viewer-stage" id="img-viewer-stage">
+        <img id="img-viewer-img" alt="大图" draggable="false">
+      </div>
+      <div class="img-viewer-top">
+        <button type="button" class="img-viewer-close" id="img-viewer-close" aria-label="关闭大图">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>
+        </button>
+      </div>
+      <div class="img-viewer-bottom">
+        <div class="img-viewer-caption" id="img-viewer-caption" hidden></div>
+        <div class="img-viewer-tools">
+          <button type="button" class="img-viewer-reset" id="img-viewer-reset" hidden>还原</button>
+          <button type="button" class="img-viewer-save" id="img-viewer-save">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg>
+            保存图片
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="toast" id="toast"></div>
     <div class="float-ball-backdrop" id="float-ball-backdrop"></div>
     <div class="float-ball-panel" id="float-ball-panel" role="dialog" aria-label="切换 API 配置"></div>
@@ -5682,11 +5738,15 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function uid(p){return (p||"id")+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-function safeImgSrc(v){
+function rawSafeImgSrc(v){
   var t=String(v||"").trim();
-  if(/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(t)) return esc(t);
-  if(/^https:\/\/[^\s"'<>]+$/.test(t)) return esc(t);
+  if(/^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/.test(t)) return t;
+  if(/^https:\/\/[^\s"'<>]+$/.test(t)) return t;
   return "";
+}
+function safeImgSrc(v){
+  var t=rawSafeImgSrc(v);
+  return t?esc(t):"";
 }
 function safeAudioSrc(v){
   var t=String(v||"").trim();
@@ -7077,6 +7137,264 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){toastEl.classList.remove("show");},2300);
 }
+/* ---- 聊天 / 动态图片大图查看与保存 ---- */
+function imageSaveFileName(src,baseName){
+  var ext="jpg";
+  var dm=String(src||"").match(/^data:image\/(png|jpeg|jpg|gif|webp);/i);
+  if(dm) ext=dm[1].toLowerCase()==="jpeg"?"jpg":dm[1].toLowerCase();
+  else{
+    var um=String(src||"").split(/[?#]/)[0].match(/\.(png|jpe?g|gif|webp)$/i);
+    if(um) ext=um[1].toLowerCase()==="jpeg"?"jpg":um[1].toLowerCase();
+  }
+  var base=String(baseName||"小手机图片").replace(/[\\/:*?"<>|]/g,"").trim()||"小手机图片";
+  var d=new Date(),pad=function(n){return ("0"+n).slice(-2);};
+  return base+"-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())
+    +"-"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"."+ext;
+}
+function triggerImageDownload(href,fileName,newTab){
+  var a=document.createElement("a");
+  a.href=href; a.download=fileName;
+  if(newTab){ a.target="_blank"; a.rel="noopener"; }
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function saveImageToDevice(src,baseName){
+  src=rawSafeImgSrc(src);
+  if(!src){ toast("这张图片暂时保存不了"); return Promise.resolve(false); }
+  var fileName=imageSaveFileName(src,baseName);
+  function downloadBlob(blob){
+    var url=URL.createObjectURL(blob);
+    triggerImageDownload(url,fileName,false);
+    setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+    toast("已开始保存图片");
+    return true;
+  }
+  if(src.indexOf("data:image/")===0){
+    var blob=null;
+    try{ blob=dataUrlToBlob(src); }catch(e){}
+    if(blob) return Promise.resolve(downloadBlob(blob));
+    triggerImageDownload(src,fileName,false);
+    toast("已开始保存图片");
+    return Promise.resolve(true);
+  }
+  return fetch(src,{credentials:"omit"}).then(function(res){
+    if(!res.ok) throw new Error("download failed");
+    return res.blob();
+  }).then(function(blob){
+    if(!blob||!blob.size) throw new Error("empty image");
+    return downloadBlob(blob);
+  }).catch(function(){
+    /* 远程图跨域拿不到文件时打开原图，用户可长按保存 */
+    triggerImageDownload(src,fileName,true);
+    toast("已打开原图，长按图片可保存");
+    return false;
+  });
+}
+var imgViewerState={src:"",caption:"",name:"",scale:1,x:0,y:0,
+  pointers:{},pinch:null,lastTap:null,returnFocus:null,saving:false};
+function imgViewerEls(){
+  return {wrap:$("#img-viewer"),stage:$("#img-viewer-stage"),
+    img:$("#img-viewer-img"),caption:$("#img-viewer-caption"),
+    reset:$("#img-viewer-reset"),save:$("#img-viewer-save"),
+    close:$("#img-viewer-close")};
+}
+function clampImgViewerPan(){
+  var els=imgViewerEls(); if(!els.stage||!els.img) return;
+  var rect=els.stage.getBoundingClientRect();
+  var maxX=Math.max(0,(els.img.clientWidth*imgViewerState.scale-rect.width)/2);
+  var maxY=Math.max(0,(els.img.clientHeight*imgViewerState.scale-rect.height)/2);
+  imgViewerState.x=Math.max(-maxX,Math.min(maxX,imgViewerState.x));
+  imgViewerState.y=Math.max(-maxY,Math.min(maxY,imgViewerState.y));
+}
+function applyImgViewerTransform(){
+  var els=imgViewerEls(); if(!els.img) return;
+  if(imgViewerState.scale<=1.01){
+    imgViewerState.scale=1;
+    if(!imgViewerState.draggingY){ imgViewerState.x=0; imgViewerState.y=0; }
+  }else clampImgViewerPan();
+  els.img.style.transform="translate("+imgViewerState.x+"px,"
+    +imgViewerState.y+"px) scale("+imgViewerState.scale+")";
+  if(els.reset) els.reset.hidden=imgViewerState.scale<=1.01
+    &&Math.abs(imgViewerState.x)<1&&Math.abs(imgViewerState.y)<1;
+}
+function resetImgViewerTransform(){
+  imgViewerState.scale=1; imgViewerState.x=0; imgViewerState.y=0;
+  imgViewerState.draggingY=false;
+  var els=imgViewerEls();
+  if(els.wrap) els.wrap.style.background="";
+  applyImgViewerTransform();
+}
+function zoomImgViewerAt(clientX,clientY,nextScale){
+  var els=imgViewerEls(); if(!els.stage) return;
+  var rect=els.stage.getBoundingClientRect();
+  var dx=clientX-(rect.left+rect.width/2);
+  var dy=clientY-(rect.top+rect.height/2);
+  var oldScale=imgViewerState.scale;
+  nextScale=Math.max(1,Math.min(5,nextScale));
+  var qx=(dx-imgViewerState.x)/oldScale;
+  var qy=(dy-imgViewerState.y)/oldScale;
+  imgViewerState.scale=nextScale;
+  imgViewerState.x=dx-nextScale*qx;
+  imgViewerState.y=dy-nextScale*qy;
+  if(nextScale<=1.01){ imgViewerState.x=0; imgViewerState.y=0; }
+  applyImgViewerTransform();
+}
+function openImageViewer(src,caption,name){
+  src=rawSafeImgSrc(src);
+  if(!src) return;
+  var els=imgViewerEls(); if(!els.wrap||!els.img) return;
+  imgViewerState.src=src;
+  imgViewerState.caption=String(caption||"").trim();
+  imgViewerState.name=String(name||"小手机图片");
+  imgViewerState.pointers={}; imgViewerState.pinch=null;
+  imgViewerState.lastTap=null; imgViewerState.saving=false;
+  imgViewerState.returnFocus=document.activeElement;
+  els.img.src=src;
+  els.img.alt=imgViewerState.caption||"大图";
+  if(els.caption){
+    els.caption.textContent=imgViewerState.caption;
+    els.caption.hidden=!imgViewerState.caption;
+  }
+  if(els.save) els.save.disabled=false;
+  els.wrap.hidden=false;
+  resetImgViewerTransform();
+  if(els.close) els.close.focus({preventScroll:true});
+}
+function closeImageViewer(){
+  var els=imgViewerEls(); if(!els.wrap||els.wrap.hidden) return;
+  els.wrap.hidden=true;
+  els.wrap.style.background="";
+  if(els.img) els.img.removeAttribute("src");
+  imgViewerState.src=""; imgViewerState.pointers={};
+  imgViewerState.pinch=null; imgViewerState.draggingY=false;
+  var back=imgViewerState.returnFocus;
+  imgViewerState.returnFocus=null;
+  if(back&&back.focus) back.focus({preventScroll:true});
+}
+(function bindImageViewer(){
+  var els=imgViewerEls();
+  if(!els.wrap||!els.stage||!els.img) return;
+  els.close.addEventListener("click",closeImageViewer);
+  els.img.addEventListener("load",applyImgViewerTransform);
+  els.reset.addEventListener("click",resetImgViewerTransform);
+  els.save.addEventListener("click",function(){
+    if(imgViewerState.saving||!imgViewerState.src) return;
+    imgViewerState.saving=true; els.save.disabled=true;
+    saveImageToDevice(imgViewerState.src,imgViewerState.name).then(function(){
+      imgViewerState.saving=false; els.save.disabled=false;
+    });
+  });
+  els.wrap.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  document.addEventListener("keydown",function(e){
+    if(els.wrap.hidden) return;
+    if(e.key==="Escape"){ e.preventDefault(); closeImageViewer(); }
+    else if(e.key==="+"||e.key==="="){
+      var r=els.stage.getBoundingClientRect();
+      zoomImgViewerAt(r.left+r.width/2,r.top+r.height/2,
+        imgViewerState.scale*1.35);
+    }else if(e.key==="-"){
+      var r2=els.stage.getBoundingClientRect();
+      zoomImgViewerAt(r2.left+r2.width/2,r2.top+r2.height/2,
+        imgViewerState.scale/1.35);
+    }else if(e.key==="0") resetImgViewerTransform();
+  });
+  window.addEventListener("resize",function(){
+    if(!els.wrap.hidden) applyImgViewerTransform();
+  });
+  els.stage.addEventListener("wheel",function(e){
+    e.preventDefault();
+    zoomImgViewerAt(e.clientX,e.clientY,
+      imgViewerState.scale*Math.exp(-e.deltaY*0.0015));
+  },{passive:false});
+  function pointerList(){
+    return Object.keys(imgViewerState.pointers).map(function(id){
+      return imgViewerState.pointers[id];
+    });
+  }
+  function beginPinch(){
+    var pts=pointerList(); if(pts.length<2) return;
+    var dx=pts[1].x-pts[0].x,dy=pts[1].y-pts[0].y;
+    imgViewerState.pinch={dist:Math.max(1,Math.hypot(dx,dy)),
+      midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,
+      scale:imgViewerState.scale,x:imgViewerState.x,y:imgViewerState.y};
+    imgViewerState.draggingY=false;
+  }
+  els.stage.addEventListener("pointerdown",function(e){
+    if(e.pointerType==="mouse"&&e.button!==0) return;
+    els.stage.setPointerCapture(e.pointerId);
+    imgViewerState.pointers[e.pointerId]={id:e.pointerId,x:e.clientX,y:e.clientY,
+      startX:e.clientX,startY:e.clientY,baseX:imgViewerState.x,
+      baseY:imgViewerState.y,downAt:Date.now(),moved:false};
+    if(pointerList().length===2) beginPinch();
+  });
+  els.stage.addEventListener("pointermove",function(e){
+    var p=imgViewerState.pointers[e.pointerId]; if(!p) return;
+    p.x=e.clientX; p.y=e.clientY;
+    if(Math.hypot(p.x-p.startX,p.y-p.startY)>8) p.moved=true;
+    var pts=pointerList();
+    if(pts.length>=2&&imgViewerState.pinch){
+      var pinch=imgViewerState.pinch;
+      var dx=pts[1].x-pts[0].x,dy=pts[1].y-pts[0].y;
+      var dist=Math.max(1,Math.hypot(dx,dy));
+      var midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
+      imgViewerState.scale=Math.max(1,Math.min(5,
+        pinch.scale*dist/pinch.dist));
+      imgViewerState.x=pinch.x+(midX-pinch.midX);
+      imgViewerState.y=pinch.y+(midY-pinch.midY);
+      applyImgViewerTransform();
+      return;
+    }
+    if(pts.length!==1) return;
+    if(imgViewerState.scale>1.01){
+      imgViewerState.x=p.baseX+(p.x-p.startX);
+      imgViewerState.y=p.baseY+(p.y-p.startY);
+      applyImgViewerTransform();
+    }else if(p.moved){
+      imgViewerState.draggingY=true;
+      imgViewerState.x=0; imgViewerState.y=p.y-p.startY;
+      var fade=Math.max(.55,1-Math.abs(imgViewerState.y)/420);
+      els.wrap.style.background="rgba(5,5,8,"+(.97*fade)+")";
+      applyImgViewerTransform();
+    }
+  });
+  function endPointer(e,cancelled){
+    var p=imgViewerState.pointers[e.pointerId]; if(!p) return;
+    delete imgViewerState.pointers[e.pointerId];
+    var pts=pointerList();
+    if(pts.length===1){
+      imgViewerState.pinch=null;
+      pts[0].startX=pts[0].x; pts[0].startY=pts[0].y;
+      pts[0].baseX=imgViewerState.x; pts[0].baseY=imgViewerState.y;
+      pts[0].moved=true;
+      return;
+    }
+    if(pts.length>1){ beginPinch(); return; }
+    imgViewerState.pinch=null;
+    if(imgViewerState.scale<=1.01){
+      var dy=p.y-p.startY;
+      imgViewerState.draggingY=false;
+      els.wrap.style.background="";
+      if(!cancelled&&Math.abs(dy)>100&&Math.abs(dy)>Math.abs(p.x-p.startX)){
+        closeImageViewer(); return;
+      }
+      imgViewerState.x=0; imgViewerState.y=0;
+      applyImgViewerTransform();
+    }
+    if(cancelled||p.moved||Date.now()-p.downAt>380) return;
+    var imgRect=els.img.getBoundingClientRect();
+    var onImage=p.x>=imgRect.left&&p.x<=imgRect.right
+      &&p.y>=imgRect.top&&p.y<=imgRect.bottom;
+    if(!onImage){ closeImageViewer(); return; }
+    var now=Date.now(),last=imgViewerState.lastTap;
+    if(last&&now-last.at<330
+        &&Math.hypot(p.x-last.x,p.y-last.y)<44){
+      imgViewerState.lastTap=null;
+      if(imgViewerState.scale>1.01) resetImgViewerTransform();
+      else zoomImgViewerAt(p.x,p.y,2.5);
+    }else imgViewerState.lastTap={at:now,x:p.x,y:p.y};
+  }
+  els.stage.addEventListener("pointerup",function(e){ endPointer(e,false); });
+  els.stage.addEventListener("pointercancel",function(e){ endPointer(e,true); });
+})();
 /* ---- 顶部新消息横幅 ----
    当前不在这个聊天里（在桌面、别的 app、别的聊天、消息列表）时，
    新消息从顶部滑下一条横幅，停留约 4.5 秒；点按直接跳进对应聊天，
@@ -7476,7 +7794,7 @@ function miniMsgContentHTML(t,m){
   }
   if(m.kind==="image"&&safeImgSrc(m.image)){
     return '<button class="img-msg" data-mini-img="'+esc(m.id)
-      +'" aria-label="图片消息"><img src="'+safeImgSrc(m.image)
+      +'" aria-label="查看图片大图，长按更多操作"><img src="'+safeImgSrc(m.image)
       +'" alt="'+esc(m.caption||"图片消息")+'">'
       +(m.caption?'<span class="img-cap">'+esc(m.caption)+'</span>':"")
       +'</button>';
@@ -7752,14 +8070,7 @@ function bindMiniMsgActions(t){
     el.addEventListener("click",function(){
       var m=miniFindMsg(t,el.getAttribute("data-mini-img"));
       if(!m||!safeImgSrc(m.image)) return;
-      openModal('<h3>图片</h3>'
-        +(m.caption?'<p class="m-sub">'+esc(m.caption)+'</p>':"")
-        +'<div class="gen-preview" style="margin-top:0"><img src="'
-        +safeImgSrc(m.image)+'" alt="'+esc(m.caption||"图片")
-        +'" style="max-height:62dvh"></div>'
-        +'<div style="height:16px"></div>'
-        +'<button class="btn-ghost" id="mini-view-img-close">关闭</button>');
-      $("#mini-view-img-close").addEventListener("click",closeModal);
+      openImageViewer(m.image,m.caption||"","聊天图片");
     });
   });
   $all("[data-mini-loc]",box).forEach(function(el){
@@ -12540,7 +12851,8 @@ function momentsHTML(){
               +' aria-label="用 AI 生成这张配图">'
               +(busy?'<span class="ai-spin"></span>生成中…':ICONS.sparkle+"AI 生图")+'</button>';
           }
-          return '<span class="moment-img-wrap"><img src="'+ss+'" alt="动态配图">'+aiBtn+'</span>';
+          return '<span class="moment-img-wrap"><button type="button" class="moment-img-open" data-moment-view-img="'
+            +m.id+":"+i+'" aria-label="查看动态配图大图"><img src="'+ss+'" alt="动态配图"></button>'+aiBtn+'</span>';
         }).join("")+'</div>'
       : "";
     var vis=momentVisibility(m);
@@ -12617,6 +12929,18 @@ function bindMoments(){
   });
   $("#feed-persona").addEventListener("click",function(){nav.chatTab="me";nav.mePage="home";renderChatApp();});
   $("#feed-settings").addEventListener("click",openMomentSettings);
+  $all("[data-moment-view-img]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var raw=el.getAttribute("data-moment-view-img")||"";
+      var cut=raw.lastIndexOf(":");
+      var m=S.moments.filter(function(x){return x.id===raw.slice(0,cut);})[0];
+      var idx=parseInt(raw.slice(cut+1),10)||0;
+      if(!m||!(m.images||[])[idx]) return;
+      openImageViewer(m.images[idx],
+        ((m.imageDescs||[])[idx]||momentText(m)||"").trim(),
+        authorOf(m).name+"的动态图片");
+    });
+  });
   $all("[data-moment-ai-img]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       var parts=el.getAttribute("data-moment-ai-img").split(":");
@@ -12761,7 +13085,10 @@ function aiGenerateMomentImage(momentId,idx){
   }
   momentAiGenKey=m.id+":"+idx; rerenderMoments();
   var momentChar=m.authorType==="char"?charById(m.authorId):null;
-  generateAiImage(genPrompt,"动态 · AI 配图",{refs:collectFaceRefs(
+  generateAiImage(genPrompt,"动态 · AI 配图",{
+    aspect:(m.imageAspects||[])[idx]||"",
+    aspectHint:desc+" "+momentText(m),defaultAspect:"2:3",
+    refs:collectFaceRefs(
     desc+" "+genPrompt,{char:momentChar,from:momentChar?"char":"user"})}).then(function(src){
     momentAiGenKey="";
     m.images[idx]=src;
@@ -13676,6 +14003,89 @@ function imageApiReady(){
   if(cfg.type==="novelai") return !!(cfg.novelai.token&&cfg.novelai.model);
   return !!(cfg.baseUrl&&cfg.model);
 }
+/* 默认尺寸选「不固定」时，按这张图的构图在常见比例里选：
+   角色发图 / 发动态配图由角色在格式里标 aspect；用户自己描述生图时
+   按描述判断（自拍半身竖图、全身长竖图、风景合照横图、全景宽幅、
+   食物物品方图）。固定尺寸时不走这套，仍用设置里选的那一个。 */
+var IMAGE_ASPECT_RATIOS=["1:1","3:2","2:3","16:9","9:16"];
+var OPENAI_IMAGE_SIZE_BY_ASPECT={"1:1":"1024x1024","3:2":"1536x1024",
+  "2:3":"1024x1536","16:9":"1792x1024","9:16":"1024x1792"};
+var NOVELAI_IMAGE_SIZE_BY_ASPECT={"1:1":"1024x1024","3:2":"1216x832",
+  "2:3":"832x1216","16:9":"1344x768","9:16":"768x1344"};
+function normalizeImageAspect(value){
+  if(typeof value==="number"&&isFinite(value)&&value>0){
+    var best="",bestDiff=Infinity;
+    IMAGE_ASPECT_RATIOS.forEach(function(aspect){
+      var parts=aspect.split(":");
+      var ratio=parseFloat(parts[0])/parseFloat(parts[1]);
+      var diff=Math.abs(Math.log(value/ratio));
+      if(diff<bestDiff){ bestDiff=diff; best=aspect; }
+    });
+    return best;
+  }
+  var text=String(value||"").trim().toLowerCase()
+    .replace(/[×x]/g,":").replace(/\s+/g,"");
+  if(IMAGE_ASPECT_RATIOS.indexOf(text)>=0) return text;
+  var m=text.match(/^(\d+(?:\.\d+)?)[:/](\d+(?:\.\d+)?)$/);
+  if(m) return normalizeImageAspect(parseFloat(m[1])/parseFloat(m[2]));
+  if(/^(square|方图|方形|正方形)$/.test(text)) return "1:1";
+  if(/^(landscape|horizontal|横图|横版|横屏)$/.test(text)) return "3:2";
+  if(/^(wide|widescreen|宽幅|全景)$/.test(text)) return "16:9";
+  if(/^(portrait|vertical|竖图|竖版|竖屏)$/.test(text)) return "2:3";
+  if(/^(tall|longvertical|长竖图|壁纸)$/.test(text)) return "9:16";
+  return "";
+}
+function imageApiSizeIsAuto(){
+  var cfg=ensureImageApi();
+  return cfg.type==="novelai" ? cfg.novelai.size==="auto" : cfg.size==="auto";
+}
+function inferImageAspect(prompt,opts){
+  opts=opts||{};
+  var explicit=normalizeImageAspect(opts.aspect||opts.ratio);
+  if(explicit) return explicit;
+  var text=(String(opts.aspectHint||"")+" "+String(prompt||"")).toLowerCase();
+  var ratioMatch=text.match(/(?:比例|aspect|ratio)\s*[:：]?\s*(1\s*[:/]\s*1|3\s*[:/]\s*2|2\s*[:/]\s*3|16\s*[:/]\s*9|9\s*[:/]\s*16)/);
+  if(ratioMatch) return normalizeImageAspect(ratioMatch[1]);
+  if(/方图|方形构图|正方形|\bsquare\b/.test(text)) return "1:1";
+  if(/横屏|横版|横图|横构图|landscape orientation|horizontal/.test(text))
+    return /全景|宽幅|电影|panorama|wide/.test(text)?"16:9":"3:2";
+  if(/竖屏|竖版|竖图|竖构图|vertical|portrait orientation/.test(text))
+    return /壁纸|屏保|全屏|长图|wallpaper/.test(text)?"9:16":"2:3";
+  var scores={"1:1":0,"3:2":0,"2:3":0,"16:9":0,"9:16":0};
+  function add(aspect,points,pattern){
+    if(pattern.test(text)) scores[aspect]+=points;
+  }
+  add("16:9",6,/全景|panorama|panoramic|广角|远景|地平线|天际线|海平面|大合照|多人合照|wide shot|establishing shot|电影感|宽幅/);
+  add("3:2",4,/风景|街道|建筑|海边|海滩|湖边|山景|森林|天空|晚霞|日落|夜景|城市|校园|公园|庭院|室内|房间|客厅|桌面|餐桌|工作台|合照|并肩|并排|两个人|两人|landscape|scenery|street|cityscape|interior|two people|group photo/);
+  add("9:16",6,/全身|从头到脚|full[ -]?body|壁纸|屏保|wallpaper|高楼|摩天楼|瀑布|楼梯|长裙|站姿|tall building|waterfall/);
+  add("2:3",5,/自拍|selfie|肖像|半身|近照|人物|穿搭|ootd|对镜|镜子前|portrait|upper body/);
+  add("1:1",4,/食物|美食|蛋糕|咖啡|餐盘|静物|物品|产品|特写|花束|宠物|头像|图标|logo|food|coffee|cake|still life|product|close[ -]?up/);
+  var people=Array.isArray(opts.people)?opts.people:[];
+  if(people.indexOf("char")>=0&&people.indexOf("user")>=0) scores["3:2"]+=6;
+  else if(people.length===1) scores["2:3"]+=3;
+  var refCount=(opts.refs||[]).length;
+  if(refCount>=2) scores["3:2"]+=4;
+  else if(refCount===1) scores["2:3"]+=2;
+  var priority=["2:3","3:2","1:1","9:16","16:9"],best="",bestScore=0;
+  priority.forEach(function(aspect){
+    if(scores[aspect]>bestScore){ bestScore=scores[aspect]; best=aspect; }
+  });
+  return best||normalizeImageAspect(opts.defaultAspect)||"3:2";
+}
+function resolveImageApiSize(prompt,opts,isNovelAi){
+  var cfg=ensureImageApi();
+  var configured=isNovelAi?(cfg.novelai.size||"832x1216"):(cfg.size||"1024x1024");
+  if(configured!=="auto")
+    return {size:configured,aspect:"",auto:false};
+  var aspect=inferImageAspect(prompt,opts);
+  var size=(isNovelAi?NOVELAI_IMAGE_SIZE_BY_ASPECT
+    :OPENAI_IMAGE_SIZE_BY_ASPECT)[aspect];
+  return {size:size,aspect:aspect,auto:true};
+}
+function imageSizeUsageNote(resolved){
+  return "尺寸 "+resolved.size
+    +(resolved.auto?" · 不固定（"+resolved.aspect+"）":"");
+}
 /* NovelAI 返回 zip（里面是 PNG），浏览器端自己解：读中央目录找图片条目，
    deflate 用 DecompressionStream 解压。接口若直接回 PNG/JPEG 也认。 */
 function novelAiExtractImage(buf){
@@ -13745,7 +14155,8 @@ function generateNovelAiImage(prompt,usageSource,opts){
   if(!nai.token||!nai.model){
     return Promise.reject(new Error("还没配置 NovelAI：先去「设置 · 图片 API 连接」填 token。"));
   }
-  var wh=String(nai.size||"832x1216").split("x");
+  var resolvedSize=resolveImageApiSize(prompt,opts,true);
+  var wh=String(resolvedSize.size||"832x1216").split("x");
   var width=Math.min(2048,Math.max(64,parseInt(wh[0],10)||832));
   var height=Math.min(2048,Math.max(64,parseInt(wh[1],10)||1216));
   var seed=parseInt(nai.seed,10);
@@ -13776,7 +14187,7 @@ function generateNovelAiImage(prompt,usageSource,opts){
   var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
     model:nai.model,api:"NovelAI",base:base,
     inChars:String(prompt||"").length,estimate:false,
-    note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步"+lockNote});
+    note:imageSizeUsageNote(resolvedSize)+" · "+nai.steps+" 步"+lockNote});
   var http=null;
   /* 锁脸参考图：V4.5 用精确参考（director reference，type=character，
      strength=参考强度，secondary=1-人脸还原）；其他模型先把参考图
@@ -13855,7 +14266,7 @@ function generateNovelAiImage(prompt,usageSource,opts){
     });
   }).then(function(src){
     logUsage({status:"ok",http:http,
-      note:"尺寸 "+width+"x"+height+" · "+nai.steps+" 步 · 种子 "+seed+lockNote});
+      note:imageSizeUsageNote(resolvedSize)+" · "+nai.steps+" 步 · 种子 "+seed+lockNote});
     return src;
   }).catch(function(err){
     var out=err;
@@ -13882,10 +14293,11 @@ function generateAiImage(prompt,usageSource,opts){
   if(!cfg.baseUrl||!cfg.model){
     return Promise.reject(new Error("还没配置图片 API：先去「设置 · 图片 API 连接」填 Base URL 和模型。"));
   }
+  var resolvedSize=resolveImageApiSize(prompt,opts,false);
   var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
     model:cfg.model,api:"图片 API",base:cfg.baseUrl,
     inChars:String(prompt||"").length,estimate:false,
-    note:"尺寸 "+(cfg.size||"1024x1024")+lockNote});
+    note:imageSizeUsageNote(resolvedSize)+lockNote});
   var imgHttp=null,imgUsage=null,imgRetried=false;
   /* 带锁脸参考图走 /images/edits（多图参考）；不带参考图仍走
      /images/generations。edits 被拒时不退回普通生图——那等于没锁脸。 */
@@ -13898,7 +14310,7 @@ function generateAiImage(prompt,usageSource,opts){
       form.append("model",cfg.model);
       form.append("prompt",prompt);
       form.append("n","1");
-      form.append("size",cfg.size||"1024x1024");
+      form.append("size",resolvedSize.size);
       refBlobs.forEach(function(b,i){
         form.append(imgField||"image[]",b,
           "ref"+(i+1)+(/png/.test(b.type)?".png":".jpg"));
@@ -13906,7 +14318,7 @@ function generateAiImage(prompt,usageSource,opts){
       url=normalizeBase(cfg.baseUrl)+"/images/edits";
       body=form;
     }else{
-      var json={model:cfg.model,prompt:prompt,n:1,size:cfg.size||"1024x1024"};
+      var json={model:cfg.model,prompt:prompt,n:1,size:resolvedSize.size};
       if(withFormat) json.response_format="b64_json";
       headers["Content-Type"]="application/json";
       url=normalizeBase(cfg.baseUrl)+"/images/generations";
@@ -13959,7 +14371,7 @@ function generateAiImage(prompt,usageSource,opts){
     throw new Error("图片接口返回里没有可用的图片数据。");
   }).then(function(src){
     logUsage({status:"ok",http:imgHttp,usage:imgUsage,
-      note:"尺寸 "+(cfg.size||"1024x1024")+lockNote+(imgRetried?" · 首次请求被拒后已自动重试":"")});
+      note:imageSizeUsageNote(resolvedSize)+lockNote+(imgRetried?" · 首次请求被拒后已自动重试":"")});
     return src;
   }).catch(function(err){
     logUsage({status:apiUsageErrorStatus(err),
@@ -14056,7 +14468,7 @@ function openComposeMoment(){
       return;
     }
     state.generating=true; render();
-    generateAiImage(desc,"动态 · AI 配图",{refs:collectFaceRefs(desc,{from:"user"})}).then(function(src){
+    generateAiImage(desc,"动态 · AI 配图",{aspectHint:desc,defaultAspect:"2:3",refs:collectFaceRefs(desc,{from:"user"})}).then(function(src){
       state.generating=false;
       if(addImage(src,"ai",desc)){ state.showText=false; toast("图片已生成并加入配图"); }
       render();
@@ -14193,6 +14605,9 @@ function generateMoment(prepared,forcedCharId){
   }
   momentGenBusy=true;
   toast(displayName(c)+" 正在写动态…");
+  var momentAspectTask=(imageApiReady()&&imageApiSizeIsAuto())
+    ?"配图比例也由你按构图选，在 [配图] 那一行最后加 [比例] 2:3（从 1:1、3:2、2:3、16:9、9:16 里选：自拍半身 2:3，全身竖构图 9:16，风景合照 3:2，远景全景 16:9，食物物品特写 1:1，不要总选同一个）。"
+    :"";
   var momentTask=c.isAlt
     ? "（你现在用小号「"+c.name+"」的身份发一条动态：表面身份是「"+(c.role||"陌生人")+"」，内容要符合这个小号的对外人设，不要暴露大号身份，也不要提只有大号才知道的细节。"
     : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
@@ -14207,6 +14622,7 @@ function generateMoment(prepared,forcedCharId){
     +(imageApiReady()&&imageApiIsNovelAi()
       ?"如果配图，最后一行单独写：[配图] 中文画面描述（20~60 字，写清主体、环境、光线和氛围；自拍写清你的外貌状态、穿着和姿势） ||| English comma-separated image tags for the same scene (who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle; only what is visible, no thoughts or dialogue)。如果不配图，最后一行单独写：[不配图]。"
       :"如果配图，最后一行单独写：[配图] 画面描述（20~60 字，写清主体、环境、光线和氛围；如果是自拍，写清你的外貌状态、穿着和姿势）。如果不配图，最后一行单独写：[不配图]。")
+    +momentAspectTask
     +"除最后两行外不要提可见范围和配图，也不要解释，只输出正文和最后两行。）";
   var built=buildPrompt(c,[{role:"user",text:momentTask,ts:Date.now()}],{forMoment:true,recallQuery:c.name+" 最近的生活、心情与未完成的事"});
   /* 解析一次生成结果：摘出 [可见] 和 [配图]/[不配图] 两行尾巴，
@@ -14235,7 +14651,16 @@ function generateMoment(prepared,forcedCharId){
       else if(/仅对方|只给对方|仅你|只给你|仅她|仅他/.test(vv)) visType="user";
       raw=raw.replace(visMatch[0],"").replace(/\n{3,}/g,"\n\n").trim();
     }
-    var imgPrompt="";
+    var imgPrompt="",imgAspect="";
+    if(imgDesc){
+      var aspectMatch=imgDesc.match(/\[比例\]\s*[:：]?\s*(1\s*[:/]\s*1|3\s*[:/]\s*2|2\s*[:/]\s*3|16\s*[:/]\s*9|9\s*[:/]\s*16)/)
+        ||imgDesc.match(/(?:比例|aspect|ratio)\s*[:：]\s*(1\s*[:/]\s*1|3\s*[:/]\s*2|2\s*[:/]\s*3|16\s*[:/]\s*9|9\s*[:/]\s*16)/i);
+      if(aspectMatch){
+        imgAspect=normalizeImageAspect(aspectMatch[1]);
+        imgDesc=imgDesc.replace(aspectMatch[0],"")
+          .replace(/\s*\|\|\|\s*$/,"").trim();
+      }
+    }
     if(imgDesc&&imgDesc.indexOf("|||")>=0){
       var imgParts=imgDesc.split("|||");
       imgDesc=imgParts[0].trim();
@@ -14245,7 +14670,7 @@ function generateMoment(prepared,forcedCharId){
     if(!body) throw new Error("接口没有返回动态内容，这次不发动态。");
     var endsComplete=/[。！？!?…~～」』）)】"”'’]$/.test(body)
       ||/[\uD83C-\uDBFF][\uDC00-\uDFFF]$/.test(body);
-    return {body:body,imgDesc:imgDesc,imgPrompt:imgPrompt,visType:visType,
+    return {body:body,imgDesc:imgDesc,imgPrompt:imgPrompt,imgAspect:imgAspect,visType:visType,
       truncated:!hasTail&&(finishReason==="length"||!endsComplete),
       cutByLength:finishReason==="length"&&!hasTail};
   }
@@ -14268,12 +14693,13 @@ function generateMoment(prepared,forcedCharId){
     });
   }
   attemptMoment(2000,false).then(function(parsed){
-    var body=parsed.body,imgDesc=parsed.imgDesc,imgPrompt=parsed.imgPrompt,visType=parsed.visType;
+    var body=parsed.body,imgDesc=parsed.imgDesc,imgPrompt=parsed.imgPrompt,
+      imgAspect=parsed.imgAspect||"",visType=parsed.visType;
     /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
     var newMoment={id:uid("m"),authorType:"char",authorId:c.id,text:body,
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
       imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
-      imagePrompts:imgDesc?[imgPrompt]:[],
+      imagePrompts:imgDesc?[imgPrompt]:[],imageAspects:imgDesc?[imgAspect]:[],
       visibility:{type:visType,friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
     S.moments.unshift(newMoment);
     var memScope=momentMemoryScope(newMoment);
@@ -16363,7 +16789,7 @@ function openTextImageSender(char,mode){
       render(); return;
     }
     state.generating=true; render();
-    generateAiImage(desc,"聊天 · 生成图片",{refs:collectFaceRefs(desc,{from:"user",char:char})}).then(function(src){
+    generateAiImage(desc,"聊天 · 生成图片",{aspectHint:desc,defaultAspect:"2:3",refs:collectFaceRefs(desc,{from:"user",char:char})}).then(function(src){
       state.generating=false; state.preview=src; render();
     }).catch(function(err){
       state.generating=false; state.error=apiErrorMessage(err); render();
@@ -17347,14 +17773,23 @@ function logicCoherenceReminder(){
 /* 图片消息的格式说明。接了 NovelAI 时多要一份英文 tag 提示词：
    description 仍是中文画面（文字图兜底和记录用），prompt 喂给生图。 */
 function imageFormatLine(){
+  var autoSize=imageApiReady()&&imageApiSizeIsAuto();
+  var aspectField=autoSize?',"aspect":"2:3"':"";
+  var aspectNote=autoSize
+    ?'aspect 按这张照片的构图从 "1:1"、"3:2"、"2:3"、"16:9"、"9:16" 里选一个：自拍、半身、肖像用 "2:3"，全身、竖构图用 "9:16"，风景、合照、两人并排用 "3:2"，远景、全景用 "16:9"，食物、物品、特写用 "1:1"，不要总选同一个。'
+    :"";
   if(imageApiReady()&&imageApiIsNovelAi()){
     return '图片：{"type":"image","description":"你拍到或看到的画面，中文写具体些",'
       +'"prompt":"the same scene as English comma-separated image tags: who is in frame, appearance, hair, eyes, outfit, pose, expression, setting, lighting, camera angle",'
-      +'"people":["char"],"caption":"配文，可留空"}'
-      +'（prompt 只写画面里看得见的东西，用英文 tag 罗列，不要写心理活动和对话；画面里有你自己就写清你的外貌和穿着，拍的是风景、食物或物品就只写景物本身。people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
+      +'"people":["char"]'+aspectField+',"caption":"配文，可留空"}'
+      +'（prompt 只写画面里看得见的东西，用英文 tag 罗列，不要写心理活动和对话；画面里有你自己就写清你的外貌和穿着，拍的是风景、食物或物品就只写景物本身。'
+      +aspectNote
+      +'people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
   }
-  return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","people":["char"],"caption":"配文，可留空"}'
-    +'（people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
+  return '图片：{"type":"image","description":"你拍到或看到的画面，写具体些","people":["char"]'
+    +aspectField+',"caption":"配文，可留空"}'
+    +'（'+aspectNote
+    +'people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
 }
 function chatFormatParts(char,topic){
   topic=topic||{avatar:true,x:true,forum:true,music:true,youtube:true};
@@ -17568,6 +18003,7 @@ function normalizeReplyItem(it){
     return d?{type:"image",description:d.slice(0,500),
       imagePrompt:(ip&&ip!==d)?ip.slice(0,800):"",
       people:people,
+      aspect:normalizeImageAspect(it.aspect||it.ratio||it.size),
       caption:pick("caption").slice(0,120)}:null;
   }
   if(type==="voice"){
@@ -18151,7 +18587,9 @@ function materializeAssistantItem(char,it,flags){
     }
     if(imageApiReady()){
       return generateAiImage(it.imagePrompt||desc,"聊天 · 角色发图片",
-        {refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
+        {aspect:it.aspect,aspectHint:desc,people:it.people,
+          defaultAspect:"2:3",
+          refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
           {char:char,from:"char",people:it.people})})
         .then(function(src){ return done(src,"ai"); })
         .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
@@ -20941,7 +21379,7 @@ function msgHTML(char,m,idx,opts){
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
     +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share","music_share","youtube_share","call_scene","call_my_scene"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
-    +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button>':"")
+    +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button><button data-msg-save-img="'+idx+'">保存图片</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&st.filterBrackets?'<button data-msg-original="'+idx+'">'+(showOriginal[m.id]?"看过滤后":"查看原文")+'</button>':"")
     +(isAssistant&&m.kind!=="call_scene"?'<button data-msg-translate="'+idx+'">'+(m.translation?"重新翻译":"翻译")+'</button>':"")
@@ -20967,7 +21405,7 @@ function msgHTML(char,m,idx,opts){
       cat:isRp?"rp":"transfer",amount:m.amount,note:m.note||"",
       status:statusText,role:m.role});
   }else if(m.kind==="image"&&safeImgSrc(m.image)){
-    content='<button class="img-msg" data-msg="'+idx+'" aria-label="图片消息">'
+    content='<button class="img-msg" data-msg="'+idx+'" aria-label="查看图片大图，长按更多操作">'
       +'<img src="'+safeImgSrc(m.image)+'" alt="'+esc(m.caption||"图片消息")+'">'
       +(m.caption?'<span class="img-cap">'+esc(m.caption)+'</span>':"")+'</button>';
   }else if(m.kind==="voice"&&safeAudioSrc(m.audio)){
@@ -21090,6 +21528,7 @@ var MSG_MENU_ICONS=[
   ["data-msg-fav",ICONS.star],
   ["data-msg-edit",msgMenuSvg('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>')],
   ["data-msg-view-img",ICONS.image],
+  ["data-msg-save-img",ICONS.download],
   ["data-msg-play-voice",ICONS.play],
   ["data-msg-original",ICONS.eye],
   ["data-msg-translate",ICONS.globe],
@@ -21844,6 +22283,11 @@ function renderMsgs(streamingText){
       if(mm&&mm.role==="assistant"&&(mm.kind==="redpacket"||mm.kind==="transfer")){
         openReceiveMoney(char,mm); return;
       }
+      if(mm&&mm.kind==="image"&&safeImgSrc(mm.image)){
+        openImageViewer(mm.image,mm.caption||"",
+          (mm.role==="assistant"?displayName(char):userNameFor(char))+"的聊天图片");
+        return;
+      }
       /* 微信结构位置卡没有链接行，点卡片本身开地图 */
       var locUrl=el.getAttribute("data-loc-url");
       if(locUrl&&e.detail!==0){ window.open(locUrl,"_blank","noopener"); return; }
@@ -21903,11 +22347,13 @@ function renderMsgs(streamingText){
     el.addEventListener("click",function(){
       var m=msgs[+el.getAttribute("data-msg-view-img")];
       if(!m||!safeImgSrc(m.image)) return;
-      openModal('<h3>图片</h3>'
-        +(m.caption?'<p class="m-sub">'+esc(m.caption)+'</p>':"")
-        +'<div class="gen-preview" style="margin-top:0"><img src="'+safeImgSrc(m.image)+'" alt="'+esc(m.caption||"图片")+'" style="max-height:62dvh"></div>'
-        +'<div style="height:16px"></div><button class="btn-ghost" id="view-img-close">关闭</button>');
-      $("#view-img-close").addEventListener("click",closeModal);
+      openImageViewer(m.image,m.caption||"","聊天图片");
+    });
+  });
+  $all("[data-msg-save-img]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-save-img")];
+      if(m&&safeImgSrc(m.image)) saveImageToDevice(m.image,"聊天图片");
     });
   });
   $all("[data-msg-quote]",box).forEach(function(el){
@@ -22669,7 +23115,7 @@ function groupMsgHTML(group,m,idx,opts){
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
     +(["sticker","image","voice","location","forum_share","music_share","youtube_share","group_redpacket","group_collect"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
-    +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button>':"")
+    +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button><button data-msg-save-img="'+idx+'">保存图片</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&speaker?'<button data-msg-translate="'+idx+'">'+(m.translation?"重新翻译":"翻译")+'</button>':"")
     +(isAssistant&&m.translation?'<button data-msg-trans-toggle="'+idx+'">'+(m.hideTranslation?"显示译文":"隐藏译文")+'</button>':"")
@@ -22685,7 +23131,7 @@ function groupMsgHTML(group,m,idx,opts){
   if(m.kind==="sticker"&&safeImgSrc(m.stickerImage)){
     content='<button data-msg="'+idx+'" aria-label="表情包 '+esc(m.stickerName||"")+'"><img class="sticker-msg" src="'+safeImgSrc(m.stickerImage)+'" alt="'+esc(m.stickerName||"表情包")+'"></button>';
   }else if(m.kind==="image"&&safeImgSrc(m.image)){
-    content='<button class="img-msg" data-msg="'+idx+'" aria-label="图片消息">'
+    content='<button class="img-msg" data-msg="'+idx+'" aria-label="查看图片大图，长按更多操作">'
       +'<img src="'+safeImgSrc(m.image)+'" alt="'+esc(m.caption||"图片消息")+'">'
       +(m.caption?'<span class="img-cap">'+esc(m.caption)+'</span>':"")+'</button>';
   }else if(m.kind==="voice"&&safeAudioSrc(m.audio)){
@@ -22841,6 +23287,10 @@ function renderGroupMsgs(streamingText){
       var mm=msgs[+el.getAttribute("data-msg")];
       if(mm&&mm.kind==="group_redpacket"){ openGroupRedPacketDetail(group,mm); return; }
       if(mm&&mm.kind==="group_collect"){ openGroupCollectDetail(group,mm); return; }
+      if(mm&&mm.kind==="image"&&safeImgSrc(mm.image)){
+        openImageViewer(mm.image,mm.caption||"","群聊图片");
+        return;
+      }
       /* 微信结构位置卡没有链接行，点卡片本身开地图 */
       var locUrl=el.getAttribute("data-loc-url");
       if(locUrl&&e.detail!==0){ window.open(locUrl,"_blank","noopener"); return; }
@@ -22882,11 +23332,13 @@ function renderGroupMsgs(streamingText){
     el.addEventListener("click",function(){
       var m=msgs[+el.getAttribute("data-msg-view-img")];
       if(!m||!safeImgSrc(m.image)) return;
-      openModal('<h3>图片</h3>'
-        +(m.caption?'<p class="m-sub">'+esc(m.caption)+'</p>':"")
-        +'<div class="gen-preview" style="margin-top:0"><img src="'+safeImgSrc(m.image)+'" alt="'+esc(m.caption||"图片")+'" style="max-height:62dvh"></div>'
-        +'<div style="height:16px"></div><button class="btn-ghost" id="view-img-close">关闭</button>');
-      $("#view-img-close").addEventListener("click",closeModal);
+      openImageViewer(m.image,m.caption||"","聊天图片");
+    });
+  });
+  $all("[data-msg-save-img]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-msg-save-img")];
+      if(m&&safeImgSrc(m.image)) saveImageToDevice(m.image,"聊天图片");
     });
   });
   $all("[data-msg-quote]",box).forEach(function(el){
@@ -23618,7 +24070,9 @@ function materializeGroupItem(group,member,it,flags){
     }
     if(imageApiReady()){
       return generateAiImage(it.imagePrompt||desc,"群聊 · 角色发图片",
-        {refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
+        {aspect:it.aspect,aspectHint:desc,people:it.people,
+          defaultAspect:"2:3",
+          refs:collectFaceRefs(desc+" "+(it.imagePrompt||""),
           {char:member,from:"char",people:it.people})})
         .then(function(src){ return done(src,"ai"); })
         .catch(function(err){ toast("AI 生图失败，已改发文字图："+apiErrorMessage(err));
@@ -32893,10 +33347,10 @@ var naiModelKnown=naiModels.some(function(x){return x[0]===nai.model;});
 var naiModelOptions=naiModels.map(function(x){
 return '<option value="'+esc(x[0])+'"'+(nai.model===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
 }).join("")+'<option value="__custom"'+(!naiModelKnown?" selected":"")+'>自定义模型（手填）</option>';
-var naiSizes=[["832x1216","832 × 1216 · 竖图"],["1216x832","1216 × 832 · 横图"],
-["1024x1024","1024 × 1024 · 方图"],["768x1344","768 × 1344 · 长竖图"],
-["1344x768","1344 × 768 · 宽幅"],["1024x1536","1024 × 1536 · 大竖图"],
-["1536x1024","1536 × 1024 · 大横图"]];
+var naiSizes=[["auto","不固定 · 按画面比例"],["832x1216","832 × 1216 · 2:3 竖图"],["1216x832","1216 × 832 · 3:2 横图"],
+["1024x1024","1024 × 1024 · 1:1 方图"],["768x1344","768 × 1344 · 9:16 长竖图"],
+["1344x768","1344 × 768 · 16:9 宽幅"],["1024x1536","1024 × 1536 · 2:3 大竖图"],
+["1536x1024","1536 × 1024 · 3:2 大横图"]];
 if(!naiSizes.some(function(x){return x[0]===nai.size;})) naiSizes.push([nai.size,nai.size]);
 var naiSizeOptions=naiSizes.map(function(x){
 return '<option value="'+esc(x[0])+'"'+(nai.size===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
@@ -32939,8 +33393,8 @@ panel='<div class="group" style="padding-bottom:20px">'
 +'<button class="btn-primary" id="img-save">保存图片 API 配置</button>'
 +'<p class="hint">角色发图、动态配图等生图会走 NovelAI（需订阅与 Anlas）。Token 在 NovelAI 官网账号设置里生成。</p>';
 }else{
-var sizes=[["1024x1024","1024 × 1024 · 方图"],["1024x1536","1024 × 1536 · 竖图"],
-["1536x1024","1536 × 1024 · 横图"],["1792x1024","1792 × 1024 · 宽幅"],["1024x1792","1024 × 1792 · 长竖图"]];
+var sizes=[["auto","不固定 · 按画面比例"],["1024x1024","1024 × 1024 · 1:1 方图"],["1024x1536","1024 × 1536 · 2:3 竖图"],
+["1536x1024","1536 × 1024 · 3:2 横图"],["1792x1024","1792 × 1024 · 16:9 宽幅"],["1024x1792","1024 × 1792 · 9:16 长竖图"]];
 if(!sizes.some(function(x){return x[0]===cfg.size;})) sizes.push([cfg.size,cfg.size]);
 var sizeOptions=sizes.map(function(x){
 return '<option value="'+esc(x[0])+'"'+(cfg.size===x[0]?" selected":"")+'>'+esc(x[1])+'</option>';
@@ -38212,7 +38666,7 @@ function bindXApp(){
           if(xUI.composeMedia.length>=4){ toast("一条帖子最多 4 个媒体"); return; }
           if(imageApiReady()){
             toast("正在用图片 API 生成…");
-            generateAiImage(desc,"X · AI 配图",{refs:collectFaceRefs(desc,{from:"user"})}).then(function(url){
+            generateAiImage(desc,"X · AI 配图",{aspectHint:desc,defaultAspect:"16:9",refs:collectFaceRefs(desc,{from:"user"})}).then(function(url){
               return shrinkDataUrl(url,1024,0.85);
             }).then(function(data){
               xUI.composeMedia.push({type:"image",src:data,alt:desc});
@@ -56640,7 +57094,7 @@ function renderPeekCamera(char,phone){
       renderPeekApp(); return;
     }
     pkCam.generating=true; renderPeekApp();
-    generateAiImage(desc,"查手机 · 相机",{refs:collectFaceRefs(desc,{char:char,from:"camera"})}).then(function(src){
+    generateAiImage(desc,"查手机 · 相机",{aspectHint:desc,defaultAspect:"2:3",refs:collectFaceRefs(desc,{char:char,from:"camera"})}).then(function(src){
       pkCam.generating=false; pkCam.preview=src; pkCam.kind="ai";
       pkCam.caption=desc; pkCam.flash=true;
       if(nav.app==="peek"&&peekUI.app==="camera") renderPeekApp();
@@ -56768,9 +57222,10 @@ function pkMomentCardHTML(m,char){
   var a=authorOf(m);
   var mText=momentText(m);
   var images=(m.images||[]).length
-    ?'<div class="moment-images">'+m.images.map(function(src){
+    ?'<div class="moment-images">'+m.images.map(function(src,i){
         var ss=safeImgSrc(src); if(!ss) return "";
-        return '<span class="moment-img-wrap"><img src="'+ss+'" alt="动态配图"></span>';
+        return '<span class="moment-img-wrap"><button type="button" class="moment-img-open" data-pk-moment-view-img="'
+          +m.id+":"+i+'" aria-label="查看动态配图大图"><img src="'+ss+'" alt="动态配图"></button></span>';
       }).join("")+'</div>'
     :"";
   var own=momentOwnerId(m)===char.id;
@@ -57034,6 +57489,20 @@ function renderPeekChat(char,phone){
   $all("[data-pk-moment-gen]",screen).forEach(function(el){
     el.addEventListener("click",function(){
       generateMoment(false,char.id);
+    });
+  });
+  $all("[data-pk-moment-view-img]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var raw=el.getAttribute("data-pk-moment-view-img")||"";
+      var cut=raw.lastIndexOf(":");
+      var m=(S.moments||[]).filter(function(x){
+        return x.id===raw.slice(0,cut);
+      })[0];
+      var idx=parseInt(raw.slice(cut+1),10)||0;
+      if(!m||!(m.images||[])[idx]) return;
+      openImageViewer(m.images[idx],
+        ((m.imageDescs||[])[idx]||momentText(m)||"").trim(),
+        authorOf(m).name+"的动态图片");
     });
   });
   var feedMe=$("#pk-feed-me",screen);

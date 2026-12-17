@@ -3391,6 +3391,65 @@
     font-size:12px;background:var(--card2);border-radius:6px;padding:1px 6px;color:var(--ink)}
   .bt-credit{font-size:11.5px;line-height:1.7;color:var(--ink3);margin:18px 6px 0}
   .bt-credit a{color:var(--ink3)}
+  /* 气泡图行 + 手动调整拉伸区入口 */
+  .bt-bubble-img{border-bottom:1px solid var(--line);padding-bottom:13px}
+  .bt-bubble-img .bt-row{border-bottom:none;padding-bottom:2px}
+  .bt-slice-open{width:100%;min-height:42px;border-radius:999px;
+    background:var(--blue-soft);color:var(--blue);font-size:14px;
+    font-weight:600;margin-top:8px}
+  .bt-slice-open:active{transform:scale(.985)}
+  /* 拉伸区编辑器：底图上四条蓝虚线，线之间是会被拉伸的区域。
+     棋盘格底衬出透明边距；整块 stage 接管触摸拖动，不让弹窗跟着滚。 */
+  .bt-slice-stage{position:relative;margin:4px auto 0;width:100%;
+    aspect-ratio:4/3;border-radius:18px;overflow:hidden;touch-action:none;
+    border:1px solid var(--btn-border);cursor:crosshair;
+    background:repeating-conic-gradient(#e3e3e8 0% 25%,#f7f7fa 0% 50%) 0 0/22px 22px}
+  .bt-slice-stage img{position:absolute;inset:0;width:100%;height:100%;
+    object-fit:fill;display:block;pointer-events:none;
+    -webkit-user-drag:none;user-select:none}
+  .bt-slice-region{position:absolute;z-index:1;pointer-events:none;
+    background:rgba(47,107,255,.16)}
+  .bt-slice-guide{position:absolute;z-index:2;pointer-events:none}
+  .bt-slice-guide.v{top:0;bottom:0;width:0;
+    border-left:2px dashed #2f6bff;margin-left:-1px;
+    filter:drop-shadow(0 0 1.5px rgba(255,255,255,.9))}
+  .bt-slice-guide.h{left:0;right:0;height:0;
+    border-top:2px dashed #2f6bff;margin-top:-1px;
+    filter:drop-shadow(0 0 1.5px rgba(255,255,255,.9))}
+  /* 把手错开位置：左右线把手一上一下、上下线把手一左一右，
+     两条线贴得很近（中间窄条）时也不会叠在一起分不清 */
+  .bt-slice-handle{position:absolute;z-index:3;pointer-events:none;
+    background:#2f6bff;border:2px solid #fff;border-radius:999px;
+    box-shadow:0 2px 8px rgba(20,40,120,.35);transition:transform .12s}
+  .bt-slice-handle.v{width:14px;height:38px;transform:translate(-50%,-50%)}
+  .bt-slice-handle.h{width:38px;height:14px;transform:translate(-50%,-50%)}
+  .bt-slice-handle.on{transform:translate(-50%,-50%) scale(1.18)}
+  .bt-slice-readout{display:flex;align-items:center;gap:14px;margin-top:11px;
+    font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .bt-slice-readout b{color:var(--ink);font-weight:600}
+  .bt-slice-reset{margin-left:auto;color:var(--blue);font-size:13px;
+    font-weight:500;padding:6px 2px;flex:none}
+  /* 编辑器内的长短气泡预览，和真实气泡同一套 border-image 参数 */
+  .bt-slice-preview{background:var(--card2);border-radius:18px;
+    padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+  .bt-slice-sample{align-self:flex-start;max-width:88%;font-size:15px;
+    line-height:1.55;color:var(--ink);background:transparent;box-shadow:none;
+    border-style:solid;border-color:transparent;border-width:14px 16px;
+    padding:1px 2px;word-break:break-word}
+  .bt-slice-preview.me .bt-slice-sample{align-self:flex-end}
+  .bt-slice-actions{display:flex;gap:11px;margin-top:16px}
+  .bt-slice-actions .btn-ghost,.bt-slice-actions .btn-primary{flex:1}
+  /* 编辑器弹窗固定高度：拖线时预览气泡的高度随安全区大小变化，
+     弹窗若按内容涨缩，舞台会在手指下移位、蓝线位置跟着跳，
+     形成越拖越跳的反馈。固定高度后拖动只改变预览区内部，
+     舞台不动，按钮贴底；内容放不下时正文自己滚动，
+     overflow-anchor 关掉免得浏览器为稳住下方内容反向滚舞台 */
+  .modal-sheet.bt-slice-sheet{height:min(92%,92dvh)}
+  .modal-sheet.bt-slice-sheet .sheet-body{display:flex;
+    flex-direction:column;overflow-anchor:none}
+  .modal-sheet.bt-slice-sheet .sheet-body>*{flex:none}
+  .modal-sheet.bt-slice-sheet .bt-slice-actions{margin-top:auto;
+    padding-top:16px}
   /* 已保存主题库：保存当前 / 导入入库后随时选用、删除 */
   .bt-save-theme-btn{width:100%;min-height:48px;border-radius:999px;background:var(--blue-soft);
     color:var(--blue);font-size:15px;font-weight:600;margin:12px 0 4px}
@@ -48408,6 +48467,13 @@ function beautyDefaultChat(){
     bubbleMe:"",bubbleMeInk:"",bubbleThem:"",bubbleThemInk:"",
     mergeAvatars:false,hideNames:false,showMyAvatar:false,
     bubbleImgMe:"",bubbleImgThem:"",bubbleImgSlice:24,bubbleImgRepeat:"stretch",
+    /* 手动调整的拉伸区：{t,r,b,l} 是四边不拉伸区域占底图宽/高的百分比，
+       对方/我的气泡图各一份；null 表示没手动调过，仍用上面的
+       bubbleImgSlice（旧版滑杆的 px 切分，兼容旧主题） */
+    bubbleImgSliceThem:null,bubbleImgSliceMe:null,
+    /* 两张气泡图的原始尺寸 {w,h}：手动拉伸区的安全区要按原图
+       比例保留显示大小，必须知道宽高比；没存过时运行时探一次 */
+    bubbleImgSizeThem:null,bubbleImgSizeMe:null,
     avatarFrame:"",avatarFrameScale:128,
     bgColor:"",bgImage:"",
     css:""};
@@ -48486,6 +48552,64 @@ function btSanitizeDesktop(raw){
   d.css=btCssText(raw.css);
   return d;
 }
+/* 手动拉伸区清洗：四边百分比各自 0–99，且左右/上下之和不超过 99，
+   中间至少留 1% 的拉伸条；不合规（旧主题、导入的坏数据）返回 null，
+   回退到旧的 px 切分 */
+function btSanitizeBubbleSlice(raw){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) return null;
+  var out={};
+  ["t","r","b","l"].forEach(function(k){
+    out[k]=Math.round(btClampNum(raw[k],0,99,NaN)*10)/10;
+  });
+  if(["t","r","b","l"].some(function(k){ return !isFinite(out[k]); }))
+    return null;
+  [["l","r"],["t","b"]].forEach(function(pair){
+    var sum=out[pair[0]]+out[pair[1]];
+    if(sum>99){
+      out[pair[0]]=Math.round(out[pair[0]]/sum*990)/10;
+      out[pair[1]]=Math.round((99-out[pair[0]])*10)/10;
+    }
+  });
+  return out;
+}
+/* 某侧气泡图当前生效的 border-image-slice 值：
+   手动调过用四边百分比，没调过用旧的 px 切分 */
+function btBubbleSliceCSS(c,side){
+  var m=side==="me"?c.bubbleImgSliceMe:c.bubbleImgSliceThem;
+  m=btSanitizeBubbleSlice(m);
+  if(m) return m.t+"% "+m.r+"% "+m.b+"% "+m.l+"%";
+  return String(c.bubbleImgSlice);
+}
+function btSanitizeBubbleSize(raw){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) return null;
+  var w=Math.round(btClampNum(raw.w,1,8000,NaN));
+  var h=Math.round(btClampNum(raw.h,1,8000,NaN));
+  return isFinite(w)&&isFinite(h)?{w:w,h:h}:null;
+}
+/* 安全区（蓝线外）的显示大小：border-image-slice 只决定从原图
+   切多少，显示成多大由 border-image-width 决定。以前宽度写死
+   14/16px，安全区占原图越大、被挤得越扁越小（耳朵之类的图案
+   全变形）。现在把原图等比缩放进 180×70 的参考框，安全区按
+   它在原图里的占比原样保留：四角长宽比不变、大小跟着占比走，
+   只有蓝线之间的区域随气泡长短拉伸。没手动调过返回 null，
+   沿用旧的固定边框宽。原图尺寸还没探到时先按 5:4 估，
+   探到后 applyBeauty 会重新应用。 */
+function btBubbleBorderWidths(slice,size){
+  var m=btSanitizeBubbleSlice(slice);
+  if(!m) return null;
+  var s=btSanitizeBubbleSize(size)||{w:5,h:4};
+  var scale=Math.min(180/s.w,70/s.h);
+  var refW=s.w*scale,refH=s.h*scale;
+  function px(v){ return Math.round(v*10)/10; }
+  return {t:px(m.t/100*refH),r:px(m.r/100*refW),
+    b:px(m.b/100*refH),l:px(m.l/100*refW)};
+}
+function btBubbleBorderWidthCSS(c,side){
+  var bw=btBubbleBorderWidths(
+    side==="me"?c.bubbleImgSliceMe:c.bubbleImgSliceThem,
+    side==="me"?c.bubbleImgSizeMe:c.bubbleImgSizeThem);
+  return bw?bw.t+"px "+bw.r+"px "+bw.b+"px "+bw.l+"px":"14px 16px";
+}
 function btSanitizeChat(raw){
   var c=beautyDefaultChat();
   if(!raw||typeof raw!=="object") return c;
@@ -48508,6 +48632,10 @@ function btSanitizeChat(raw){
   c.bubbleImgMe=btImage(raw.bubbleImgMe);
   c.bubbleImgThem=btImage(raw.bubbleImgThem);
   c.bubbleImgSlice=btClampNum(raw.bubbleImgSlice,0,90,24);
+  c.bubbleImgSliceThem=btSanitizeBubbleSlice(raw.bubbleImgSliceThem);
+  c.bubbleImgSliceMe=btSanitizeBubbleSlice(raw.bubbleImgSliceMe);
+  c.bubbleImgSizeThem=btSanitizeBubbleSize(raw.bubbleImgSizeThem);
+  c.bubbleImgSizeMe=btSanitizeBubbleSize(raw.bubbleImgSizeMe);
   if(["stretch","round","repeat"].indexOf(raw.bubbleImgRepeat)>=0)
     c.bubbleImgRepeat=raw.bubbleImgRepeat;
   c.avatarFrame=btImage(raw.avatarFrame);
@@ -49541,17 +49669,24 @@ function beautyAssetCSS(d,c,o){
     &&d.wallpaper.indexOf("color:")!==0)?d.wallpaper:"";
   if(wallImg)
     lines.push('.desktop{background:url("'+wallImg+'") center/cover no-repeat}');
-  /* 气泡图片：九宫格拉伸，四角保持原样，边缘与中心按切分值拉伸 */
-  function bubbleImgRule(selector,img){
+  /* 气泡图片：九宫格拉伸，线外安全区按原图比例保留大小不变形，
+     线之间的区域拉伸；切分值优先用手动拖的四边百分比，
+     没手动调过用旧的 px 切分 + 固定边框宽 */
+  function bubbleImgRule(selector,img,side){
+    var bw=btBubbleBorderWidthCSS(c,side);
     return selector+"{background:transparent;box-shadow:none;border-style:solid;"
-      +"border-color:transparent;border-width:14px 16px;padding:1px 2px;"
-      +'border-image-source:url("'+img+'");border-image-slice:'+c.bubbleImgSlice
-      +" fill;border-image-repeat:"+c.bubbleImgRepeat+"}";
+      +"border-color:transparent;border-width:"+bw+";padding:1px 2px;"
+      +'border-image-source:url("'+img+'");border-image-slice:'
+      +btBubbleSliceCSS(c,side)
+      +" fill;border-image-width:"+bw
+      +";border-image-repeat:"+c.bubbleImgRepeat+"}";
   }
   if(c.bubbleImgThem)
-    lines.push(bubbleImgRule(".chat-scope .msg:not(.me) .bubble",c.bubbleImgThem));
+    lines.push(bubbleImgRule(".chat-scope .msg:not(.me) .bubble",
+      c.bubbleImgThem,"them"));
   if(c.bubbleImgMe)
-    lines.push(bubbleImgRule(".chat-scope .msg.me .bubble",c.bubbleImgMe));
+    lines.push(bubbleImgRule(".chat-scope .msg.me .bubble",
+      c.bubbleImgMe,"me"));
   /* 聊天背景图（单个聊天的壁纸设置优先于这里） */
   if(c.bgImage)
     lines.push('.chat-scope .msgs{background:url("'+c.bgImage+'") center/cover no-repeat}');
@@ -49600,7 +49735,9 @@ var btAssetCache={key:null,out:""};
 function btAssetCSSCached(d,c,o){
   var font=d.font||{};
   var key=[font.mode,font.dataUrl,font.url,font.format,d.wallpaper,
-    c.bubbleImgThem,c.bubbleImgMe,c.bubbleImgSlice,c.bubbleImgRepeat,c.bgImage,
+    c.bubbleImgThem,c.bubbleImgMe,btBubbleSliceCSS(c,"them"),
+    btBubbleSliceCSS(c,"me"),btBubbleBorderWidthCSS(c,"them"),
+    btBubbleBorderWidthCSS(c,"me"),c.bubbleImgRepeat,c.bgImage,
     o?o.bgImage:""];
   var hit=btAssetCache.key&&btAssetCache.key.length===key.length
     &&key.every(function(v,i){ return btAssetCache.key[i]===v; });
@@ -49628,11 +49765,33 @@ function btGuardCSS(){
     ".msg-menu-backdrop{background:rgba(10,10,16,.18)!important}"
   ].join("\n");
 }
+/* 手动调过拉伸区但没存原图尺寸时（旧主题、导入的主题）探一次：
+   安全区显示大小要按原图宽高比算，探到后存回主题并重新应用 */
+var btBubbleSizeProbing={them:"",me:""};
+function btProbeBubbleSizes(c){
+  [["them","bubbleImgThem","bubbleImgSliceThem","bubbleImgSizeThem"],
+   ["me","bubbleImgMe","bubbleImgSliceMe","bubbleImgSizeMe"]]
+  .forEach(function(cfg){
+    var img=c[cfg[1]];
+    if(!img||!btSanitizeBubbleSlice(c[cfg[2]])
+      ||btSanitizeBubbleSize(c[cfg[3]])) return;
+    if(btBubbleSizeProbing[cfg[0]]===img) return;
+    btBubbleSizeProbing[cfg[0]]=img;
+    var probe=new Image();
+    probe.onload=function(){
+      if(c[cfg[1]]!==img||!probe.naturalWidth) return;
+      c[cfg[3]]={w:probe.naturalWidth,h:probe.naturalHeight};
+      btCommit();
+    };
+    probe.src=img;
+  });
+}
 function applyBeauty(){
   var beauty=ensureBeautyState();
   /* 聊天部分按当前房间生效的主题生成：单独选了主题的聊天用那一套，
      离开房间后 btRoomCharId 清空，这里自动恢复全局聊天主题 */
   var chatTheme=btEffectiveChatTheme();
+  btProbeBubbleSizes(chatTheme);
   var offTheme=beautyOffline();
   /* 结构类挂在 screen 上（聊天房间）；美化/选择页的预览自带结构类。
      非聊天页没有 .chat-scope，结构样式不会串过去。 */
@@ -49742,6 +49901,227 @@ function btImageRowHTML(kind,label,sub,img,contain){
     +(img?'<button class="bt-clear-btn" data-bt-img-clear="'+kind+'">移除</button>':"")
     +'<button class="bt-clear-btn" data-bt-img-upload="'+kind+'">'
     +(img?"更换":"上传")+'</button></div>';
+}
+/* 气泡图行：上传后多一个「手动调整拉伸区」入口，
+   对方/我的气泡图各自调整、互不影响 */
+function btBubbleImgRowHTML(kind,label,img,slice){
+  if(!img) return btImageRowHTML(kind,label,"还没上传",img,true);
+  return '<div class="bt-bubble-img">'
+    +btImageRowHTML(kind,label,
+      slice?"已上传 · 拉伸区已手动调整":"已上传 · 拉伸区未调整",img,true)
+    +'<button class="bt-slice-open" data-bt-slice-open="'+kind
+    +'">手动调整拉伸区</button></div>';
+}
+/* 拉伸区编辑器：在底图上拖四条蓝线，线之间是拉伸区域、线外保持原样
+   （和参考图里中间窄条的调法一致）。拖动时实时生效并更新长短气泡
+   预览；点完成保留，取消/点弹窗外/右上角关闭都还原到打开前。 */
+function btOpenBubbleSliceEditor(kind){
+  var cfg=kind==="bubbleImgMe"
+    ?{imgKey:"bubbleImgMe",sliceKey:"bubbleImgSliceMe",
+      sizeKey:"bubbleImgSizeMe",label:"我的气泡图",side:"me"}
+    :{imgKey:"bubbleImgThem",sliceKey:"bubbleImgSliceThem",
+      sizeKey:"bubbleImgSizeThem",label:"对方气泡图",side:"them"};
+  var c=beautyChat();
+  var img=c[cfg.imgKey];
+  if(!img) return;
+  var original=btSanitizeBubbleSlice(c[cfg.sliceKey]);
+  var manual=!!original;
+  var cur=original?{t:original.t,r:original.r,b:original.b,l:original.l}
+    :{t:25,r:25,b:25,l:25};
+  var natural={w:0,h:0};
+  var done=false;
+  /* 没手动调过时，蓝线先落在旧 px 切分换算出的位置，
+     打开编辑器看到的就是当前实际效果 */
+  function defaultCur(){
+    if(!natural.w||!natural.h) return {t:25,r:25,b:25,l:25};
+    var x=Math.min(49,c.bubbleImgSlice/natural.w*100);
+    var y=Math.min(49,c.bubbleImgSlice/natural.h*100);
+    return {t:Math.round(y*10)/10,r:Math.round(x*10)/10,
+      b:Math.round(y*10)/10,l:Math.round(x*10)/10};
+  }
+  var guides=["l","r","t","b"].map(function(s){
+    var v=s==="l"||s==="r";
+    return '<div class="bt-slice-guide '+(v?"v":"h")
+      +'" data-slice-guide="'+s+'"></div>'
+      +'<div class="bt-slice-handle '+(v?"v":"h")
+      +'" data-slice-handle="'+s+'"></div>';
+  }).join("");
+  openModal('<h3>手动调整拉伸区 · '+cfg.label+'</h3>'
+    +'<p class="m-sub" style="margin-bottom:12px">拖动蓝线，'
+    +'线之间的区域会被拉伸，线外的图案保持不变。</p>'
+    +'<div class="bt-slice-stage" id="bt-slice-stage">'
+    +'<img src="'+safeImgSrc(img)+'" alt="">'
+    +'<div class="bt-slice-region" id="bt-slice-region"></div>'
+    +guides+'</div>'
+    +'<div class="bt-slice-readout">'
+    +'<span>左 <b data-slice-read="l"></b></span>'
+    +'<span>右 <b data-slice-read="r"></b></span>'
+    +'<span>上 <b data-slice-read="t"></b></span>'
+    +'<span>下 <b data-slice-read="b"></b></span>'
+    +'<button class="bt-slice-reset" id="bt-slice-reset">恢复默认</button>'
+    +'</div>'
+    +'<div class="bt-slice-preview'+(cfg.side==="me"?" me":"")+'">'
+    +'<span class="bt-slice-sample">好呀</span>'
+    +'<span class="bt-slice-sample">这条消息长一点，看看图案会不会被拉歪，'
+    +'换行之后也一样。</span></div>'
+    +'<div class="bt-slice-actions">'
+    +'<button class="btn-ghost" id="bt-slice-cancel">取消</button>'
+    +'<button class="btn-primary" id="bt-slice-done">完成</button></div>',
+    "bt-slice-sheet");
+  var stage=document.getElementById("bt-slice-stage");
+  function fitStage(w,h){
+    stage.style.aspectRatio=w+" / "+h;
+    stage.style.width="min(100%, calc(44dvh * "+(w/h).toFixed(4)+"))";
+  }
+  /* 存过原图尺寸就先按它定舞台比例，探图回来不用再改一次尺寸，
+     打开弹窗时舞台不跳；没存过等探图（见下方 probe） */
+  var storedSize=btSanitizeBubbleSize(c[cfg.sizeKey]);
+  if(storedSize){
+    natural=storedSize;
+    fitStage(natural.w,natural.h);
+    if(!manual) cur=defaultCur();
+  }
+  var region=document.getElementById("bt-slice-region");
+  var guideEls={},handleEls={},readEls={};
+  ["l","r","t","b"].forEach(function(s){
+    guideEls[s]=stage.querySelector('[data-slice-guide="'+s+'"]');
+    handleEls[s]=stage.querySelector('[data-slice-handle="'+s+'"]');
+    readEls[s]=document.querySelector('[data-slice-read="'+s+'"]');
+  });
+  var samples=$all(".bt-slice-sample",modalSheet);
+  samples.forEach(function(el){
+    el.style.borderImageSource='url("'+img+'")';
+    el.style.borderImageRepeat=c.bubbleImgRepeat;
+  });
+  function sliceCSS(){
+    return manual?cur.t+"% "+cur.r+"% "+cur.b+"% "+cur.l+"%"
+      :String(c.bubbleImgSlice);
+  }
+  function paint(active){
+    guideEls.l.style.left=cur.l+"%";
+    guideEls.r.style.left=(100-cur.r)+"%";
+    guideEls.t.style.top=cur.t+"%";
+    guideEls.b.style.top=(100-cur.b)+"%";
+    /* 把手错开：左右线一上一下、上下线一左一右，线贴近时也不重叠 */
+    handleEls.l.style.left=cur.l+"%"; handleEls.l.style.top="26%";
+    handleEls.r.style.left=(100-cur.r)+"%"; handleEls.r.style.top="74%";
+    handleEls.t.style.top=cur.t+"%"; handleEls.t.style.left="26%";
+    handleEls.b.style.top=(100-cur.b)+"%"; handleEls.b.style.left="74%";
+    region.style.left=cur.l+"%";
+    region.style.width=(100-cur.l-cur.r)+"%";
+    region.style.top=cur.t+"%";
+    region.style.height=(100-cur.t-cur.b)+"%";
+    ["l","r","t","b"].forEach(function(s){
+      readEls[s].textContent=Math.round(cur[s])+"%";
+      handleEls[s].classList.toggle("on",s===active);
+    });
+    /* 预览和真实气泡同一套：安全区按原图比例保留大小，
+       只拉伸蓝线之间的区域 */
+    var bw=manual?btBubbleBorderWidths(cur,
+      natural.w?natural:c[cfg.sizeKey]):null;
+    var bwCSS=bw?bw.t+"px "+bw.r+"px "+bw.b+"px "+bw.l+"px"
+      :"14px 16px";
+    samples.forEach(function(el){
+      el.style.borderImageSlice=sliceCSS()+" fill";
+      el.style.borderWidth=bwCSS;
+      el.style.borderImageWidth=bwCSS;
+    });
+  }
+  function applyLive(){
+    c[cfg.sliceKey]=manual
+      ?{t:cur.t,r:cur.r,b:cur.b,l:cur.l}:null;
+    btCommit();
+  }
+  /* 底图真实尺寸到了再定舞台比例；没手动调过时蓝线也随之
+     落到旧切分换算的位置（已经拖过的不动） */
+  var probe=new Image();
+  probe.onload=function(){
+    natural={w:probe.naturalWidth,h:probe.naturalHeight};
+    if(natural.w&&natural.h){
+      fitStage(natural.w,natural.h);
+      /* 原图尺寸存回主题，真实气泡的安全区大小靠它算 */
+      c[cfg.sizeKey]={w:natural.w,h:natural.h};
+    }
+    if(!manual) cur=defaultCur();
+    paint();
+  };
+  probe.src=img;
+  paint();
+  /* 按下时抓离手指最近的那条线（34px 内），两条线贴得很近时
+     按落点在中点的哪一侧区分；保留抓取偏移，线不跳到手指中心 */
+  var dragSide=null,dragOffset=0;
+  function pointerPct(e){
+    var rect=stage.getBoundingClientRect();
+    return {x:(e.clientX-rect.left)/rect.width*100,
+      y:(e.clientY-rect.top)/rect.height*100,rect:rect};
+  }
+  function linePos(s){
+    return s==="l"?cur.l:s==="r"?100-cur.r:s==="t"?cur.t:100-cur.b;
+  }
+  function moveTo(e){
+    var p=pointerPct(e);
+    var target=(dragSide==="l"||dragSide==="r"?p.x:p.y)+dragOffset;
+    function clamp(v,max){
+      return Math.round(Math.min(max,Math.max(0,v))*10)/10;
+    }
+    if(dragSide==="l") cur.l=clamp(target,99-cur.r);
+    else if(dragSide==="r") cur.r=clamp(100-target,99-cur.l);
+    else if(dragSide==="t") cur.t=clamp(target,99-cur.b);
+    else if(dragSide==="b") cur.b=clamp(100-target,99-cur.t);
+    manual=true;
+    paint(dragSide);
+    applyLive();
+  }
+  stage.addEventListener("pointerdown",function(e){
+    var p=pointerPct(e);
+    var cand=[["l",Math.abs(p.x-cur.l)*p.rect.width/100],
+      ["r",Math.abs(p.x-(100-cur.r))*p.rect.width/100],
+      ["t",Math.abs(p.y-cur.t)*p.rect.height/100],
+      ["b",Math.abs(p.y-(100-cur.b))*p.rect.height/100]];
+    cand.sort(function(a,b){ return a[1]-b[1]; });
+    if(cand[0][1]>34) return;
+    dragSide=cand[0][0];
+    dragOffset=linePos(dragSide)
+      -(dragSide==="l"||dragSide==="r"?p.x:p.y);
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    paint(dragSide);
+    e.preventDefault();
+  });
+  stage.addEventListener("pointermove",function(e){
+    if(dragSide) moveTo(e);
+  });
+  function endDrag(){
+    if(!dragSide) return;
+    dragSide=null;
+    paint();
+  }
+  stage.addEventListener("pointerup",endDrag);
+  stage.addEventListener("pointercancel",endDrag);
+  document.getElementById("bt-slice-reset")
+    .addEventListener("click",function(){
+      manual=false;
+      cur=defaultCur();
+      paint();
+      applyLive();
+    });
+  /* 取消、点弹窗外、右上角关闭都走 modalCleanup 还原 */
+  modalCleanup=function(){
+    if(done) return;
+    c[cfg.sliceKey]=original
+      ?{t:original.t,r:original.r,b:original.b,l:original.l}:null;
+    btCommit();
+    renderBeautyApp(true);
+  };
+  document.getElementById("bt-slice-cancel")
+    .addEventListener("click",closeModal);
+  document.getElementById("bt-slice-done")
+    .addEventListener("click",function(){
+      done=true;
+      modalCleanup=null;
+      applyLive();
+      closeModal();
+      renderBeautyApp(true);
+    });
 }
 function btDeskPreviewHTML(){
   var d=beautyDesktop();
@@ -49991,19 +50371,16 @@ function btChatTabHTML(){
     +btColorHTML("chat.bubbleMeInk","我的气泡文字","#ffffff")
     +'</div>'
     +'<div class="label">气泡图片</div><div class="group">'
-    +'<p class="hint" style="margin:10px 2px 0">上传气泡底图后，文字气泡会用这张图'
-    +'作背景，并按九宫格方式拉伸：四角不变形，边缘和中心拉长，'
-    +'长短消息都不会把图案拉歪。建议用带透明边距的 PNG。</p>'
-    +btImageRowHTML("bubbleImgThem","对方气泡图",
-      c.bubbleImgThem?"已上传":"还没上传",c.bubbleImgThem,true)
-    +btImageRowHTML("bubbleImgMe","我的气泡图",
-      c.bubbleImgMe?"已上传":"还没上传",c.bubbleImgMe,true)
-    +btRangeHTML("chat.bubbleImgSlice","九宫格切分",0,90,1,"px")
+    +'<p class="hint" style="margin:10px 2px 0">上传气泡底图后，点「手动调整拉伸区」'
+    +'拖动蓝线：线之间的区域会拉伸，线外的图案保持不变。'
+    +'建议用带透明边距的 PNG。</p>'
+    +btBubbleImgRowHTML("bubbleImgThem","对方气泡图",
+      c.bubbleImgThem,c.bubbleImgSliceThem)
+    +btBubbleImgRowHTML("bubbleImgMe","我的气泡图",
+      c.bubbleImgMe,c.bubbleImgSliceMe)
     +'<div class="field-label">边缘拉伸方式</div>'
     +btSegHTML("chat.bubbleImgRepeat",
       [["stretch","拉伸"],["round","平铺取整"],["repeat","平铺"]])
-    +'<p class="hint" style="margin-top:8px">切分值是底图四边不拉伸区域的宽度，'
-    +'一般填图案边框/圆角的厚度；调到图案不变形为止，看上方预览。</p>'
     +'</div>'
     +'<div class="label">聊天背景</div><div class="group">'
     +btColorHTML("chat.bgColor","聊天背景色","#f2f2f4",
@@ -50569,12 +50946,19 @@ function bindBeauty(){
     avatarFrame:{max:512,alpha:true,apply:function(data){
       beautyChat().avatarFrame=data; },clear:function(){
       beautyChat().avatarFrame=""; }},
+    /* 换了新底图，旧图上拖的拉伸区不再适用，一并清掉重新调 */
     bubbleImgThem:{max:900,alpha:true,apply:function(data){
-      beautyChat().bubbleImgThem=data; },clear:function(){
-      beautyChat().bubbleImgThem=""; }},
+      var c=beautyChat(); c.bubbleImgThem=data; c.bubbleImgSliceThem=null;
+      c.bubbleImgSizeThem=null;
+      },clear:function(){
+      var c=beautyChat(); c.bubbleImgThem=""; c.bubbleImgSliceThem=null;
+      c.bubbleImgSizeThem=null; }},
     bubbleImgMe:{max:900,alpha:true,apply:function(data){
-      beautyChat().bubbleImgMe=data; },clear:function(){
-      beautyChat().bubbleImgMe=""; }},
+      var c=beautyChat(); c.bubbleImgMe=data; c.bubbleImgSliceMe=null;
+      c.bubbleImgSizeMe=null;
+      },clear:function(){
+      var c=beautyChat(); c.bubbleImgMe=""; c.bubbleImgSliceMe=null;
+      c.bubbleImgSizeMe=null; }},
     chatBgImage:{max:1440,alpha:false,apply:function(data){
       beautyChat().bgImage=data; },clear:function(){
       beautyChat().bgImage=""; }},
@@ -50600,6 +50984,11 @@ function bindBeauty(){
       cfg.clear();
       btCommit();
       renderBeautyApp(true);
+    });
+  });
+  $all("[data-bt-slice-open]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      btOpenBubbleSliceEditor(el.getAttribute("data-bt-slice-open"));
     });
   });
   var fontUpload=$("#bt-font-upload",screen);

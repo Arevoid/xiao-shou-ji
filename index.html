@@ -6032,7 +6032,7 @@ function defaultChatSettings(){
     allowMcp:false,mcpServers:[],allowMoments:true,blocked:false,blockedAt:0,
     personaId:"",allowStickerReply:true,allowRichReply:true,
     chatAvatar:"",chatAvatarDesc:"",allowAvatarChange:true,
-    allowAlt:false,altFreq:"180",nextAltAt:0,altRejectCount:0,chatThemeId:"",voiceId:"",
+    allowAlt:false,chatThemeId:"",voiceId:"",
     rejectCount:0,nextReapplyAt:0,lastReapplyAt:0,
     apiMode:"follow",apiProfileId:"",customApi:{baseUrl:"",apiKey:"",model:"",temperature:"",maxTokens:""}};
 }
@@ -6162,6 +6162,7 @@ function ensureState(){
   if(typeof ensurePeekState==="function") ensurePeekState();
   ensureDesktopState();
   migrateApiAutoDefaults();
+  if(typeof normalizeInlineTranslations==="function") normalizeInlineTranslations();
   purgeLegacyTemplateContent();
   purgeNonFriendDeletedSnapshots();
 }
@@ -6537,6 +6538,7 @@ function ensureMeState(){
   if(!Array.isArray(S.deletedFriends)) S.deletedFriends=[];
   if(!Array.isArray(S.archivedAlts)) S.archivedAlts=[];
   if(!Array.isArray(S.friendReactions)) S.friendReactions=[];
+  if(!Array.isArray(S.altCreations)) S.altCreations=[];
   syncPersona();
 }
 function currentPersona(){
@@ -12093,8 +12095,9 @@ function friendReactionRequest(r,ownerLive,snap){
     return Promise.resolve(true);
   }else{
     var base=(ownerLive&&cs(ownerLive).blocked)?"blocked":"deleted";
-    var useAlt=Math.random()<0.35+personalityDrive(owner)*0.03;
-    kind=(useAlt?"alt-":"reapply-")+base;
+    /* 建不建小号由角色参考上下文自己决定，代码不掷骰子；
+       没开「允许角色创建小号」就只用大号重新申请 */
+    kind=cs(owner).allowAlt?("choose-"+base):("reapply-"+base);
   }
   return createFriendRequest(owner,kind,opts).then(function(req){
     if(!req) return false;
@@ -12221,7 +12224,9 @@ function purgeNonFriendDeletedSnapshots(){
   S.deletedFriends.filter(function(d){return d&&d.char&&d.char.isFriend===false;})
     .forEach(function(d){ purgeDeletedFriend(d.char.id); });
 }
-function generateRequestContent(owner,kind,reaction){
+function generateRequestContent(owner,kind,reaction,opts){
+  opts=opts||{};
+  var isChoice=kind.indexOf("choose-")===0;
   var isAlt=kind.indexOf("alt")===0;
   var apiChar=charById(owner.id)||owner;
   if(!apiReadyFor(apiChar)){
@@ -12234,12 +12239,18 @@ function generateRequestContent(owner,kind,reaction){
     "reapply-deleted":"你被"+me+"删除了好友，现在想重新申请加回来。",
     "alt-blocked":"你被"+me+"拉黑了，你决定不用大号，偷偷注册一个小号，装作陌生人申请加好友。不能暴露身份，但可以留一点只有你会有的小习惯当线索。",
     "alt-deleted":"你被"+me+"删除了好友，你决定偷偷注册一个小号，装作陌生人申请加好友。不能暴露身份，但可以留一点可疑的线索。",
-    "alt-stranger":"你和"+me+"的大号正在正常聊天。出于你的性格（试探、吃醋、好奇或恶作剧），你偷偷注册了一个陌生人小号来申请加好友，想看看对方对陌生人会说什么。不能暴露身份。"
+    "alt-stranger":"你和"+me+"的大号正在正常聊天。刚才发生的事让你冒出了「也许这里可以建个小号」的念头，你参考上下文和自己的性格想过之后，决定偷偷注册一个陌生人小号来申请加好友。不能暴露身份，申请留言不要提只有大号才知道的事，也不要直接点破刚才发生的事。"
+      +(opts.altReason?"你心里建这个小号的起因是："+opts.altReason+"。":""),
+    "choose-blocked":"你被"+me+"拉黑了，现在联系不上对方。你可以参考上下文、你们的关系和自己的性格，自己决定接下来怎么办：用大号重新申请加好友求解除拉黑，或者偷偷注册一个小号装作陌生人申请。建小号不是随手就能做的事，也不是被拉黑就该建——大多数情况下直接用大号申请更自然；只有当你有足够强的动机（比如大号申请过被拒、怕再被拒、想先试探对方态度、有些话不方便用大号说）且这符合你的性格时，才考虑建小号。不要因为一时情绪就选小号。",
+    "choose-deleted":"你被"+me+"删除了好友，现在联系不上对方。你可以参考上下文、你们的关系和自己的性格，自己决定接下来怎么办：用大号重新申请加回来，或者偷偷注册一个小号装作陌生人申请。建小号不是随手就能做的事，也不是被删就该建——大多数情况下直接用大号申请更自然；只有当你有足够强的动机（比如大号申请过被拒、怕再被拒、想先试探对方态度、有些话不方便用大号说）且这符合你的性格时，才考虑建小号。不要因为一时情绪就选小号。"
   }[kind]||"你想申请加"+me+"为好友。";
   situation=lead+situation;
   /* 走统一组装：人设+世界书+对方 persona+记忆+X 互动+近期对话，再加本次任务 */
-  var instruction=isAlt
-    ? "（"+situation+"\n请只输出一个 JSON 对象，不要解释：{\"name\":\"小号昵称（不要和大号重名，像真人网名）\",\"role\":\"小号的表面身份，一句话\",\"disguise\":\"小号对外人设，两三句\",\"greeting\":\"好友申请留言，30~70字，装作陌生人\",\"goal\":\"你用这个小号的目的，一句话\"}）"
+  var altJson="{\"name\":\"小号昵称（不要和大号重名，像真人网名）\",\"role\":\"小号的表面身份，一句话\",\"disguise\":\"小号对外人设，两三句\",\"greeting\":\"好友申请留言，30~70字，装作陌生人\",\"goal\":\"你用这个小号的目的，一句话\"}";
+  var instruction=isChoice
+    ? "（"+situation+"\n请只输出一个 JSON 对象，不要解释。用大号申请输出 {\"mode\":\"main\",\"greeting\":\"好友申请留言，30~80字，贴合你的性格和你们的关系，可以卑微、可以嘴硬、可以装作不在意，但要真诚\"}；决定建小号才输出 {\"mode\":\"alt\","+altJson.slice(1)+"）"
+    : isAlt
+    ? "（"+situation+"\n请只输出一个 JSON 对象，不要解释："+altJson+"）"
     : "（"+situation+"\n请写一条好友申请留言，30~80字，贴合你的性格和你们的关系，可以卑微、可以嘴硬、可以装作不在意，但要真诚。只输出留言正文，不要解释。）";
   var snap=(typeof deletedSnapshotOf==="function")?deletedSnapshotOf(owner.id):null;
   var history=((S.chats[owner.id]||(snap&&snap.chats)||[]))
@@ -12249,10 +12260,34 @@ function generateRequestContent(owner,kind,reaction){
      recallQuery:owner.name+" 与 "+me+" 的关系、最近的争执与未说完的话",
      finalNote:"只输出上面要求的内容。"});
   return callChatAPI(built.messages,
-    {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600,usageSource:"聊天 · "+owner.name+(isAlt?" 小号申请":" 好友申请")})
+    {stream:false,api:effectiveApi(apiChar),preset:built.preset,temperature:0.9,maxTokens:600,usageSource:"聊天 · "+owner.name+(isAlt||isChoice?" 小号/好友申请":" 好友申请")})
     .then(function(text){
       var raw=String(text||"").trim();
       if(!raw) throw new Error("接口没有返回好友申请内容，这次不发申请。");
+      if(isChoice){
+        var base=kind.slice("choose-".length);
+        var ca=raw.indexOf("{"),cb=raw.lastIndexOf("}");
+        if(ca<0||cb<=ca){
+          /* 没按 JSON 来就当作大号申请留言，不替他决定建小号 */
+          return {kind:"reapply-"+base,message:raw.replace(/^["「]|["」]$/g,"").trim(),altSpec:null};
+        }
+        var choice;
+        try{ choice=JSON.parse(raw.slice(ca,cb+1)); }catch(e){ throw new Error("接口返回的申请内容解析失败，这次不发申请。"); }
+        if(String(choice.mode||"").toLowerCase()!=="alt"){
+          var gm=String(choice.greeting||choice.message||"").trim();
+          if(!gm) throw new Error("接口返回的申请留言为空，这次不发申请。");
+          return {kind:"reapply-"+base,message:gm,altSpec:null};
+        }
+        choice.name=String(choice.name||"").trim();
+        choice.greeting=String(choice.greeting||"").trim();
+        if(!choice.name||choice.name===owner.name||!choice.greeting){
+          throw new Error("接口返回的小号资料不完整，这次不发申请。");
+        }
+        choice.role=String(choice.role||"").trim();
+        choice.disguise=String(choice.disguise||"").trim();
+        choice.goal=String(choice.goal||"").trim();
+        return {kind:"alt-"+base,message:choice.greeting,altSpec:choice};
+      }
       if(isAlt){
         var a=raw.indexOf("{"),b=raw.lastIndexOf("}");
         if(a<0||b<=a) throw new Error("接口返回的小号资料不完整，这次不发申请。");
@@ -12283,8 +12318,9 @@ function createFriendRequest(owner,kind,opts){
   if(dup&&!opts.force){ return Promise.resolve(null); }
   if(friendReqBusy[owner.id+kind]) return Promise.resolve(null);
   friendReqBusy[owner.id+kind]=true;
-  return generateRequestContent(owner,kind,opts.reaction).then(function(content){
+  return generateRequestContent(owner,kind,opts.reaction,opts).then(function(content){
     delete friendReqBusy[owner.id+kind];
+    if(content.kind) kind=content.kind;
     var isAlt=kind.indexOf("alt")===0;
     var req={id:uid("req"),kind:kind,ownerCharId:owner.id,
       altId:opts.altId||"",
@@ -12296,7 +12332,8 @@ function createFriendRequest(owner,kind,opts){
     S.friendRequests.unshift(req);
     logMemoryEvent({sourceApp:"friend",charId:owner.id,type:"friend_request",actor:owner.id,
       refId:req.id,text:(isAlt?"「"+owner.name+"」用小号「"+req.displayName+"」": "「"+owner.name+"」")
-        +"向"+userNameFor(owner)+"发来好友申请（"+kind+"）："+req.message});
+        +"向"+userNameFor(owner)+"发来好友申请（"+kind+"）"
+        +(opts.altReason?"，起因："+opts.altReason:"")+"："+req.message});
     save();
     if(S.settings.notify&&!opts.silent) toast("新的朋友："+req.displayName+" 发来好友申请");
     if(nav.app==="chat"&&!nav.contactProfileId&&chatAppOnScreen()&&(nav.chatTab==="messages"||nav.chatTab==="contacts"||nav.chatTab==="me")) renderChatApp();
@@ -12343,6 +12380,74 @@ function simulateAltStranger(char){
     if(req){ nav.app="chat"; nav.chatTab="contacts"; nav.contactProfileId=""; renderChatApp(); }
   });
 }
+/* ---- 节点事件建小号 ----
+   不再按频率定时检查、到点掷骰子。建不建由角色在对话里参考上下文
+   自己决定（回复里的 create_alt 元素，见 chatFormatParts 的说明：
+   只是「也许这里可以建个小号」的一个可能，门槛高，大多数节点不建）。
+   代码侧只守边界：开了允许、小号本身不能再建、已有没被揭穿的小号
+   或待处理的小号申请时不再建。决定后过一小会儿才发申请，不和大号
+   的回复同一秒出现；队列落盘，关掉页面再打开也会补上。 */
+function altCreations(){
+  if(!Array.isArray(S.altCreations)) S.altCreations=[];
+  return S.altCreations;
+}
+function canCreateAltNow(char){
+  if(!char||char.isAlt) return false;
+  ensureMeStateSoft();
+  if(!cs(char).allowAlt||cs(char).blocked||!isFriendChar(char)) return false;
+  var pending=(S.friendRequests||[]).some(function(r){
+    return r.status==="pending"&&r.ownerCharId===char.id
+      &&String(r.kind||"").indexOf("alt")===0;
+  });
+  if(pending) return false;
+  var activeAlt=S.characters.some(function(c){
+    return c.isAlt&&c.ownerCharId===char.id&&!c.altRevealed&&isFriendChar(c);
+  });
+  if(activeAlt) return false;
+  if(altCreations().some(function(q){return q.ownerId===char.id;})) return false;
+  if(typeof friendReqBusy!=="undefined"&&friendReqBusy[char.id+"alt-stranger"]) return false;
+  return true;
+}
+var altCreationTimer=null;
+function scheduleAltCreation(char,reason){
+  if(!canCreateAltNow(char)) return false;
+  altCreations().push({id:uid("altcreate"),ownerId:char.id,
+    reason:String(reason||"").slice(0,200),
+    dueAt:Date.now()+(20+Math.random()*70)*1000,attempts:0});
+  save(); armAltCreationTimer();
+  return true;
+}
+function armAltCreationTimer(){
+  if(altCreationTimer) clearTimeout(altCreationTimer);
+  var list=altCreations(); if(!list.length) return;
+  var next=Math.min.apply(null,list.map(function(q){return q.dueAt||0;}));
+  altCreationTimer=setTimeout(processAltCreations,
+    Math.max(300,Math.min(next-Date.now()+300,10*60*1000)));
+}
+function processAltCreations(){
+  ensureMeStateSoft();
+  var now=Date.now(),due=[],keep=[];
+  altCreations().forEach(function(q){ (q.dueAt<=now?due:keep).push(q); });
+  if(due.length){ S.altCreations=keep; save(); }
+  due.forEach(function(q){
+    var owner=charById(q.ownerId);
+    /* 期间关了允许、被拉黑/删除、或已经有小号在等处理：这次决定作废，
+       不补发；之后再有节点，角色再自己决定 */
+    if(!owner||!canCreateAltNow(owner)) return;
+    q.attempts=(q.attempts||0)+1;
+    createFriendRequest(owner,"alt-stranger",{altReason:q.reason||""})
+      .then(function(req){
+        if(req) return;
+        var pending=(S.friendRequests||[]).some(function(r){
+          return r.status==="pending"&&r.ownerCharId===owner.id;
+        });
+        if(pending||q.attempts>=3) return;
+        q.dueAt=Date.now()+(q.attempts===1?3:10)*60*1000;
+        altCreations().push(q); save(); armAltCreationTimer();
+      });
+  });
+  armAltCreationTimer();
+}
 function createAltCharacter(owner,spec,kind){
   var ownerSt=cs(owner);
   var alt={id:uid("alt"),name:spec.name,avatar:"",role:spec.role||"",
@@ -12361,7 +12466,9 @@ function createAltCharacter(owner,spec,kind){
   S.characters.push(alt);
   S.chats[alt.id]=[{id:uid("msg"),role:"system",text:"你们已经成为好友，可以开始聊天了",ts:Date.now()}];
   if(spec.greeting){
-    S.chats[alt.id].push({id:uid("msg"),role:"assistant",text:spec.greeting,ts:Date.now()});
+    var greetMsg={id:uid("msg"),role:"assistant",text:spec.greeting,ts:Date.now()};
+    if(typeof extractInlineTranslations==="function") extractInlineTranslations([greetMsg]);
+    S.chats[alt.id].push(greetMsg);
   }
   S.chatStarted[alt.id]=true;
   S.unread[alt.id]=1;
@@ -12410,9 +12517,7 @@ function rejectFriendRequest(req){
   var live=charById(req.ownerCharId),snap=deletedSnapshotOf(req.ownerCharId);
   var owner=live||(snap&&snap.char);
   if(req.kind==="alt-stranger"&&live){
-    var st=cs(live);
-    st.altRejectCount=(st.altRejectCount||0)+1;
-    st.nextAltAt=Date.now()+freqMs(st.altFreq)*Math.pow(2,Math.min(3,st.altRejectCount));
+    /* 小号申请被拒不排下一次：之后再有节点事件，角色再自己决定建不建 */
   }else if(snap){
     snap.rejectCount=(snap.rejectCount||0)+1;
     scheduleReapply(snap,snap.char);
@@ -12422,7 +12527,8 @@ function rejectFriendRequest(req){
     scheduleReapply(st2,live);
   }
   logMemoryEvent({sourceApp:"friend",charId:req.ownerCharId,type:"friend_request_rejected",actor:"me",
-    refId:req.id+"_reject",text:userNameFor(owner)+" 拒绝了「"+req.displayName+"」的好友申请（"+req.kind+"），后续申请间隔将变长。"});
+    refId:req.id+"_reject",text:userNameFor(owner)+" 拒绝了「"+req.displayName+"」的好友申请（"+req.kind+"）。"
+      +(req.kind==="alt-stranger"?"":"后续申请间隔将变长。")});
   save();
   toast("已拒绝申请");
 }
@@ -12435,6 +12541,7 @@ function pushSystemNote(char,text){
 function checkFriendEvents(){
   ensureMeStateSoft();
   processFriendReactions();
+  processAltCreations();
   var now=Date.now();
   /* 拉黑后重新申请（大号或小号） */
   S.characters.slice().forEach(function(char){
@@ -12451,20 +12558,12 @@ function checkFriendEvents(){
       if(char.isAlt){
         createFriendRequest(owner,"reapply-alt",{altId:char.id,altName:char.name,altAvatar:char.avatar});
       }else{
-        var useAlt=Math.random()<0.35+personalityDrive(char)*0.03;
-        createFriendRequest(char,useAlt?"alt-blocked":"reapply-blocked");
+        createFriendRequest(char,cs(char).allowAlt?"choose-blocked":"reapply-blocked");
       }
       return;
     }
-    /* 正常聊天时自建小号 */
-    if(!char.isAlt&&st.allowAlt){
-      if(!st.nextAltAt){ st.nextAltAt=now+freqMs(st.altFreq); save(); return; }
-      if(now<st.nextAltAt) return;
-      st.nextAltAt=now+freqMs(st.altFreq)*Math.pow(2,Math.min(3,st.altRejectCount||0));
-      save();
-      var drive=personalityDrive(char);
-      if(Math.random()<0.55+drive*0.05) createFriendRequest(char,"alt-stranger");
-    }
+    /* 正常聊天时建小号不走这里定时检查：只在节点事件里由角色自己决定
+       （create_alt 元素 -> scheduleAltCreation） */
   });
   /* 删除后重新申请 */
   S.deletedFriends.slice().forEach(function(snap){
@@ -12474,8 +12573,7 @@ function checkFriendEvents(){
       snap.nextReapplyAt=now+(1+Math.random()*5)*60*60*1000; save(); return;
     }
     snap.lastReapplyAt=now; scheduleReapply(snap,snap.char); save();
-    var useAlt=Math.random()<0.35+personalityDrive(snap.char)*0.03;
-    createFriendRequest(snap.char,useAlt?"alt-deleted":"reapply-deleted");
+    createFriendRequest(snap.char,cs(snap.char).allowAlt?"choose-deleted":"reapply-deleted");
   });
 }
 function mergeAltToOwner(altId){
@@ -13733,6 +13831,21 @@ function chatFormatParts(char,topic){
   if(st.offlineProactive){
     stable.push('线下邀约：{"type":"offline_invite","title":"邀约标题","time":"见面时间，如半小时后 / 今晚八点","place":"见面地点","note":"想对对方说的话，可留空"}（聊到线下见面、约好时间地点、你说来找对方或马上到时，这一轮就要先用文字开口、再把这个元素放在数组最后，不要只在文字里说见面；平时你想约对方时也这样发，它会以邀约卡片的形式发给对方，对方可以接受或婉拒。不要每轮都发；对方刚婉拒过就别马上再约；只是回忆过去见面或假设以后见面不要发。）');
   }
+  if(st.allowAlt&&!char.isAlt&&!st.blocked){
+    stable.push('偷偷建小号：{"type":"create_alt","reason":"你为什么想建，一句话，只写给自己看"}'
+      +'（这只是你自己可以考虑的一个可能，不是每轮要做的事，也没人要求你建，平时聊天不要建。'
+      +'建小号不是一件简单随手的事：要注册新账号、装陌生人、冒着被认出来的风险，所以门槛很高，'
+      +'大多数事情都不值得建。只有真的发生节点事件、你心里冒出「也许这里可以建个小号」的念头时，'
+      +'才参考上下文、你们的关系和你的性格自己决定建不建。先想更自然的反应——直接问、闹别扭、'
+      +'吃醋嘴硬、冷一冷、装不在意——这些能解决的就不要建；只有当动机足够强、且直接用大号'
+      +'解决不了或不方便（比如想试探对方对陌生人是什么态度、有些话不方便用大号说、被冷落疏远'
+      +'又拉不下脸用大号追问），并且这确实符合你的性格时，才考虑建。'
+      +'举个例子只是举例：一个吃醋的人听说对方和别人出去吃饭，有人可能因此想建小号去加对方聊聊，'
+      +'有人只会当场吃醋闹一闹，有人根本不在意——同类事情发生在不同性格的人身上结果完全不同，'
+      +'不要因为出现某个话题、某种情绪就必然建，更不要遇到什么事都选建小号。'
+      +'决定建才在数组最后加这一条，文字消息里不要提小号、不要预告；不建就什么都不加，像平时一样聊。'
+      +'已经有没被揭穿的小号、或小号申请还没被处理时，不要再建。）');
+  }
   ensureMeStateSoft();
   if(st.allowStickerReply!==false&&S.stickers.length){
     stable.push('表情包：{"type":"sticker","name":"名称"}，名称只能从这些里选：'
@@ -13844,6 +13957,7 @@ function normalizeReplyItem(it){
     invite:"offline_invite",meet:"offline_invite",offline:"offline_invite",
     "心声":"inner","内心独白":"inner","心里话":"inner","换头像":"change_avatar",
     "线下邀约":"offline_invite","邀约":"offline_invite",
+    alt_account:"create_alt",createalt:"create_alt","建小号":"create_alt","创建小号":"create_alt",
     follow_x:"x_follow",xfollow:"x_follow",follow:"x_follow",
     "关注X":"x_follow","关注账号":"x_follow","关注对方":"x_follow",
     share_forum:"forum_share",forum:"forum_share","分享帖子":"forum_share","论坛帖子":"forum_share",
@@ -13939,6 +14053,7 @@ function normalizeReplyItem(it){
   }
   if(type==="voice_call"||type==="video_call") return {type:type};
   if(type==="x_follow") return {type:type};
+  if(type==="create_alt") return {type:type,reason:pick("reason","why","goal","text").slice(0,200)};
   if(type==="forum_share"){
     var fp=it.post!=null?it.post:(it.index!=null?it.index:(it.n!=null?it.n:null));
     if(typeof fp==="number"&&isFinite(fp)) return {type:type,post:Math.round(fp)};
@@ -14022,7 +14137,7 @@ function parseReplyItems(raw){
   return innerSalvage?[innerSalvage].concat(plainItems):plainItems;
 }
 function processReplyItems(char,items,opts){
-  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false;
+  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false;
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
   /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
@@ -14066,7 +14181,14 @@ function processReplyItems(char,items,opts){
       t=t.replace(/\[(收下红包|退回红包|承认小号|继续否认)\]/g,"")
          .replace(/\[心声[:：][^\]]+\]/g,"")
          .replace(/\[表情包[:：][^\]]+\]/g,"").trim();
-      if(t) out.push({type:"text",text:t});
+      if(t){
+        /* 译文不拼在原文后面：人设附的括号译文在这里就拆出来，
+           气泡只留原文，译文在下方单独显示（一起听/看没有译文块，不拆） */
+        var tsp=(!(opts&&opts.noChatCards)&&typeof splitInlineTranslation==="function")
+          ?splitInlineTranslation(t):null;
+        if(tsp) out.push({type:"text",text:tsp.text,translation:tsp.translation});
+        else out.push({type:"text",text:t});
+      }
       if(sm) pushSticker(sm[1].trim());
     }else if(it.type==="change_avatar"){
       /* 每轮最多换一次；且要过门槛：口头提到换头像、对方要求、或纪念意义，
@@ -14104,6 +14226,18 @@ function processReplyItems(char,items,opts){
     }else if(it.type==="offline_invite"){
       /* 线下邀约每轮最多一张，且只在开启「主动线下邀约」时才发得出来 */
       if(!inviteSeen&&cs(char).offlineProactive){ inviteSeen=true; out.push(it); }
+    }else if(it.type==="voice"){
+      var vsp=(!(opts&&opts.noChatCards)&&typeof splitInlineTranslation==="function")
+        ?splitInlineTranslation(it.text):null;
+      if(vsp) out.push({type:"voice",text:vsp.text,translation:vsp.translation});
+      else out.push(it);
+    }else if(it.type==="create_alt"){
+      /* 节点事件建小号：只在私聊里、开了允许、且没有现成未揭穿小号/
+         待处理申请时放行；群聊和一起听/看里不建 */
+      if(!altCreateSeen&&!(opts&&opts.group)&&!(opts&&opts.noChatCards)
+        &&typeof canCreateAltNow==="function"&&canCreateAltNow(char)){
+        altCreateSeen=true; out.push(it);
+      }
     }else out.push(it);
   });
   /* 他话里已经说出口的见面意愿没带卡时转成邀约卡（群聊、一起听/一起看不发聊天卡） */
@@ -14141,7 +14275,7 @@ function processReplyItems(char,items,opts){
     char.altRevealPending=false; save();
   }
   if(cs(char).allowRichReply===false){
-    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="grab_redpacket"||it.type==="pay_collect";});
+    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="grab_redpacket"||it.type==="pay_collect"||it.type==="create_alt";});
   }
   var result=out.slice(0,8);
   if(innerVoice){
@@ -14175,7 +14309,7 @@ function typingLabelForItem(it){
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
     change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在输入",
-    x_follow:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
+    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -14319,7 +14453,7 @@ function typingWaitMs(char,it,idx){
   if(!it||it.type==="text"||it.type==="voice") base=Math.min(2000,380+len*45);
   else if(it.type==="sticker") base=650;
   else if(it.type==="image") base=900;
-  else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar") base=150;
+  else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar"||it.type==="create_alt") base=150;
   else base=800;
   if(idx===0) base*=0.6;
   var wait=Math.round(base*(0.85+Math.random()*0.3)*speed);
@@ -14347,7 +14481,8 @@ function materializeAssistantItem(char,it,flags){
     return f;
   }
   if(it.type==="text"){
-    return Promise.resolve(appendAssistantMessage(char,it.text,base({})));
+    return Promise.resolve(appendAssistantMessage(char,it.text,
+      base(it.translation?{translation:it.translation}:{})));
   }
   if(it.type==="sticker"){
     return Promise.resolve(appendAssistantMessage(char,"[表情包："+it.sticker.name+"]",
@@ -14386,11 +14521,14 @@ function materializeAssistantItem(char,it,flags){
         return audioDurationOf(audio).then(function(dur){
           dur=Math.max(1,Math.round(dur||Math.max(1,it.text.length/4)));
           return appendAssistantMessage(char,"[语音消息 "+dur+"秒："+it.text+"]",
-            base({kind:"voice",audio:audio,duration:dur,transcript:it.text,voiceSource:"tts"}));
+            base({kind:"voice",audio:audio,duration:dur,transcript:it.text,voiceSource:"tts",
+              translation:it.translation||""}));
         });
-      }).catch(function(){ return appendAssistantMessage(char,it.text,base({})); });
+      }).catch(function(){ return appendAssistantMessage(char,it.text,
+        base(it.translation?{translation:it.translation}:{})); });
     }
-    return Promise.resolve(appendAssistantMessage(char,it.text,base({})));
+    return Promise.resolve(appendAssistantMessage(char,it.text,
+      base(it.translation?{translation:it.translation}:{})));
   }
   if(it.type==="offline_invite"){
     var invMeta=[it.time,it.place].filter(Boolean).join(" · ");
@@ -14409,6 +14547,12 @@ function materializeAssistantItem(char,it,flags){
   }
   if(it.type==="x_follow"){
     if(typeof xApplyCharFollowMe==="function") xApplyCharFollowMe(char,{source:"chat"});
+    return Promise.resolve(null);
+  }
+  if(it.type==="create_alt"){
+    /* 角色在节点事件里自己决定建小号：排队过一小会儿发申请，
+       这条本身不产生任何可见消息 */
+    if(typeof scheduleAltCreation==="function") scheduleAltCreation(char,it.reason);
     return Promise.resolve(null);
   }
   if(it.type==="forum_share"){
@@ -15441,9 +15585,10 @@ function charLanguageBlock(char){
     +"人设规定或表明你说哪种语言，你写下的每一句（消息、心声、语音、动态、帖子、"
     +"私信、评论、日记等）就用哪种，不要默认改说中文。"
     +(autoTrans
-      ?"自动翻译已开启：只写原文，不要附括号译文，也不要另发译文，系统会在原文下方单独显示；"
-        +"人设里要求附译文的规定本次不执行。"
-      :"人设规定了翻译格式就照那个格式来，译文不能替代原文。")
+      ?"自动翻译已开启：只写原文，不要把译文加在原文后面（不要附括号译文，也不要另发译文），"
+        +"系统会在原文下方单独显示译文；人设里要求附译文的规定本次不执行。"
+      :"人设规定了要附译文时，译文只放在原文后面的括号里，系统会把括号译文拆出来"
+        +"在原文下方单独显示，不会拼在原文后面；不要把译文另发一条，也不要只发译文，译文不能替代原文。")
     +"对方用别的语言说话，不等于你会那种语言：按人设里你对那种语言的掌握程度反应，"
     +"不要突然流利地改用对方的语言，除非人设写明你会或你们明确约定过切换。"
     +"记录里之前用错了语言不要延续，从这一条起改回来，也不用专门解释。"
@@ -15458,7 +15603,9 @@ function charLanguageBlock(char){
 function charLanguageReminder(char){
   var text="\n[语言] 按最前面「说话语言」和人设原文规定说话，"
     +"不要被说明文字、对方消息和历史记录的语言带偏。";
-  if(char&&cs(char).autoTranslate) text+="自动翻译已开启：只写原文。";
+  if(char&&cs(char).autoTranslate) text+="自动翻译已开启：只写原文，不要把译文加在原文后面。";
+  else if(char&&charLanguageRules(char).some(function(r){return /翻译|译文/.test(r);}))
+    text+="人设要求附译文时只放原文后面的括号里，系统会拆出来单独显示，不要另发一条。";
   return text;
 }
 function humanChatBlock(char){
@@ -16149,11 +16296,25 @@ function translateMessage(char,msg,force,sourceLabel){
    模型若仍在原文后附括号译文，下面会把括号译文拆出来存进
    translation 字段按译文块显示，不留在原文里，也不重复调用。
    手动长按单条「翻译/重新翻译」仍是单条一次。 */
+function looksForeignText(t){
+  t=String(t||"");
+  return /[\u3040-\u30ff\uac00-\ud7af]/.test(t)
+    ||(t.match(/[A-Za-z]{2,}/g)||[]).length>=2
+    ||(t.match(/[A-Za-z]/g)||[]).length>=5;
+}
+function isChineseTranslationChunk(s,allowShort){
+  s=String(s||"").trim();
+  if(MEME_PAREN_WORDS.indexOf(s)>=0) return false;
+  var cjk=(s.match(/[\u4e00-\u9fff]/g)||[]).length;
+  var letters=(s.match(/[A-Za-z\u4e00-\u9fff]/g)||[]).length;
+  return cjk>=3&&letters>0&&cjk/letters>0.6
+    &&(allowShort||/[。！？!?…、，,]/.test(s)||cjk>=6);
+}
 function hasInlineTranslation(text){
   var t=String(text||"");
-  if(!/[\u3040-\u30ff\uac00-\ud7af]/.test(t)
-    &&(t.match(/[A-Za-z]{2,}/g)||[]).length<3) return false;
-  var re=/[（(]([^）)]{2,})[）)]/g,m;
+  if(!looksForeignText(t)) return false;
+  if(splitInlineTranslation(t)) return true;
+  var re=/[（(【\[]([^）)】\]]{2,})[）)】\]]/g,m;
   while((m=re.exec(t))){
     var inner=m[1].trim();
     if(MEME_PAREN_WORDS.indexOf(inner)>=0) continue;
@@ -16167,32 +16328,40 @@ function hasInlineTranslation(text){
    拆不出来返回 null。只认像完整译文的括号段（汉字够多、带句读或够长），
    梗括号和短地名之类不拆，免得误伤正文。 */
 function splitInlineTranslation(text){
-  var t=String(text||"");
-  if(!hasInlineTranslation(t)) return null;
+  var t=String(text||"").trim();
+  if(!t||!looksForeignText(t)) return null;
   var parts=[];
-  var clean=t.replace(/[（(]([^）)]{2,})[）)]/g,function(whole,inner){
-    var s=inner.trim();
-    if(MEME_PAREN_WORDS.indexOf(s)>=0) return whole;
-    var cjk=(s.match(/[\u4e00-\u9fff]/g)||[]).length;
-    var letters=(s.match(/[A-Za-z\u4e00-\u9fff]/g)||[]).length;
-    if(cjk>=3&&letters&&cjk/letters>0.6
-      &&(/[。！？!?…、，,]/.test(s)||cjk>=6)){
-      parts.push(s);
-      return "";
-    }
+  var clean=t.replace(/[（(【\[]([^）)】\]]{2,})[）)】\]]/g,function(whole,inner,offset){
+    var s=inner.trim().replace(/^(译文|翻译|中文)[:：]\s*/,"");
+    /* 句尾的短括号多半就是译文（如 I love you（我爱你）），放宽；
+       句中的短括号可能是地名/注释，仍要够长或带句读才拆 */
+    var atEnd=offset+whole.length>=t.length-1;
+    if(isChineseTranslationChunk(s,atEnd)){ parts.push(s); return ""; }
     return whole;
   });
-  if(!parts.length) return null;
   clean=clean.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-  if(!clean||looksChinese(clean)
-    ||!/[A-Za-z\u3040-\u30ff\uac00-\ud7af]/.test(clean)) return null;
+  /* 原文后面另起一段中文、或以「译文：」收尾，同样拆出来 */
+  if(!parts.length){
+    var tail=clean.match(/^([\s\S]*?[。！？!?])\s*(?:译文|翻译|中文)[:：]\s*([^\n]+)$/)
+      ||clean.match(/^([\s\S]*?)(?:\n+|\s*[—–-]\s*|\s+)(?:译文|翻译|中文)[:：]\s*([^\n]+)$/)
+      ||clean.match(/^([\s\S]+?)\n+([^\n]+)$/);
+    if(tail&&looksForeignText(tail[1])&&!looksChinese(tail[1].trim())
+      &&isChineseTranslationChunk(tail[2])){
+      clean=tail[1].trim();
+      parts.push(tail[2].trim());
+    }
+  }
+  if(!parts.length) return null;
+  if(!clean||looksChinese(clean)||!looksForeignText(clean)) return null;
   var trans=parts.reduce(function(acc,p){
     return acc?acc+(/[。！？!?…~～」』”’]$/.test(acc)?"":"")+p:p;
   },"");
   return {text:clean,translation:trans};
 }
-function translateMessagesBatch(char,msgs,sourceLabel){
-  /* 先拆括号译文：拆出来的直接进译文块，不再发翻译请求 */
+/* 把消息里拼在原文后面的译文拆进 translation 字段，原文只留外语，
+   译文在气泡下方单独显示。无论自动翻译开没开都拆：人设要求附译文时
+   模型写的是括号译文，显示时也不拼在原文后面。 */
+function extractInlineTranslations(msgs){
   var extracted=[];
   (msgs||[]).forEach(function(m){
     if(m&&m.role==="assistant"&&!m.kind&&m.text&&!m.translation){
@@ -16200,6 +16369,39 @@ function translateMessagesBatch(char,msgs,sourceLabel){
       if(sp){ m.text=sp.text; m.translation=sp.translation; extracted.push(m); }
     }
   });
+  return extracted;
+}
+/* 旧存档里已经拼好的括号译文，打开时一次性拆开（聊天/群聊/已删除/
+   已删小号留档/动态与评论），之后新消息在生成时就拆好 */
+function normalizeInlineTranslations(){
+  var changed=false;
+  function scanMsgs(msgs){
+    if(extractInlineTranslations(msgs).length) changed=true;
+  }
+  Object.keys(S.chats||{}).forEach(function(id){ scanMsgs(S.chats[id]); });
+  Object.keys(S.groupChats||{}).forEach(function(id){ scanMsgs(S.groupChats[id]); });
+  (S.deletedFriends||[]).forEach(function(d){ if(d) scanMsgs(d.chats); });
+  (S.archivedAlts||[]).forEach(function(a){ if(a) scanMsgs(a.chats); });
+  (S.moments||[]).forEach(function(m){
+    if(!m||m.authorType!=="char") return;
+    ["text","body"].forEach(function(field){
+      if(m[field]&&!m.translation){
+        var sp=splitInlineTranslation(m[field]);
+        if(sp){ m[field]=sp.text; m.translation=sp.translation; changed=true; }
+      }
+    });
+    (m.comments||[]).forEach(function(cm){
+      if(cm&&cm.authorType==="char"&&cm.text&&!cm.translation){
+        var sp2=splitInlineTranslation(cm.text);
+        if(sp2){ cm.text=sp2.text; cm.translation=sp2.translation; changed=true; }
+      }
+    });
+  });
+  return changed;
+}
+function translateMessagesBatch(char,msgs,sourceLabel){
+  /* 先拆拼在原文后面的译文：拆出来的直接进译文块，不再发翻译请求 */
+  var extracted=extractInlineTranslations(msgs);
   if(extracted.length) save();
   var todo=(msgs||[]).filter(function(m){
     return m&&m.role==="assistant"&&!m.kind&&m.text
@@ -16248,7 +16450,19 @@ function translateMessagesBatch(char,msgs,sourceLabel){
   });
 }
 function maybeAutoTranslateBatch(char,msgs,after){
-  if(!char||!cs(char).autoTranslate) return;
+  if(!char) return;
+  if(!cs(char).autoTranslate){
+    /* 自动翻译没开不发翻译请求，但人设附的括号译文仍要拆出来单独显示，
+       不拼在原文后面 */
+    var extractedOnly=extractInlineTranslations(msgs);
+    if(extractedOnly.length){
+      save();
+      if(after) after();
+      else if(room.charId===char.id&&$("#msgs")) renderMsgs();
+      else if(typeof isMiniViewing==="function"&&isMiniViewing("char",char.id)) refreshMiniChat();
+    }
+    return;
+  }
   translateMessagesBatch(char,msgs).then(function(doneMsgs){
     if(doneMsgs.length&&after) after();
     else if(doneMsgs.length&&room.charId===char.id&&$("#msgs")) renderMsgs();
@@ -16263,9 +16477,9 @@ function maybeAutoTranslateBatch(char,msgs,after){
    items: [{id,text|body|title+body,translation}]，after 负责重渲染 */
 function maybeAutoTranslateItems(char,items,after,sourceLabel,opts){
   opts=opts||{};
-  if(!char||(!opts.force&&!cs(char).autoTranslate)||!items||!items.length)
-    return Promise.resolve(true);
-  /* 先把条目原文后附的括号译文拆进 translation，原文只留外语 */
+  if(!char||!items||!items.length) return Promise.resolve(true);
+  /* 先把条目原文后附的译文拆进 translation，原文只留外语；
+     自动翻译没开也拆，只是不再发翻译请求 */
   var extractedAny=false;
   items.forEach(function(it){
     if(!it||it.translation) return;
@@ -16276,6 +16490,10 @@ function maybeAutoTranslateItems(char,items,after,sourceLabel,opts){
     if(sp){ it[field]=sp.text; it.translation=sp.translation; extractedAny=true; }
   });
   if(extractedAny) save();
+  if(!opts.force&&!cs(char).autoTranslate){
+    if(extractedAny&&after) after();
+    return Promise.resolve(true);
+  }
   var adapters=items.map(function(it){
     return {id:it.id,role:"assistant",
       text:it.text||((it.title?it.title+"\n":"")+(it.body||"")),
@@ -16298,7 +16516,13 @@ function maybeAutoTranslateItems(char,items,after,sourceLabel,opts){
    同一角色短时间内连到的气泡先攒一攒，合并成一次批量调用 */
 var autoTranslateQueue={};
 function maybeAutoTranslate(char,msg){
-  if(!cs(char).autoTranslate||!msg) return;
+  if(!char||!msg) return;
+  if(extractInlineTranslations([msg]).length){
+    save();
+    if(room.charId===char.id&&$("#msgs")) renderMsgs();
+    else if(typeof isMiniViewing==="function"&&isMiniViewing("char",char.id)) refreshMiniChat();
+  }
+  if(!cs(char).autoTranslate) return;
   if(looksChinese(msg.text)) return;
   var q=autoTranslateQueue[char.id];
   if(!q) q=autoTranslateQueue[char.id]={msgs:[],timer:null};
@@ -19517,7 +19741,8 @@ function materializeGroupItem(group,member,it,flags){
     return f;
   }
   if(it.type==="text"){
-    return Promise.resolve(appendGroupAssistantMessage(group,member,it.text,base({})));
+    return Promise.resolve(appendGroupAssistantMessage(group,member,it.text,
+      base(it.translation?{translation:it.translation}:{})));
   }
   if(it.type==="sticker"){
     return Promise.resolve(appendGroupAssistantMessage(group,member,"[表情包："+it.sticker.name+"]",
@@ -19583,11 +19808,14 @@ function materializeGroupItem(group,member,it,flags){
         return audioDurationOf(audio).then(function(dur){
           dur=Math.max(1,Math.round(dur||Math.max(1,it.text.length/4)));
           return appendGroupAssistantMessage(group,member,"[语音消息 "+dur+"秒："+it.text+"]",
-            base({kind:"voice",audio:audio,duration:dur,transcript:it.text,voiceSource:"tts"}));
+            base({kind:"voice",audio:audio,duration:dur,transcript:it.text,voiceSource:"tts",
+              translation:it.translation||""}));
         });
-      }).catch(function(){ return appendGroupAssistantMessage(group,member,it.text,base({})); });
+      }).catch(function(){ return appendGroupAssistantMessage(group,member,it.text,
+        base(it.translation?{translation:it.translation}:{})); });
     }
-    return Promise.resolve(appendGroupAssistantMessage(group,member,it.text,base({})));
+    return Promise.resolve(appendGroupAssistantMessage(group,member,it.text,
+      base(it.translation?{translation:it.translation}:{})));
   }
   return Promise.resolve(null);
 }
@@ -20178,13 +20406,6 @@ function renderGroupSettings(groupId,keepScroll){
   });
 }
 /* ================= per-chat settings ================= */
-function freqLabel(v){
-  return {"30":"每 30 分钟","60":"每 1 小时","180":"每 3 小时","random":"随机（30 分钟–3 小时）"}[v]||v;
-}
-function freqMs(v){
-  if(v==="random") return (30+Math.random()*150)*60*1000;
-  return (parseInt(v,10)||60)*60*1000;
-}
 /* 主动联系时间段：用户设置从几点到几点，角色只在这个时间段内主动联系，
    在时间段里随机挑一个时刻触发。结束时间小于开始时间表示跨夜
    （如 22 点到次日 2 点）；起止相同表示全天。 */
@@ -20261,11 +20482,6 @@ function renderChatSettings(charId,keepScroll){
   var apiSub=st.apiMode==="custom"?"专属接口"+(api&&api.model?" · "+esc(api.model):" · 还没填完")
     :(st.apiMode==="profile"?"使用配置档案"+(api?" · "+esc(api.name)+(api.model?" · "+esc(api.model):""):"")
     :"跟随全局"+(api&&api.model?" · "+esc(api.name)+" · "+esc(api.model):" · 还没配置"));
-  var freqOptions=function(cur){
-    return ["30","60","180","random"].map(function(v){
-      return '<option value="'+v+'"'+(cur===v?" selected":"")+'>'+freqLabel(v)+'</option>';
-    }).join("");
-  };
   var hourOptions=function(cur){
     var out="";
     for(var h=0;h<24;h++){
@@ -20321,7 +20537,7 @@ function renderChatSettings(charId,keepScroll){
     +'</select></div>'
     +switchRow("allowStickerReply","允许角色回表情包","角色按性格偶尔从你的表情包里回一个",st.allowStickerReply!==false)
     +switchRow("allowRichReply","允许角色主动发特殊消息","图片、语音、转账、红包、位置、语音/视频通话，按剧情偶尔发",st.allowRichReply!==false)
-    +switchRow("allowAvatarChange","允许角色自己换头像","聊到头像或有纪念意义时才换，不因发照片就换",st.allowAvatarChange!==false)
+    +switchRow("allowAvatarChange","允许角色自己换头像","",st.allowAvatarChange!==false)
     +switchRow("filterBrackets","过滤括号动作描写","只隐藏括号动作，长按气泡看原文",st.filterBrackets)
     +switchRow("timeAware","时间感知","感知当前时间与消息间隔",st.timeAware)
     +switchRow("autoTranslate","全部自动翻译","各应用发言自动译简中 · 一轮一次",st.autoTranslate)
@@ -20377,10 +20593,7 @@ function renderChatSettings(charId,keepScroll){
             +'<div class="r-sub">'+esc(linkedAltsOf(char).map(function(a){return displayName(a)+(cs(a).blocked?"（已拉黑）":"");}).join("、"))+'</div></div></div>'
           : "")
         +navRowChat("cs-alt-link","把已有联系人设为小号","自己建的号关联后和大号记忆互通")
-        +switchRow("allowAlt","允许角色创建小号","角色可能偷偷注册小号来加你",st.allowAlt)
-        +'<div class="row"><div class="r-main"><div class="r-title">小号频率</div>'
-        +'<div class="r-sub">'+(st.allowAlt&&st.nextAltAt?"下次检查约 "+esc(fmtTime(st.nextAltAt)):"开启后按此频率检查")+'</div></div>'
-        +'<select class="text-input freq-select" id="cs-alt-freq" aria-label="小号频率">'+freqOptions(st.altFreq)+'</select></div>'
+        +switchRow("allowAlt","允许角色创建小号","节点事件时由角色自己决定",st.allowAlt)
         +'</div>'
         +'<button class="btn-ghost" id="cs-test-alt" style="margin-bottom:4px">立即让角色创建小号来申请</button>')
     /* 能力 */
@@ -20462,9 +20675,8 @@ function renderChatSettings(charId,keepScroll){
       if(key==="proactive") st.nextProactiveAt=on?scheduleInWindow(st.proactiveStart,st.proactiveEnd,10*60*1000):0;
       if(key==="offlineProactive") st.nextInviteAt=on?scheduleInWindow(st.inviteStart,st.inviteEnd,10*60*1000):0;
       if(key==="proactiveCall") st.nextCallAt=on?scheduleInWindow(st.callStart,st.callEnd,10*60*1000):0;
-      if(key==="allowAlt") st.nextAltAt=on?Date.now()+freqMs(st.altFreq):0;
       save();
-      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall"||key==="allowAlt") renderChatSettings(char.id,true);
+      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall") renderChatSettings(char.id,true);
       var labels={pinned:"置顶聊天",mute:"消息免打扰",filterBrackets:"过滤括号动作描写",timeAware:"时间感知",
         autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"主动线下邀约",
         proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
@@ -20528,12 +20740,6 @@ function renderChatSettings(charId,keepScroll){
     var eff=st.notifySound||notifySoundCfg().notifySoundOnline;
     if(eff==="off"){ toast("提示音已关闭"); return; }
     playNotifySound(eff,true);
-  });
-  var altFreqSel=$("#cs-alt-freq");
-  if(altFreqSel) altFreqSel.addEventListener("change",function(e){
-    st.altFreq=e.target.value;
-    if(st.allowAlt) st.nextAltAt=Date.now()+freqMs(st.altFreq);
-    save(); renderChatSettings(char.id,true);
   });
   var testAlt=$("#cs-test-alt");
   if(testAlt) testAlt.addEventListener("click",function(){ simulateAltStranger(char); });
@@ -21550,9 +21756,14 @@ function endCall(reason,decision){
   if(state.revealQueue&&state.revealQueue.length){
     var flushChar=charById(state.charId);
     state.revealQueue.forEach(function(bubble){
+      var fsp=(typeof splitInlineTranslation==="function")
+        ?splitInlineTranslation(bubble):null;
+      var ftext=fsp?fsp.text:bubble;
+      var fflags=callMsgFields(state);
+      if(fsp) fflags.translation=fsp.translation;
       var flushed=flushChar
-        ? appendAssistantMessage(flushChar,bubble,callMsgFields(state)) : null;
-      state.transcript.push({role:"them",kind:"speech",text:bubble,
+        ? appendAssistantMessage(flushChar,ftext,fflags) : null;
+      state.transcript.push({role:"them",kind:"speech",text:ftext,
         ts:Date.now(),msgId:flushed?flushed.id:""});
     });
     state.revealQueue=[];
@@ -22069,11 +22280,17 @@ function revealCallSpeech(char,state,bubbles){
     return typingDelay(typingWaitMs(char,{type:"text",text:bubble},idx)).then(function(){
       if(callState!==state) return step(bubbles.length);
       state.revealQueue=bubbles.slice(idx+1);
-      var spoken=appendAssistantMessage(char,bubble,
-        Object.assign(callMsgFields(state),{deferOrganize:idx<bubbles.length-1}));
-      state.transcript.push({role:"them",kind:"speech",text:bubble,
+      var csp=(typeof splitInlineTranslation==="function")
+        ?splitInlineTranslation(bubble):null;
+      var ctext=csp?csp.text:bubble;
+      bubbles[idx]=ctext;
+      var cflags=Object.assign(callMsgFields(state),
+        {deferOrganize:idx<bubbles.length-1});
+      if(csp) cflags.translation=csp.translation;
+      var spoken=appendAssistantMessage(char,ctext,cflags);
+      state.transcript.push({role:"them",kind:"speech",text:ctext,
         ts:Date.now(),msgId:spoken?spoken.id:""});
-      state.lastSpeech=bubble;
+      state.lastSpeech=ctext;
       if(state.minimized) state.miniUnread=true;
       renderCallScreen(char);
       return step(idx+1);
@@ -23926,6 +24143,9 @@ return true;
 S.friendReactions=(S.friendReactions||[]).filter(function(r){
 return !inFamily(r.ownerId)&&!inFamily(r.fromId);
 });
+S.altCreations=(S.altCreations||[]).filter(function(q){
+return !inFamily(q.ownerId);
+});
 /* 群聊：删它的发言，成员身份保留；入群时间挪到现在，
    清空前的群聊原文不再进它的提示词 */
 ensureGroups();
@@ -24189,7 +24409,6 @@ owner.altRevealPending=false;
 var ost=cs(owner);
 ost.chatAvatarDesc="";
 ost.rejectCount=0; ost.nextReapplyAt=0; ost.lastReapplyAt=0;
-ost.altRejectCount=0; ost.nextAltAt=0;
 ost.nextProactiveAt=0; ost.nextInviteAt=0; ost.nextCallAt=0;
 }
 /* 内存里的分享候选快照也别留，免得下一轮格式说明里还带着旧帖子/歌曲 */

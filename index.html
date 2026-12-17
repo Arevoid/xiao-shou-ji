@@ -14588,7 +14588,7 @@ function pickMomentChar(){
 }
 var momentGenBusy=false;
 /* forcedCharId：在查手机的动态页点「让他发一条动态」时指定就是他 */
-function generateMoment(prepared,forcedCharId){
+function generateMoment(prepared,forcedCharId,topic){
   if(momentGenBusy){ toast("正在生成动态，先等这一条发完"); return; }
   if(!S.characters.length){toast("先去角色应用添加一位角色");return;}
   var c=forcedCharId
@@ -14600,7 +14600,7 @@ function generateMoment(prepared,forcedCharId){
     return;
   }
   if(!prepared&&embeddingReady()){
-    prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(function(){generateMoment(true,forcedCharId);});
+    prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(function(){generateMoment(true,forcedCharId,topic);});
     return;
   }
   momentGenBusy=true;
@@ -14611,6 +14611,8 @@ function generateMoment(prepared,forcedCharId){
   var momentTask=c.isAlt
     ? "（你现在用小号「"+c.name+"」的身份发一条动态：表面身份是「"+(c.role||"陌生人")+"」，内容要符合这个小号的对外人设，不要暴露大号身份，也不要提只有大号才知道的细节。"
     : "（你就是"+c.name+"本人，现在发一条动态：贴合你自己的生活和当前场景。";
+  if(topic) momentTask+="这次是"+userNameFor(c)+"在聊天里让你发的，他的要求是：「"
+    +String(topic).slice(0,200)+"」。按这个要求来发，贴合你自己的语气，不要把要求原样抄进正文。";
   momentTask+="不要加标题，直接写正文，60~140 字，自然口语，不要加引号。"
     +"可见范围也由你自己决定：日常分享设公开（所有好友都能刷到）；只想让"+userNameFor(c)
     +"看到、像是说给对方听的，设仅对方可见（只有对方能刷到）；不想让任何人看到的私密心事，设私人可见（"
@@ -17465,7 +17467,10 @@ function avatarPromptBlock(char){
     +"编号只能从下面可换的图片里选；也可以先发一张适合当头像的图片再加 "
     +"{\"type\":\"change_avatar\",\"image\":\"latest\"} 用刚发的那张，换回最初的用 \"default\"。"
     +"对方让你换时可以拒绝或嘴硬，但决定换就必须真的加上这一条，不要只在文字里说换了；"
-    +"刚换过不久就别再换，除非对方要求。");
+    +"言行必须一致：只要你在文字里说了「换了」「换好了」「换上了」，哪怕只发短短一句，"
+    +"同一轮就必须带上 change_avatar，没带就等于没换、对方看到的还是旧头像。"
+    +"对方把一张图赐给你、送给你当头像，你嘴硬之后答应了，就用对方发的那张换。"
+    +"明确拒绝时就不要说换了，也不要加这一条。刚换过不久就别再换，除非对方要求。");
   if(cands.length){
     lines.push("可换头像的图片（最近的在前）：");
     cands.forEach(function(cand,i){
@@ -17526,6 +17531,88 @@ function avatarImageSuitable(desc,fromUser){
   if(fromUser) return true;
   return /合照|两个人|我们俩|一起|自拍|肖像|近照|正脸|侧脸|头像/.test(desc);
 }
+/* 言行一致：他嘴上说换了，动作必须跟上。模型经常只发一句「换了。」却漏掉
+   change_avatar，或带了也被旧门槛认不出（对方说的是「这个头像赐给你了」、
+   他回的是光秃秃一句「换了」）。这里先认出「已经换了/答应现在换」的话，
+   解析时没带动作就按语境补上真动作——只补他说出口的事，不替他编台词，
+   明确拒绝、没换、假设、问句、换的是发型衣服等一律不补。 */
+var AVATAR_TOPIC_RE=/头像|情头|profile\s*(pic|picture)|\bavatar\b/i;
+var AVATAR_GIFT_RE=/(头像|情头)[^。\n]{0,14}(赐给你|送给你|给你了|给你用|拿去用|归你了)|(赐给你|送给你)[^。\n]{0,14}(头像|情头)|用这(张|个)(当|做)?(头像|情头)|拿这(张|个)(当|做)?(头像|情头)|这(张|个)(就)?(当|做)(你的)?(头像|情头)/;
+var AVATAR_OTHER_OBJECT_RE=/换(了|好|上|完|成)?(个|张|件|套|部|台|种|份|双|条)?(发型|衣服|裙子|裤子|鞋|手机|电脑|名字|昵称|背景|壁纸|封面|工作|学校|城市|口味|歌|话题|姿势|表情|心情|状态|签名|简介|主题|账号|号码|座位|位置|方向|频道|台)/;
+function avatarClaimKind(spokenText,contextActive){
+  var text=String(spokenText||"");
+  if(!text) return null;
+  if(AVATAR_REFUSAL_RE.test(text)) return null;
+  if(/没换|还没换|没有换|换不了|换什么换|要不要换|换不换|换了吗|换了没|如果[^。\n]{0,12}换了|换了会(怎样|怎么样|不会)|换了是不是/.test(text)) return null;
+  if(/换回(来|去)?了|换回原来的|换回默认|(头像|情头)[^。\n]{0,8}换回/.test(text)) return "default";
+  /* 明说头像换了：不依赖语境 */
+  if(/(头像|情头)[^，。\n]{0,10}(换好|换上|换完|换成|已经换|都换|换了)/.test(text)
+      ||/换(好|上|完|成)?了(个|张)?(头像|情头)/.test(text)) return "change";
+  if(!contextActive) return null;
+  if(AVATAR_OTHER_OBJECT_RE.test(text)) return null;
+  /* 头像语境里的短句：「换了。」「换好啦」「给你换了」「听你的，换了」 */
+  if(/(^|[。！!？?\n，,、~～\s])(我)?(已经|都|刚|给你|听你的[，,、]?|行吧[，,、]?|好吧[，,、]?)?换(好|上|完|成)?(了|啦|咯)([。！!~～\s]|$)/.test(text)) return "change";
+  /* 答应现在换：「行，我换」「这就换」「我换还不行吗」 */
+  if(/(^|[。！!\n，,、\s])(行|好|好吧|行吧|嗯|哦|知道了)?[，,、\s]?(我)?(这就|马上|现在|立刻)?换(还不行吗|就是了|了还不行吗)([。！!~～\s]|$)/.test(text)) return "agree";
+  if(/(^|[。！!\n，,、\s])(这就|马上|现在|立刻)换([。！!~～\s]|$)/.test(text)) return "agree";
+  if(/(^|[。！!\n])(行|好|好吧|行吧|嗯|知道了)[，,、\s](我)?换([。！!~～\s]|$)/.test(text)) return "agree";
+  return null;
+}
+/* 头像话题是否还「活着」：最近几条里聊到头像/把图赐给他，且之后还没真换过。
+   已经换过之后再提「换了」多半是回指过去，不再补动作。 */
+function avatarContextActive(char){
+  var msgs=S.chats[char.id]||[],topicAt=-1,changeAt=-1;
+  msgs.forEach(function(m,i){
+    if(!m) return;
+    if(m.kind==="avatar_change") changeAt=i;
+    if(m.role==="me"||m.role==="assistant"){
+      var t=scanTextOfMsg(m);
+      if(AVATAR_TOPIC_RE.test(t)||AVATAR_GIFT_RE.test(t)) topicAt=i;
+    }
+  });
+  if(topicAt<0||topicAt<changeAt) return false;
+  var recentCount=0;
+  for(var i=msgs.length-1;i>topicAt;i--){
+    var m=msgs[i];
+    if(m&&(m.role==="me"||m.role==="assistant")) recentCount++;
+  }
+  return recentCount<=8;
+}
+function avatarClaimFallback(char,items,spokenText){
+  if(cs(char).allowAvatarChange===false||char.isMaskThread) return null;
+  var kind=avatarClaimKind(spokenText,avatarContextActive(char));
+  if(!kind) return null;
+  if(kind==="default")
+    return cs(char).chatAvatar?{type:"change_avatar",image:"default"}:null;
+  var cands=avatarCandidates(char);
+  /* 模型其实带了动作、只是被门槛误拦时，优先用他自己选的那张 */
+  var existing=(items||[]).filter(function(x){return x.type==="change_avatar";})[0];
+  if(existing){
+    if(existing.image==="default")
+      return cs(char).chatAvatar?existing:null;
+    if(existing.image==="latest"){
+      var hasImg=(items||[]).some(function(x){return x.type==="image";})
+        ||(S.chats[char.id]||[]).some(function(m){
+          return m&&m.kind==="image"&&m.image&&(m.role==="assistant"||m.role==="me");});
+      if(hasImg) return existing;
+    }else{
+      var snap=avatarCandidateSnapshots[char.id]||cands,cand=null;
+      if(typeof existing.image==="number") cand=snap[existing.image-1]||null;
+      else if(existing.imageId) snap.forEach(function(x){ if(x.msgId===existing.imageId) cand=x; });
+      if(cand&&!(cand.from==="assistant"&&cand.source==="text"))
+        return {type:"change_avatar",avatarSrc:cand.src,avatarDesc:avatarCandidateLabel(char,cand)};
+    }
+  }
+  /* 对方把图赐给他/聊到头像时，换的就是对方最近发的那张 */
+  var userCand=cands.filter(function(c){return c.from==="me";})[0];
+  if(userCand&&avatarContextActive(char))
+    return {type:"change_avatar",avatarSrc:userCand.src,avatarDesc:avatarCandidateLabel(char,userCand)};
+  if((items||[]).some(function(x){return x.type==="image";}))
+    return {type:"change_avatar",image:"latest"};
+  if(cands.length)
+    return {type:"change_avatar",avatarSrc:cands[0].src,avatarDesc:avatarCandidateLabel(char,cands[0])};
+  return null;
+}
 function avatarChangeAllowed(char,items,it,spokenText){
   if(cs(char).allowAvatarChange===false) return false;
   spokenText=String(spokenText||"");
@@ -17558,19 +17645,24 @@ function avatarChangeAllowed(char,items,it,spokenText){
     }
   }
   if(isTextCard) return false;
-  /* 对方口头提到换头像（最近几条里），他答应换就放行 */
+  /* 对方口头聊到头像（让你换、问好不好看、把图赐给你当头像都算），
+     他决定换就放行——只发照片没提头像不算，仍走下面的纪念意义门槛 */
   var userAsked=recent.slice(-8).some(function(m){
     if(m.role!=="me") return false;
     var t=scanTextOfMsg(m);
-    return AVATAR_INTENT_RE.test(t)&&!AVATAR_REFUSAL_RE.test(t);
+    return (AVATAR_INTENT_RE.test(t)||AVATAR_TOPIC_RE.test(t)||AVATAR_GIFT_RE.test(t))
+      &&!AVATAR_REFUSAL_RE.test(t);
   });
   if(userAsked) return true;
-  /* 他自己口头说要换：这一轮的话，或紧挨着的上一轮刚说过 */
+  /* 他自己口头说要换/已经换了：这一轮的话，或紧挨着的上一轮刚说过。
+     头像语境里光秃秃一句「换了。」也算说出口了，不能把动作拦下 */
   if(AVATAR_INTENT_RE.test(spokenText)) return true;
+  if(avatarClaimKind(spokenText,avatarContextActive(char))) return true;
   var saidBefore=recent.slice(-6).some(function(m){
     if(m.role!=="assistant") return false;
     var t=scanTextOfMsg(m);
-    return AVATAR_INTENT_RE.test(t)&&!AVATAR_REFUSAL_RE.test(t);
+    return (AVATAR_INTENT_RE.test(t)||avatarClaimKind(t,true))
+      &&!AVATAR_REFUSAL_RE.test(t);
   });
   if(saidBefore) return true;
   /* 没人提头像时，只剩纪念意义这一条路：语境有纪念节点、图片适合当头像、
@@ -17755,6 +17847,15 @@ function logicCoherenceBlock(){
     +"剧情，编造对方发过什么、几点发的、分享过什么，也不要把猜测、梦里或想象的事说成亲眼"
     +"看到的事实。想关心对方的作息、心情，就基于真实知道的事开口，或含糊地问，不要拿不"
     +"存在的证据当由头。历史或旧文里若已有这类编造，不要延续、不要再引用，当它没发生过。\n"
+    +"言行一致：嘴上说出口的动作必须真的做。凡是这个手机里有对应动作的事——发消息、图片、"
+    +"语音、表情包、位置、红包、转账、打电话、换头像、发线下邀约、关注、订阅或取消订阅、"
+    +"分享帖子歌曲视频、发动态、发 X 帖子、发论坛帖子、发 YouTube 视频、抢红包、付群收款、"
+    +"收下或退回对方的钱、操作播放器、拉黑对方等——只要你在话里说已经做了、正在做或答应"
+    +"现在就做，同一轮就必须带上对应的动作元素，只在文字里说「发了」「转了」「关注了」"
+    +"「订阅了」「暂停了」不算做，对方那边什么都不会发生。反过来，没打算做、做不到、"
+    +"没有对应账号或频道、或被设置关掉的事，就不要声称已经做了：可以拒绝、嘴硬、说等下"
+    +"或如实说还没有，不要先答应下来再落空。回忆过去做过的事、假设、开玩笑的说法不算"
+    +"当下动作，但不要拿它们冒充刚刚做完。\n"
     +"不确定就含糊带过或直接问，不要编具体细节填空；宁可少说一个细节，不要多编一个会和局面"
     +"冲突的细节。历史或旧文里已有矛盾时，以最近确立的局面和对方最新说法为准，不要延续错误，"
     +"也不要专门解释纠正。人设、世界书明确写了的超自然设定按设定来，但同样要前后一致，"
@@ -17764,7 +17865,9 @@ function logicCoherenceReminder(){
   return "\n[逻辑] 开口前核对局面：人在哪、刚从哪来、手里有什么、事情到哪一步、约好的计划是什么；"
     +"没发生的事不说成已完成，计划中的事不说成已备好，物品要有来源，前后句不打架；"
     +"动作和状态的主体不串人——谁做的就是谁，省略主语的话先确认主语是谁，别把自己的事说到对方头上；"
-    +"记录里没有的事就是没发生，不要编造对方发过的动态、分享和具体时间来当由头。";
+    +"记录里没有的事就是没发生，不要编造对方发过的动态、分享和具体时间来当由头；"
+    +"言行一致：说已经做了或答应现在做的动作，同一轮必须带上对应动作元素，只嘴上说不算做，"
+    +"没打算做或做不到就不要声称做了。";
 }
 /* 回复格式拆成两半：气泡结构这类慢变的规则进前段；头像候选、分享
    候选、关注与播放器操作这类随当下状态变的，留到尾段，并且只在
@@ -17791,13 +17894,90 @@ function imageFormatLine(){
     +'（'+aspectNote
     +'people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
 }
+
+/* 跨应用发布动作的格式说明（聊天/群聊共用）：发动态、X 帖子、论坛帖子、
+   YouTube 视频都带内容同轮落库，不再另外调一次生成。只在话题相关时带；
+   没有账号/频道/成员身份时明说做不到，免得他嘴上答应却发不出去。 */
+function publishFormatLines(char,topic){
+  topic=topic||{};
+  var lines=[];
+  var stranger=char.isMaskThread&&typeof maskStrangerGate==="function"&&maskStrangerGate(char);
+  if(stranger) return lines;
+  if(topic.moments){
+    if(cs(char).allowMoments!==false){
+      lines.push('发动态（朋友圈）：{"type":"moment_post","text":"动态正文，不要标题，60~140 字",'
+        +'"visibility":"public","imageDescription":"配图画面描述，可留空不配图"}'
+        +'（visibility 只能是 public 公开 / user 仅对方可见 / private 私人可见，按内容和心情选，'
+        +'日常大多公开。对方让你发动态、或你答应发、或你说已经发了时，同一轮必须带上这一条，'
+        +'正文就写在这里；只在文字里说「发了」不算发，对方刷不到。不要每轮都发。）');
+    }else{
+      lines.push("[动态] 你的朋友圈生成被关掉了，现在发不了动态；对方让你发时如实说发不了，不要假装发了。");
+    }
+  }
+  if(topic.x){
+    var xAcct=(typeof xAccountForCharObj==="function")?xAccountForCharObj(char):null;
+    if(xAcct){
+      lines.push('发 X 帖子：{"type":"x_post","text":"帖子正文，30~160 字，可带 0~1 个 #话题"}'
+        +'（你有 X 账号「'+xAcct.displayName+'」@'+xAcct.handle+'。对方让你发 X、或你答应发、'
+        +'或你说已经发了时，同一轮必须带上这一条，正文写在这里；只在文字里说发了不算发。'
+        +'帖子是公开发的，不要把聊天里的私事写进去，除非你本来就想公开。不要每轮都发。）');
+    }else{
+      lines.push("[X] 你还没有 X 账号，发不了 X 帖子；对方让你发时如实说还没有账号，不要假装发了。");
+    }
+  }
+  if(topic.forum){
+    var worlds=(typeof forumWorldsOfChar==="function"&&S.forum)?forumWorldsOfChar(char.id):[];
+    if(worlds.length){
+      var wdesc=worlds.map(function(w){
+        return "论坛「"+w.name+"」（板块："+w.boards.map(function(b){return b.name;}).join("、")+"）";
+      }).join("；");
+      lines.push('发论坛帖子：{"type":"forum_post","world":"论坛名","board":"板块名",'
+        +'"title":"标题","body":"正文 80~320 字","anonymous":false,"tags":["标签"]}'
+        +'（你在这些论坛里：'+wdesc+'。world 和 board 只能从上面选，没填就发到第一个论坛的第一个板块。'
+        +'对方让你发论坛帖、或你答应发、或你说已经发了时，同一轮必须带上这一条，标题正文写在这里；'
+        +'只在文字里说发了不算发。敏感话题可以 anonymous:true。不要每轮都发。）');
+    }else{
+      lines.push("[论坛] 你还不是任何论坛的成员，发不了论坛帖子；对方让你发时如实说，不要假装发了。");
+    }
+  }
+  if(topic.youtube){
+    var ytOwner=(typeof ytOwnerCharOf==="function")?ytOwnerCharOf(char):char;
+    var ytAcct=(S.youtube&&typeof ytAccountOfChar==="function")?ytAccountOfChar(ytOwner.id):null;
+    if(ytAcct){
+      lines.push('发 YouTube 视频：{"type":"youtube_upload","title":"视频标题","desc":"简介 2~4 句",'
+        +'"category":"生活","tags":["标签"],"durationSec":480,"isShort":false,'
+        +'"thumbText":"封面大字 8~16 字",'
+        +'"scenes":[{"at":0,"visual":"这一段画面 30~70 字","line":"台词/字幕短句，每句不超过 15 字"}]}'
+        +'（你有 YouTube 频道「'+ytDisplayName(ytAcct)+'」@'+ytAcct.handle+'。对方让你发视频、'
+        +'或你答应发、或你说已经发了时，同一轮必须带上这一条：标题、简介和分镜都写在这里，'
+        +'普通视频 scenes 写 6~10 个、at 从 0 递增且小于 durationSec（180~900 秒）；'
+        +'Shorts 写 isShort:true、durationSec 20~58、scenes 3~5 个。'
+        +'只在文字里说发了不算发，对方在 YouTube 里刷不到。内容贴合你的人设和频道定位，不要每轮都发。）');
+    }else{
+      lines.push("[YouTube] 你还没有 YouTube 频道，发不了视频；对方让你发时如实说还没有频道，不要假装发了。");
+    }
+  }
+  return lines;
+}
+function actionConsistencyLine(){
+  return "[言行一致 · 最高优先级] 上面每一个动作元素都是真的会执行的：只要你在文字里说某个动作"
+    +"已经做了、正在做或答应现在就做——发图片/语音/表情包/位置/红包/转账、打电话、换头像、"
+    +"发线下邀约、关注 X、分享论坛帖子/歌曲/YouTube 视频、订阅或取消订阅频道、发动态、"
+    +"发 X 帖子、发论坛帖子、发 YouTube 视频、抢红包、付群收款、收下或退回对方的钱、"
+    +"操作播放器、拉黑对方——同一个 JSON 数组里就必须带上对应的动作元素，参数（金额、内容、"
+    +"标题等）按你说出口的填。只在文字里说「发了」「转了」「关注了」「订阅了」「暂停了」"
+    +"却不带元素，等于没做，对方那边什么都不会发生，话和动作就对不上。反过来，没打算做、"
+    +"做不到、没有账号频道、或设置关掉的事，不要声称已经做了：可以拒绝、嘴硬、说等下，"
+    +"或如实说做不到。回忆过去、假设、玩笑不算当下动作，也不要拿它们冒充刚刚做完。";
+}
+
 function chatFormatParts(char,topic){
-  topic=topic||{avatar:true,x:true,forum:true,music:true,youtube:true};
+  topic=topic||{avatar:true,x:true,forum:true,music:true,youtube:true,moments:true};
   var st=cs(char),rich=st.allowRichReply!==false;
   /* 马甲陌生人会话：不带头像更换/X/论坛/音乐/YouTube 等跨应用动作，
      马甲只用在聊天，对方也不该知道你的其他账号 */
   var strangerGate=char.isMaskThread&&maskStrangerGate(char);
-  if(strangerGate) topic={avatar:false,x:false,forum:false,music:false,youtube:false};
+  if(strangerGate) topic={avatar:false,x:false,forum:false,music:false,youtube:false,moments:false};
   var stable=[],tail=[];
   stable.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
   stable.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人聊天那样自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
@@ -17875,6 +18055,9 @@ function chatFormatParts(char,topic){
     if(typeof ytShareSnapshots!=="undefined") ytShareSnapshots[char.id]=[];
     if(typeof ytSubSnapshots!=="undefined") ytSubSnapshots[char.id]=[];
   }
+  if(!strangerGate){
+    publishFormatLines(char,topic).forEach(function(l){ tail.push(l); });
+  }
   if(!strangerGate&&typeof musicActionFormatLine==="function"){
     var musicActLine=musicActionFormatLine(char);
     if(musicActLine) tail.push(musicActLine);
@@ -17883,6 +18066,7 @@ function chatFormatParts(char,topic){
     var filmActLine=filmActionFormatLine(char);
     if(filmActLine) tail.push(filmActLine);
   }
+  stable.push(actionConsistencyLine());
   stable.push("要说出口的话放在 text 等消息里，心里话只放在 inner 里，两边不要重复；"
     +"正文里不要带心理旁白、自己的名字前缀，不要把整句用引号包起来，不要复述对方的话。");
   if(rich){
@@ -17932,6 +18116,40 @@ function replyExtraSystem(char,continueMode){
       +"title/time/place 按你们刚聊的填：马上就见 time 写「现在」，地点写约好的地方，没说清就留空，不要编没提过的地方。"
       +"只在文字里说见面、不加卡片，不算发出邀约。只是回忆过去见面、假设以后、或对方明确不想见时不要发。");
   }
+  /* 对方刚让你发动态/X帖/论坛帖/YouTube视频时尾段点名：答应就同轮带发布元素 */
+  if(!char.isMaskThread){
+    var pubAsk=recentChatMsgs(char,6).filter(function(m){return m.role==="me";})
+      .map(scanTextOfMsg).join("\n");
+    var pubKinds=[];
+    if(/(发|写).{0,8}(动态|朋友圈)|(动态|朋友圈).{0,6}(发|更新)/.test(pubAsk)) pubKinds.push("moment_post（发动态）");
+    if(/(发|写).{0,10}(x|推特|twitter).{0,4}(帖|动态)?|(x|推特).{0,6}发帖|发(条|个)?推/i.test(pubAsk)) pubKinds.push("x_post（发 X 帖子）");
+    if(/(发|写).{0,8}论坛.{0,4}帖|论坛.{0,6}发帖/.test(pubAsk)) pubKinds.push("forum_post（发论坛帖子）");
+    if(/(发|上传|拍).{0,10}(youtube|油管)?.{0,4}(视频|shorts)|(youtube|油管).{0,6}(发|上传)/i.test(pubAsk)
+        &&/youtube|油管|视频|shorts/i.test(pubAsk)) pubKinds.push("youtube_upload（发 YouTube 视频）");
+    if(pubKinds.length){
+      parts.push("[发布 · 这一轮言行一致] "+userNameFor(char)+"刚让你"+pubKinds.join("、")
+        +"。你可以拒绝或嘴硬；但只要你答应发、或在文字里说已经发了，就必须在同一个 JSON 数组里"
+        +"带上对应的发布元素，内容（正文/标题/分镜）直接写在元素里，只在文字里说发了不算发。"
+        +"没有对应账号/频道或发不了时如实说，不要假装发了。");
+    }
+  }
+  /* 头像正聊着时把言行一致放到尾段点名：答应换/说换了就必须同轮带动作，
+     编号与 [你的头像] 里的候选列表一致（同一份候选、同一顺序） */
+  if(!char.isMaskThread&&cs(char).allowAvatarChange!==false
+      &&avatarContextActive(char)){
+    var avCands=avatarCandidates(char);
+    if(avCands.length){
+      var avUserIdx=-1;
+      avCands.forEach(function(c,i){ if(avUserIdx<0&&c.from==="me") avUserIdx=i; });
+      var avPick=avUserIdx>=0?avUserIdx+1:1;
+      parts.push("[头像 · 这一轮言行一致] 你们刚聊到头像"
+        +(avUserIdx>=0?"，可换图片里编号 "+avPick+" 是"+userNameFor(char)+"发来的那张":"")
+        +"。你可以拒绝或嘴硬；但只要你答应换、或在文字里说「换了」「换好了」，"
+        +"就必须在同一个 JSON 数组里加 {\"type\":\"change_avatar\",\"image\":"+avPick+"}"
+        +"（换别的图就填对应编号），只在文字里说换了不算换，对方看到的还是旧头像。"
+        +"明确拒绝就不要说换了，也不要加这一条。");
+    }
+  }
   /* 上一轮心声由组装处统一放进尾段的当前局面，这里不再重复。 */
   if(!(char.isMaskThread&&maskStrangerGate(char))
       &&typeof xLastDisclosureNote==="function"){
@@ -17973,6 +18191,11 @@ function normalizeReplyItem(it){
     "拉黑对方":"block_user",reveal_mask:"mask_revealed","说破":"mask_revealed",
     "身份说破":"mask_revealed","认出马甲":"mask_revealed",
     music:"music_action","音乐操作":"music_action",
+    moment:"moment_post",moments:"moment_post","发动态":"moment_post","发朋友圈":"moment_post",
+    post_x:"x_post","发X帖子":"x_post","发x帖子":"x_post","X发帖":"x_post",
+    post_forum:"forum_post","发论坛帖":"forum_post","论坛发帖":"forum_post",
+    yt_upload:"youtube_upload",upload_video:"youtube_upload",
+    "发视频":"youtube_upload","上传视频":"youtube_upload","发YouTube视频":"youtube_upload",
     film:"film_action",video_action:"film_action",watch_action:"film_action",
     "影视操作":"film_action","播放器操作":"film_action"};
   type=alias[type]||type;
@@ -18116,6 +18339,55 @@ function normalizeReplyItem(it){
     return n?{type:"sticker",name:n}:null;
   }
   if(type==="accept_money"||type==="return_money"||type==="admit_alt"||type==="deny_alt") return {type:type};
+  if(type==="moment_post"){
+    var mtext=pick("text","content","body");
+    var mvis=String(it.visibility||it.visible||"public").toLowerCase();
+    if(/private|私人|仅自己/.test(mvis)) mvis="private";
+    else if(/user|仅对方|只给对方/.test(mvis)) mvis="user";
+    else mvis="public";
+    var mtopic=pick("topic","about");
+    if(!mtext&&!mtopic) return null;
+    return {type:type,text:mtext.slice(0,600),visibility:mvis,
+      imageDescription:pick("imageDescription","imageDesc","image","配图").slice(0,200),
+      topic:mtopic.slice(0,200),generate:!mtext};
+  }
+  if(type==="x_post"){
+    var xtext=pick("text","content","body");
+    var xtopic=pick("topic","about");
+    if(!xtext&&!xtopic) return null;
+    return {type:type,text:xtext.slice(0,500),topic:xtopic.slice(0,200),
+      generate:!xtext};
+  }
+  if(type==="forum_post"){
+    var fbody=pick("body","content","text");
+    var ftitle=pick("title","name");
+    var ftopic=pick("topic","about");
+    if(!fbody&&!ftitle&&!ftopic) return null;
+    return {type:type,title:ftitle.slice(0,80),body:fbody.slice(0,3000),
+      world:pick("world","forum").slice(0,60),board:pick("board").slice(0,40),
+      anonymous:!!it.anonymous,
+      tags:Array.isArray(it.tags)?it.tags.map(function(t){return String(t).slice(0,12);}).slice(0,5):[],
+      topic:ftopic.slice(0,200),generate:!fbody};
+  }
+  if(type==="youtube_upload"){
+    var ytitle=pick("title","name");
+    var ytopic=pick("topic","about");
+    if(!ytitle&&!ytopic) return null;
+    var yscenes=Array.isArray(it.scenes)?it.scenes.slice(0,14).map(function(sc){
+      if(!sc||typeof sc!=="object") return null;
+      return {at:Number(sc.at)||0,
+        visual:String(sc.visual||sc.scene||sc.desc||"").slice(0,220),
+        line:String(sc.line||sc.subtitle||sc.text||"").slice(0,160)};
+    }).filter(Boolean):[];
+    var ydur=Math.round(parseFloat(it.durationSec!=null?it.durationSec:it.duration)||0);
+    return {type:type,title:ytitle.slice(0,110),
+      desc:pick("desc","description","intro").slice(0,1600),
+      category:pick("category").slice(0,12),
+      tags:Array.isArray(it.tags)?it.tags.map(function(t){return String(t).slice(0,24);}).slice(0,6):[],
+      durationSec:ydur>0?Math.max(12,Math.min(3600,ydur)):0,
+      isShort:!!it.isShort,thumbText:pick("thumbText","cover").slice(0,26),
+      scenes:yscenes,topic:ytopic.slice(0,200),generate:!ytitle};
+  }
   if(type==="change_avatar"){
     var raw=it.image!=null?it.image:(it.index!=null?it.index:(it.n!=null?it.n:(it.imageId!=null?it.imageId:it.id)));
     if(typeof raw==="number"&&isFinite(raw)) return {type:type,image:Math.round(raw)};
@@ -18176,8 +18448,404 @@ function parseReplyItems(raw){
   var plainItems=lines.map(function(l){return {type:"text",text:l.slice(0,2000)};});
   return innerSalvage?[innerSalvage].concat(plainItems):plainItems;
 }
+/* 言行一致的代码兜底（不只头像）：模型经常嘴上说「转了」「关注了」
+   「发动态了」「暂停了」，却漏带对应动作元素。解析时先扫他这轮说出口
+   的话（文字+语音，心声不算），凡是明确说已经做了/答应现在做的动作，
+   缺元素就按他说出口的参数补上真动作，之后仍走原来的放行门槛
+   （账号认知、候选名单、设置开关等）。只补说出口的事：拒绝、没做、
+   假设、回忆过去、问句一律不补；金额、内容这类参数说不清就不编，
+   交给提示词让他别先声称做了。发布类（动态/X/论坛/YouTube）说不清
+   内容时补 generate 元素，落库时走各应用原有的生成通道真发出去。 */
+function claimChineseAmount(text){
+  var m=String(text||"").match(/([零一二两三四五六七八九十百千万]+)\s*(?:元|块钱|块)/);
+  if(!m) return 0;
+  var digits={"零":0,"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+  var units={"十":10,"百":100,"千":1000,"万":10000};
+  var total=0,section=0,number=0;
+  for(var i=0;i<m[1].length;i++){
+    var ch=m[1][i];
+    if(digits[ch]!=null){ number=digits[ch]; }
+    else if(units[ch]){
+      if(ch==="万"){ section=(section+number)*10000; total+=section; section=0; }
+      else section+=(number||1)*units[ch];
+      number=0;
+    }
+  }
+  var amt=total+section+number;
+  return amt>0&&amt<=9999?amt:0;
+}
+function claimAmountFrom(texts){
+  for(var i=0;i<texts.length;i++){
+    var t=String(texts[i]||"");
+    var m=t.match(/(?:¥|￥)\s*(\d+(?:\.\d{1,2})?)/)
+      ||t.match(/(\d+(?:\.\d{1,2})?)\s*(?:元|块钱|块)/)
+      ||t.match(/(?:转给你|转过去|转账|红包|发给你|给你发)[^。\n]{0,10}?(\d+(?:\.\d{1,2})?)(?![\d年月日号点分秒岁个份])/);
+    if(m){
+      var amt=Math.round(parseFloat(m[1])*100)/100;
+      if(amt>0&&amt<=9999) return amt;
+    }
+    var camt=claimChineseAmount(t);
+    if(camt) return camt;
+  }
+  return 0;
+}
+function ensureClaimedActions(char,items,opts){
+  opts=opts||{};
+  var out=items.slice();
+  var spokenItems=out.filter(function(it){return it.type==="text"||it.type==="voice";});
+  var spoken=spokenItems.map(function(it){return it.text;}).join("\n");
+  if(!spoken) return out;
+  /* 回忆过去/假设的说法不算当下动作，整轮都不补 */
+  var pastOnly=/昨天|前天|上次|之前|那天|以前|要是|如果|假如/.test(spoken)
+    &&!/这就|马上|现在|刚刚|刚/.test(spoken);
+  if(pastOnly) return out;
+  var group=!!opts.group,noCards=!!opts.noChatCards;
+  var rich=cs(char).allowRichReply!==false;
+  var stranger=char.isMaskThread&&typeof maskStrangerGate==="function"&&maskStrangerGate(char);
+  var recentUser="",recentAll="";
+  if(!group){
+    var recent=recentChatMsgs(char,8);
+    recentUser=recent.filter(function(m){return m.role==="me";})
+      .map(scanTextOfMsg).join("\n");
+    recentAll=recent.map(scanTextOfMsg).join("\n");
+  }
+  function has(type){ return out.some(function(it){return it.type===type;}); }
+  function claimIdx(re){
+    for(var i=0;i<out.length;i++){
+      if((out[i].type==="text"||out[i].type==="voice")&&re.test(out[i].text)) return i;
+    }
+    return out.length-1;
+  }
+  function add(item,re,atEnd){
+    if(has(item.type)) return false;
+    var idx=atEnd?out.length:claimIdx(re)+1;
+    if(out.length>=8){
+      /* 满格时挤掉一条非声称的文字气泡，动作不能被截断丢掉 */
+      var drop=-1;
+      for(var i=out.length-1;i>=0;i--){
+        if(out[i].type==="text"&&!(re&&re.test(out[i].text))){ drop=i; break; }
+      }
+      if(drop<0) return false;
+      out.splice(drop,1);
+      if(idx>drop) idx--;
+    }
+    out.splice(Math.max(0,Math.min(idx,out.length)),0,item);
+    return true;
+  }
+  function negated(re){ return re.test(spoken); }
+
+  /* 一起听/一起看：只有播放器动作能真执行，其余声称靠提示词拦 */
+  if(noCards){
+    addPlayerActionClaim();
+    return out;
+  }
+
+  /* 收下/退回对方的红包转账：没带决定元素时默认收下，
+     他嘴上说退回却被默认收下是最典型的言行不一，先认这个 */
+  if(!group&&!has("accept_money")&&!has("return_money")){
+    var pendingMoney=(S.chats[char.id]||[]).some(function(m){
+      return m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")
+        &&m.status==="pending";});
+    if(pendingMoney){
+      if(/(退回|退给|还给)你了|已经退了|退回去了|不收(你的)?(红包|转账|钱)|这钱我不要|钱退你了/.test(spoken))
+        add({type:"return_money"},/退|不收|不要/,true);
+      else if(/(收下|收了|领了|领取了|收到了)[^，。\n]{0,8}(红包|转账|钱)?|红包我收了|谢谢你的红包|钱我收下了/.test(spoken)
+          &&!/没收|还没收|不收/.test(spoken))
+        add({type:"accept_money"},/收|领|谢谢/,true);
+    }
+  }
+
+  /* 发布类：发动态 / X 帖子 / 论坛帖子 / YouTube 视频。
+     说已经发了或答应现在发、却没带发布元素时，补 generate 元素，
+     落库时走各应用原有生成通道，选题带上对方的要求。 */
+  if(!stranger){
+    var pubDefs=[
+      {type:"moment_post",label:"动态",
+        claim:/(动态|朋友圈)(发了|发好了|发出去|更新了)|发了(条|个)?(动态|朋友圈)|发动态了|发朋友圈了/,
+        ask:/(发|写).{0,8}(动态|朋友圈)|(动态|朋友圈).{0,6}(发|更新)/,
+        neg:/不发(动态|朋友圈)|没发(动态|朋友圈)|还没发|不想发|拒绝/},
+      {type:"x_post",label:"X 帖子",
+        claim:/(x|推特|twitter).{0,8}(发了|发好了|发出去)|发了.{0,6}(x|推特).{0,4}帖|帖子发(到|在)?(x|推特)了|推发了|发了条推/i,
+        ask:/(发|写).{0,10}(x|推特|twitter).{0,4}(帖|动态)?|(x|推特).{0,6}发帖|发(条|个)?推/i,
+        neg:/不发|没发|还没发|不想发|拒绝/},
+      {type:"forum_post",label:"论坛帖子",
+        claim:/论坛.{0,8}(发了|发好了|发出去)|发了.{0,6}论坛.{0,4}帖|帖子发到论坛了/,
+        ask:/(发|写).{0,8}论坛.{0,4}帖|论坛.{0,6}发帖/,
+        neg:/不发|没发|还没发|不想发|拒绝/},
+      {type:"youtube_upload",label:"YouTube 视频",
+        claim:/(youtube|油管).{0,10}(发了|上传了|发好了)|视频(发了|上传了|发出去|传好了)|发了(条|个)?(youtube|油管)?视频|上传好了/i,
+        ask:/(发|上传|拍).{0,10}(youtube|油管)?.{0,4}(视频|shorts)|(youtube|油管).{0,6}(发|上传)/i,
+        neg:/不发|没发|还没发|不想发|没上传|拒绝/}
+    ];
+    pubDefs.forEach(function(def){
+      if(has(def.type)||negated(def.neg)) return;
+      var asked=def.ask.test(recentUser);
+      var claimed=def.claim.test(spoken);
+      var agreeNow=asked&&/这就发|马上发|现在发|我发就是了|发发发|这就上传|马上上传/.test(spoken)
+        &&!/？|\?/.test(spoken);
+      if(!claimed&&!agreeNow) return;
+      var topic=(recentUser.match(/[^\n]{0,120}/g)||[]).filter(function(l){
+        return def.ask.test(l);})[0]||"";
+      add({type:def.type,text:"",title:"",body:"",topic:topic.slice(0,200),
+        generate:true,isShort:/shorts/i.test(recentUser+spoken)},
+        def.claim,true);
+    });
+  }
+
+  /* 转账 / 红包（私聊）与群红包 / 群收款（群聊）：金额说清才补 */
+  if(rich&&!group){
+    var moneyDup=(S.chats[char.id]||[]).slice(-8).some(function(m){
+      return m.role==="assistant"&&(m.kind==="transfer"||m.kind==="redpacket");});
+    var moneyAsked=/(转账|红包|转钱|发钱|给我转|借我|打钱)/.test(recentUser);
+    if(!moneyDup||moneyAsked){
+      if(!has("transfer")&&!negated(/不转|没转|还没转|不想转/)
+          &&/(给你|向你)?(转了|转账了|转过去了|转给你了)|钱转过去了|转账发过去了|转你了/.test(spoken)){
+        var tamt=claimAmountFrom([spoken,recentUser]);
+        if(tamt) add({type:"transfer",amount:tamt,note:""},/转/);
+      }
+      if(!has("redpacket")&&!negated(/不发红包|没发红包|还没发/)
+          &&/红包发(给你|过去|了)|发了(个|一个)?红包|给你发红包了|红包拿去/.test(spoken)){
+        var ramt=claimAmountFrom([spoken,recentUser]);
+        if(ramt) add({type:"redpacket",amount:ramt,note:""},/红包/);
+      }
+    }
+  }
+  if(rich&&group){
+    if(!has("group_redpacket")&&!negated(/不发红包|没发红包|还没发/)
+        &&/红包发了|发了(个|一个)?(群)?红包|群红包发了|红包来了/.test(spoken)){
+      var gamt=claimAmountFrom([spoken]);
+      if(gamt){
+        var cntM=spoken.match(/(\d+)\s*(?:份|个)/);
+        add({type:"group_redpacket",amount:gamt,
+          count:cntM?Math.min(100,parseInt(cntM[1],10)):0,
+          mode:/普通|均分/.test(spoken)?"equal":"random",note:""},/红包/);
+      }
+    }
+    if(!has("group_collect")&&!negated(/不收款|没发起/)
+        &&/(群)?收款发起了|发起(了)?(群)?收款|收款发了|AA发起了/.test(spoken)){
+      var camt2=claimAmountFrom([spoken]);
+      if(camt2) add({type:"group_collect",amount:camt2,note:""},/收款|AA/);
+    }
+  }
+
+  /* 图片：说照片发过去了却没带图片元素，按他说出口的画面补 */
+  if(rich&&!has("image")&&!negated(/不发(照片|图)|没发(照片|图)|还没发/)
+      &&/(照片|图片|自拍|图)发(给你|过去|了)|给你发了(张|个)?(照片|图片|自拍|图)|拍给你了|看我刚拍的/.test(spoken)){
+    var imgDup=false,photoAsked=/照片|自拍|发图|图片|看看你|拍一张/.test(recentUser);
+    if(!group){
+      var msgs=S.chats[char.id]||[];
+      for(var ii=msgs.length-1;ii>=0&&ii>=msgs.length-6;ii--){
+        if(msgs[ii].role==="assistant"&&msgs[ii].kind==="image"){ imgDup=true; break; }
+      }
+    }
+    if(!imgDup||photoAsked){
+      var noun=/自拍/.test(spoken)?"自拍":(/合照/.test(spoken)?"合照":"照片");
+      var desc="";
+      spoken.split(/[。！？!?\n]/).forEach(function(clause){
+        if(desc) return;
+        if(!/(照片|图片|自拍|合照|拍|图)/.test(clause)) return;
+        var cleaned=clause.replace(/(照片|图片|自拍|合照|图)?发(给你|过去|了|给你了)?/g,"")
+          .replace(/给你发了(张|个)?/g,"").replace(/看我刚拍的/g,"")
+          .replace(/^(我|给你|你看看|看看|喏|诺)[，,、\s]*/,"").trim();
+        if(cleaned.length>=4) desc=cleaned.slice(0,120);
+      });
+      if(!desc) desc=noun==="自拍"?"你刚拍的自拍":(noun==="合照"?"你和对方的合照":"你刚拍的照片");
+      add({type:"image",description:desc,imagePrompt:"",
+        people:noun==="合照"?["char","user"]:(noun==="自拍"?["char"]:[]),
+        aspect:"",caption:""},/照片|图片|自拍|拍|图/);
+    }
+  }
+
+  /* 语音：说发语音了/用语音说，内容气泡就转成真语音，不重复发一遍 */
+  if(rich&&!has("voice")&&typeof voiceTtsReady==="function"&&voiceTtsReady(char)){
+    var voiceClaim=/(语音发(给你|过去|了)|发了条语音|用语音(跟你|和你)说|发语音给你了)/.test(spoken);
+    var voiceAsked=/发(条|个)?语音|语音(说|发|回)/.test(recentUser)
+      &&/^(好|行|嗯|可以|没问题)/.test(spoken.trim());
+    if((voiceClaim||voiceAsked)&&!negated(/不发语音|没发语音/)){
+      var claimRe=/语音|^(好|行|嗯|可以|没问题)[。！!，,、\s]*$/;
+      var convertAt=-1;
+      out.forEach(function(it,i){
+        if(it.type==="text"&&!claimRe.test(it.text.trim())
+            &&it.text.trim().length>=2) convertAt=i;
+      });
+      if(convertAt>=0){
+        out[convertAt]={type:"voice",text:out[convertAt].text.slice(0,500),
+          translation:out[convertAt].translation||""};
+      }
+    }
+  }
+
+  /* 位置：说定位发过去了却没带位置元素 */
+  if(rich&&!has("location")&&!negated(/不发(位置|定位)|没发(位置|定位)/)
+      &&/(位置|定位)发(给你|过去|了)|发定位给你了|把位置发你了|定位给你了/.test(spoken)){
+    var placeM=(spoken+"\n"+recentAll).match(/我在([^，。！？!?\n]{2,20})/);
+    add({type:"location",place:placeM?placeM[1].trim():"我的位置",address:""},
+      /位置|定位/);
+  }
+
+  /* 电话：说打给你了/这就打，却没带通话元素 */
+  if(rich&&!group&&!char.isMaskThread
+      &&!(typeof callState!=="undefined"&&callState)
+      &&!has("voice_call")&&!has("video_call")
+      &&!negated(/不打(电话|视频)|没打|别打/)){
+    if(/(视频打(给你|过去|了)|打视频给你了|开视频了|这就给你打视频|视频打过去了)/.test(spoken))
+      add({type:"video_call"},/视频/,true);
+    else if(/(电话打(给你|过去|了)|打给你了|给你打电话了|这就打给你|我打过去了|电话打过去了)/.test(spoken))
+      add({type:"voice_call"},/电话|打给/,true);
+    else if(/(打电话|语音通话|视频通话|打视频)/.test(recentUser)
+        &&/(^|[。！!\n，,、\s])(行|好|好吧|嗯|知道了)?[，,、\s]?(我)?(这就|马上|现在)?打([。！!~～\s]|$)/.test(spoken))
+      add({type:/视频/.test(recentUser)?"video_call":"voice_call"},/打/,true);
+  }
+
+  /* 关注 X：说关注了却没带元素（认知门槛在后面的处理里照旧把关） */
+  if(!stranger&&!has("x_follow")
+      &&!negated(/不关注|没关注|还没关注|不想关注|才不关注/)
+      &&/(关注你了|已经关注|关注上了|回关了|我关注了你|关注好啦)/.test(spoken))
+    add({type:"x_follow"},/关注/,true);
+
+  /* 分享卡片：说分享给你了却没带卡片，按标题对上候选，实在对不上
+     就用最近的那一个真实候选，绝不编造不存在的帖子/歌曲/视频 */
+  function shareClaim(kindRe,negRe,cands,titleOf,makeItem){
+    if(negated(negRe)||!kindRe.test(spoken)) return;
+    var pool=(cands||[]).filter(Boolean);
+    if(!pool.length) return;
+    var hit=pool.filter(function(c){
+      var t=titleOf(c);
+      return t&&t.length>=2&&(spoken.indexOf(t)>=0||recentUser.indexOf(t)>=0);
+    })[0]||pool[0];
+    add(makeItem(hit),kindRe);
+  }
+  if(!group&&!stranger&&!has("forum_share")
+      &&typeof forumShareCandidates==="function")
+    shareClaim(/(帖子分享给你了|分享了个帖子|帖子发给你了|推个帖子给你|论坛帖子发你了)/,
+      /不分享|没分享/,
+      forumShareCandidates(char),
+      function(p){return p.title||"";},
+      function(p){return {type:"forum_share",postId:p.id};});
+  if(!group&&!stranger&&!has("music_share")
+      &&typeof musicShareCandidates==="function"&&typeof musicTrackKey==="function")
+    shareClaim(/(这首歌分享给你了|歌分享给你了|分享了首歌|推给你了.{0,8}歌|歌发过去了|发给你听了)/,
+      /不分享|没分享/,
+      musicShareCandidates(char),
+      function(t){return t.title||"";},
+      function(t){return {type:"music_share",trackKey:musicTrackKey(t)};});
+  if(!stranger&&!has("youtube_share")
+      &&typeof ytShareCandidates==="function")
+    shareClaim(/(视频分享给你了|分享了个视频|视频发给你了|推给你了.{0,8}视频|youtube.{0,6}分享)/i,
+      /不分享|没分享/,
+      ytShareCandidates(char),
+      function(v){return v.title||"";},
+      function(v){return {type:"youtube_share",videoId:v.id};});
+
+  /* 订阅 / 取消订阅 YouTube 频道 */
+  if(!stranger&&!has("youtube_subscribe")&&!has("youtube_unsubscribe")
+      &&typeof ytSubscribeCandidates==="function"){
+    if(!negated(/不订阅|没订阅|还没订阅/)
+        &&/(订阅你了|订阅了你的频道|订阅你的频道了|订阅了你|已经订阅|订阅上了|订阅好啦)/.test(spoken)){
+      var subCands=ytSubscribeCandidates(char);
+      var meAcct=(typeof ytMyAccount==="function")?ytMyAccount():null;
+      var subHit=subCands.filter(function(a){
+        return spoken.indexOf(ytDisplayName(a))>=0
+          ||spoken.toLowerCase().indexOf("@"+String(a.handle||"").toLowerCase())>=0;
+      })[0]||subCands.filter(function(a){return meAcct&&a.id===meAcct.id;})[0]
+        ||subCands[0];
+      if(subHit) add({type:"youtube_subscribe",handle:subHit.handle},/订阅/,true);
+    }else if(!negated(/不取关|没取关/)
+        &&/(取关了|取消订阅了|退订了|已经取关)/.test(spoken)
+        &&typeof ytSubscriptionsOf==="function"&&typeof ytAccountOfChar==="function"){
+      var owner2=ytOwnerCharOf(char);
+      var myAcct=ytAccountOfChar(owner2.id);
+      var subs=myAcct?ytSubscriptionsOf(myAcct.id):[];
+      var meAcct2=(typeof ytMyAccount==="function")?ytMyAccount():null;
+      var unHit=subs.filter(function(a){
+        return spoken.indexOf(ytDisplayName(a))>=0
+          ||spoken.toLowerCase().indexOf("@"+String(a.handle||"").toLowerCase())>=0;
+      })[0]||subs.filter(function(a){return meAcct2&&a.id===meAcct2.id;})[0]
+        ||(subs.length===1?subs[0]:null);
+      if(unHit) add({type:"youtube_unsubscribe",handle:unHit.handle},/取关|退订|取消订阅/,true);
+    }
+  }
+
+  /* 播放器操作（聊天里一起听/看还没关时也算） */
+  addPlayerActionClaim();
+
+  /* 拉黑/删除对方：只认已经做了，不认威胁 */
+  if(!group&&!has("block_user")
+      &&/(把你拉黑了|拉黑你了|已经拉黑|把你删了|删了你了|好友删了|删除你了)/.test(spoken)
+      &&!negated(/没拉黑|不拉黑|没删|不删/))
+    add({type:"block_user",reason:""},/拉黑|删/,true);
+
+  /* 建小号：他自己说出口已经建了，就真建（门槛在后面照旧把关） */
+  if(!group&&!has("create_alt")
+      &&/(建了个小号|注册了小号|开了个小号|小号建好了|建好小号了)/.test(spoken)
+      &&!negated(/没建|不建|不会建/))
+    add({type:"create_alt",reason:""},/小号/,true);
+
+  /* 小号揭穿：承认/否认说出口了，决定元素必须跟上 */
+  if(!group&&char.isAlt&&!char.altRevealed){
+    var altAsked=/小号/.test(recentUser)||char.altRevealPending;
+    if(altAsked&&!has("admit_alt")&&!has("deny_alt")){
+      if(/(是我(的)?小号|就是我本人|被你发现了|承认了|没错[，,、]?是我)/.test(spoken)
+          &&!negated(/不是我|不承认/))
+        add({type:"admit_alt"},/小号|是我|承认/,true);
+      else if(/(不是我(的)?小号|我不是.{0,8}小号|认错人了)/.test(spoken))
+        add({type:"deny_alt"},/不是|认错/,true);
+    }
+  }
+
+  /* 马甲说破：认出对方了，身份状态必须跟上 */
+  if(!group&&char.isMaskThread&&!char.maskRevealed&&!has("mask_revealed")
+      &&/(原来是你|认出你了|知道是你了|果然是你|是你本人吧)/.test(spoken))
+    add({type:"mask_revealed"},/原来是你|认出|知道是你|果然是你/,true);
+
+  /* 表情包：说发了且说清是哪一个，才补得上 */
+  if(!has("sticker")&&cs(char).allowStickerReply!==false
+      &&/(表情包发你了|发了个表情包|表情包发过去了)/.test(spoken)){
+    ensureMeStateSoft();
+    var stHit=(S.stickers||[]).filter(function(x){
+      return x.name&&(spoken.indexOf(x.name)>=0||recentUser.indexOf(x.name)>=0);
+    })[0];
+    if(stHit) add({type:"sticker",name:stHit.name},/表情包/);
+  }
+
+  return out;
+
+  function addPlayerActionClaim(){
+    if(has("music_action")&&has("film_action")) return;
+    var secM=spoken.match(/(\d+)\s*秒/);
+    var secs=secM?parseInt(secM[1],10):30;
+    if(!has("music_action")&&typeof musicListenActiveWith==="function"
+        &&musicListenActiveWith(char.id)
+        &&!negated(/不暂停|没暂停|不切歌|没切/)){
+      var mAct=null;
+      if(/(切到下一首了|切下一首了|下一首了|换下一首了)/.test(spoken)) mAct="next";
+      else if(/(切到上一首了|上一首了|换上一首了)/.test(spoken)) mAct="prev";
+      else if(/(从头放了|重听了|重新开始放了)/.test(spoken)) mAct="restart";
+      else if(/快进了|往后跳了/.test(spoken)) mAct="seek";
+      else if(/快退了|倒回去了|往回跳了/.test(spoken)){ mAct="seek"; secs=-secs; }
+      else if(/(暂停了|把歌停了|歌停了|按暂停了)/.test(spoken)) mAct="pause";
+      else if(/(继续播放了|接着放了|继续放了)/.test(spoken)) mAct="resume";
+      if(mAct) add({type:"music_action",action:mAct,seconds:mAct==="seek"?secs:0},
+        /暂停|下一首|上一首|继续|快进|快退|从头|重听/,true);
+    }
+    if(!has("film_action")&&typeof filmActionActiveWith==="function"
+        &&filmActionActiveWith(char.id)
+        &&!negated(/不暂停|没暂停/)){
+      var fAct=null,fSecs=secs;
+      if(/快进了|往后跳了/.test(spoken)) fAct="forward";
+      else if(/快退了|倒回去了|往回跳了/.test(spoken)) fAct="back";
+      else if(/(暂停了|把视频停了|按暂停了)/.test(spoken)) fAct="pause";
+      else if(/(继续播放了|接着看了|继续看了|播放了)/.test(spoken)) fAct="play";
+      if(fAct) add({type:"film_action",action:fAct,
+        seconds:(fAct==="forward"||fAct==="back")?fSecs:0},
+        /暂停|继续|快进|快退|播放/,true);
+    }
+  }
+}
+
 function processReplyItems(char,items,opts){
-  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false;
+  items=ensureClaimedActions(char,items,opts);
+  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false,publishSeen={},publishBlockedNote="";
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
   /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
@@ -18290,6 +18958,36 @@ function processReplyItems(char,items,opts){
         ?splitInlineTranslation(it.text):null;
       if(vsp) out.push({type:"voice",text:vsp.text,translation:vsp.translation});
       else out.push(it);
+    }else if(it.type==="moment_post"||it.type==="x_post"
+        ||it.type==="forum_post"||it.type==="youtube_upload"){
+      /* 跨应用发布：每种每轮最多一条；没有账号/频道/成员身份或被设置
+         关掉时发不出去，留一条系统说明，不让「说了发了」落空无声 */
+      if(!publishSeen[it.type]&&!(opts&&opts.noChatCards)
+          &&!(char.isMaskThread&&maskStrangerGate(char))){
+        var pubOk=false,pubWhy="";
+        if(it.type==="moment_post"){
+          pubOk=cs(char).allowMoments!==false;
+          pubWhy="朋友圈生成被关掉了";
+        }else if(it.type==="x_post"){
+          pubOk=typeof xAccountForCharObj==="function"&&!!xAccountForCharObj(char);
+          pubWhy="还没有 X 账号";
+        }else if(it.type==="forum_post"){
+          pubOk=typeof forumWorldsOfChar==="function"&&!!S.forum
+            &&forumWorldsOfChar(char.id).length>0;
+          pubWhy="还不是任何论坛的成员";
+        }else{
+          var ytOwner3=(typeof ytOwnerCharOf==="function")?ytOwnerCharOf(char):char;
+          pubOk=!!S.youtube&&typeof ytAccountOfChar==="function"
+            &&!!ytAccountOfChar(ytOwner3.id);
+          pubWhy="还没有 YouTube 频道";
+        }
+        if(pubOk){ publishSeen[it.type]=true; out.push(it); }
+        else if(!publishBlockedNote){
+          var pubLabel={moment_post:"动态",x_post:"X 帖子",
+            forum_post:"论坛帖子",youtube_upload:"YouTube 视频"}[it.type];
+          publishBlockedNote=displayName(char)+" 想发"+pubLabel+"，但"+pubWhy+"，这次没能发出去";
+        }
+      }
     }else if(it.type==="create_alt"){
       /* 节点事件建小号：只在私聊里、开了允许、且没有现成未揭穿小号/
          待处理申请时放行；群聊和一起听/看里不建 */
@@ -18299,6 +18997,23 @@ function processReplyItems(char,items,opts){
       }
     }else out.push(it);
   });
+  /* 言行一致：他嘴上说换了/答应现在换，动作必须同轮跟上。模型漏带
+     change_avatar（或带了被门槛误拦）时，按语境补上真动作，
+     插在他说「换了」那条气泡之后；群聊、一起听/一起看、马甲会话不补 */
+  if(!avatarSeen&&!(opts&&opts.group)&&!(opts&&opts.noChatCards)&&!char.isMaskThread){
+    var avatarCard=avatarClaimFallback(char,items,spokenText);
+    if(avatarCard){
+      avatarSeen=true;
+      var insertAt=out.length;
+      out.forEach(function(x,xi){
+        if((x.type==="text"||x.type==="voice")&&avatarClaimKind(x.text,true))
+          insertAt=xi+1;
+        if(x.type==="image"&&xi+1>insertAt) insertAt=xi+1;
+      });
+      if(out.length>=8){ out=out.slice(0,7); out.push(avatarCard); }
+      else out.splice(insertAt,0,avatarCard);
+    }
+  }
   /* 他话里已经说出口的见面意愿没带卡时转成邀约卡（群聊、一起听/一起看不发聊天卡） */
   if(!(opts&&opts.group)&&!(opts&&opts.noChatCards)&&!inviteSeen){
     var inviteCard=offlineInviteFallback(char,spokenText,items);
@@ -18307,6 +19022,10 @@ function processReplyItems(char,items,opts){
       if(out.length>=8) out=out.slice(0,7);
       out.push(inviteCard);
     }
+  }
+  if(publishBlockedNote&&!(opts&&opts.group)){
+    pushSystemNote(char,publishBlockedNote);
+    if(typeof isViewingRoom==="function"&&isViewingRoom(char.id)) renderMsgs();
   }
   if(pending){
     /* 没输出决定时默认收下，避免红包一直挂着 */
@@ -18324,6 +19043,7 @@ function processReplyItems(char,items,opts){
     save();
   }
   if(char.isAlt&&altDecision==="admit"&&!char.altRevealed){
+    /* 主动承认也算数，不必等被质问进入待揭穿状态 */
     char.altRevealed=true; char.altRevealPending=false;
     pushSystemNote(char,"对方承认了：这是"+ownerCharOf(char).name+"的小号");
     logMemoryEvent({sourceApp:"friend",charId:char.ownerCharId,type:"alt_revealed",actor:char.id,
@@ -18352,7 +19072,7 @@ function processReplyItems(char,items,opts){
     applyCharBlockUser(char,blockDecision.reason||"");
   }
   if(cs(char).allowRichReply===false){
-    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="youtube_share"||it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"||it.type==="grab_redpacket"||it.type==="pay_collect"||it.type==="create_alt";});
+    out=out.filter(function(it){return it.type==="text"||it.type==="sticker"||it.type==="change_avatar"||it.type==="offline_invite"||it.type==="x_follow"||it.type==="forum_share"||it.type==="music_share"||it.type==="youtube_share"||it.type==="youtube_subscribe"||it.type==="youtube_unsubscribe"||it.type==="grab_redpacket"||it.type==="pay_collect"||it.type==="create_alt"||it.type==="moment_post"||it.type==="x_post"||it.type==="forum_post"||it.type==="youtube_upload";});
   }
   var result=out.slice(0,8);
   if(innerVoice){
@@ -18386,7 +19106,7 @@ function typingLabelForItem(it){
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
     change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在输入",
-    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",youtube_share:"正在分享视频",youtube_subscribe:"正在输入",youtube_unsubscribe:"正在输入",music_action:"正在操作播放器",film_action:"正在操作播放器"}[it.type]||"正在输入";
+    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",youtube_share:"正在分享视频",youtube_subscribe:"正在输入",youtube_unsubscribe:"正在输入",music_action:"正在操作播放器",film_action:"正在操作播放器",moment_post:"正在发动态",x_post:"正在发 X 帖子",forum_post:"正在发论坛帖子",youtube_upload:"正在发 YouTube 视频"}[it.type]||"正在输入";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -18530,7 +19250,7 @@ function typingWaitMs(char,it,idx){
   if(!it||it.type==="text"||it.type==="voice") base=Math.min(2000,380+len*45);
   else if(it.type==="sticker") base=650;
   else if(it.type==="image") base=900;
-  else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar"||it.type==="create_alt") base=150;
+  else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar"||it.type==="create_alt"||it.type==="moment_post"||it.type==="x_post"||it.type==="forum_post"||it.type==="youtube_upload") base=150;
   else base=800;
   if(idx===0) base*=0.6;
   var wait=Math.round(base*(0.85+Math.random()*0.3)*speed);
@@ -18550,6 +19270,134 @@ function typingDelay(ms,signal){
     })();
   });
 }
+/* 聊天里答应发布的跨应用内容在这里真落库：带了内容就直接发，
+   没带内容（嘴上说发了被兜底补的 generate 元素）就走各应用原有的
+   生成通道，选题带上对方的要求。发完在聊天里留一条系统记录，
+   对方能对上「他说发了」和真的发出去的是同一件事。 */
+function publishFromChat(char,it,group){
+  function note(text){
+    if(group){
+      pushGroupSystemMsg(group,text); save();
+      if(typeof isViewingGroup==="function"&&isViewingGroup(group.id)) renderGroupMsgs();
+      return;
+    }
+    pushSystemNote(char,text);
+    if(typeof isViewingRoom==="function"&&isViewingRoom(char.id)) renderMsgs();
+    else if(nav.app==="chat"&&nav.chatTab==="messages"&&chatAppOnScreen()) renderChatApp();
+  }
+  if(it.type==="moment_post"){
+    if(it.generate||!it.text){
+      generateMoment(false,char.id,it.topic||"");
+      return null;
+    }
+    var visType=["public","user","private"].indexOf(it.visibility)>=0
+      ?it.visibility:"public";
+    var imgDesc=String(it.imageDescription||"").trim();
+    var newMoment={id:uid("m"),authorType:"char",authorId:char.id,
+      text:String(it.text).trim(),
+      images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(char))]:[],
+      imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
+      imagePrompts:imgDesc?[""]:[],imageAspects:imgDesc?[""]:[],
+      visibility:{type:visType,friendIds:[]},ts:Date.now(),
+      likes:0,liked:false,comments:[]};
+    S.moments.unshift(newMoment);
+    var memScope=momentMemoryScope(newMoment);
+    logMemoryEvent({sourceApp:"dynamic",charId:char.id,type:"moment_post",
+      refId:newMoment.id,actor:char.id,scope:memScope.scope,
+      participants:memScope.participants,
+      text:char.name+" 发了动态"+(visType==="private"?"（私人可见）"
+        :(visType==="user"?"（仅"+userNameFor(char)+"可见）":""))
+        +"："+newMoment.text+(imgDesc?"（配图画面："+imgDesc+"）":"")});
+    save();
+    note(displayName(char)+" 发了一条动态"
+      +(visType==="private"?"（私人可见）":visType==="user"?"（仅你可见）":""));
+    if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen())
+      renderChatApp({keepScroll:false});
+    if(typeof relGenFriendComments==="function"){
+      relGenFriendComments(newMoment,char).then(function(n){
+        if(n>0&&nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen())
+          renderChatApp({keepScroll:true});
+      }).catch(function(){});
+    }
+    return null;
+  }
+  if(it.type==="x_post"){
+    var xAcct=xAccountForCharObj(char);
+    if(!xAcct) return null;
+    if(it.generate||!it.text){
+      xCharPost(xAcct,{topic:it.topic||""});
+      return null;
+    }
+    var xPost=xCreatePost(xAcct,{text:String(it.text).trim()});
+    note(displayName(char)+" 在 X 发了一条帖子");
+    if(S.settings.notify) toast(displayName(char)+" 在 X 发了一条帖子");
+    if(nav.app==="x"&&typeof xRerender==="function") xRerender(true);
+    if(typeof xScheduleReactions==="function") xScheduleReactions(xPost);
+    return null;
+  }
+  if(it.type==="forum_post"){
+    var worlds=forumWorldsOfChar(char.id);
+    if(!worlds.length) return null;
+    var world=worlds.filter(function(w){return w.name===it.world;})[0]||worlds[0];
+    var member=forumMemberOf(world,char.id);
+    if(!member) return null;
+    if(it.generate||!it.body){
+      forumCharPost(world,member,char,{topic:it.topic||""})
+        .catch(function(err){ showApiError(err); });
+      return null;
+    }
+    var board=world.boards.filter(function(b){return b.name===it.board;})[0]
+      ||world.boards[0];
+    var anon=!!member.anonymous||!!it.anonymous;
+    var fPost=forumCreatePost(world,board.id,
+      forumCharAuthor(world,member,char),
+      it.title||clipText(it.body,24),it.body,
+      {anonymous:anon,tags:it.tags||[],
+       views:15+Math.floor(Math.random()*200)});
+    note(displayName(char)+" 在论坛「"+world.name+"」发了帖子《"+fPost.title+"》");
+    if(typeof forumToastNotify==="function")
+      forumToastNotify((anon?"有人匿名":(member.nickname||char.name))+" 在论坛发了帖子");
+    if(nav.app==="forum"&&typeof forumRerender==="function") forumRerender(true);
+    if(typeof forumScheduleReactions==="function")
+      forumScheduleReactions(world,fPost,{depth:1,skipCharId:char.id});
+    return null;
+  }
+  if(it.type==="youtube_upload"){
+    var ytOwner=ytOwnerCharOf(char);
+    var ytAcct=ytAccountOfChar(ytOwner.id);
+    if(!ytAcct) return null;
+    if(it.generate||!it.title){
+      ytCharPublish(ytAcct,{topic:it.topic||"",isShort:!!it.isShort})
+        .then(function(r){
+          if(r&&r.video){
+            note(displayName(char)+" 在 YouTube 发布了视频《"+r.video.title+"》");
+            if(nav.app==="youtube") renderYoutubeApp(true);
+          }
+        })
+        .catch(function(err){ showApiError(err); });
+      return null;
+    }
+    var video=ytCreateVideo(ytAcct,{
+      title:it.title,desc:it.desc||"",category:it.category||"生活",
+      tags:it.tags||[],
+      durationSec:it.durationSec||(it.isShort?45:480),
+      isShort:!!it.isShort,thumbText:it.thumbText||"",
+      scenes:(it.scenes&&it.scenes.length)?it.scenes
+        :[{at:0,visual:it.desc||it.title,line:""}]}, {});
+    logMemoryEvent({sourceApp:"youtube",charId:ytOwner.id,
+      type:"youtube_upload",scope:"char",refId:video.id,actor:ytOwner.id,
+      text:ytOwner.name+" 在 YouTube 频道「"+ytDisplayName(ytAcct)
+        +"」发布了视频《"+video.title+"》"
+        +(video.desc?"："+clipText(video.desc,200):"")});
+    save();
+    note(displayName(char)+" 在 YouTube 发布了视频《"+video.title+"》");
+    if(S.settings.notify) toast(displayName(char)+" 在 YouTube 发布了新视频");
+    if(nav.app==="youtube") renderYoutubeApp(true);
+    return null;
+  }
+  return null;
+}
+
 function materializeAssistantItem(char,it,flags){
   function base(extra){
     var f={deferOrganize:true,deferTranslate:true};
@@ -18670,9 +19518,14 @@ function materializeAssistantItem(char,it,flags){
       filmApplyCharActionFromChat(char,it);
     return Promise.resolve(null);
   }
+  if(it.type==="moment_post"||it.type==="x_post"
+      ||it.type==="forum_post"||it.type==="youtube_upload"){
+    return Promise.resolve(publishFromChat(char,it));
+  }
   if(it.type==="change_avatar"){
     /* 按提示词给出编号时的同一份候选快照取图；latest 是他刚发的那张，
        default 是换回最初的头像。编号对不上就什么都不做，绝不编造图片。 */
+    if(it.avatarSrc) return Promise.resolve(applyChatAvatarChange(char,it.avatarSrc,it.avatarDesc||""));
     if(it.image==="default") return Promise.resolve(applyChatAvatarChange(char,"",""));
     if(it.image==="latest"){
       var msgs=S.chats[char.id]||[];
@@ -19753,14 +20606,14 @@ function promptTopicFlags(char,history,opts,scene){
   var text=recent+"\n"+cap(opts.extraScan)+"\n"+cap(opts.extraSystem);
   var proactive=scene==="proactive";
   return {
-    x:scene==="x"||/(^|[^a-z])x([^a-z]|$)|推特|twitter|@[\w_]{2,}|账号|关注|粉丝|帖子|发帖|私信/i.test(text),
+    x:scene==="x"||/(^|[^a-z])x([^a-z]|$)|推特|twitter|发推|@[\w_]{2,}|账号|关注|粉丝|帖子|发帖|私信/i.test(text),
     forum:scene==="forum"||proactive||/论坛|帖子|回帖|楼主|板块|分享.*帖/.test(text),
     peek:scene==="peek"||/密码|锁屏|日记|日程|搜索记录|浏览记录|相册|查手机|偷看|你的手机|你手机里/.test(text),
     lianwo:scene==="lianwo"||/恋我|抽卡|卡池|周边|氪金|乙女|游戏/.test(text),
     moments:scene==="moment"||/朋友圈|动态|音乐分享/.test(text),
     music:scene==="music"||proactive||/歌|音乐|播放|分享.*首|歌单|旋律|歌词|听听这/.test(text),
     film:scene==="film"||/电影|片子|视频|一起看|剧集|这一幕|字幕/.test(text),
-    youtube:proactive||/youtube|油管|频道|订阅|up主|shorts|分享.*视频|视频分享/i.test(text),
+    youtube:proactive||/youtube|油管|频道|订阅|up主|shorts|分享.*视频|视频分享|发.{0,6}视频|上传.{0,6}视频|拍.{0,6}视频/i.test(text),
     /* 头像候选只在聊到头像或纪念节点时才带：有图片、聊照片本身都不触发，
        免得他发张照片就顺手把头像换了 */
     avatar:/头像|情头|纪念日|合照|在一起|第一次见面|终于见面|重逢|生日|新发型|剪了头发|染了头发|换了造型|官宣|表白成功/.test(text)
@@ -20102,7 +20955,10 @@ function buildPrompt(char,history,opts){
   messages.push({role:"system",content:"[最后提醒] 你就是"+selfName+"本人，"
     +(opts.finalNote||"直接接对方的话。")
     +(opts.chatFormat?"\n[格式] 输出严格按前段「回复格式」的 JSON 数组来，"
-      +"预设、世界书和后置提示词里若有别的格式说法，以回复格式为准。":"")
+      +"预设、世界书和后置提示词里若有别的格式说法，以回复格式为准。"
+      +"\n[言行一致] 这一轮只要你说某个动作已经做了或答应现在做（发图、转账、打电话、"
+      +"换头像、关注、订阅、分享、发动态/X帖/论坛帖/YouTube视频、操作播放器等），"
+      +"同一个 JSON 数组里必须带上对应动作元素；不带就不要声称做了。":"")
     +(channel?channelAnchorReminder(channel):"")
     +(strangerGate
       ?"\n[对方身份] 和你聊天的是陌生人「"+userNameFor(char)
@@ -23708,7 +24564,9 @@ function groupMoneyPromptNotes(member,group){
       parts.push("[群收款] "+sender+"发起了群收款，每人 "+fmtMoney(m.amount)
         +(m.note?"（"+m.note+"）":"")+"，你还没付。按你的性格和关系决定：愿意付就在 "
         +"JSON 数组里加一个 {\"type\":\"pay_collect\"} 并在文字里自然提一句；"
-        +"想问清楚、暂时不付或拒绝，就只用文字说，不要加这个元素，也不要假装已经付了。");
+        +"想问清楚、暂时不付或拒绝，就只用文字说，不要加这个元素，也不要假装已经付了。"
+        +"只要你在文字里说了付了、付款了、转过去了，就必须同时加上 pay_collect 元素，"
+        +"否则系统不会结算、钱不会真的付出去，话和动作会对不上。");
     }
   });
   if(parts.length>1){
@@ -24125,6 +24983,11 @@ function materializeGroupItem(group,member,it,flags){
       ytApplyCharSubscribe(member,it.accountId,it.type==="youtube_subscribe");
     return Promise.resolve(null);
   }
+  if(it.type==="moment_post"||it.type==="x_post"
+      ||it.type==="forum_post"||it.type==="youtube_upload"){
+    publishFromChat(member,it,group);
+    return Promise.resolve(null);
+  }
   if(it.type==="voice"){
     if(voiceTtsReady(member)){
       return synthesizeVoiceDataUrl(it.text,"群聊 · 角色语音",member).then(function(audio){
@@ -24192,9 +25055,33 @@ function reconcileGroupRedPacketClaims(group){
   if(changed) save();
   return changed;
 }
+/* 成员嘴上说付了/付款了、却没带 pay_collect 元素时，系统替他把
+   付款动作补上，和抢红包同一套言行一致兜底 */
+function ensureGroupCollectPayItem(group,member,items){
+  if(items.some(function(it){return it.type==="pay_collect";})) return items;
+  var msgs=S.groupChats[group.id]||[];
+  var pending=msgs.some(function(m){
+    return m.kind==="group_collect"&&groupCollectState(m)==="open"
+      &&(m.targets||[]).indexOf(member.id)>=0
+      &&!(m.payments||[]).some(function(p){return p.charId===member.id;});
+  });
+  if(!pending) return items;
+  var implies=items.some(function(it){
+    if(it.type!=="text") return false;
+    var t=String(it.text||"");
+    if(/没付|不付|还没付|不想付|拒绝|等会|待会|明天/.test(t)) return false;
+    return /(付了|付款了|付过去了|转过去了|我付|付好了|AA付了)/.test(t);
+  });
+  if(!implies) return items;
+  var innerVoice=items.innerVoice||"";
+  var out=[{type:"pay_collect"}].concat(items);
+  if(innerVoice) out.innerVoice=innerVoice;
+  return out;
+}
 function deliverGroupItems(group,member,items,opts){
   opts=opts||{};
   items=ensureGroupRedPacketClaimItem(group,member,items);
+  items=ensureGroupCollectPayItem(group,member,items);
   var innerVoice=items.innerVoice||"";
   var delivered=[],chain=Promise.resolve();
   items.forEach(function(it,idx){
@@ -24348,6 +25235,13 @@ function groupFormatBlock(member,group){
     if(typeof ytShareSnapshots!=="undefined") ytShareSnapshots[member.id]=[];
     if(typeof ytSubSnapshots!=="undefined") ytSubSnapshots[member.id]=[];
   }
+  publishFormatLines(member,{
+    moments:/朋友圈|动态/.test(gRecent),
+    x:/(^|[^a-z])x([^a-z]|$)|推特|twitter|发帖|帖子/i.test(gRecent),
+    forum:/论坛|帖子|回帖|楼主|板块/.test(gRecent),
+    youtube:/youtube|油管|频道|订阅|up主|shorts|发.{0,6}视频|上传.{0,6}视频/i.test(gRecent)
+  }).forEach(function(l){ lines.push(l); });
+  lines.push(actionConsistencyLine());
   lines.push(rich
     ?"群里只能发上面这些，不要发私聊的红包/转账，不要打电话，不要发线下邀约，也不要换头像。群红包、群收款按剧情和你的经济情况偶尔发，别动不动大额；别人发了群红包或群收款时，按提示决定抢不抢、付不付。"
     :"群里只能发上面这些，不要发红包、转账、群红包、群收款，不要打电话，不要发线下邀约，也不要换头像。");
@@ -24482,7 +25376,8 @@ function generateGroupReply(onlyCharId,opts){
           }).then(function(items){
             var allowed={text:1,sticker:1,image:1,voice:1,location:1,x_follow:1,
               youtube_share:1,youtube_subscribe:1,youtube_unsubscribe:1,
-              group_redpacket:1,group_collect:1,grab_redpacket:1,pay_collect:1};
+              group_redpacket:1,group_collect:1,grab_redpacket:1,pay_collect:1,
+              moment_post:1,x_post:1,forum_post:1,youtube_upload:1};
             var visible={text:1,sticker:1,image:1,voice:1,location:1,
               youtube_share:1,group_redpacket:1,group_collect:1};
             var innerVoice=items.innerVoice||"";
@@ -35990,7 +36885,11 @@ function xGenerateText(account,kind,ctx){
       :"不要把对方当成"+userNameFor(char)+"本人。";
   }
   if(kind==="post"){
-    instruction="（你就是"+char.name+"本人，在 X（原 Twitter）上发一条帖子。贴合你自己的生活、当前场景和最近的经历，可以带 0~1 个话题标签（#话题），不要带标题，不要解释，不要加引号。长度 30~160 字，像真人随手发的动态，口语自然，可以有点小情绪或小观察。只输出帖子正文。）";
+    instruction="（你就是"+char.name+"本人，在 X（原 Twitter）上发一条帖子。贴合你自己的生活、当前场景和最近的经历，可以带 0~1 个话题标签（#话题），不要带标题，不要解释，不要加引号。长度 30~160 字，像真人随手发的动态，口语自然，可以有点小情绪或小观察。"
+      +(ctx.topic?"这次是"+userNameFor(char)+"在聊天里让你发的，他的要求是：「"
+        +String(ctx.topic).slice(0,200)+"」。按这个要求来发，不要把要求原样抄进正文，"
+        +"也不要把聊天私事写成公开帖子。":"")
+      +"只输出帖子正文。）";
   }else if(kind==="reply"){
     instruction="（下面是 X 上的一条"+(ctx.isReplyToMe?"回复":"帖子")+"，你看到了。直接回复它，贴合你自己的性格，20~90 字，自然口语，不要解释，不要加引号，只输出回复正文。"
       +(ctx.threadText?"\n"+ctx.threadText:"")
@@ -36052,7 +36951,7 @@ function xCharPost(account,opts){
   opts=opts||{};
   if(xGenBusy[account.id]) return Promise.resolve(null);
   xGenBusy[account.id]=true;
-  return xGenerateText(account,"post",{}).then(function(r){
+  return xGenerateText(account,"post",{topic:opts.topic||""}).then(function(r){
     var post=xCreatePost(account,{text:r.text});
     account.nextAutoAt=Date.now()+(account.autoFreqMin||180)*(0.7+Math.random()*0.8)*60000;
     save();
@@ -39838,7 +40737,10 @@ var instruction="";
 if(kind==="post"){
 instruction="（你现在在论坛「"+world.name+"」里逛，想发一篇帖子。结合你自己的生活、经历和心情，选一个合适的板块发帖，内容要像真实论坛帖子：有具体细节，可以是分享、求助、吐槽、记录或提问。只输出一个 JSON 对象，不要解释、不要代码块：{\"board\":\"板块名\",\"title\":\"标题\",\"body\":\"正文 80~320 字\",\"anonymous\":false,\"tags\":[\"标签\"]}。板块只能从这些里选："
 +world.boards.map(function(b){return b.name;}).join("、")
-+"。敏感或私密话题可以 anonymous:true 匿名发。不要提「设定」「角色扮演」之类的话。）\n\n[论坛最近的帖子，避免重复]\n"+recent.text;
++"。敏感或私密话题可以 anonymous:true 匿名发。不要提「设定」「角色扮演」之类的话。"
++(ctx.topic?"这次是"+userNameFor(char)+"在聊天里让你发的，他的要求是：「"
+  +String(ctx.topic).slice(0,200)+"」。按这个要求选板块和内容，不要把要求原样抄进正文。":"")
++"）\n\n[论坛最近的帖子，避免重复]\n"+recent.text;
 }else if(kind==="reply"){
 var post=ctx.post;
 var disp=forumAuthorDisplay(post,post.id);
@@ -39888,7 +40790,7 @@ opts=opts||{};
 var key="char_"+world.id+"_"+char.id;
 if(forumGenBusy[key]) return Promise.resolve(null);
 forumGenBusy[key]=true;
-return forumCharGenerate(world,member,char,"post",{}).then(function(text){
+return forumCharGenerate(world,member,char,"post",{topic:opts.topic||""}).then(function(text){
 var parsed=forumParseJSON(text);
 var title="",body="",boardName="",anon=!!member.anonymous,tags=[];
 if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
@@ -44957,7 +45859,9 @@ function musicListenFormatBlock(char){
     +"，action 可选 pause 暂停 / resume 继续播放 / next 下一首 / prev 上一首 / restart 从头听 / "
     +'seek 快进快退（带 "seconds":30 表示快进 30 秒，负数是快退）。'
     +"只有你真的想操作时才加；"
-    +"加了就要在文字里自然提到，不要只在文字里说切歌却不加这一条。\n"
+    +"加了就要在文字里自然提到。言行一致：只要你在文字里说暂停了、切下一首了、继续播放了、"
+    +"快进快退了，同一轮就必须带上 music_action 元素，只嘴上说播放器不会动；"
+    +"没打算操作就不要声称操作了。\n"
     +"正文里不要带名字前缀，不要把整句用引号包起来。";
 }
 function musicListenReply(char,trigger){
@@ -50393,7 +51297,8 @@ function filmFormatBlock(item){
         +"，action 可选 pause 暂停 / play 继续播放 / forward 快进 / back 快退"
         +'（带 "seconds":30 表示跳 30 秒）/ seek 跳到指定秒数。'
         +"只有你真的想操作时才加；"
-        +"加了就要在文字里自然提到。\n"
+        +"加了就要在文字里自然提到。言行一致：只要你在文字里说暂停了、继续播放了、快进快退了，"
+        +"同一轮就必须带上 film_action 元素，只嘴上说播放器不会动；没打算操作就不要声称操作了。\n"
       :"")
     +"正文里不要带名字前缀，不要把整句用引号包起来。";
 }

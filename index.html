@@ -4787,18 +4787,12 @@
     color:rgba(230,239,231,.94);margin:auto 0 0;text-shadow:0 1px 8px rgba(0,0,0,.5);
     white-space:pre-wrap;word-break:break-word}
   /* 右下角有生成徽标/回到最新时，底部多留一截，最后一行能滑到徽标上方 */
-  .now-textframe.has-badge,.now-caption.has-badge{padding-bottom:56px}
+  .now-textframe.has-badge{padding-bottom:56px}
   .now-textframe.empty{align-items:center;justify-content:center;text-align:center;
     color:rgba(230,239,231,.62);font-size:14px;letter-spacing:.08em;overflow:hidden}
-  /* 有图时底部正文字幕：同样在字幕区内上下滑动看全文 */
-  .now-caption{position:absolute;left:0;right:0;bottom:0;z-index:5;
-    max-height:72%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;
-    padding:34px 22px 18px;color:#fff;
-    background:linear-gradient(180deg,transparent,rgba(0,0,0,.62))}
-  .now-caption::-webkit-scrollbar{display:none}
-  .now-caption .now-body{font-size:14px;line-height:1.62;margin:0;
-    text-shadow:0 1px 8px rgba(0,0,0,.6);
+  /* 开了生图时监控窗只显示图片，文字描述放到控制区下面的详情里，
+     不再以字幕形式盖在画面上 */
+  .now-detail{margin:13px 2px 0;font-size:14.5px;line-height:1.75;color:var(--ink);
     white-space:pre-wrap;word-break:break-word}
   .now-genbadge{position:absolute;right:16px;bottom:16px;z-index:6;display:flex;align-items:center;gap:7px;
     background:rgba(10,12,11,.72);color:#e8f0e9;border:1px solid rgba(255,255,255,.22);
@@ -4815,6 +4809,8 @@
     font-weight:600;display:flex;align-items:center;justify-content:center;
     gap:5px;padding:0 8px;white-space:nowrap;min-width:0}
   .now-controls>button[disabled]{opacity:.5}
+  /* 生成中时刷新按钮不换字、不变灰，状态只看监控右下角的徽标 */
+  .now-controls>button.now-refresh[disabled]{opacity:1}
   .now-controls .rel-spin{width:12px;height:12px;border-width:2px}
   .now-refresh{flex:1.05 1 0;background:var(--accent);color:var(--on-accent)}
   .now-move{flex:1 1 0;background:var(--card);color:var(--ink);
@@ -59909,11 +59905,16 @@ function renderPeekApp(){
    不在用户面前的样子：配了生图 API 就生成监控静帧，没配就用文字
    画面。刷新画面是时间往前推进，切换位置是换一个机位看他；
    实时观察是用户自己打开的开关（默认关），开着时每分钟自动刷新，
-   离开应用就停，绝不偷偷调用 API。生图开关默认开，关掉后不调用
-   生图 API、只用文字显示（已有图片也先藏起来，重新打开再显示）。
+   离开应用就停，绝不偷偷调用 API。生图开关默认开：开着时监控窗
+   显示图片、文字描述在下面的详情里，刚打开开关就给当前这条补图，
+   图片 API 没配好时右下角徽标明说缺什么并可点进设置，不静默只出
+   文字；关掉后不调用生图 API、只用文字显示（已有图片也先藏起来，
+   重新打开再显示）。生成状态只看监控右下角的「画面生成中」徽标，
+   刷新按钮不换字不变灰。
    选角色只走右上角入口，从监控页进去的角色列表返回时仍回原监控页；
    生成内容不分标题与正文，只以正文呈现，监控窗内上下滑动看全文；
-   画面一律白话文通俗转述，不写漂亮的描写句；记录左侧有时间线。
+   画面一律白话文一整段连贯转述，不短句罗列、不写漂亮的描写句；
+   记录左侧有时间线。
    记录只存在 S.now 里：不进角色记忆、不注入任何提示词，他不知道
    被看过；用户在聊天里提起看到的事，他只会按性格惊讶或追问。
    没配 API 或生成失败就什么都不生成，不用模板画面冒充。 */
@@ -60091,18 +60092,24 @@ function nowInstruction(char,mode,box){
     +"在场其他人在干什么。不要写心理活动和内心独白，情绪只通过看得见的"
     +"样子透出来（手上的小动作、停顿、表情、坐姿）。你自言自语或和在场的人说话"
     +"可以带一两句原话。\n"
-    +"5. 用白话文写，通俗一点，像有人站在旁边随口转述他看到的画面："
-    +"一句一句说清楚，短句为主。不要文学描写，不要漂亮的词，不要比喻、"
-    +"拟人、排比，不要烘托气氛，不要写光影、气味、质感这类描写的句子。"
-    +"形容词只留必要的，比如颜色、大小、新旧；光线只说灯开没开、天亮没亮"
-    +"这种能直接看出来的，不展开描写。\n"
+    +"5. 用白话文写，通俗一点，像有人站在旁边顺着画面一口气转述："
+    +"把他在哪、什么姿势、手里在干什么、穿什么、旁边有什么，用逗号、"
+    +"分号和「然后、接着、一边……一边……」这类连接词串成一整段连贯的话，"
+    +"句子有长有短，不要一句一停地罗列，不要每句都以他的名字或"
+    +"「他/她」开头，同一件事不要拆成几句重复说。不要文学描写，"
+    +"不要漂亮的词，不要比喻、拟人、排比，不要烘托气氛，不要写光影、"
+    +"气味、质感这类描写的句子。形容词只留必要的，比如颜色、大小、新旧；"
+    +"光线只说灯开没开、天亮没亮这种能直接看出来的，不展开描写。\n"
     +"6. 画面里出现的人只能是你生活中真实存在的人（家人、朋友、同事等，"
     +"以人设、世界书和关系网名单为准），不要凭空编一个陌生人来陪你。\n"
     +"只输出一个 JSON 对象：{\"place\":\"地点，简短，如 宿舍书桌前/账房/楼下便利店门口\","
     +"\"cam\":\"机位名，现代世界写成 CAM 01 · 客厅 这样，古代或异世界只写位置如 账房梁上\","
-    +"\"action\":\"一句话用白话说清你此刻在做什么，15 到 40 字，第三人称\","
-    +"\"scene\":\"用白话文说清画面里有什么，100 到 220 字，第三人称，"
-    +"只写看得见的，不要描写性的漂亮句子\","
+    +"\"action\":\"一句话摘要你此刻在做什么，15 到 40 字，第三人称"
+    +"（只是摘要，scene 里不要把这句原样再说一遍）\","
+    +"\"scene\":\"一整段连贯的白话描述，120 到 240 字，第三人称，不分段、"
+    +"不要短句罗列：顺着画面把动作、姿势、衣着和周围环境串起来写，"
+    +"只写看得见的，不要描写性的漂亮句子，也不要先用一句话总结"
+    +"再重新展开一遍\","
     +"\"imagePrompt\":\"把这一帧画面写成英文生图提示词：你的外貌（按人设）、衣着、姿势动作、"
     +"所在环境、光线，security camera still, high angle, wide shot, slightly grainy, "
     +"muted colors, no text, no watermark\"}）";
@@ -60124,33 +60131,71 @@ function nowApplyGenerated(char,box,obj){
   if(box.records.length>150) box.records=box.records.slice(0,150);
   return record;
 }
-/* 有生图 API 时给这条记录补监控静帧；失败只保留文字画面，不删记录 */
+/* 生图开着但图片 API 没配好时，到底缺什么（监控右下角徽标和提示用）。
+   以前这种情况是静默只出文字，用户开了生图也看不出为什么没图。 */
+function nowImageMissingText(){
+  if(typeof ensureImageApi!=="function") return "";
+  var cfg=ensureImageApi();
+  if(cfg.type==="novelai") return cfg.novelai.token?"":"还没填 NovelAI token";
+  var miss=[];
+  if(!cfg.baseUrl) miss.push("Base URL");
+  if(!cfg.model) miss.push("模型");
+  return miss.length?("还缺"+miss.join("和")):"";
+}
+/* 有生图 API 时给这条记录补监控静帧；失败只保留文字画面，不删记录。
+   上一张还在生成时排队等它，不直接丢掉这一条（实时观察连刷时
+   图片生成常常比文字慢，丢掉就永远只有文字了）。 */
+var nowImgQueue=[];
 function nowGenImage(char,record,quiet){
   /* 生图开关关着时绝不调用生图 API，只用文字显示 */
   if(!nowImageOn()) return Promise.resolve(false);
-  if(!record||record.image||nowUI.imgBusy) return Promise.resolve(false);
+  if(!record) return Promise.resolve(false);
+  /* 已有能显示的图才算有图；存了个显示不出来的地址（如 http 链接）
+     不算，允许重新生成，不然点「生成画面图」也永远没反应 */
+  if(record.image&&rawSafeImgSrc(record.image)) return Promise.resolve(true);
   if(typeof imageApiReady!=="function"||!imageApiReady())
     return Promise.resolve(false);
   var prompt=record.imagePrompt
     ||(record.scene||record.action);
   if(!prompt) return Promise.resolve(false);
+  if(nowUI.imgBusy){
+    if(nowUI.imgBusy!==record.id
+      &&!nowImgQueue.some(function(q){ return q.record.id===record.id; }))
+      nowImgQueue.push({char:char,record:record,quiet:quiet});
+    return Promise.resolve(false);
+  }
   nowUI.imgBusy=record.id;
   if(nav.app==="now") nowRenderKeepScroll();
-  var refs=(typeof collectFaceRefs==="function")
-    ?collectFaceRefs(prompt+" "+char.name,{char:char,people:["char"]}):[];
-  return generateAiImage(prompt
+  var refs=[];
+  try{
+    refs=(typeof collectFaceRefs==="function")
+      ?collectFaceRefs(prompt+" "+char.name,{char:char,people:["char"]}):[];
+  }catch(e){ refs=[]; }
+  function done(){
+    nowUI.imgBusy="";
+    while(nowImgQueue.length&&!nowUI.imgBusy){
+      var next=nowImgQueue.shift();
+      nowGenImage(next.char,next.record,next.quiet);
+    }
+  }
+  var task;
+  try{
+    task=generateAiImage(prompt
       +", security camera footage still, high angle wide shot, "
       +"slightly grainy, muted colors, candid, no text, no watermark",
       "此刻 · "+displayName(char)+" 监控画面",
-      {aspectHint:"16:9",defaultAspect:"16:9",refs:refs})
-    .then(function(src){
-      record.image=src||"";
-      nowUI.imgBusy="";
+      {aspectHint:"16:9",defaultAspect:"16:9",refs:refs});
+  }catch(err){ task=Promise.reject(err); }
+  return task.then(function(src){
+      if(!rawSafeImgSrc(src))
+        throw new Error("图片接口返回的图没法显示，再点一次试试。");
+      record.image=src;
       save();
+      done();
       if(nav.app==="now") nowRenderKeepScroll();
       return true;
     }).catch(function(err){
-      nowUI.imgBusy="";
+      done();
       if(nav.app==="now") nowRenderKeepScroll();
       if(!quiet) toast("画面图没生成出来，先看文字画面："+apiErrorMessage(err));
       return false;
@@ -60276,17 +60321,15 @@ function nowViewingRecord(box){
   }
   return box.records[0];
 }
-/* 生成内容不分标题与正文：动作与画面描写合并成一段正文显示，
-   一字不丢；正文已包含动作句时不重复。 */
+/* 生成内容不分标题与正文：详情只显示 scene 这一整段连贯描述。
+   action 只是一句话摘要（列表里用），拼到正文前面就会变成
+   「他在干嘛。他在干嘛……」先总结再重复展开一遍，所以不拼；
+   旧记录同样按这个规则显示。没有 scene 时才退回 action。 */
 function nowBodyText(record){
   if(!record) return "";
-  var action=String(record.action||"").trim();
   var scene=String(record.scene||"").trim();
-  if(!action) return scene;
-  if(!scene) return action;
-  var bare=action.replace(/[。！？…]+$/,"");
-  if(bare&&scene.indexOf(bare)===0) return scene;
-  return (/[。！？…]$/.test(action)?action:action+"。")+scene;
+  if(scene) return scene;
+  return String(record.action||"").trim();
 }
 function nowCamHTML(char,box){
   var record=nowViewingRecord(box);
@@ -60298,18 +60341,15 @@ function nowCamHTML(char,box){
   var body=nowBodyText(record);
   /* 右下/左下有徽标时正文底部多留一截，滑到底最后一行不被徽标挡住 */
   var badgeCls=(busy||imgBusy||(record&&!isLatest)
-    ||(record&&!img&&nowImageOn()
-      &&typeof imageApiReady==="function"&&imageApiReady()))
+    ||(record&&!img&&nowImageOn()))
     ?" has-badge":"";
   var frame;
   if(!record){
     frame='<div class="now-textframe empty">'
       +(busy?"信号接入中…":"还没看过他此刻的样子")+'</div>';
   }else if(img){
-    frame='<img class="now-frame" id="now-frame-img" src="'+img+'" alt="监控画面">'
-      +(body
-        ?'<div class="now-caption'+badgeCls+'"><p class="now-body">'
-          +esc(body)+'</p></div>':"");
+    /* 开了生图监控窗就只显示图片，文字描述在下面的详情里 */
+    frame='<img class="now-frame" id="now-frame-img" src="'+img+'" alt="监控画面">';
   }else{
     frame='<div class="now-textframe'+badgeCls+'">'
       +(body?'<p class="now-body">'+esc(body)+'</p>':"")
@@ -60326,15 +60366,23 @@ function nowCamHTML(char,box){
     :'<div class="now-ts" id="now-ts" data-live="1">'+nowStamp(Date.now())
       +(record&&record.place
         ?'<div class="now-place">'+esc(record.place)+'</div>':"")+'</div>';
+  /* 生成状态只看右下角这个徽标：文字和图片两个阶段都叫「画面生成中」。
+     生图开着却没图时也给入口——API 配好了是「生成画面图」，
+     没配好就明说缺什么、点进去补，不再静默只出文字。 */
   var badge=busy
     ?'<span class="now-genbadge"><span class="now-spin"></span>画面生成中</span>'
     :(imgBusy&&nowImageOn()
-      ?'<span class="now-genbadge"><span class="now-spin"></span>生成画面图</span>'
+      ?'<span class="now-genbadge"><span class="now-spin"></span>画面生成中</span>'
       :(record&&!img&&nowImageOn()
-        &&typeof imageApiReady==="function"&&imageApiReady()
-        ?'<button class="now-genbadge" id="now-gen-img" style="cursor:pointer">'
-          +ICONS.sparkle.replace("<svg",'<svg width="13" height="13"')
-          +'生成画面图</button>'
+        ?(typeof imageApiReady==="function"&&imageApiReady()
+          ?'<button class="now-genbadge" id="now-gen-img" style="cursor:pointer">'
+            +ICONS.sparkle.replace("<svg",'<svg width="13" height="13"')
+            +'生成画面图</button>'
+          :'<button class="now-genbadge" id="now-img-settings" style="cursor:pointer">'
+            +ICONS.image.replace("<svg",'<svg width="13" height="13"')
+            +'图片 API 未配好'
+            +(nowImageMissingText()?"（"+esc(nowImageMissingText())+"）":"")
+            +'</button>')
         :""));
   var latestChip=record&&!isLatest
     ?'<button class="now-latest-chip" id="now-to-latest">回到最新</button>':"";
@@ -60438,11 +60486,11 @@ function renderNowWatch(char){
   var busy=nowUI.busy===char.id;
   var viewing=nowViewingRecord(box);
   var imageOn=nowImageOn();
-  /* 开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮 */
+  /* 开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮。
+     生成中时刷新按钮不换字、不变灰，状态只看监控右下角的徽标。 */
   var controls='<div class="now-controls">'
     +'<button class="now-refresh" id="now-refresh"'+(busy?" disabled":"")+'>'
-    +(busy?'<span class="rel-spin"></span>生成中…'
-      :(box.records.length?"刷新画面":"开始观察"))+'</button>'
+    +(box.records.length?"刷新画面":"开始观察")+'</button>'
     +'<button class="now-move" id="now-move"'
     +(busy||!box.records.length?" disabled":"")+'>切换位置</button>'
     +'<button class="now-toggle live'+(box.live?" on":"")+'" '
@@ -60498,6 +60546,10 @@ function renderNowWatch(char){
     +'<button class="icon-btn" id="now-to-list" aria-label="全部角色">'
     +ICONS.users+'</button></header>'
     +'<div class="now-scroll">'+nowCamHTML(char,box)+controls
+    /* 监控窗显示图片时，文字描述在控制区下面的详情里；
+       没图时文字就在监控窗里，不重复放一份 */
+    +((viewing&&imageOn&&safeImgSrc(viewing.image)&&nowBodyText(viewing))
+      ?'<p class="now-detail">'+esc(nowBodyText(viewing))+'</p>':"")
     +chips+timeline+'</div>'+homeBarHTML()+'</div>';
   bindNav(screen);
   nowStartClock();
@@ -60532,11 +60584,30 @@ function renderNowWatch(char){
     ensureNowState();
     S.now.genImage=!nowImageOn();
     save();
+    if(!S.now.genImage){
+      nowImgQueue.length=0;
+      nowRenderKeepScroll();
+      return;
+    }
     nowRenderKeepScroll();
+    /* 刚打开生图：当前这条还没图就立刻给它补上，不用等下次刷新；
+       图片 API 没配好就明说缺什么，不静默只出文字 */
+    if(viewing&&!(viewing.image&&rawSafeImgSrc(viewing.image))){
+      if(typeof imageApiReady==="function"&&imageApiReady())
+        nowGenImage(char,viewing,false);
+      else
+        toast("图片 API 还没配好"
+          +(nowImageMissingText()?"（"+nowImageMissingText()+"）":"")
+          +"，点监控右下角去设置里补上");
+    }
   });
   var genImg=$("#now-gen-img",screen);
   if(genImg) genImg.addEventListener("click",function(){
     if(viewing) nowGenImage(char,viewing,false);
+  });
+  var imgSettings=$("#now-img-settings",screen);
+  if(imgSettings) imgSettings.addEventListener("click",function(){
+    openSettings("image");
   });
   var toLatest=$("#now-to-latest",screen);
   if(toLatest) toLatest.addEventListener("click",function(){

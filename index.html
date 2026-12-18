@@ -3352,8 +3352,9 @@
   /* 消息区压到约一半高，消息多时在预览内滚动 */
   .bt-preview .msgs{flex:none;overflow-y:auto;overscroll-behavior:contain;
     max-height:118px;padding:12px 14px 2px;scrollbar-width:none}
-  /* 结构模板预览带引用/红包/语音样品，消息区放高一点 */
-  .bt-preview-struct .msgs{max-height:336px}
+  /* 结构模板预览带引用/红包/语音样品，消息区比默认略高一点，
+     其余样品在预览内滚动看，不再占大半屏 */
+  .bt-preview-struct .msgs{max-height:198px}
   .bt-preview .msgs::-webkit-scrollbar{display:none}
   .bt-preview .msg-name{font-size:11.5px;margin-bottom:2px}
   .bt-preview .bubble{padding:8px 12px;line-height:1.55}
@@ -3397,8 +3398,22 @@
   .bt-swatch{width:42px;height:42px;border-radius:50%;border:2px solid var(--btn-border);
     position:relative;flex:none;padding:0}
   .bt-swatch.on{box-shadow:0 0 0 2px var(--phone),0 0 0 4.5px var(--blue)}
-  .bt-color-input{flex:none;width:52px;height:38px;border:1px solid var(--btn-border);
+  .bt-color-row{gap:8px}
+  .bt-color-input{flex:none;width:44px;height:38px;border:1px solid var(--btn-border);
     border-radius:12px;background:var(--card2);padding:3px;cursor:pointer}
+  /* 颜色值填写框：#rrggbb 或 rgb(r,g,b) 都能填，和右侧取色器互相同步 */
+  .bt-color-text{flex:none;width:92px;height:38px;border:1px solid var(--btn-border);
+    border-radius:12px;background:var(--card2);color:var(--ink);padding:0 8px;
+    font-size:13px;text-align:center;outline:none;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .bt-color-text:focus{box-shadow:0 0 0 3px var(--focus)}
+  .bt-color-text::placeholder{color:var(--ink3);opacity:.5}
+  .bt-color-row .r-sub[data-bt-rgb-sub]{white-space:nowrap}
+  .bt-range-sub{display:block;font-size:11px;color:var(--ink3);font-weight:400;
+    margin-top:1px;line-height:1.35}
+  .ws-color-text{flex:none;width:150px;height:38px;border-radius:999px;
+    padding:0 14px;font-size:13px;text-align:center;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .bt-color-input::-webkit-color-swatch-wrapper{padding:0}
   .bt-color-input::-webkit-color-swatch{border:none;border-radius:9px}
   .bt-color-input::-moz-color-swatch{border:none;border-radius:9px}
@@ -3516,7 +3531,7 @@
   .bt-mini-line.l2{top:21px;width:34px;opacity:.62}
   .bt-mini-line.l3{top:31px;width:19px;opacity:.42}
   /* 线下预览：和真实剧情页同一套结构，正文区限高内滚动 */
-  .bt-preview .off-scroll{flex:none;max-height:218px;padding:2px 18px 8px}
+  .bt-preview .off-scroll{flex:none;max-height:172px;padding:2px 18px 8px}
   .bt-preview .off-meta{padding:4px 0 8px;margin-bottom:8px}
   .bt-preview .off-chapter{margin:10px 0 8px}
   .bt-preview .off-scene{margin:8px 0 8px}
@@ -22642,6 +22657,7 @@ function msgHTML(char,m,idx,opts){
   /* 美化 · 聊天主题：合并连续发言头像（merged 时头像占位隐藏）、
      头像框叠加、以及可选的显示自己头像 */
   var merged=!!(opts&&opts.merged);
+  var cont=!!(opts&&opts.cont);
   if(m.role==="me"){
     var meAvatar="";
     if(typeof btEffectiveChatTheme==="function"
@@ -22653,9 +22669,9 @@ function msgHTML(char,m,idx,opts){
     var failedMark=m.failed
       ?'<span class="msg-failed" title="发送失败，对方已将你拉黑或删除" aria-label="发送失败">!</span>'
       :"";
-    return '<div class="msg me'+(merged?" merged":"")+'" data-msg-wrap="'+idx+'">'+failedMark+meAvatar+'<div class="msg-wrap">'+content+actions+'</div>'+hint+'</div>';
+    return '<div class="msg me'+(merged?" merged":"")+(cont?" cont":"")+'" data-msg-wrap="'+idx+'">'+failedMark+meAvatar+'<div class="msg-wrap">'+content+actions+'</div>'+hint+'</div>';
   }
-  return '<div class="msg'+(merged?" merged":"")+'" data-msg-wrap="'+idx+'">'
+  return '<div class="msg'+(merged?" merged":"")+(cont?" cont":"")+'" data-msg-wrap="'+idx+'">'
     +'<button class="avatar-btn" data-inner-avatar="'+idx+'" aria-label="查看'+esc(displayName(char))+'的心声">'
     +avatarHTML(displayName(char),chatAvatarOf(char))
     +(typeof beautyAvatarFrameHTML==="function"?beautyAvatarFrameHTML():"")
@@ -23400,9 +23416,10 @@ function renderMsgs(streamingText){
     /* 合并连续发言：与上一条同为对方/同为自己、中间没有时间分隔时，
        这条不再重复显示头像（占位保留，气泡左缘对齐） */
     var prev=msgs[mi-1];
-    var merged=!!(mergeAvatars&&prev&&!hasSep&&prev.role===m.role&&m.role!=="system"
+    /* cont 只看是不是同一个人连发（决定连发间距），与合并头像开关无关 */
+    var samePrev=!!(prev&&!hasSep&&prev.role===m.role&&m.role!=="system"
       &&!isCallContentMsg(prev)&&!isCallNoteMsg(prev));
-    html+=sep+msgHTML(char,m,mi,{merged:merged});
+    html+=sep+msgHTML(char,m,mi,{merged:mergeAvatars&&samePrev,cont:samePrev});
   }
   var typingLabel=null;
   if(streamingText!=null) typingLabel=streamingText||room.typingLabel||"正在输入";
@@ -24369,6 +24386,7 @@ function groupMsgHTML(group,m,idx,opts){
   }
   var hint='<span class="quote-hint" aria-hidden="true">'+ICONS.reply+'</span>';
   var merged=!!(opts&&opts.merged);
+  var cont=!!(opts&&opts.cont);
   if(m.role==="me"){
     var meAvatar="";
     if(typeof btEffectiveChatTheme==="function"
@@ -24377,10 +24395,10 @@ function groupMsgHTML(group,m,idx,opts){
       meAvatar='<span class="avatar-btn me-avatar-btn" aria-hidden="true">'
         +avatarHTML(persona.name||"我",persona.avatar)+beautyAvatarFrameHTML()+'</span>';
     }
-    return '<div class="msg me'+(merged?" merged":"")+'" data-msg-wrap="'+idx+'">'+meAvatar+'<div class="msg-wrap">'+content+actions+'</div>'+hint+'</div>';
+    return '<div class="msg me'+(merged?" merged":"")+(cont?" cont":"")+'" data-msg-wrap="'+idx+'">'+meAvatar+'<div class="msg-wrap">'+content+actions+'</div>'+hint+'</div>';
   }
   var speakerName=speaker?displayName(speaker):"已离开的成员";
-  return '<div class="msg'+(merged?" merged":"")+'" data-msg-wrap="'+idx+'">'
+  return '<div class="msg'+(merged?" merged":"")+(cont?" cont":"")+'" data-msg-wrap="'+idx+'">'
     +'<button class="avatar-btn" data-group-inner="'+idx+'" aria-label="查看'+esc(speakerName)+'的心声">'
     +avatarHTML(speakerName,speaker?chatAvatarOf(speaker):"")
     +(typeof beautyAvatarFrameHTML==="function"?beautyAvatarFrameHTML():"")
@@ -24411,10 +24429,10 @@ function renderGroupMsgs(streamingText){
     if(m.ts) prevTs=m.ts;
     /* 群聊合并连续发言：同一位成员连发时只在第一条显示头像和昵称 */
     var prev=msgs[i-1];
-    var merged=!!(mergeAvatars&&prev&&!hasSep&&m.role!=="system"
+    var samePrev=!!(prev&&!hasSep&&m.role!=="system"
       &&((m.role==="me"&&prev.role==="me")
         ||(m.role==="assistant"&&prev.role==="assistant"&&prev.charId===m.charId)));
-    return sep+groupMsgHTML(group,m,i,{merged:merged});
+    return sep+groupMsgHTML(group,m,i,{merged:mergeAvatars&&samePrev,cont:samePrev});
   }).join("");
   if(groupGen.groupId===group.id&&(groupGen.notices||[]).length){
     html+=groupGen.notices.map(function(n){
@@ -51968,7 +51986,7 @@ function btSyncStructureDecl(css,struct){
 }
 function beautyDefaultChat(){
   return {structure:"default",avatarRadius:35,avatarSize:34,
-    bubbleRadius:22,bubbleTail:7,bubbleGap:16,bubbleFontSize:15,
+    bubbleRadius:22,bubbleTail:7,bubbleGap:16,bubbleGapSame:6,bubbleFontSize:15,
     bubbleMaxWidth:76,bubbleOpacity:100,
     bubbleMe:"",bubbleMeInk:"",bubbleThem:"",bubbleThemInk:"",
     mergeAvatars:false,hideNames:false,showMyAvatar:false,
@@ -52007,9 +52025,32 @@ function btClampNum(v,min,max,def){
   if(!isFinite(v)) return def;
   return Math.min(max,Math.max(min,v));
 }
+/* 颜色值填写解析：#rrggbb / rrggbb / #rgb / rgb(r,g,b) / rgba(r,g,b,a)
+   / 直接填 r,g,b 都认，统一存成 #rrggbb；填不对返回 "" */
+function btParseColorInput(v){
+  v=String(v||"").trim().toLowerCase();
+  if(!v) return "";
+  var m=/^#?([0-9a-f]{6})$/.exec(v);
+  if(m) return "#"+m[1];
+  m=/^#?([0-9a-f]{3})$/.exec(v);
+  if(m) return "#"+m[1][0]+m[1][0]+m[1][1]+m[1][1]+m[1][2]+m[1][2];
+  m=/^(?:rgba?\s*\(\s*)?(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})(?:\s*[,/]\s*[\d.]+%?)?\s*\)?$/.exec(v);
+  if(m){
+    var rgb=[+m[1],+m[2],+m[3]];
+    if(rgb.some(function(n){ return n>255; })) return "";
+    return "#"+rgb.map(function(n){
+      return ("0"+n.toString(16)).slice(-2); }).join("");
+  }
+  return "";
+}
+function btRgbText(hex){
+  var v=btParseColorInput(hex);
+  if(!v) return "";
+  return "rgb("+parseInt(v.slice(1,3),16)+","+parseInt(v.slice(3,5),16)
+    +","+parseInt(v.slice(5,7),16)+")";
+}
 function btColor(v){
-  v=String(v||"").trim();
-  return /^#[0-9a-fA-F]{6}$/.test(v)?v.toLowerCase():"";
+  return btParseColorInput(v);
 }
 function btImage(v){
   var t=String(v||"").trim();
@@ -52125,6 +52166,11 @@ function btSanitizeChat(raw){
   c.bubbleRadius=btClampNum(raw.bubbleRadius,0,36,22);
   c.bubbleTail=btClampNum(raw.bubbleTail,0,36,7);
   c.bubbleGap=btClampNum(raw.bubbleGap,2,32,16);
+  /* 同一个人连发的间距：旧主题没这个字段，按旧版「合并时约三分之一」
+     的意图从换人间距推一个，之后两个滑杆各自独立调 */
+  c.bubbleGapSame=(raw.bubbleGapSame==null||raw.bubbleGapSame==="")
+    ?Math.max(2,Math.round(c.bubbleGap/3))
+    :btClampNum(raw.bubbleGapSame,0,32,6);
   c.bubbleFontSize=btClampNum(raw.bubbleFontSize,12,20,15);
   c.bubbleMaxWidth=btClampNum(raw.bubbleMaxWidth,55,92,76);
   c.bubbleOpacity=btClampNum(raw.bubbleOpacity,20,100,100);
@@ -53040,10 +53086,14 @@ function beautyGeneratedCSS(d,c,o){
   lines.push(".chat-scope .msg .avatar{width:"+c.avatarSize+"px;height:"+c.avatarSize
     +"px;border-radius:"+c.avatarRadius+"%}");
   lines.push(".chat-scope .avatar-btn{border-radius:"+c.avatarRadius+"%}");
+  /* 气泡间距分两种：.msg 的 margin-bottom 是「换人间距」（下一条换
+     对方说话时的距离）；同一个人连发的下一条带 .cont，用 margin-top
+     把上一条的换人间距抵掉、换成「连发间距」，净距离就是连发滑杆的值。
+     旧版把小间距写在 merged 的 margin-bottom 上，那是连发第二条和
+     对方之间的距离，方向正好反了；merged 现在只管头像/昵称隐藏。 */
   lines.push(".chat-scope .msg{margin-bottom:"+c.bubbleGap+"px}");
-  if(c.mergeAvatars)
-    lines.push(".chat-scope .msg.merged{margin-bottom:"
-      +Math.max(3,Math.round(c.bubbleGap/3))+"px}");
+  lines.push(".chat-scope .msg.cont{margin-top:"
+    +(c.bubbleGapSame-c.bubbleGap)+"px}");
   if(c.hideNames) lines.push(".chat-scope .msg-name{display:none}");
   var bubbleBase=".chat-scope .bubble{border-radius:"+c.bubbleRadius+"px;"
     +"border-bottom-left-radius:"+c.bubbleTail+"px;font-size:"+c.bubbleFontSize+"px}";
@@ -53369,20 +53419,28 @@ function btSet(path,value){
   for(var i=0;i<parts.length-1;i++) node=node[parts[i]];
   node[parts[parts.length-1]]=value;
 }
-function btRangeHTML(path,label,min,max,step,unit){
+function btRangeHTML(path,label,min,max,step,unit,sub){
   var v=btGet(path);
-  return '<div class="bt-range-row"><span class="bt-range-label">'+esc(label)+'</span>'
+  return '<div class="bt-range-row"><span class="bt-range-label">'+esc(label)
+    +(sub?'<span class="bt-range-sub">'+esc(sub)+'</span>':"")+'</span>'
     +'<input type="range" data-bt-range="'+path+'" data-bt-unit="'+esc(unit||"")+'" min="'+min
     +'" max="'+max+'" step="'+step+'" value="'+v+'" aria-label="'+esc(label)+'">'
     +'<span class="range-val">'+v+esc(unit||"")+'</span></div>';
 }
 function btColorHTML(path,label,defColor,sub){
   var v=btGet(path);
-  return '<div class="bt-row"><div class="r-main"><div class="r-title">'+esc(label)+'</div>'
-    +'<div class="r-sub">'+esc(v?v:(sub||"跟随默认"))+'</div></div>'
+  /* 没写说明文字时，副标题显示当前色的 rgb 数值；输入框里是 # 颜色值，
+     两种写法都能直接改，右侧取色器照常能点选 */
+  var subText=sub||(v?btRgbText(v):"跟随默认");
+  return '<div class="bt-row bt-color-row"><div class="r-main"><div class="r-title">'
+    +esc(label)+'</div>'
+    +'<div class="r-sub"'+(sub?"":' data-bt-rgb-sub="1"')+'>'+esc(subText)+'</div></div>'
     +(v?'<button class="bt-clear-btn" data-bt-clear-color="'+path+'">恢复默认</button>':"")
+    +'<input class="bt-color-text" data-bt-color-text="'+path+'" value="'+esc(v)
+    +'" placeholder="'+esc(defColor)+'" autocapitalize="off" autocorrect="off"'
+    +' spellcheck="false" aria-label="'+esc(label)+'颜色值，可填 #rrggbb 或 rgb(r,g,b)">'
     +'<input type="color" class="bt-color-input" data-bt-color="'+path+'" value="'
-    +(v||defColor)+'" aria-label="'+esc(label)+'"></div>';
+    +(v||defColor)+'" aria-label="'+esc(label)+'取色"></div>';
 }
 function btSwitchHTML(path,label,sub){
   var on=!!btGet(path);
@@ -53662,7 +53720,7 @@ function btChatPreviewHTML(theme,themName){
       +'<div class="msg-name">'+esc(themName)+'</div>'
       +'<span class="bubble" style="display:block">在的，今天想聊点什么？</span>'
       +'</div></div>'
-      +'<div class="msg'+(c.mergeAvatars&&struct!=="wechat"?" merged":"")+'">'+themAvatar
+      +'<div class="msg cont'+(c.mergeAvatars&&struct!=="wechat"?" merged":"")+'">'+themAvatar
       +'<div class="msg-wrap"><div class="msg-name">'+esc(themName)+'</div>'
       +'<span class="bubble" style="display:block">我把昨天那件事想明白了。</span>'
       +'</div></div>'
@@ -53865,9 +53923,10 @@ function btChatTabHTML(){
       "自己的消息右侧也显示头像（用人设头像）")
     +'</div>'
     +'<div class="label">气泡</div><div class="group">'
-    +btRangeHTML("chat.bubbleRadius","气泡圆角",0,36,1,"px")
-    +btRangeHTML("chat.bubbleTail","小尖角圆角",0,36,1,"px")
-    +btRangeHTML("chat.bubbleGap","气泡间距",2,32,1,"px")
+    +btRangeHTML("chat.bubbleRadius","气泡圆角",0,36,1,"px","除尖角外的三个角")
+    +btRangeHTML("chat.bubbleTail","尖角圆角",0,36,1,"px","靠头像下角，0最尖")
+    +btRangeHTML("chat.bubbleGap","换人间距",2,32,1,"px","换对方说话时")
+    +btRangeHTML("chat.bubbleGapSame","连发间距",0,32,1,"px","同一个人连发")
     +btRangeHTML("chat.bubbleFontSize","气泡字号",12,20,0.5,"px")
     +btRangeHTML("chat.bubbleMaxWidth","气泡最大宽度",55,92,1,"%")
     +btRangeHTML("chat.bubbleOpacity","气泡透明度",20,100,1,"%")
@@ -53909,7 +53968,7 @@ function btChatTabHTML(){
     +'<details class="bt-ref"><summary>聊天页选择器参考</summary>'
     +'<div class="bt-ref-list">'
     +'消息区 <code>.msgs</code>、一条消息 <code>.msg</code>、自己的消息 <code>.msg.me</code>、'
-    +'合并的连续消息 <code>.msg.merged</code>、气泡 <code>.bubble</code>、'
+    +'合并的连续消息 <code>.msg.merged</code>、同一个人连发的下一条 <code>.msg.cont</code>、气泡 <code>.bubble</code>、'
     +'昵称 <code>.msg-name</code>、头像 <code>.msg .avatar</code>、头像框 <code>.avatar-frame</code>、'
     +'时间分隔 <code>.time-sep</code>、系统提示 <code>.sys-note</code><br>'
     +'引用块 <code>.quote-block</code>、引用条 <code>.quote-bar</code>、'
@@ -54364,17 +54423,55 @@ function bindBeauty(){
       btCommit();
     });
   });
+  function btApplyColorValue(path,val){
+    if(path==="desktop.wallColor"){
+      beautyDesktop().wallpaper=val?"color:"+val:"";
+    }else btSet(path,val);
+    btCommit();
+  }
   $all("[data-bt-color]",screen).forEach(function(el){
     el.addEventListener("input",function(){
       var path=el.getAttribute("data-bt-color");
-      if(path==="desktop.wallColor"){
-        beautyDesktop().wallpaper="color:"+el.value;
-      }else btSet(path,el.value);
-      btCommit();
-      var sub=el.parentElement.querySelector(".r-sub");
-      if(sub) sub.textContent=el.value;
+      btApplyColorValue(path,el.value);
+      var text=el.parentElement.querySelector("[data-bt-color-text]");
+      if(text) text.value=el.value;
+      var sub=el.parentElement.querySelector("[data-bt-rgb-sub]");
+      if(sub) sub.textContent=btRgbText(el.value);
     });
     el.addEventListener("change",function(){ renderBeautyApp(true); });
+  });
+  /* 颜色值填写：#rrggbb / rgb(r,g,b) / r,g,b 都认，填对了立刻生效，
+     失焦时统一成 #rrggbb 并刷新出「恢复默认」；清空等于恢复默认 */
+  $all("[data-bt-color-text]",screen).forEach(function(el){
+    var path=el.getAttribute("data-bt-color-text");
+    el.addEventListener("input",function(){
+      var parsed=btParseColorInput(el.value);
+      if(!parsed) return;
+      btApplyColorValue(path,parsed);
+      var picker=el.parentElement.querySelector("[data-bt-color]");
+      if(picker) picker.value=parsed;
+      var sub=el.parentElement.querySelector("[data-bt-rgb-sub]");
+      if(sub) sub.textContent=btRgbText(parsed);
+    });
+    el.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter") el.blur();
+    });
+    el.addEventListener("change",function(){
+      var raw=el.value.trim();
+      if(!raw){
+        btApplyColorValue(path,"");
+        renderBeautyApp(true);
+        return;
+      }
+      var parsed=btParseColorInput(raw);
+      if(!parsed){
+        toast("颜色格式不对，填 #ff6b6b 或 rgb(255,107,107)");
+        el.value=btGet(path)||"";
+        return;
+      }
+      btApplyColorValue(path,parsed);
+      renderBeautyApp(true);
+    });
   });
   $all("[data-bt-clear-color]",screen).forEach(function(el){
     el.addEventListener("click",function(){
@@ -56544,6 +56641,10 @@ function workshopEditorSettingsHTML(draft){
     +'<input type="color" class="ws-color-input" id="ws-set-color" value="'
     +esc(/^#[0-9a-fA-F]{6}$/.test(draft.icon.color)?draft.icon.color:"#2f6bff")
     +'" aria-label="自定义图标颜色">'
+    +'<input class="text-input ws-color-text" id="ws-set-color-text" value="'
+    +esc(draft.icon.color)+'" placeholder="#rrggbb 或 rgb(r,g,b)"'
+    +' autocapitalize="off" autocorrect="off" spellcheck="false"'
+    +' aria-label="图标颜色值，可填 #rrggbb 或 rgb(r,g,b)">'
     +"</div>"
     +(draft.kind==="widget"?workshopSizeSettingsHTML(draft):"")
     +'<div class="field-label">权限</div>'
@@ -56823,11 +56924,36 @@ function bindWorkshopSettings(){
     });
   });
   var colorInput=$("#ws-set-color",screen);
-  if(colorInput) colorInput.addEventListener("input",function(){
-    draft.icon.color=colorInput.value;
+  var colorText=$("#ws-set-color-text",screen);
+  function wsApplyIconColor(val){
+    draft.icon.color=val;
+    if(colorInput) colorInput.value=val;
     var tile=$(".ws-tile",screen);
-    if(tile) tile.style.background=colorInput.value;
+    if(tile) tile.style.background=val;
+  }
+  if(colorInput) colorInput.addEventListener("input",function(){
+    wsApplyIconColor(colorInput.value);
+    if(colorText) colorText.value=colorInput.value;
   });
+  if(colorText){
+    colorText.addEventListener("input",function(){
+      var parsed=btParseColorInput(colorText.value);
+      if(parsed) wsApplyIconColor(parsed);
+    });
+    colorText.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter") colorText.blur();
+    });
+    colorText.addEventListener("change",function(){
+      var parsed=btParseColorInput(colorText.value);
+      if(!parsed){
+        toast("颜色格式不对，填 #ff6b6b 或 rgb(255,107,107)");
+        colorText.value=draft.icon.color;
+        return;
+      }
+      wsApplyIconColor(parsed);
+      colorText.value=parsed;
+    });
+  }
   /* 改尺寸要重渲染预览和选中态，但设置页滚动位置别跳回顶部 */
   function rerenderKeepScroll(){
     var sc=$("#ws-edit-scroll",screen),y=sc?sc.scrollTop:0;

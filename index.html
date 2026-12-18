@@ -510,13 +510,13 @@
   .msgs{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px 18px 30px;scrollbar-width:none;min-height:0;min-width:0;width:100%;max-width:100%;-webkit-overflow-scrolling:touch}
   .msgs::-webkit-scrollbar{display:none}
   .day{text-align:center;font-size:12px;color:var(--ink3);margin:2px 0 18px}
-  /* 头像与气泡水平对齐（中心线同高），不是顶对齐；译文是气泡行
-     下方单独一行（.msg>.trans-block），不参与居中，头像只对原文
-     气泡居中。间距由下一条的 margin-top 决定（换人 16 / 连发 6）：
+  /* 头像与气泡顶对齐：头像顶边与气泡顶边同高；译文是气泡行
+     下方单独一行（.msg>.trans-block），头像只对原文气泡的顶边。
+     间距由下一条的 margin-top 决定（换人 16 / 连发 6）：
      以前靠 cont 的负 margin-top 抵掉上一条的 margin-bottom，CSS
      主题一旦自己写 .msg 的 margin-bottom，抵消就过头、气泡贴在一起；
      现在两边边距折叠取大者，主题写 margin-bottom 也不会贴死。 */
-  .msg{display:flex;flex-wrap:wrap;gap:0 9px;margin-top:16px;align-items:center}
+  .msg{display:flex;flex-wrap:wrap;gap:0 9px;margin-top:16px;align-items:flex-start}
   .msg.cont{margin-top:6px}
   .msgs>.msg:first-child,.mini-msgs>.msg:first-child{margin-top:0}
   .msg .avatar{width:34px;height:34px;border-radius:12px;font-size:14px}
@@ -1236,7 +1236,7 @@
   .call-trans{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed rgba(127,127,140,.45);font-size:12.5px;line-height:1.55;opacity:.85}
   .call-trans-label{display:block;font-size:10.5px;font-weight:700;opacity:.65;margin-bottom:1px}
   /* 聊天气泡多选删除：行首勾选圈 + 底部操作栏（代替输入框） */
-  .msgs.multi-on .msg[data-msg-wrap]{align-items:center}
+  .msgs.multi-on .msg[data-msg-wrap]{align-items:flex-start}
   .msgs.multi-on [data-msg-wrap]{cursor:pointer}
   .multi-check{flex:none;width:23px;height:23px;border-radius:50%;border:1.5px solid var(--dashed);
     display:flex;align-items:center;justify-content:center;color:#fff;background:var(--card);align-self:center}
@@ -52765,8 +52765,8 @@ function btStructCSS(c){
   var lines=[];
   lines.push(P+"{--struct-bubble-them:"+pal.them
     +";--struct-bubble-me:"+pal.me+"}");
-  /* 头像与气泡水平对齐（居中），和默认结构一致 */
-  lines.push(P+" .msg{align-items:center}");
+  /* 头像与气泡顶对齐，和默认结构一致 */
+  lines.push(P+" .msg{align-items:flex-start}");
   if(!c.bgColor&&!c.bgImage)
     lines.push(P+" .msgs{background:"+pal.bg+"}");
   /* 顶部栏与输入栏跟随结构配色 */

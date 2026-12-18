@@ -4727,6 +4727,165 @@
   .comment .cmt-to{color:var(--ink3)}
   .cmt-reply-btn{font-size:12px;color:var(--ink3);margin-left:8px;padding:2px 4px;flex:none}
   .comment-box .cmt-cancel-reply{font-size:12.5px;color:var(--ink3);flex:none;padding:4px 2px}
+  /* ================= 此刻 app =================
+     隐秘观察：深色监控窗（REC 红点、机位、走秒时间戳、扫描线），
+     有生图 API 时画面是生成的监控静帧，没有就用文字画面；
+     下面是按天筛选的观察记录。记录只存在本应用，不进角色记忆。 */
+  .app-icon .tile.now-tile{background:#101014;color:#fff}
+  .app-icon .tile.now-tile svg{width:78%;height:78%}
+  .nowapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+  .now-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:2px 18px 26px;scrollbar-width:none;min-height:0;min-width:0;width:100%;max-width:100%;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .now-scroll::-webkit-scrollbar{display:none}
+  /* 选角色只走右上角入口，不再在顶部加一排头像切换 */
+  /* 监控窗 */
+  .now-cam{position:relative;border-radius:22px;overflow:hidden;background:#0b0d0c;
+    aspect-ratio:16/11;box-shadow:0 14px 34px rgba(8,10,10,.28);isolation:isolate}
+  .now-cam img.now-frame{position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;filter:saturate(.82) contrast(1.05) brightness(.96)}
+  .now-cam .now-scan{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px)}
+  .now-cam .now-vig{position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:radial-gradient(115% 100% at 50% 42%,transparent 58%,rgba(0,0,0,.42) 100%)}
+  .now-corner{position:absolute;width:20px;height:20px;z-index:4;pointer-events:none;
+    border:2px solid rgba(255,255,255,.5)}
+  .now-corner.tl{left:12px;top:12px;border-right:none;border-bottom:none;border-radius:6px 0 0 0}
+  .now-corner.tr{right:12px;top:12px;border-left:none;border-bottom:none;border-radius:0 6px 0 0}
+  .now-corner.bl{left:12px;bottom:12px;border-right:none;border-top:none;border-radius:0 0 0 6px}
+  .now-corner.br{right:12px;bottom:12px;border-left:none;border-top:none;border-radius:0 0 6px 0}
+  /* 正文上滑时会从 HUD 底下过，顶部压一层暗渐变保住 REC/时间戳可读 */
+  .now-cam::before{content:"";position:absolute;left:0;right:0;top:0;height:76px;
+    z-index:4;pointer-events:none;
+    background:linear-gradient(180deg,rgba(5,8,7,.55),transparent)}
+  .now-hud{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;
+    justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
+    padding:16px 20px 0;color:#e8f0e9;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    text-shadow:0 1px 6px rgba(0,0,0,.65)}
+  .now-rec{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;letter-spacing:.14em}
+  .now-rec i{width:9px;height:9px;border-radius:50%;background:#ff3b30;flex:none;
+    box-shadow:0 0 8px rgba(255,59,48,.9);animation:nowblink 1.6s ease-in-out infinite}
+  .now-rec.replay i{background:#f5c451;box-shadow:0 0 8px rgba(245,196,81,.8);animation:none}
+  @keyframes nowblink{0%,100%{opacity:1}50%{opacity:.25}}
+  .now-cam-name{font-size:11.5px;letter-spacing:.06em;color:rgba(232,240,233,.82);
+    margin-top:4px;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now-ts{text-align:right;font-size:12.5px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
+  .now-ts .now-place{font-size:11.5px;color:rgba(232,240,233,.82);margin-top:4px;
+    font-family:inherit;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 文字画面：夜视感的暗绿底，生成内容只以正文呈现，不分标题与正文。
+     正文在监控窗内上下滑动看全文，不截断；短文仍靠底部显示，
+     长文从顶部开始滑（margin-top:auto 在溢出时自动归零，不会裁掉开头） */
+  .now-textframe{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;
+    padding:64px 22px 22px;color:#e6efe7;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;
+    background:radial-gradient(120% 90% at 78% 8%,rgba(120,160,130,.20),transparent 55%),
+      radial-gradient(90% 80% at 12% 96%,rgba(70,100,86,.22),transparent 60%),
+      linear-gradient(168deg,#141a16,#0a0d0b 72%)}
+  .now-textframe::-webkit-scrollbar{display:none}
+  .now-textframe .now-body{font-size:14.5px;line-height:1.72;
+    color:rgba(230,239,231,.94);margin:auto 0 0;text-shadow:0 1px 8px rgba(0,0,0,.5);
+    white-space:pre-wrap;word-break:break-word}
+  /* 右下角有生成徽标/回到最新时，底部多留一截，最后一行能滑到徽标上方 */
+  .now-textframe.has-badge,.now-caption.has-badge{padding-bottom:56px}
+  .now-textframe.empty{align-items:center;justify-content:center;text-align:center;
+    color:rgba(230,239,231,.62);font-size:14px;letter-spacing:.08em;overflow:hidden}
+  /* 有图时底部正文字幕：同样在字幕区内上下滑动看全文 */
+  .now-caption{position:absolute;left:0;right:0;bottom:0;z-index:5;
+    max-height:72%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;
+    padding:34px 22px 18px;color:#fff;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.62))}
+  .now-caption::-webkit-scrollbar{display:none}
+  .now-caption .now-body{font-size:14px;line-height:1.62;margin:0;
+    text-shadow:0 1px 8px rgba(0,0,0,.6);
+    white-space:pre-wrap;word-break:break-word}
+  .now-genbadge{position:absolute;right:16px;bottom:16px;z-index:6;display:flex;align-items:center;gap:7px;
+    background:rgba(10,12,11,.72);color:#e8f0e9;border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:6px 12px;font-size:12px}
+  .now-spin{width:13px;height:13px;border-radius:50%;flex:none;
+    border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:relspin .7s linear infinite}
+  .now-latest-chip{position:absolute;left:16px;bottom:16px;z-index:6;
+    background:rgba(10,12,11,.72);color:#fff;border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600}
+  .now-latest-chip:active{transform:scale(.96)}
+  /* 控制区：开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮 */
+  .now-controls{display:flex;gap:6px;margin:12px 0 0;align-items:stretch}
+  .now-controls>button{min-height:38px;border-radius:999px;font-size:12.5px;
+    font-weight:600;display:flex;align-items:center;justify-content:center;
+    gap:5px;padding:0 8px;white-space:nowrap;min-width:0}
+  .now-controls>button[disabled]{opacity:.5}
+  .now-controls .rel-spin{width:12px;height:12px;border-width:2px}
+  .now-refresh{flex:1.05 1 0;background:var(--accent);color:var(--on-accent)}
+  .now-move{flex:1 1 0;background:var(--card);color:var(--ink);
+    box-shadow:var(--card-shadow)}
+  .now-toggle{flex:1.3 1 0;background:var(--card);color:var(--ink2);
+    box-shadow:var(--card-shadow)}
+  .now-toggle.image{flex:.95 1 0}
+  .now-toggle.on{color:var(--ink)}
+  .now-mini-switch{position:relative;flex:none;width:32px;height:19px;
+    border-radius:999px;background:var(--switch-off);transition:background .2s}
+  .now-mini-switch i{position:absolute;top:2px;left:2px;width:15px;height:15px;
+    border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);
+    transition:left .2s}
+  .now-toggle.on .now-mini-switch{background:var(--switch-on)}
+  .now-toggle.live.on .now-mini-switch{background:#ff3b30}
+  .now-toggle.on .now-mini-switch i{left:15px}
+  @media (max-width:380px){
+    .now-controls{gap:5px}
+    .now-controls>button{font-size:12px;padding:0 6px;gap:4px}
+    .now-mini-switch{width:28px;height:18px}
+    .now-mini-switch i{width:14px;height:14px}
+    .now-toggle.on .now-mini-switch i{left:12px}
+  }
+  /* 记录筛选与时间线 */
+  .now-chips{display:flex;gap:9px;margin:20px 0 4px}
+  .now-chip{border-radius:999px;padding:8px 17px;font-size:13.5px;font-weight:600;
+    background:var(--card);color:var(--ink2);box-shadow:var(--card-shadow)}
+  .now-chip.on{background:var(--accent);color:var(--on-accent)}
+  /* 记录时间线：左侧一条竖线串起每条记录，圆点对齐卡片顶部 */
+  .now-timeline{position:relative;padding-left:24px;margin-top:8px}
+  .now-timeline::before{content:"";position:absolute;left:7px;top:12px;bottom:22px;
+    width:2px;border-radius:2px;background:var(--ink3);opacity:.32}
+  .now-day{position:relative;font-size:12.5px;font-weight:700;color:var(--ink3);
+    letter-spacing:.06em;margin:16px 0 9px -24px;padding-left:24px}
+  .now-day:first-child{margin-top:4px}
+  .now-day::before{content:"";position:absolute;left:3px;top:50%;width:10px;height:10px;
+    margin-top:-5px;border-radius:50%;background:var(--phone);
+    border:2px solid var(--ink3);z-index:1}
+  .now-rec-card{position:relative;background:var(--card);border-radius:20px;
+    box-shadow:var(--card-shadow);padding:14px 16px;margin-bottom:11px;cursor:pointer;
+    border:1.5px solid transparent;text-align:left;width:100%}
+  .now-rec-card.viewing{border-color:var(--ink)}
+  /* 圆点中心对齐竖线（线 left:7 宽 2，中心 8px；卡片在 padding-left:24 处，
+     绝对定位以卡片 padding box 为准，还要扣掉卡片 1.5px 边框：
+     left = 8 - 5(半径) - 24 - 1.5 = -22.5px，少扣边框红点就会偏右错位） */
+  .now-rec-card::before{content:"";position:absolute;left:-22.5px;top:19px;
+    width:10px;height:10px;border-radius:50%;background:var(--phone);
+    border:2px solid var(--ink3);z-index:1}
+  .now-rec-card.viewing::before{background:#ff3b30;border-color:#ff3b30;
+    box-shadow:0 0 0 4px rgba(255,59,48,.16)}
+  .now-rec-top{display:flex;align-items:baseline;gap:9px;margin-bottom:7px;padding-right:30px}
+  .now-rec-time{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    font-size:12.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+  .now-rec-place{font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .now-rec-body{font-size:14.5px;line-height:1.75;color:var(--ink);margin:0;
+    white-space:pre-wrap;word-break:break-word}
+  .now-rec-thumb{width:100%;aspect-ratio:16/8;border-radius:14px;object-fit:cover;
+    display:block;margin:2px 0 11px;filter:saturate(.85) contrast(1.04)}
+  .now-rec-del{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;color:var(--ink3)}
+  .now-rec-del svg{width:15px;height:15px}
+  .now-rec-del:active{color:var(--danger)}
+  .now-clear{width:calc(100% - 24px);margin-left:24px;min-height:44px;
+    border-radius:999px;background:var(--card);color:var(--danger);font-size:14px;
+    font-weight:500;box-shadow:var(--card-shadow);margin-top:2px}
+  .now-list-sub{display:flex;align-items:center;gap:6px}
+  .now-list-sub i{width:7px;height:7px;border-radius:50%;background:#ff3b30;flex:none}
+  @media (prefers-reduced-motion:reduce){
+    .now-rec i,.now-spin{animation:none}
+  }
   /* ================= 查手机 app =================
      每个角色一部专属手机：锁屏密码、他自己的桌面与八个应用。
      与我/X/论坛/音乐/相册里已有的真实记录同步显示；他和家人朋友的
@@ -5734,7 +5893,9 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
   minimize:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5H3"/><path d="m3 3 6 6"/><path d="M16 21v-5h5"/><path d="m21 21-6-6"/></svg>',
   youtube:'<svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="4" fill="currentColor"/><path d="M10 9.2v5.6L15.2 12z" fill="#fff"/></svg>',
   relations:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.6"/><circle cx="4.5" cy="18.5" r="2.6"/><circle cx="19.5" cy="18.5" r="2.6"/><path d="M10.6 7.2 6.2 16.2M13.4 7.2l4.4 9M7.1 18.5h9.8"/></svg>',
-  sendPlane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>'
+  sendPlane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>',
+  /* 此刻：深色圆点 + 右上小红点，像录制指示灯，低调不张扬 */
+  now:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="13.2" r="7.6" fill="#26262e"/><circle cx="10.8" cy="13.2" r="7.6" fill="none" stroke="rgba(255,255,255,.20)" stroke-width="1"/><circle cx="10.8" cy="13.2" r="3.1" fill="#101014"/><circle cx="17.9" cy="6.1" r="2.7" fill="#ff3b30"/></svg>'
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function uid(p){return (p||"id")+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
@@ -5834,7 +5995,7 @@ function emptyState(){
     personas:[], activePersonaId:"", masks:[],
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, relations:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, relations:null, now:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024",novelai:defaultNovelAiCfg()},
@@ -8980,6 +9141,7 @@ function navUIForApp(app){
   if(app==="beauty"&&typeof beautyUI!=="undefined") return beautyUI;
   if(app==="workshop"&&typeof workshopUI!=="undefined") return workshopUI;
   if(app==="peek"&&typeof peekUI!=="undefined") return peekUI;
+  if(app==="now"&&typeof nowUI!=="undefined") return nowUI;
   if(app==="relations"&&typeof relUI!=="undefined") return relUI;
   if(app==="lianwo"&&typeof lwUI!=="undefined") return lwUI;
   if(app==="repo"&&typeof repoUI!=="undefined") return repoUI;
@@ -9125,6 +9287,7 @@ function navLeaveCleanup(app){
   if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
   if(app!=="youtube"&&typeof ytLeaveApp==="function") ytLeaveApp();
   if(app!=="peek"&&typeof peekRelock==="function") peekRelock();
+  if(app!=="now"&&typeof nowStopLive==="function") nowStopLive();
   if(app!=="lianwo"&&app!=="peek"
       &&typeof lwSetDarkSb==="function") lwSetDarkSb(false);
   if(app!=="chat") setPhoneBg("");
@@ -9191,6 +9354,7 @@ function goApp(app,opts){
   if(app!=="film"&&typeof filmLeaveApp==="function") filmLeaveApp();
   if(app!=="youtube"&&typeof ytLeaveApp==="function") ytLeaveApp();
   if(app!=="peek"&&typeof peekRelock==="function") peekRelock();
+  if(app!=="now"&&typeof nowStopLive==="function") nowStopLive();
   if(app!=="lianwo"&&app!=="peek"&&typeof lwSetDarkSb==="function") lwSetDarkSb(false);
   if(app!=="chat") setPhoneBg("");
   if(app==="settings"&&!opts.returning) nav.settingsPage="home";
@@ -9215,6 +9379,7 @@ function goApp(app,opts){
   else if(String(app).indexOf("wsapp_")===0) renderWorkshopRunner(String(app).slice(6));
   else if(app==="repo"){ if(!opts.returning) repoUI.view="home"; renderRepoApp(); }
   else if(app==="peek"){ if(!opts.returning) peekEnter(); renderPeekApp(); }
+  else if(app==="now"){ if(!opts.returning) nowEnter(); renderNowApp(); nowMaybeLive(); }
   else if(app==="relations") renderRelationsApp();
   else if(app==="lianwo") renderLianwoApp();
   else if(app==="characters") renderCharacters();
@@ -9259,6 +9424,7 @@ var APPS=[
   {id:"workshop",name:"工坊",icon:"workshop"},
   {id:"repo",name:"仓库",icon:"repo"},
   {id:"peek",name:"查手机",icon:"peek"},
+  {id:"now",name:"此刻",icon:"now"},
   {id:"relations",name:"关系网",icon:"relations"},
   {id:"lianwo",name:"恋我",icon:"lianwo"},
   {id:"characters",name:"角色",icon:"users"},
@@ -9330,7 +9496,7 @@ function defaultDesktop(){
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
       {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3},
       {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"youtube",r:5,c:3}],
-     [{t:"a",id:"relations",r:0,c:0},{t:"a",id:"repo",r:0,c:1}]],
+     [{t:"a",id:"relations",r:0,c:0},{t:"a",id:"repo",r:0,c:1},{t:"a",id:"now",r:0,c:2}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
@@ -9527,7 +9693,7 @@ function deskAppItemHTML(app,withLabel,unread,zone,pos){
   return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+esc(app.id)+'"'
     +(pos?deskPosAttrs(pos.r,pos.c,1,1):"")+'>'
     +'<div class="desk-inner"><button class="app-icon" data-open-app="'+esc(app.id)+'" aria-label="打开'+esc(app.name)+'">'
-    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":app.id==="youtube"?" yt-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
+    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":app.id==="youtube"?" yt-tile":app.id==="now"?" now-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
     +tileInner
     +deskBadgeHTML(app,unread)+'</span>'
     +(withLabel?'<span class="app-name">'+esc(app.name)+'</span>':"")
@@ -20976,7 +21142,7 @@ function buildPrompt(char,history,opts){
   }
   /* 结构化生成（查手机/恋我资产/关系网生成人物等）不带情绪延续，
      免得心里话漏进数据里 */
-  if(scene!=="peek"&&scene!=="lianwo"&&scene!=="relations"){
+  if(scene!=="peek"&&scene!=="lianwo"&&scene!=="relations"&&scene!=="now"){
     var emotionBlock=emotionContinuityBlock(char);
     if(emotionBlock&&!(opts.extraSystem&&opts.extraSystem.indexOf(emotionBlock.slice(0,40))>=0)){
       if(!privateScene&&scene!=="group"){
@@ -26378,6 +26544,7 @@ function deleteCharacter(charId){
   if(typeof novelRemoveChar==="function") novelRemoveChar(charId);
   if(typeof filmRemoveChar==="function") filmRemoveChar(charId);
   if(typeof peekRemoveChar==="function") peekRemoveChar(charId);
+  if(typeof nowRemoveChar==="function") nowRemoveChar(charId);
   if(typeof relationsRemoveChar==="function") relationsRemoveChar(charId);
   if(typeof lianwoRemoveChar==="function") lianwoRemoveChar(charId);
   if(typeof ytRemoveChar==="function") ytRemoveChar(charId);
@@ -35330,7 +35497,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、关系网人物与互认设置、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、此刻观察记录、关系网人物与互认设置、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -59734,6 +59901,709 @@ function renderPeekApp(){
   else if(peekUI.app==="camera") renderPeekCamera(char,phone);
   else if(peekUI.app==="settings") renderPeekSettings(char,phone);
   else { peekUI.view="desk"; renderPeekDesk(); }
+}
+
+/* ================= 此刻 app =================
+   隐秘观察：打开就是上次看的那位角色的监控窗——REC 红点、机位名、
+   走秒的时间戳。画面按人设/世界书/作息/最近发生的事生成他此刻
+   不在用户面前的样子：配了生图 API 就生成监控静帧，没配就用文字
+   画面。刷新画面是时间往前推进，切换位置是换一个机位看他；
+   实时观察是用户自己打开的开关（默认关），开着时每分钟自动刷新，
+   离开应用就停，绝不偷偷调用 API。生图开关默认开，关掉后不调用
+   生图 API、只用文字显示（已有图片也先藏起来，重新打开再显示）。
+   选角色只走右上角入口，从监控页进去的角色列表返回时仍回原监控页；
+   生成内容不分标题与正文，只以正文呈现，监控窗内上下滑动看全文；
+   画面一律白话文通俗转述，不写漂亮的描写句；记录左侧有时间线。
+   记录只存在 S.now 里：不进角色记忆、不注入任何提示词，他不知道
+   被看过；用户在聊天里提起看到的事，他只会按性格惊讶或追问。
+   没配 API 或生成失败就什么都不生成，不用模板画面冒充。 */
+var nowUI={view:"list",charId:"",filter:"all",viewingId:"",busy:"",imgBusy:"",
+  listFrom:"",listReturnCharId:""};
+var nowLiveTimer=null;
+var nowClockTimer=null;
+var NOW_LIVE_GAP=60000;
+function ensureNowState(){
+  if(!S.now||typeof S.now!=="object")
+    S.now={lastCharId:"",genImage:true,byChar:{}};
+  if(typeof S.now.lastCharId!=="string") S.now.lastCharId="";
+  /* 生图开关默认开；老数据没有这个字段时也按开处理 */
+  if(typeof S.now.genImage!=="boolean") S.now.genImage=true;
+  if(!S.now.byChar||typeof S.now.byChar!=="object") S.now.byChar={};
+  Object.keys(S.now.byChar).forEach(function(cid){
+    var b=S.now.byChar[cid];
+    if(!b||typeof b!=="object"){ delete S.now.byChar[cid]; return; }
+    if(!Array.isArray(b.records)) b.records=[];
+    b.records=b.records.filter(function(r){
+      return r&&typeof r==="object"&&r.id&&(r.action||r.scene);
+    });
+    b.live=!!b.live;
+  });
+  return S.now;
+}
+function nowBox(charId,create){
+  ensureNowState();
+  var b=S.now.byChar[charId]||null;
+  if(!b&&create){ b={live:false,records:[]}; S.now.byChar[charId]=b; }
+  return b;
+}
+function nowImageOn(){
+  return !S.now||typeof S.now!=="object"||S.now.genImage!==false;
+}
+function nowRemoveChar(charId){
+  if(!S.now||!S.now.byChar) return;
+  delete S.now.byChar[charId];
+  if(S.now.lastCharId===charId) S.now.lastCharId="";
+  if(nowUI.listReturnCharId===charId){
+    nowUI.listFrom=""; nowUI.listReturnCharId="";
+  }
+  if(nowUI.charId===charId){ nowUI.charId=""; nowUI.view="list"; nowUI.viewingId=""; }
+}
+function nowChars(){
+  /* 和查手机同一份名单：小号和大号是同一个人，只看大号 */
+  return (typeof peekChars==="function")?peekChars()
+    :S.characters.filter(function(c){ return !c.isAlt; });
+}
+function nowChar(){
+  var c=nowUI.charId?charById(nowUI.charId):null;
+  return c&&!c.isAlt?c:null;
+}
+function nowEnter(){
+  ensureNowState();
+  nowUI.filter="all"; nowUI.viewingId="";
+  nowUI.listFrom=""; nowUI.listReturnCharId="";
+  var last=S.now.lastCharId?charById(S.now.lastCharId):null;
+  if(last&&!last.isAlt){ nowUI.view="watch"; nowUI.charId=last.id; }
+  else{ nowUI.view="list"; nowUI.charId=""; }
+}
+function nowStopLive(){
+  if(nowLiveTimer){ clearTimeout(nowLiveTimer); nowLiveTimer=null; }
+  if(nowClockTimer){ clearInterval(nowClockTimer); nowClockTimer=null; }
+}
+function nowPad(n){ return ("0"+n).slice(-2); }
+function nowStamp(ts){
+  var d=new Date(ts);
+  return d.getFullYear()+"-"+nowPad(d.getMonth()+1)+"-"+nowPad(d.getDate())
+    +" "+nowPad(d.getHours())+":"+nowPad(d.getMinutes())+":"+nowPad(d.getSeconds());
+}
+function nowDayKey(ts){
+  var d=new Date(ts);
+  return d.getFullYear()+"-"+nowPad(d.getMonth()+1)+"-"+nowPad(d.getDate());
+}
+/* ---- 实时观察：开关开着、停留在此刻、看着这位角色时才自动刷新。
+   离开应用/切角色/关开关立刻停；页面在后台时不生成，顺延下一分钟。 ---- */
+function nowLiveArmed(){
+  var char=nowChar();
+  if(!char||nav.app!=="now"||nowUI.view!=="watch") return null;
+  var box=nowBox(char.id,false);
+  return box&&box.live?char:null;
+}
+function nowArmLive(delay){
+  if(nowLiveTimer){ clearTimeout(nowLiveTimer); nowLiveTimer=null; }
+  if(!nowLiveArmed()) return;
+  nowLiveTimer=setTimeout(function(){
+    nowLiveTimer=null;
+    var char=nowLiveArmed();
+    if(!char) return;
+    if(document.hidden||nowUI.busy){ nowArmLive(NOW_LIVE_GAP); return; }
+    nowGenerate(char,"refresh",{live:true});
+  },Math.max(1000,delay||NOW_LIVE_GAP));
+}
+/* 进应用/切到这位角色时：实时观察开着就接上——上一条已经旧了立刻
+   刷新一条，刚刷新过就等满一分钟再说，不重复花 API */
+function nowMaybeLive(){
+  var char=nowLiveArmed();
+  if(!char) return;
+  if(!apiReadyFor(char)) return;
+  var box=nowBox(char.id,false);
+  var last=box&&box.records[0];
+  var age=last?Date.now()-last.ts:Infinity;
+  if(age>=NOW_LIVE_GAP&&!nowUI.busy) nowGenerate(char,"refresh",{live:true});
+  else nowArmLive(NOW_LIVE_GAP-Math.max(0,age));
+}
+/* ---- 生成指令：第三人称观察，只写监控画面里看得见的。
+   刻意避开会触发其他应用认知块的词（查手机/日记/动态之类），
+   免得把他的私生活整块拉进这次生成。 ---- */
+function nowInstruction(char,mode,box){
+  var me=userNameFor(char);
+  var now=new Date();
+  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][now.getDay()];
+  var head="（这是「此刻」观察画面。现在是"+now.getFullYear()+"年"+(now.getMonth()+1)
+    +"月"+now.getDate()+"日 "+week+" "+nowPad(now.getHours())+":"+nowPad(now.getMinutes())
+    +"。你此刻不在"+me+"面前，正在过你自己的生活。写出监控画面里能看到的你："
+    +"你在哪、在做什么、是什么状态。\n";
+  var ctx=[];
+  var records=(box&&box.records)||[];
+  if(records.length){
+    ctx.push("刚才已经看到的画面（从新到旧）：\n"+records.slice(0,3).map(function(r){
+      return "- "+fmtTime(r.ts)+" 在「"+(r.place||"某处")+"」"
+        +(r.cam?"（机位："+r.cam+"）":"")+"："+clipText(r.action||r.scene||"",70);
+    }).join("\n"));
+  }
+  /* 他自己排的今日安排（查手机里生成过的日程）是他此刻在哪的依据 */
+  var phone=(typeof peekPhone==="function")?peekPhone(char.id,false):null;
+  if(phone&&Array.isArray(phone.schedule)){
+    var today=(typeof pkTodayStr==="function")?pkTodayStr():nowDayKey(Date.now());
+    var items=phone.schedule.filter(function(x){ return x.date===today; })
+      .slice(0,8);
+    if(items.length){
+      ctx.push("你今天自己排的安排："+items.map(function(x){
+        return (x.time?x.time+" ":"")+x.title+(x.place?"（"+x.place+"）":"");
+      }).join("；")+"。此刻该在哪、该在做什么，和这份安排对得上；"
+        +"安排之外的空档就按你的作息和习惯过。");
+    }
+  }
+  var chat=S.chats[char.id]||[];
+  var lastMsg=chat.filter(function(m){ return m.role!=="system"&&m.ts; }).slice(-1)[0];
+  if(lastMsg){
+    var gap=Date.now()-lastMsg.ts;
+    ctx.push(gap<10*60*1000
+      ?"你刚和"+me+"聊完没多久，手机可能还拿在手里或刚放下，情绪接着刚才那段对话走。"
+      :"你上次和"+me+"说话是约"+fmtGap(gap)+"前，之后你一直在过自己的生活。");
+  }
+  var modeText;
+  if(mode==="move"&&records.length){
+    modeText="这次是切换位置：换一个机位看你。可以是同一空间的另一个角度"
+      +"（门口、窗边、俯角、走廊那头），看清刚才那个角度看不清的细节；"
+      +"也可以是你刚好起身移动到了相邻的空间（去倒水、去阳台、走到楼下）。"
+      +"时间只往前走一两分钟，你做的事和刚才连得上，不要突然跳到完全无关的场面。";
+  }else if(records.length){
+    var mins=Math.max(1,Math.round((Date.now()-records[0].ts)/60000));
+    modeText="这次是刷新画面：距上一条画面约"+mins+"分钟。接着往下看："
+      +"可以是同一件事有了进展、换了姿势或状态、起身去做下一件事、"
+      +"或者已经移动到了别处——按真实生活的节奏来，不要每次都换地点，"
+      +"也不要原地不动把上一条复读一遍。";
+  }else{
+    modeText="这是第一次看到你此刻的样子：按现在这个时间、你的作息、住处、"
+      +"身份和最近发生的事，定下你现在在哪、在做什么。";
+  }
+  var rules="写法：\n"
+    +"0. 这一次不是聊天：不要以第一人称说话，不要回应任何人，"
+    +"只按下面格式写出画面本身。\n"
+    +"1. 地点、动作、状态从你的人设、世界书、作息和最近的经历推导，"
+    +"和你所处的时代与世界一致（古代或异世界就不要出现不属于那个世界的东西，"
+    +"监控只是呈现方式，画面内容按你的世界来）。\n"
+    +"2. 你是真实独立的人：有完整的生理需求和作息节奏。按时间呈现真实状态——"
+    +"困、饿、累、刚睡醒、刚洗完澡、发呆、磨蹭、走神都可以，"
+    +"不要每次都精神抖擞地在做大事，日常琐事才是常态，偶尔才有事发生。\n"
+    +"3. 你不知道有人在看，不要表演、不要对着镜头说话、不要摆姿势。"
+    +me+"不在画面里。极偶尔无意间瞥向镜头方向可以，但不要每次都这样。\n"
+    +"4. 只写看得见的：你在哪、穿什么、手里拿什么、在干什么、旁边有什么、"
+    +"在场其他人在干什么。不要写心理活动和内心独白，情绪只通过看得见的"
+    +"样子透出来（手上的小动作、停顿、表情、坐姿）。你自言自语或和在场的人说话"
+    +"可以带一两句原话。\n"
+    +"5. 用白话文写，通俗一点，像有人站在旁边随口转述他看到的画面："
+    +"一句一句说清楚，短句为主。不要文学描写，不要漂亮的词，不要比喻、"
+    +"拟人、排比，不要烘托气氛，不要写光影、气味、质感这类描写的句子。"
+    +"形容词只留必要的，比如颜色、大小、新旧；光线只说灯开没开、天亮没亮"
+    +"这种能直接看出来的，不展开描写。\n"
+    +"6. 画面里出现的人只能是你生活中真实存在的人（家人、朋友、同事等，"
+    +"以人设、世界书和关系网名单为准），不要凭空编一个陌生人来陪你。\n"
+    +"只输出一个 JSON 对象：{\"place\":\"地点，简短，如 宿舍书桌前/账房/楼下便利店门口\","
+    +"\"cam\":\"机位名，现代世界写成 CAM 01 · 客厅 这样，古代或异世界只写位置如 账房梁上\","
+    +"\"action\":\"一句话用白话说清你此刻在做什么，15 到 40 字，第三人称\","
+    +"\"scene\":\"用白话文说清画面里有什么，100 到 220 字，第三人称，"
+    +"只写看得见的，不要描写性的漂亮句子\","
+    +"\"imagePrompt\":\"把这一帧画面写成英文生图提示词：你的外貌（按人设）、衣着、姿势动作、"
+    +"所在环境、光线，security camera still, high angle, wide shot, slightly grainy, "
+    +"muted colors, no text, no watermark\"}）";
+  return head+(ctx.length?ctx.join("\n")+"\n":"")+modeText+"\n"+rules;
+}
+function nowApplyGenerated(char,box,obj){
+  if(!obj||typeof obj!=="object"||Array.isArray(obj)) return null;
+  var action=String(obj.action||"").trim().slice(0,120);
+  var scene=String(obj.scene||"").trim().slice(0,900);
+  if(!action&&!scene) return null;
+  var record={
+    id:uid("now"),ts:Date.now(),
+    place:String(obj.place||"").trim().slice(0,40),
+    cam:String(obj.cam||"").trim().slice(0,40),
+    action:action,scene:scene,
+    image:"",imagePrompt:String(obj.imagePrompt||"").trim().slice(0,900)
+  };
+  box.records.unshift(record);
+  if(box.records.length>150) box.records=box.records.slice(0,150);
+  return record;
+}
+/* 有生图 API 时给这条记录补监控静帧；失败只保留文字画面，不删记录 */
+function nowGenImage(char,record,quiet){
+  /* 生图开关关着时绝不调用生图 API，只用文字显示 */
+  if(!nowImageOn()) return Promise.resolve(false);
+  if(!record||record.image||nowUI.imgBusy) return Promise.resolve(false);
+  if(typeof imageApiReady!=="function"||!imageApiReady())
+    return Promise.resolve(false);
+  var prompt=record.imagePrompt
+    ||(record.scene||record.action);
+  if(!prompt) return Promise.resolve(false);
+  nowUI.imgBusy=record.id;
+  if(nav.app==="now") nowRenderKeepScroll();
+  var refs=(typeof collectFaceRefs==="function")
+    ?collectFaceRefs(prompt+" "+char.name,{char:char,people:["char"]}):[];
+  return generateAiImage(prompt
+      +", security camera footage still, high angle wide shot, "
+      +"slightly grainy, muted colors, candid, no text, no watermark",
+      "此刻 · "+displayName(char)+" 监控画面",
+      {aspectHint:"16:9",defaultAspect:"16:9",refs:refs})
+    .then(function(src){
+      record.image=src||"";
+      nowUI.imgBusy="";
+      save();
+      if(nav.app==="now") nowRenderKeepScroll();
+      return true;
+    }).catch(function(err){
+      nowUI.imgBusy="";
+      if(nav.app==="now") nowRenderKeepScroll();
+      if(!quiet) toast("画面图没生成出来，先看文字画面："+apiErrorMessage(err));
+      return false;
+    });
+}
+function nowGenerate(char,mode,opts){
+  opts=opts||{};
+  if(nowUI.busy){
+    if(!opts.live&&nowUI.busy!==char.id) toast("上一条画面还在生成，等它出来再看");
+    return Promise.resolve(false);
+  }
+  if(!apiReadyFor(char)){
+    if(opts.live){
+      var b0=nowBox(char.id,false);
+      if(b0) b0.live=false;
+      save();
+      toast("还没配置 API，实时观察已暂停");
+      if(nav.app==="now") nowRenderKeepScroll();
+    }else{
+      confirmModal("还没配置 API","「"+displayName(char)+"」还没有可用的接口，"
+        +"此刻的画面没法生成。配好接口后就能看他现在在做什么，"
+        +"不会用写死的画面代替。","去设置",function(){ goApp("settings"); });
+    }
+    return Promise.resolve(false);
+  }
+  var box=nowBox(char.id,true);
+  nowUI.busy=char.id;
+  if(nav.app==="now") nowRenderKeepScroll();
+  var instruction=nowInstruction(char,mode,box);
+  var history=(typeof pkRecentChat==="function"?pkRecentChat(char,24):[])
+    .concat([{role:"user",text:instruction,ts:Date.now()}]);
+  var built=buildPrompt(char,history,{
+    scene:"now",
+    recallQuery:char.name+" 的生活、作息、住处与最近发生的事",
+    finalNote:"只输出上面要求的 JSON，不要解释。\n"
+      +((typeof relJsonFormatNote==="function")?relJsonFormatNote()
+        :"[本次输出格式 · 最高优先级] 只输出任务里要求的那一个 JSON 对象，"
+          +"不要聊天用的 JSON 数组、不要心声、不要解释、不要 Markdown 代码块。"
+          +"字符串里不要用英文双引号，引用时用「」；字符串里不要直接换行。")});
+  function attempt(messages,isRetry){
+    return callChatAPI(messages,{stream:false,api:effectiveApi(char),
+      preset:built.preset,temperature:0.9,maxTokens:1600,
+      maxTokensFloor:true,
+      usageSource:"此刻 · "+displayName(char)+(mode==="move"?" 切换位置":" 刷新画面")
+    }).then(function(text){
+      var obj=(typeof pkParseJson==="function")?pkParseJson(text):null;
+      if(Array.isArray(obj)){
+        var hit=obj.filter(function(x){
+          return x&&typeof x==="object"&&(x.action||x.scene);
+        })[0];
+        if(hit) obj=hit;
+      }
+      var record=nowApplyGenerated(char,box,obj);
+      if(record) return record;
+      if(!isRetry){
+        return attempt(messages.concat([
+          {role:"assistant",content:String(text||"").trim().slice(0,1500)
+            ||"（没有输出）"},
+          {role:"system",content:"[格式纠正] 你上一条没有按要求输出，"
+            +"系统没法解析。内容本身不要变：上一条里已经定好的画面就保持，"
+            +"还没定的现在按你的人设和上面的任务定。这一次只输出任务里"
+            +"要求的那一个 JSON 对象，不要解释、不要 Markdown 代码块、"
+            +"不要聊天用的 JSON 数组、不要心声。字符串里不要用英文双引号，"
+            +"引用时用「」；字符串里不要直接换行。"}
+        ]),true);
+      }
+      var clean=String(text||"").replace(/\s+/g," ").trim();
+      throw new Error(clean
+        ?"这次画面没解析出来（开头："+clipText(clean,40)+"），什么都没保存，再点一次试试。"
+        :"接口返回了空内容，可能是思考占满了输出额度，什么都没保存，再点一次试试。");
+    });
+  }
+  return attempt(built.messages,false).then(function(record){
+    nowUI.busy="";
+    ensureNowState();
+    S.now.lastCharId=char.id;
+    /* 手动刷新跳到最新画面；实时刷新时若用户正在回看旧记录，不打断他 */
+    if(!opts.live) nowUI.viewingId="";
+    save();
+    if(nav.app==="now") nowRenderKeepScroll();
+    nowArmLive(NOW_LIVE_GAP);
+    return nowGenImage(char,record,!!opts.live).then(function(){ return true; });
+  }).catch(function(err){
+    nowUI.busy="";
+    if(opts.live){
+      /* 实时观察连续失败只会每分钟烧一次 API 并弹一次提示，直接暂停 */
+      var b1=nowBox(char.id,false);
+      if(b1) b1.live=false;
+      save();
+      toast("实时观察已暂停："+apiErrorMessage(err));
+    }else{
+      toast(apiErrorMessage(err));
+    }
+    if(nav.app==="now") nowRenderKeepScroll();
+    return false;
+  });
+}
+/* ---- 渲染 ---- */
+function nowRenderKeepScroll(){
+  var sc=$(".now-scroll",screen);
+  var top=sc?sc.scrollTop:0;
+  renderNowApp();
+  var sc2=$(".now-scroll",screen);
+  if(sc2&&top) sc2.scrollTop=top;
+}
+function nowStartClock(){
+  if(nowClockTimer){ clearInterval(nowClockTimer); nowClockTimer=null; }
+  var el=$("#now-ts",screen);
+  if(!el||el.getAttribute("data-live")!=="1") return;
+  nowClockTimer=setInterval(function(){
+    var cur=$("#now-ts",screen);
+    if(!cur||nav.app!=="now"){
+      clearInterval(nowClockTimer); nowClockTimer=null; return;
+    }
+    cur.textContent=nowStamp(Date.now());
+  },1000);
+}
+function nowViewingRecord(box){
+  if(!box||!box.records.length) return null;
+  if(nowUI.viewingId){
+    var hit=box.records.filter(function(r){ return r.id===nowUI.viewingId; })[0];
+    if(hit) return hit;
+  }
+  return box.records[0];
+}
+/* 生成内容不分标题与正文：动作与画面描写合并成一段正文显示，
+   一字不丢；正文已包含动作句时不重复。 */
+function nowBodyText(record){
+  if(!record) return "";
+  var action=String(record.action||"").trim();
+  var scene=String(record.scene||"").trim();
+  if(!action) return scene;
+  if(!scene) return action;
+  var bare=action.replace(/[。！？…]+$/,"");
+  if(bare&&scene.indexOf(bare)===0) return scene;
+  return (/[。！？…]$/.test(action)?action:action+"。")+scene;
+}
+function nowCamHTML(char,box){
+  var record=nowViewingRecord(box);
+  var isLatest=record&&box.records[0]&&record.id===box.records[0].id;
+  var busy=nowUI.busy===char.id;
+  var imgBusy=record&&nowUI.imgBusy===record.id;
+  /* 生图关着时只用文字显示，已生成的图也先不露出来 */
+  var img=record&&nowImageOn()?safeImgSrc(record.image):"";
+  var body=nowBodyText(record);
+  /* 右下/左下有徽标时正文底部多留一截，滑到底最后一行不被徽标挡住 */
+  var badgeCls=(busy||imgBusy||(record&&!isLatest)
+    ||(record&&!img&&nowImageOn()
+      &&typeof imageApiReady==="function"&&imageApiReady()))
+    ?" has-badge":"";
+  var frame;
+  if(!record){
+    frame='<div class="now-textframe empty">'
+      +(busy?"信号接入中…":"还没看过他此刻的样子")+'</div>';
+  }else if(img){
+    frame='<img class="now-frame" id="now-frame-img" src="'+img+'" alt="监控画面">'
+      +(body
+        ?'<div class="now-caption'+badgeCls+'"><p class="now-body">'
+          +esc(body)+'</p></div>':"");
+  }else{
+    frame='<div class="now-textframe'+badgeCls+'">'
+      +(body?'<p class="now-body">'+esc(body)+'</p>':"")
+      +'</div>';
+  }
+  var recLabel=!record||isLatest
+    ?'<span class="now-rec"><i></i>REC</span>'
+    :'<span class="now-rec replay"><i></i>回放</span>';
+  var camName=record&&(record.cam||record.place)
+    ?'<div class="now-cam-name">'+esc(record.cam||record.place)+'</div>':"";
+  var ts=record&&!isLatest
+    ?'<div class="now-ts" id="now-ts" data-live="0">'+nowStamp(record.ts)
+      +(record.place?'<div class="now-place">'+esc(record.place)+'</div>':"")+'</div>'
+    :'<div class="now-ts" id="now-ts" data-live="1">'+nowStamp(Date.now())
+      +(record&&record.place
+        ?'<div class="now-place">'+esc(record.place)+'</div>':"")+'</div>';
+  var badge=busy
+    ?'<span class="now-genbadge"><span class="now-spin"></span>画面生成中</span>'
+    :(imgBusy&&nowImageOn()
+      ?'<span class="now-genbadge"><span class="now-spin"></span>生成画面图</span>'
+      :(record&&!img&&nowImageOn()
+        &&typeof imageApiReady==="function"&&imageApiReady()
+        ?'<button class="now-genbadge" id="now-gen-img" style="cursor:pointer">'
+          +ICONS.sparkle.replace("<svg",'<svg width="13" height="13"')
+          +'生成画面图</button>'
+        :""));
+  var latestChip=record&&!isLatest
+    ?'<button class="now-latest-chip" id="now-to-latest">回到最新</button>':"";
+  return '<div class="now-cam">'+frame
+    +'<div class="now-scan"></div><div class="now-vig"></div>'
+    +'<span class="now-corner tl"></span><span class="now-corner tr"></span>'
+    +'<span class="now-corner bl"></span><span class="now-corner br"></span>'
+    +'<div class="now-hud"><div>'+recLabel+camName+'</div>'+ts+'</div>'
+    +latestChip+badge+'</div>';
+}
+function nowRecordCardHTML(record,viewingId){
+  var img=nowImageOn()?safeImgSrc(record.image):"";
+  return '<div class="now-rec-card'+(record.id===viewingId?" viewing":"")
+    +'" data-now-rec="'+esc(record.id)+'" role="button" tabindex="0">'
+    +(img?'<img class="now-rec-thumb" src="'+img+'" alt="监控画面">':"")
+    +'<div class="now-rec-top"><span class="now-rec-time">'
+    +nowPad(new Date(record.ts).getHours())+":"
+    +nowPad(new Date(record.ts).getMinutes())+'</span>'
+    +'<span class="now-rec-place">'+esc([record.place,record.cam]
+      .filter(Boolean).join(" · "))+'</span></div>'
+    +(nowBodyText(record)
+      ?'<p class="now-rec-body">'+esc(nowBodyText(record))+'</p>':"")
+    +'<button class="now-rec-del" data-now-del="'+esc(record.id)
+    +'" aria-label="删除这条记录">'+ICONS.trash+'</button></div>';
+}
+function renderNowList(){
+  var chars=nowChars();
+  var body;
+  if(!chars.length){
+    body='<div class="empty">还没有角色<br>先去「角色」里添加一位，'
+      +'就能看他此刻在做什么了。'
+      +'<div style="height:16px"></div>'
+      +'<button class="btn-primary" id="now-goto-chars" style="max-width:240px;margin:0 auto">去添加角色</button></div>';
+  }else{
+    body='<div class="list-card">'+chars.map(function(c){
+      var box=nowBox(c.id,false);
+      var last=box&&box.records[0];
+      var sub=last
+        ?clipText([last.place,last.action].filter(Boolean).join(" · "),42)
+        :(isFriendChar(c)?"还没看过":"还没加为好友");
+      return '<button class="conv" data-now-char="'+esc(c.id)+'">'
+        +avatarHTML(displayName(c),chatAvatarOf(c))
+        +'<span class="conv-main"><span class="conv-top">'
+        +'<span class="conv-name">'+esc(displayName(c))+'</span>'
+        +(last?'<span class="conv-time">'+esc(fmtTime(last.ts))+'</span>':"")
+        +'</span><span class="conv-last"><span class="conv-preview now-list-sub">'
+        +(box&&box.live?'<i></i>':"")+esc(sub)+'</span></span></span>'
+        +'<span class="chev">'+ICONS.chev+'</span></button>';
+    }).join("")+'</div>';
+  }
+  /* 从某位角色的监控页点右上角进来的，返回就回那页监控，
+     不回桌面；直接进应用落到列表的，返回才回桌面 */
+  var returnChar=nowUI.listFrom==="watch"&&nowUI.listReturnCharId
+    ?charById(nowUI.listReturnCharId):null;
+  if(returnChar&&returnChar.isAlt) returnChar=null;
+  if(nowUI.listFrom&&!returnChar){
+    nowUI.listFrom=""; nowUI.listReturnCharId="";
+  }
+  var head='<header class="head">'
+    +(returnChar
+      ?'<button class="icon-btn back-btn" id="now-list-back" '
+        +'aria-label="返回监控页面">'+ICONS.back+'</button>'
+      :'<button class="icon-btn back-btn" data-nav="desktop" '
+        +'aria-label="返回桌面">'+ICONS.back+'</button>')
+    +'<div class="head-title"><h2>此刻</h2>'
+    +(chars.length?'<div class="sub">'+chars.length+' 位角色</div>':"")
+    +'</div><span class="head-spacer"></span></header>';
+  screen.innerHTML='<div class="nowapp">'+head
+    +'<div class="now-scroll">'+body+'</div>'+homeBarHTML()+'</div>';
+  bindNav(screen);
+  var listBack=$("#now-list-back",screen);
+  if(listBack) listBack.addEventListener("click",function(){
+    var backId=nowUI.listReturnCharId;
+    nowUI.listFrom=""; nowUI.listReturnCharId="";
+    nowUI.view="watch"; nowUI.charId=backId;
+    renderNowApp();
+    nowMaybeLive();
+  });
+  var go=$("#now-goto-chars",screen);
+  if(go) go.addEventListener("click",function(){ goApp("characters"); });
+  $all("[data-now-char]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      nowOpenChar(el.getAttribute("data-now-char"));
+    });
+  });
+}
+function nowOpenChar(charId){
+  var c=charById(charId);
+  if(!c||c.isAlt) return;
+  nowStopLive();
+  nowUI.listFrom=""; nowUI.listReturnCharId="";
+  nowUI.view="watch"; nowUI.charId=charId; nowUI.viewingId=""; nowUI.filter="all";
+  ensureNowState();
+  S.now.lastCharId=charId;
+  save();
+  renderNowApp();
+  nowMaybeLive();
+}
+function renderNowWatch(char){
+  var box=nowBox(char.id,true);
+  var busy=nowUI.busy===char.id;
+  var viewing=nowViewingRecord(box);
+  var imageOn=nowImageOn();
+  /* 开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮 */
+  var controls='<div class="now-controls">'
+    +'<button class="now-refresh" id="now-refresh"'+(busy?" disabled":"")+'>'
+    +(busy?'<span class="rel-spin"></span>生成中…'
+      :(box.records.length?"刷新画面":"开始观察"))+'</button>'
+    +'<button class="now-move" id="now-move"'
+    +(busy||!box.records.length?" disabled":"")+'>切换位置</button>'
+    +'<button class="now-toggle live'+(box.live?" on":"")+'" '
+    +'id="now-live-switch" role="switch" '
+    +'aria-checked="'+(box.live?"true":"false")+'" aria-label="实时观察">'
+    +'<span>实时观察</span><span class="now-mini-switch"><i></i></span></button>'
+    +'<button class="now-toggle image'+(imageOn?" on":"")+'" '
+    +'id="now-image-switch" role="switch" '
+    +'aria-checked="'+(imageOn?"true":"false")+'" aria-label="生图">'
+    +'<span>生图</span><span class="now-mini-switch"><i></i></span></button>'
+    +'</div>';
+  var todayKey=nowDayKey(Date.now());
+  var yest=new Date(); yest.setDate(yest.getDate()-1);
+  var yestKey=nowDayKey(yest.getTime());
+  var filtered=box.records.filter(function(r){
+    if(nowUI.filter==="today") return nowDayKey(r.ts)===todayKey;
+    if(nowUI.filter==="yesterday") return nowDayKey(r.ts)===yestKey;
+    return true;
+  });
+  var chips='<div class="now-chips">'
+    +[["today","今天"],["yesterday","昨天"],["all","全部记录"]].map(function(p){
+      return '<button class="now-chip'+(nowUI.filter===p[0]?" on":"")
+        +'" data-now-filter="'+p[0]+'">'+p[1]+'</button>';
+    }).join("")+'</div>';
+  var timeline="";
+  if(!box.records.length){
+    timeline='<div class="empty" style="padding:34px 24px">还没有观察记录<br>'
+      +'点「开始观察」，看看他现在在做什么</div>';
+  }else if(!filtered.length){
+    timeline='<div class="empty" style="padding:34px 24px">'
+      +(nowUI.filter==="today"?"今天":"昨天")+'还没有记录</div>';
+  }else{
+    var lastDay="",items="";
+    filtered.forEach(function(r){
+      var dk=nowDayKey(r.ts);
+      if(nowUI.filter==="all"&&dk!==lastDay){
+        lastDay=dk;
+        items+='<div class="now-day">'
+          +esc(typeof pkDayLabel==="function"?pkDayLabel(r.ts):dk)+'</div>';
+      }
+      items+=nowRecordCardHTML(r,viewing?viewing.id:"");
+    });
+    timeline='<div class="now-timeline">'+items+'</div>'
+      +'<button class="now-clear" id="now-clear">清空'
+      +esc(displayName(char))+'的观察记录</button>';
+  }
+  screen.innerHTML='<div class="nowapp">'
+    +'<header class="head">'
+    +'<button class="icon-btn back-btn" data-nav="desktop" aria-label="返回桌面">'
+    +ICONS.back+'</button>'
+    +'<div class="head-title"><h2>此刻</h2><div class="sub">'
+    +esc(displayName(char))+(box.live?" · 实时观察中":"")+'</div></div>'
+    +'<button class="icon-btn" id="now-to-list" aria-label="全部角色">'
+    +ICONS.users+'</button></header>'
+    +'<div class="now-scroll">'+nowCamHTML(char,box)+controls
+    +chips+timeline+'</div>'+homeBarHTML()+'</div>';
+  bindNav(screen);
+  nowStartClock();
+  $("#now-to-list",screen).addEventListener("click",function(){
+    nowStopLive();
+    /* 记下来路：列表返回时回这位角色的监控页，不回桌面 */
+    nowUI.listFrom="watch"; nowUI.listReturnCharId=char.id;
+    nowUI.view="list";
+    renderNowApp();
+  });
+  $("#now-refresh",screen).addEventListener("click",function(){
+    nowGenerate(char,"refresh");
+  });
+  $("#now-move",screen).addEventListener("click",function(){
+    nowGenerate(char,"move");
+  });
+  $("#now-live-switch",screen).addEventListener("click",function(){
+    if(box.live){
+      box.live=false; save(); nowStopLive(); nowRenderKeepScroll();
+      return;
+    }
+    if(!apiReadyFor(char)){
+      confirmModal("还没配置 API","「"+displayName(char)+"」还没有可用的接口，"
+        +"实时观察没法开始。配好接口后再打开这个开关。",
+        "去设置",function(){ goApp("settings"); });
+      return;
+    }
+    box.live=true; save(); nowRenderKeepScroll();
+    nowMaybeLive();
+  });
+  $("#now-image-switch",screen).addEventListener("click",function(){
+    ensureNowState();
+    S.now.genImage=!nowImageOn();
+    save();
+    nowRenderKeepScroll();
+  });
+  var genImg=$("#now-gen-img",screen);
+  if(genImg) genImg.addEventListener("click",function(){
+    if(viewing) nowGenImage(char,viewing,false);
+  });
+  var toLatest=$("#now-to-latest",screen);
+  if(toLatest) toLatest.addEventListener("click",function(){
+    nowUI.viewingId="";
+    renderNowApp();
+  });
+  var frameImg=$("#now-frame-img",screen);
+  if(frameImg&&viewing) frameImg.addEventListener("click",function(){
+    var src=safeImgSrc(viewing.image);
+    if(!src) return;
+    openModal('<img src="'+src+'" alt="监控画面" '
+      +'style="width:100%;border-radius:16px;display:block">'
+      +'<div style="height:12px"></div>'
+      +'<button class="btn-ghost" id="now-img-close">关闭</button>');
+    var close=$("#now-img-close");
+    if(close) close.addEventListener("click",closeModal);
+  });
+  $all("[data-now-filter]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      nowUI.filter=el.getAttribute("data-now-filter");
+      nowRenderKeepScroll();
+    });
+  });
+  $all("[data-now-rec]",screen).forEach(function(el){
+    el.addEventListener("click",function(ev){
+      if(ev.target.closest("[data-now-del]")) return;
+      nowUI.viewingId=el.getAttribute("data-now-rec");
+      renderNowApp();
+      var sc=$(".now-scroll",screen);
+      if(sc) sc.scrollTop=0;
+    });
+  });
+  $all("[data-now-del]",screen).forEach(function(el){
+    el.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      var id=el.getAttribute("data-now-del");
+      box.records=box.records.filter(function(r){ return r.id!==id; });
+      if(nowUI.viewingId===id) nowUI.viewingId="";
+      save();
+      nowRenderKeepScroll();
+      toast("已删除这条记录");
+    });
+  });
+  var clear=$("#now-clear",screen);
+  if(clear) clear.addEventListener("click",function(){
+    confirmModal("清空观察记录？","「"+displayName(char)+"」的 "
+      +box.records.length+" 条此刻记录会被全部删掉，不能恢复。",
+      "清空",function(){
+        box.records=[]; nowUI.viewingId="";
+        save(); renderNowApp();
+        toast("已清空");
+      },true);
+  });
+}
+function renderNowApp(){
+  navClearSubPage();
+  nav.app="now";
+  screen.classList.remove("chat-scope");
+  ensureNowState();
+  if(nowUI.view!=="watch"||!nowUI.charId){ renderNowList(); return; }
+  var char=nowChar();
+  if(!char){
+    nowUI.view="list"; nowUI.charId="";
+    nowUI.listFrom=""; nowUI.listReturnCharId="";
+    renderNowList(); return;
+  }
+  renderNowWatch(char);
 }
 
 /* ================= 恋我 app =================

@@ -4786,19 +4786,58 @@
   .now-textframe .now-body{font-size:14.5px;line-height:1.72;
     color:rgba(230,239,231,.94);margin:auto 0 0;text-shadow:0 1px 8px rgba(0,0,0,.5);
     white-space:pre-wrap;word-break:break-word}
-  /* 右下角有生成徽标/回到最新时，底部多留一截，最后一行能滑到徽标上方 */
+  /* 右下/左下有徽标/回到最新时，底部多留一截，最后一行能滑到徽标上方 */
   .now-textframe.has-badge{padding-bottom:56px}
   .now-textframe.empty{align-items:center;justify-content:center;text-align:center;
     color:rgba(230,239,231,.62);font-size:14px;letter-spacing:.08em;overflow:hidden}
-  /* 开了生图时监控窗只显示图片，文字描述放到控制区下面的详情里，
-     不再以字幕形式盖在画面上 */
-  .now-detail{margin:13px 2px 0;font-size:14.5px;line-height:1.75;color:var(--ink);
-    white-space:pre-wrap;word-break:break-word}
+  /* 开了生图时监控窗只显示图片，文字描述只在下面的时间线记录里，
+     监控下面不再单独显示一份，也不再以字幕形式盖在画面上。
+     右下角徽标只留「生成画面图 / 图片 API 未配好」这类可点的入口 */
   .now-genbadge{position:absolute;right:16px;bottom:16px;z-index:6;display:flex;align-items:center;gap:7px;
     background:rgba(10,12,11,.72);color:#e8f0e9;border:1px solid rgba(255,255,255,.22);
     border-radius:999px;padding:6px 12px;font-size:12px}
-  .now-spin{width:13px;height:13px;border-radius:50%;flex:none;
-    border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:relspin .7s linear infinite}
+  /* 生成中的过渡：不挂「画面生成中」徽标，整个监控画面抽动、撕裂、
+     短暂信号丢失作过渡，新画面出来就恢复。动效不用固定循环的
+     keyframes——抽动幅度、撕裂条位置、噪点强弱、黑带滚动、信号
+     丢失闪烁和触发间隔都由 JS 每次现抽（nowGlitchStart），有时
+     连抽几下、有时安静一会儿，不规律才像真信号不稳。每一帧都是
+     硬切（不加 transition），不做平滑滑动。 */
+  .now-cam.glitching img.now-frame,.now-cam.glitching .now-textframe{
+    transform:translate(0,0) scale(1.03);transition:none;
+    will-change:transform,opacity,filter}
+  .now-cam.glitching .now-hud,.now-cam.glitching .now-corner{
+    transition:none;will-change:transform,opacity}
+  /* 噪点 + 滚动黑带 + 红青撕裂条，盖在画面上、HUD 之下。
+     强弱和位置全走 CSS 变量，JS 每一帧随机改 */
+  .now-glitch{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+  .now-glitch::before{content:"";position:absolute;left:-24px;right:-24px;
+    top:-70px;bottom:-70px;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 1px,
+        transparent 1px var(--ng-noise-size,3px)),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,
+        transparent 2px calc(var(--ng-noise-size,3px) + 2px));
+    opacity:var(--ng-noise-o,.4);
+    transform:translate(var(--ng-noise-x,0px),var(--ng-noise-y,0px))}
+  .now-glitch::after{content:"";position:absolute;left:0;right:0;top:-22%;height:144%;
+    background:linear-gradient(180deg,transparent 0 var(--ng-band1,16%),
+      rgba(0,0,0,.55) var(--ng-band1,16%)
+        calc(var(--ng-band1,16%) + var(--ng-band1-h,3.5%)),
+      transparent calc(var(--ng-band1,16%) + var(--ng-band1-h,3.5%))
+        var(--ng-line,42%),
+      rgba(255,255,255,.22) var(--ng-line,42%)
+        calc(var(--ng-line,42%) + 1.5%),
+      transparent calc(var(--ng-line,42%) + 1.5%) var(--ng-band2,68%),
+      rgba(0,0,0,.6) var(--ng-band2,68%)
+        calc(var(--ng-band2,68%) + var(--ng-band2-h,4%)),
+      transparent calc(var(--ng-band2,68%) + var(--ng-band2-h,4%)) 100%);
+    opacity:var(--ng-roll-o,.3);
+    transform:translateY(var(--ng-roll-y,0%))}
+  .now-glitch i{position:absolute;left:-6px;right:-6px;height:9%;opacity:0;
+    mix-blend-mode:screen}
+  .now-glitch i:first-child{top:31%;background:rgba(255,45,85,.20);
+    box-shadow:0 3px 0 rgba(0,229,255,.18)}
+  .now-glitch i:last-child{top:63%;height:6%;background:rgba(0,229,255,.16);
+    box-shadow:0 -3px 0 rgba(255,45,85,.18)}
   .now-latest-chip{position:absolute;left:16px;bottom:16px;z-index:6;
     background:rgba(10,12,11,.72);color:#fff;border:1px solid rgba(255,255,255,.28);
     border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600}
@@ -4809,7 +4848,7 @@
     font-weight:600;display:flex;align-items:center;justify-content:center;
     gap:5px;padding:0 8px;white-space:nowrap;min-width:0}
   .now-controls>button[disabled]{opacity:.5}
-  /* 生成中时刷新按钮不换字、不变灰，状态只看监控右下角的徽标 */
+  /* 生成中时刷新按钮不换字、不变灰，状态看监控画面本身的抽动动效 */
   .now-controls>button.now-refresh[disabled]{opacity:1}
   .now-controls .rel-spin{width:12px;height:12px;border-width:2px}
   .now-refresh{flex:1.05 1 0;background:var(--accent);color:var(--on-accent)}
@@ -4880,7 +4919,14 @@
   .now-list-sub{display:flex;align-items:center;gap:6px}
   .now-list-sub i{width:7px;height:7px;border-radius:50%;background:#ff3b30;flex:none}
   @media (prefers-reduced-motion:reduce){
-    .now-rec i,.now-spin{animation:none}
+    .now-rec i{animation:none}
+    /* 减少动态时 JS 不启动随机抽动，画面不动，
+       只留一层静止噪点表示信号接入中 */
+    .now-cam.glitching img.now-frame,.now-cam.glitching .now-textframe,
+    .now-cam.glitching .now-hud,.now-cam.glitching .now-corner{transform:none}
+    .now-glitch::before{opacity:.3}
+    .now-glitch::after{opacity:.2}
+    .now-glitch i{opacity:0}
   }
   /* ================= 查手机 app =================
      每个角色一部专属手机：锁屏密码、他自己的桌面与八个应用。
@@ -59906,10 +59952,13 @@ function renderPeekApp(){
    画面。刷新画面是时间往前推进，切换位置是换一个机位看他；
    实时观察是用户自己打开的开关（默认关），开着时每分钟自动刷新，
    离开应用就停，绝不偷偷调用 API。生图开关默认开：开着时监控窗
-   显示图片、文字描述在下面的详情里，刚打开开关就给当前这条补图，
-   图片 API 没配好时右下角徽标明说缺什么并可点进设置，不静默只出
-   文字；关掉后不调用生图 API、只用文字显示（已有图片也先藏起来，
-   重新打开再显示）。生成状态只看监控右下角的「画面生成中」徽标，
+   只显示图片，文字描述只在下面的时间线记录里，监控下面不再单独
+   显示一份；刚打开开关就给当前这条补图，图片 API 没配好时右下角
+   徽标明说缺什么并可点进设置，不静默只出文字；关掉后不调用生图
+   API、只用文字显示（已有图片也先藏起来，重新打开再显示）。
+   生成中不挂「画面生成中」徽标，整个监控画面抽动、撕裂、短暂
+   信号丢失作过渡（随机触发版：幅度、撕裂条位置、噪点强弱、
+   黑带滚动、信号丢失闪烁和触发间隔都随机，不规律），
    刷新按钮不换字不变灰。
    选角色只走右上角入口，从监控页进去的角色列表返回时仍回原监控页；
    生成内容不分标题与正文，只以正文呈现，监控窗内上下滑动看全文；
@@ -59922,6 +59971,8 @@ var nowUI={view:"list",charId:"",filter:"all",viewingId:"",busy:"",imgBusy:"",
   listFrom:"",listReturnCharId:""};
 var nowLiveTimer=null;
 var nowClockTimer=null;
+var nowGlitchTimer=null;
+var nowGlitchEl=null;
 var NOW_LIVE_GAP=60000;
 function ensureNowState(){
   if(!S.now||typeof S.now!=="object")
@@ -59979,6 +60030,218 @@ function nowEnter(){
 function nowStopLive(){
   if(nowLiveTimer){ clearTimeout(nowLiveTimer); nowLiveTimer=null; }
   if(nowClockTimer){ clearInterval(nowClockTimer); nowClockTimer=null; }
+  nowGlitchStop();
+}
+/* ---- 生成中的过渡动效：第一种抽动/撕裂/噪点/黑带的随机触发版。
+   不用固定循环——每一波的触发间隔、连抽帧数、抽动幅度、撕裂条
+   位置、噪点强弱、黑带位置与滚动、信号丢失闪烁全是现抽的，
+   有时连抽几下、有时安静一会儿，不规律才像真信号不稳。
+   生成结束/离开应用/切到列表就停；减少动态时不启动。 ---- */
+function nowGlitchStop(){
+  if(nowGlitchTimer){ clearTimeout(nowGlitchTimer); nowGlitchTimer=null; }
+  nowGlitchEl=null;
+}
+function nowGlitchRand(min,max){ return min+Math.random()*(max-min); }
+function nowGlitchSign(){ return Math.random()<.5?-1:1; }
+function nowGlitchParts(cam){
+  return {
+    frame:cam.querySelector("img.now-frame,.now-textframe"),
+    hud:cam.querySelectorAll(".now-hud,.now-corner"),
+    layer:cam.querySelector(".now-glitch"),
+    slices:cam.querySelectorAll(".now-glitch i")
+  };
+}
+function nowGlitchClear(cam){
+  var p=nowGlitchParts(cam);
+  if(p.frame){
+    p.frame.style.transform=""; p.frame.style.opacity="";
+    p.frame.style.filter="";
+  }
+  p.hud.forEach(function(el){
+    el.style.transform=""; el.style.opacity="";
+  });
+  p.slices.forEach(function(el){ el.style.opacity=""; });
+  if(p.layer){
+    ["--ng-noise-o","--ng-noise-x","--ng-noise-y","--ng-noise-size",
+     "--ng-band1","--ng-band1-h","--ng-line","--ng-band2","--ng-band2-h",
+     "--ng-roll-o","--ng-roll-y"].forEach(function(name){
+      p.layer.style.removeProperty(name);
+    });
+  }
+}
+/* 两波之间的安静帧：画面回正，只留一层强弱随机的底噪和淡淡的黑带 */
+function nowGlitchIdle(cam){
+  var p=nowGlitchParts(cam);
+  if(p.frame){
+    p.frame.style.transform="translate(0px,0px) scale(1.03)";
+    p.frame.style.opacity="1";
+    p.frame.style.filter="";
+  }
+  p.hud.forEach(function(el){
+    el.style.transform=""; el.style.opacity="";
+  });
+  if(p.layer){
+    p.layer.style.setProperty("--ng-noise-o",
+      nowGlitchRand(.16,.42).toFixed(2));
+    p.layer.style.setProperty("--ng-noise-x",
+      nowGlitchRand(-10,10).toFixed(1)+"px");
+    p.layer.style.setProperty("--ng-noise-y",
+      nowGlitchRand(-16,16).toFixed(1)+"px");
+    p.layer.style.setProperty("--ng-roll-o",
+      nowGlitchRand(.12,.34).toFixed(2));
+    p.layer.style.setProperty("--ng-roll-y",
+      nowGlitchRand(-5,5).toFixed(1)+"%");
+  }
+  p.slices.forEach(function(el){ el.style.opacity="0"; });
+}
+/* 一帧硬切。mode：hit 抽动撕裂 / drop 信号丢失（画面几乎灭掉）/
+   noise 只让噪点和黑带动、画面本身基本不动 */
+function nowGlitchHit(cam,mode){
+  var p=nowGlitchParts(cam);
+  var dropout=mode==="drop",noiseOnly=mode==="noise";
+  /* 幅度偏向小抽，偶尔来一下大的；信号丢失时幅度拉满 */
+  var power=dropout?nowGlitchRand(.75,1)
+    :noiseOnly?nowGlitchRand(0,.12)
+    :Math.pow(Math.random(),1.35);
+  var x=nowGlitchSign()*nowGlitchRand(.6,2.4+13*power);
+  var y=nowGlitchSign()*nowGlitchRand(0,.8+8*power);
+  var skew=nowGlitchSign()*nowGlitchRand(0,.3+2.2*power);
+  var sx=1.03+nowGlitchRand(0,.008+.045*power);
+  var sy=sx*(Math.random()<.3?nowGlitchRand(.955,1.015):1);
+  var isImg=!!(p.frame&&p.frame.tagName==="IMG");
+  var opacity,filter;
+  if(dropout){
+    opacity=nowGlitchRand(.06,.34);
+    filter="saturate(0) contrast("+nowGlitchRand(1.3,1.7).toFixed(2)
+      +") brightness("+nowGlitchRand(.3,.62).toFixed(2)+")";
+  }else if(noiseOnly){
+    opacity=nowGlitchRand(.92,1);
+    filter="brightness("+nowGlitchRand(.9,1.12).toFixed(2)+")";
+  }else if(Math.random()<.14){
+    /* 偶尔一下过曝闪白 */
+    opacity=nowGlitchRand(.78,.96);
+    filter="saturate("+nowGlitchRand(.1,.5).toFixed(2)+") contrast("
+      +nowGlitchRand(1.2,1.5).toFixed(2)+") brightness("
+      +nowGlitchRand(1.25,1.75).toFixed(2)+")";
+  }else{
+    opacity=nowGlitchRand(.55,1);
+    filter="saturate("+(isImg?nowGlitchRand(.25,1.35)
+        :nowGlitchRand(.3,1.1)).toFixed(2)
+      +") contrast("+nowGlitchRand(1.05,1.45).toFixed(2)
+      +") brightness("+nowGlitchRand(.68,1.28).toFixed(2)
+      +") hue-rotate("
+      +(nowGlitchSign()*nowGlitchRand(0,.5+22*power)).toFixed(1)+"deg)";
+  }
+  if(p.frame){
+    p.frame.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)
+      +"px) scale("+sx.toFixed(3)+","+sy.toFixed(3)+") skewX("
+      +skew.toFixed(2)+"deg)";
+    p.frame.style.opacity=opacity.toFixed(2);
+    p.frame.style.filter=filter;
+  }
+  /* HUD 跟着抖，但幅度比画面小一截 */
+  var hudX=(x*nowGlitchRand(.12,.35)).toFixed(1);
+  var hudY=(y*nowGlitchRand(.12,.4)).toFixed(1);
+  p.hud.forEach(function(el){
+    el.style.transform="translate("+hudX+"px,"+hudY+"px)";
+    el.style.opacity=(dropout?nowGlitchRand(.18,.5)
+      :nowGlitchRand(.55,1)).toFixed(2);
+  });
+  if(p.layer){
+    var st=p.layer.style;
+    st.setProperty("--ng-noise-o",
+      (dropout?nowGlitchRand(.6,.95):nowGlitchRand(.3,.85)).toFixed(2));
+    st.setProperty("--ng-noise-x",nowGlitchRand(-18,18).toFixed(1)+"px");
+    st.setProperty("--ng-noise-y",nowGlitchRand(-34,34).toFixed(1)+"px");
+    st.setProperty("--ng-noise-size",nowGlitchRand(2.4,5.2).toFixed(1)+"px");
+    /* 两条黑带和中间亮线的位置、厚度、整体滚动每次现抽 */
+    var band1=nowGlitchRand(4,36),band2=nowGlitchRand(54,86);
+    st.setProperty("--ng-band1",band1.toFixed(1)+"%");
+    st.setProperty("--ng-band1-h",nowGlitchRand(1.8,6.5).toFixed(1)+"%");
+    st.setProperty("--ng-line",
+      nowGlitchRand(band1+10,band2-8).toFixed(1)+"%");
+    st.setProperty("--ng-band2",band2.toFixed(1)+"%");
+    st.setProperty("--ng-band2-h",nowGlitchRand(2,7.5).toFixed(1)+"%");
+    st.setProperty("--ng-roll-o",
+      (dropout?nowGlitchRand(.75,1):nowGlitchRand(.35,1)).toFixed(2));
+    st.setProperty("--ng-roll-y",
+      (nowGlitchSign()*nowGlitchRand(1,17)).toFixed(1)+"%");
+  }
+  p.slices.forEach(function(el,idx){
+    /* 两条撕裂各自独立抽：有时只有一条，有时两条一起，有时都没有 */
+    var chance=dropout?.82:noiseOnly?.18:.58;
+    if(Math.random()<chance){
+      var redFirst=idx===0?Math.random()<.78:Math.random()<.3;
+      var main=redFirst?"255,45,85":"0,229,255";
+      var sub=redFirst?"0,229,255":"255,45,85";
+      el.style.top=nowGlitchRand(3,88).toFixed(1)+"%";
+      el.style.height=nowGlitchRand(2.5,13).toFixed(1)+"%";
+      el.style.transform="translateX("
+        +(nowGlitchSign()*nowGlitchRand(3,24)).toFixed(1)+"px)";
+      el.style.opacity=nowGlitchRand(.45,1).toFixed(2);
+      el.style.background="rgba("+main+","
+        +nowGlitchRand(.13,.3).toFixed(2)+")";
+      el.style.boxShadow="0 "
+        +(nowGlitchSign()*nowGlitchRand(2,6)).toFixed(0)
+        +"px 0 rgba("+sub+","+nowGlitchRand(.12,.26).toFixed(2)+")";
+    }else{
+      el.style.opacity="0";
+    }
+  });
+}
+function nowGlitchStart(){
+  nowGlitchStop();
+  var cam=$(".now-cam.glitching",screen);
+  if(!cam) return;
+  if(window.matchMedia
+    &&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return;
+  nowGlitchEl=cam;
+  nowGlitchIdle(cam);
+  function alive(){
+    return nowGlitchEl===cam&&cam.isConnected&&nav.app==="now"
+      &&cam.classList.contains("glitching");
+  }
+  function after(ms,fn){
+    nowGlitchTimer=setTimeout(function(){
+      nowGlitchTimer=null;
+      if(!alive()){ nowGlitchStop(); return; }
+      if(window.matchMedia
+        &&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        nowGlitchClear(cam); nowGlitchStop(); return;
+      }
+      /* 页面在后台就不空转，回来再接着抽 */
+      if(document.hidden){ after(700,fn); return; }
+      fn();
+    },ms);
+  }
+  function quietGap(){
+    var r=Math.random();
+    if(r<.25) return nowGlitchRand(50,220);
+    if(r<.8) return nowGlitchRand(220,650);
+    return nowGlitchRand(700,1300);
+  }
+  function burst(){
+    var r=Math.random();
+    var mode=r<.13?"drop":(r<.3?"noise":"hit");
+    var frames=mode==="drop"?1+Math.floor(Math.random()*3)
+      :mode==="noise"?1+Math.floor(Math.random()*2)
+      :1+Math.floor(Math.pow(Math.random(),1.3)*5);
+    function step(left){
+      nowGlitchHit(cam,mode);
+      var hold=mode==="drop"?nowGlitchRand(70,200)
+        :mode==="noise"?nowGlitchRand(60,170)
+        :nowGlitchRand(35,130);
+      after(hold,function(){
+        if(left>1){ step(left-1); return; }
+        nowGlitchIdle(cam);
+        after(quietGap(),burst);
+      });
+    }
+    step(frames);
+  }
+  /* 点下刷新立刻有反应，第一波不等满一个间隔 */
+  after(nowGlitchRand(50,240),burst);
 }
 function nowPad(n){ return ("0"+n).slice(-2); }
 function nowStamp(ts){
@@ -60321,7 +60584,7 @@ function nowViewingRecord(box){
   }
   return box.records[0];
 }
-/* 生成内容不分标题与正文：详情只显示 scene 这一整段连贯描述。
+/* 生成内容不分标题与正文：正文只显示 scene 这一整段连贯描述。
    action 只是一句话摘要（列表里用），拼到正文前面就会变成
    「他在干嘛。他在干嘛……」先总结再重复展开一遍，所以不拼；
    旧记录同样按这个规则显示。没有 scene 时才退回 action。 */
@@ -60339,16 +60602,19 @@ function nowCamHTML(char,box){
   /* 生图关着时只用文字显示，已生成的图也先不露出来 */
   var img=record&&nowImageOn()?safeImgSrc(record.image):"";
   var body=nowBodyText(record);
+  /* 生成中（文字或图片阶段）整个监控画面随机抽动、信号丢失作过渡，
+     不再挂「画面生成中」徽标；动效由 nowGlitchStart 随机触发 */
+  var glitching=busy||(imgBusy&&nowImageOn());
   /* 右下/左下有徽标时正文底部多留一截，滑到底最后一行不被徽标挡住 */
-  var badgeCls=(busy||imgBusy||(record&&!isLatest)
-    ||(record&&!img&&nowImageOn()))
+  var badgeCls=((record&&!isLatest)
+    ||(record&&!img&&nowImageOn()&&!glitching))
     ?" has-badge":"";
   var frame;
   if(!record){
     frame='<div class="now-textframe empty">'
       +(busy?"信号接入中…":"还没看过他此刻的样子")+'</div>';
   }else if(img){
-    /* 开了生图监控窗就只显示图片，文字描述在下面的详情里 */
+    /* 开了生图监控窗就只显示图片，文字描述只在时间线记录里 */
     frame='<img class="now-frame" id="now-frame-img" src="'+img+'" alt="监控画面">';
   }else{
     frame='<div class="now-textframe'+badgeCls+'">'
@@ -60366,27 +60632,26 @@ function nowCamHTML(char,box){
     :'<div class="now-ts" id="now-ts" data-live="1">'+nowStamp(Date.now())
       +(record&&record.place
         ?'<div class="now-place">'+esc(record.place)+'</div>':"")+'</div>';
-  /* 生成状态只看右下角这个徽标：文字和图片两个阶段都叫「画面生成中」。
-     生图开着却没图时也给入口——API 配好了是「生成画面图」，
-     没配好就明说缺什么、点进去补，不再静默只出文字。 */
-  var badge=busy
-    ?'<span class="now-genbadge"><span class="now-spin"></span>画面生成中</span>'
-    :(imgBusy&&nowImageOn()
-      ?'<span class="now-genbadge"><span class="now-spin"></span>画面生成中</span>'
-      :(record&&!img&&nowImageOn()
-        ?(typeof imageApiReady==="function"&&imageApiReady()
-          ?'<button class="now-genbadge" id="now-gen-img" style="cursor:pointer">'
-            +ICONS.sparkle.replace("<svg",'<svg width="13" height="13"')
-            +'生成画面图</button>'
-          :'<button class="now-genbadge" id="now-img-settings" style="cursor:pointer">'
-            +ICONS.image.replace("<svg",'<svg width="13" height="13"')
-            +'图片 API 未配好'
-            +(nowImageMissingText()?"（"+esc(nowImageMissingText())+"）":"")
-            +'</button>')
-        :""));
+  /* 生成中右下角不挂徽标，靠画面抽动表示；生图开着却没图时才给
+     入口——API 配好了是「生成画面图」，没配好就明说缺什么、
+     点进去补，不再静默只出文字。 */
+  var badge=!glitching&&record&&!img&&nowImageOn()
+    ?(typeof imageApiReady==="function"&&imageApiReady()
+      ?'<button class="now-genbadge" id="now-gen-img" style="cursor:pointer">'
+        +ICONS.sparkle.replace("<svg",'<svg width="13" height="13"')
+        +'生成画面图</button>'
+      :'<button class="now-genbadge" id="now-img-settings" style="cursor:pointer">'
+        +ICONS.image.replace("<svg",'<svg width="13" height="13"')
+        +'图片 API 未配好'
+        +(nowImageMissingText()?"（"+esc(nowImageMissingText())+"）":"")
+        +'</button>')
+    :"";
   var latestChip=record&&!isLatest
     ?'<button class="now-latest-chip" id="now-to-latest">回到最新</button>':"";
-  return '<div class="now-cam">'+frame
+  return '<div class="now-cam'+(glitching?" glitching":"")+'"'
+    +(glitching?' aria-busy="true"':"")+'>'+frame
+    +(glitching
+      ?'<div class="now-glitch" aria-hidden="true"><i></i><i></i></div>':"")
     +'<div class="now-scan"></div><div class="now-vig"></div>'
     +'<span class="now-corner tl"></span><span class="now-corner tr"></span>'
     +'<span class="now-corner bl"></span><span class="now-corner br"></span>'
@@ -60409,6 +60674,7 @@ function nowRecordCardHTML(record,viewingId){
     +'" aria-label="删除这条记录">'+ICONS.trash+'</button></div>';
 }
 function renderNowList(){
+  nowGlitchStop();
   var chars=nowChars();
   var body;
   if(!chars.length){
@@ -60487,7 +60753,7 @@ function renderNowWatch(char){
   var viewing=nowViewingRecord(box);
   var imageOn=nowImageOn();
   /* 开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮。
-     生成中时刷新按钮不换字、不变灰，状态只看监控右下角的徽标。 */
+     生成中时刷新按钮不换字、不变灰，状态看监控画面本身的抽动动效。 */
   var controls='<div class="now-controls">'
     +'<button class="now-refresh" id="now-refresh"'+(busy?" disabled":"")+'>'
     +(box.records.length?"刷新画面":"开始观察")+'</button>'
@@ -60545,14 +60811,13 @@ function renderNowWatch(char){
     +esc(displayName(char))+(box.live?" · 实时观察中":"")+'</div></div>'
     +'<button class="icon-btn" id="now-to-list" aria-label="全部角色">'
     +ICONS.users+'</button></header>'
+    /* 监控下面不再单独显示画面描述，描述只在时间线记录里 */
     +'<div class="now-scroll">'+nowCamHTML(char,box)+controls
-    /* 监控窗显示图片时，文字描述在控制区下面的详情里；
-       没图时文字就在监控窗里，不重复放一份 */
-    +((viewing&&imageOn&&safeImgSrc(viewing.image)&&nowBodyText(viewing))
-      ?'<p class="now-detail">'+esc(nowBodyText(viewing))+'</p>':"")
     +chips+timeline+'</div>'+homeBarHTML()+'</div>';
   bindNav(screen);
   nowStartClock();
+  /* 生成中才有 .glitching 监控窗，随机抽动过渡跟着它启停 */
+  nowGlitchStart();
   $("#now-to-list",screen).addEventListener("click",function(){
     nowStopLive();
     /* 记下来路：列表返回时回这位角色的监控页，不回桌面 */

@@ -6778,6 +6778,7 @@ function defaultChatSettings(){
     proactiveCall:false,callStart:10,callEnd:21,nextCallAt:0,
     allowMcp:false,mcpServers:[],allowMoments:true,blocked:false,blockedAt:0,
     blockedByChar:false,blockedByCharAt:0,blockByCharReason:"",reapplyCount:0,pendingReapply:null,
+    reapplyRejectReply:"",reapplyRejectTranslation:"",reapplyRejectAt:0,
     personaId:"",allowStickerReply:true,stickerSuggest:true,
     chatAvatar:"",chatAvatarDesc:"",allowAvatarChange:true,
     allowAlt:false,chatThemeId:"",voiceId:"",
@@ -12141,6 +12142,79 @@ function maskStatusLabel(thread){
   if(thread.maskRevealed) return "已说破身份";
   return "已是好友";
 }
+/* 拒绝备注：角色拒绝好友申请时可能留一句话，也可能什么都不留，
+   全看他的性格和心情；留了就存下来给申请人看，像回一条验证消息。
+   马甲申请存线程上，被拉黑后重新申请存聊天设置里。 */
+function rejectNoteOf(char){
+  if(!char) return {reply:"",translation:"",at:0};
+  var n;
+  if(char.isMaskThread) n={reply:String(char.maskRejectReply||"").trim(),
+    translation:String(char.maskRejectTranslation||"").trim(),
+    at:char.maskRejectAt||0};
+  else{
+    var st=cs(char);
+    n={reply:String(st.reapplyRejectReply||"").trim(),
+      translation:String(st.reapplyRejectTranslation||"").trim(),
+      at:st.reapplyRejectAt||0};
+  }
+  /* 旧版本拒绝时没存备注，只在聊天里留了系统消息：当前仍是被拒
+     状态时把那句话捞回来显示。at 已记录（新版本拒绝过、哪怕没
+     留话）就不再捞，免得把更早一次的备注安到这次头上。 */
+  if(!n.reply&&!n.at&&typeof S!=="undefined"&&S.chats
+    &&(char.isMaskThread?char.maskStatus==="rejected"
+      :cs(char).blockedByChar)){
+    var since=char.isMaskThread?(char.maskLastApplyAt||0)
+      :(cs(char).blockedByCharAt||0);
+    var msgs=S.chats[char.id]||[];
+    for(var i=msgs.length-1;i>=0;i--){
+      var m=msgs[i];
+      if(!m||m.role!=="system") continue;
+      var mm=String(m.text||"")
+        .match(/^对方拒绝了你的好友申请：「([\s\S]*)」(?:（([\s\S]*)）)?$/);
+      if(!mm) continue;
+      if((m.ts||0)>=since){
+        n.reply=mm[1].trim();
+        n.translation=String(mm[2]||"").trim();
+        n.at=m.ts||0;
+      }
+      break;
+    }
+  }
+  return n;
+}
+function rejectNoteText(char){
+  var n=rejectNoteOf(char);
+  return n.reply?"「"+n.reply+"」"
+    +(n.translation&&n.translation!==n.reply?"（"+n.translation+"）":""):"";
+}
+function rejectNoteHTML(char){
+  var t=rejectNoteText(char);
+  return t?'<span style="display:block;margin-top:2px;font-size:13px;'
+    +'line-height:1.45;color:var(--ink2);white-space:normal;'
+    +'word-break:break-word">拒绝备注：'+esc(t)+'</span>':"";
+}
+function setRejectNote(char,result){
+  var reply=String((result&&result.reply)||"").trim().slice(0,300);
+  var tr=String((result&&result.translation)||"").trim().slice(0,300);
+  if(char.isMaskThread){
+    char.maskRejectReply=reply; char.maskRejectTranslation=tr;
+    char.maskRejectAt=Date.now();
+  }else{
+    var st=cs(char);
+    st.reapplyRejectReply=reply; st.reapplyRejectTranslation=tr;
+    st.reapplyRejectAt=Date.now();
+  }
+}
+function clearRejectNote(char){
+  if(!char) return;
+  if(char.isMaskThread){
+    char.maskRejectReply=""; char.maskRejectTranslation="";
+    char.maskRejectAt=0;
+  }
+  var st=cs(char);
+  st.reapplyRejectReply=""; st.reapplyRejectTranslation="";
+  st.reapplyRejectAt=0;
+}
 /* 线程记录里的角色资料跟随真实角色：改名/换头像/改人设/换接口
    后马甲会话立刻跟上，不存一份过期的副本。 */
 function syncMaskThread(thread){
@@ -12166,6 +12240,7 @@ function createMaskThread(mask,real){
   var thread={id:uid("maskthread"),isMaskThread:true,maskId:mask.id,
     realCharId:real.id,isFriend:true,isAlt:false,
     maskStatus:"pending",maskRevealed:false,maskGreeting:"",
+    maskRejectReply:"",maskRejectTranslation:"",maskRejectAt:0,
     maskApplyCount:0,maskLastApplyAt:0,createdAt:Date.now(),
     chatSettings:defaultChatSettings()};
   var st=cs(thread);
@@ -12202,6 +12277,7 @@ function applyCharBlockUser(char,reason){
   st.blockedByChar=true; st.blockedByCharAt=Date.now();
   st.blockByCharReason=String(reason||"").slice(0,200);
   st.pendingReapply=null;
+  clearRejectNote(char);
   var who=userNameFor(char);
   logMemoryEvent({sourceApp:"friend",
     charId:char.isMaskThread?char.realCharId:(char.isAlt?char.ownerCharId:char.id),
@@ -12224,6 +12300,15 @@ function failedSinceBlock(char){
    决定只能来自角色自己的 API 生成；没配 API 或生成失败时申请
    留在「待对方处理」，绝不替角色编一个同意/拒绝。 */
 var maskDecisionBusy={};
+/* reply 的含义两种申请共用：通过是第一条消息，拒绝是留给对方看的
+   拒绝备注——留不留、留多长由角色按性格心情自己定，不强制。 */
+var DECISION_REPLY_NOTE="你想对对方说的一句话，可留空；"
+  +"通过时这句话会作为你加好友后发的第一条消息，"
+  +"拒绝时这句话是留给对方看的拒绝备注/理由，对方能看到，就像回一条验证消息。"
+  +"拒绝时留不留、留多长都按你的性格和当下心情：想解释、婉拒、警告、"
+  +"好奇追问，或有话想说，就留一句贴合你说话习惯和语言的"
+  +"（可以很短，也可以把理由说清楚）；懒得理、警惕、冷淡、不想解释，"
+  +"就留空直接拒绝。不要为了礼貌硬编客套话，也不要写成系统通知式的理由";
 function decisionTaskText(char,kind,greeting){
   var mask=char.isMaskThread?maskById(char.maskId):null;
   var who=userNameFor(char);
@@ -12235,6 +12320,11 @@ function decisionTaskText(char,kind,greeting){
       +"。验证消息是：「"+greeting+"」。这是对方第 "
       +(char.maskApplyCount||1)+" 次向你申请好友"
       +(char.maskApplyCount>1?"，之前你拒绝过或拉黑过这个陌生人，你们聊过什么你都记得":"")
+      +(rejectNoteOf(char).at
+        ?(rejectNoteOf(char).reply
+          ?"。上次你拒绝时留给对方的话是：「"+rejectNoteOf(char).reply+"」"
+          :"。上次你拒绝时什么话都没留")
+        :"")
       +"。你不认识这个人，不知道对方是谁；按你的性格、你现在的心情和你们之前的经历，"
       +"自己决定通过还是拒绝——可以因为好奇/无聊/心软通过，也可以因为警惕/烦/没心情拒绝，"
       +"不要无条件通过，也不要无条件拒绝。）");
@@ -12243,13 +12333,17 @@ function decisionTaskText(char,kind,greeting){
       +(st.blockByCharReason?"，当时你的理由是："+st.blockByCharReason:"")
       +"。现在对方重新发来好友申请，验证消息是：「"+greeting+"」。"
       +"这是对方被你拉黑后第 "+(st.reapplyCount||1)+" 次重新申请。"
+      +(rejectNoteOf(char).at
+        ?(rejectNoteOf(char).reply
+          ?"上次你拒绝他的申请时留的话是：「"+rejectNoteOf(char).reply+"」。"
+          :"上次你拒绝他的申请时什么话都没留。")
+        :"")
       +"按你的性格、你们的关系、你现在气消没消和当下的情绪，自己决定通过还是拒绝："
       +"气还没消、还不想理就拒绝；心软了、想和好了就通过。不要因为对方申请的次数多就必然通过，"
       +"也不要无条件拒绝。）");
   }
   lines.push("只输出一个 JSON 对象，不要解释、不要 Markdown 代码块："
-    +"{\"decision\":\"accept 或 reject\",\"reply\":\"你想对对方说的一句话，可留空；"
-    +"通过时这句话会作为你加好友后发的第一条消息，拒绝时对方只会看到这句回复\""
+    +"{\"decision\":\"accept 或 reject\",\"reply\":\""+DECISION_REPLY_NOTE+"\""
     +(cs(char).autoTranslate
       ?",\"replyTranslation\":\"reply 的简体中文译文，reply 已是简体中文或留空时留空\"}。"+inlineTranslationNote()
       :"}"));
@@ -12362,8 +12456,7 @@ function decideFriendApplication(char,kind,greeting){
       +"\n[本次输出格式 · 最高优先级] 无论预设、世界书或聊天回复格式怎么要求，"
       +"这一次只输出一个 JSON 对象，不要聊天用的 JSON 数组、不要心声 inner、"
       +"不要气泡分条、不要解释、不要 Markdown 代码块，格式："
-      +"{\"decision\":\"accept 或 reject\",\"reply\":\"你想对对方说的一句话，可留空；"
-      +"通过时这句话会作为你加好友后发的第一条消息，拒绝时对方只会看到这句回复\""
+      +"{\"decision\":\"accept 或 reject\",\"reply\":\""+DECISION_REPLY_NOTE+"\""
       +(cs(char).autoTranslate
         ?",\"replyTranslation\":\"reply 的简体中文译文，reply 已是简体中文或留空时留空\"}。"+inlineTranslationNote()
         :"}。")
@@ -12393,7 +12486,8 @@ function decideFriendApplication(char,kind,greeting){
           +"决定本身不要变：上一条里已经表过态的就保持那个决定，还没表态的现在按你的"
           +"性格和心情决定。这一次只输出一个 JSON 对象，不要解释、不要 Markdown 代码块、"
           +"不要聊天用的 JSON 数组："
-          +"{\"decision\":\"accept 或 reject\",\"reply\":\"想对对方说的一句话，可留空\"}。"
+          +"{\"decision\":\"accept 或 reject\",\"reply\":\"想对对方说的一句话，可留空；"
+          +"拒绝时这是留给对方看的拒绝备注，留不留按你的性格\"}。"
           +"decision 只能填 accept 或 reject 这两个英文词。"
           +"reply 里不要用英文双引号，引用时用「」，写成一行。"}
       ]),true);
@@ -12419,6 +12513,7 @@ function applyApplicationDecision(char,kind,result,greeting){
     if(result.accept){
       char.maskStatus="accepted";
       cs(char).blockedByChar=false; cs(char).pendingReapply=null;
+      clearRejectNote(char);
       pushSystemNote(char,"你们已经成为好友，可以开始聊天了");
       if(result.reply){
         appendAssistantMessage(char,result.reply,
@@ -12432,20 +12527,25 @@ function applyApplicationDecision(char,kind,result,greeting){
       toast("「"+char.name+"」通过了「"+who+"」的好友申请");
     }else{
       char.maskStatus="rejected";
+      setRejectNote(char,result);
       pushSystemNote(char,"对方拒绝了你的好友申请"
-        +(result.reply?"：「"+result.reply+"」":""));
+        +(rejectNoteText(char)?"："+rejectNoteText(char):""));
       logMemoryEvent({sourceApp:"friend",charId:char.realCharId,
         type:"mask_friend_rejected",actor:char.realCharId,
         refId:"maskreject_"+char.id+"_"+Date.now(),
         text:"「"+char.name+"」拒绝了陌生人「"+who+"」的好友申请"
-          +(greeting?"，对方的验证消息是：「"+greeting+"」":"")+"。"});
-      toast("「"+char.name+"」拒绝了「"+who+"」的好友申请");
+          +(greeting?"，对方的验证消息是：「"+greeting+"」":"")
+          +(result.reply?"，他留给对方的拒绝备注是：「"+result.reply+"」"
+            :"，他什么话都没留")+"。"});
+      toast("「"+char.name+"」拒绝了「"+who+"」的好友申请"
+        +(result.reply?"：「"+clipText(result.reply,36)+"」":""));
     }
   }else{
     var st=cs(char);
     if(result.accept){
       st.blockedByChar=false; st.blockedByCharAt=0;
       st.blockByCharReason=""; st.pendingReapply=null;
+      clearRejectNote(char);
       pushSystemNote(char,"对方通过了你的好友申请");
       if(result.reply) appendAssistantMessage(char,result.reply,
         {translation:result.translation||""});
@@ -12457,14 +12557,18 @@ function applyApplicationDecision(char,kind,result,greeting){
       toast("「"+char.name+"」通过了你的好友申请");
     }else{
       st.pendingReapply=null;
+      setRejectNote(char,result);
       pushSystemNote(char,"对方拒绝了你的好友申请"
-        +(result.reply?"：「"+result.reply+"」":""));
+        +(rejectNoteText(char)?"："+rejectNoteText(char):""));
       logMemoryEvent({sourceApp:"friend",
         charId:char.isMaskThread?char.realCharId:(char.isAlt?char.ownerCharId:char.id),
         type:"reapply_rejected",actor:char.isMaskThread?char.realCharId:char.id,
         refId:"reapplyreject_"+char.id+"_"+Date.now(),
-        text:"「"+char.name+"」拒绝了「"+who+"」被拉黑后的重新好友申请，气还没消或不想恢复。"});
-      toast("「"+char.name+"」拒绝了你的好友申请");
+        text:"「"+char.name+"」拒绝了「"+who+"」被拉黑后的重新好友申请，气还没消或不想恢复"
+          +(result.reply?"，他留给对方的拒绝备注是：「"+result.reply+"」"
+            :"，他什么话都没留")+"。"});
+      toast("「"+char.name+"」拒绝了你的好友申请"
+        +(result.reply?"：「"+clipText(result.reply,36)+"」":""));
     }
   }
   refreshAfterDecision(char);
@@ -12504,7 +12608,12 @@ function openReapplyModal(char){
   var who=userNameFor(char);
   openModal('<h3>重新申请好友</h3>'
     +'<p class="m-sub">以「'+esc(who)+'」的身份向「'+esc(char.name)
-    +'」重新发好友申请。他加不加回来，看他气消没消和当下的情绪。</p>'
+    +'」重新发好友申请。他加不加回来，看他气消没消和当下的情绪。'
+    +(rejectNoteOf(char).at
+      ?'<br>他上次拒绝时'+(rejectNoteText(char)
+        ?'留的话：'+esc(rejectNoteText(char)):'什么话都没留。')
+      :'')
+    +'</p>'
     +'<div class="field-label">验证消息</div>'
     +'<textarea class="field" id="reapply-greeting" style="min-height:76px" '
     +'placeholder="说点什么…" maxlength="200"></textarea>'
@@ -12603,7 +12712,11 @@ function maskStableBlock(char){
     lines.push("— 陌生人「"+(mk?mk.name:"马甲")+"」"
       +(t.maskRevealed?"（已经说破：你知道这就是「"+me+"」本人的马甲，记忆双向打通）"
         :(cs(t).blockedByChar?"（已被你拉黑/删除）"
-        :(t.maskStatus==="rejected"?"（你拒绝过对方的好友申请）":""))));
+        :(t.maskStatus==="rejected"
+          ?"（你拒绝过对方的好友申请"
+            +(rejectNoteOf(t).reply?"，你当时留的话是「"+rejectNoteOf(t).reply+"」"
+              :(rejectNoteOf(t).at?"，当时什么话都没留":""))+"）"
+          :""))));
   });
   return lines.join("\n");
 }
@@ -12721,7 +12834,10 @@ function maskDetailHTML(){
       +'<span class="conv-main"><span class="conv-name">'+esc(t.name)
       +(real&&!isFriendChar(real)?'<span class="conv-tags"><span class="conv-tag">主号未添加</span></span>':"")
       +'</span><span class="conv-preview" style="display:block;margin-top:3px">'
-      +esc(maskStatusLabel(t))+'</span></span>'
+      +esc(maskStatusLabel(t))+'</span>'
+      +((t.maskStatus==="rejected"||cs(t).blockedByChar)
+        ?rejectNoteHTML(t):"")
+      +'</span>'
       +'<span class="contact-actions">'+action+'</span></div>';
   }).join("")+'</div>'
     :contactEmpty("还没加角色好友<br>点下面添加，角色会以陌生人的身份认识这个马甲");
@@ -12840,6 +12956,9 @@ function openMaskAddFriend(mask){
     ?'<div class="menu-list">'+chars.map(function(c){
         var t=maskThreadOf(mask.id,c.id);
         var sub=t?maskStatusLabel(t):charSignature(c);
+        if(t&&(t.maskStatus==="rejected"||cs(t).blockedByChar)
+          &&rejectNoteOf(t).reply)
+          sub+=" · 拒绝备注："+clipText(rejectNoteOf(t).reply,28);
         return '<div class="add-friend-row">'+avatarHTML(c.name,c.avatar)
           +'<span class="r-main"><span class="r-title" style="display:block;font-size:16px">'
           +esc(c.name)+'</span><span class="r-sub" style="display:block">'
@@ -12878,6 +12997,10 @@ function openMaskApplyModal(mask,thread){
   openModal('<h3>向「'+esc(thread.name)+'」申请好友</h3>'
     +'<p class="m-sub">以「'+esc(mask.name)+'」的身份申请。'
     +(thread.maskApplyCount?"这是第 "+(thread.maskApplyCount+1)+" 次申请，他记得之前的事。":"")
+    +(rejectNoteOf(thread).at
+      ?'<br>他上次拒绝时'+(rejectNoteText(thread)
+        ?'留的话：'+esc(rejectNoteText(thread)):'什么话都没留。')
+      :'')
     +'</p>'
     +'<div class="field-label">验证消息</div>'
     +'<textarea class="field" id="mask-apply-greeting" style="min-height:76px" '
@@ -12921,6 +13044,7 @@ function contactProfileHTML(p){
     :(p.kind==="blocked"
       ? (st.blockedAt?"拉黑于 "+fmtTime(st.blockedAt)+"。":"")+"拉黑期间这个号不能联系你。它发现后可能会用其他账号来找你，或重新申请加好友，也可能换个小号来。"
       : (byChar?"对方已将你拉黑或删除，消息发不过去。好友还在，可以重新申请，他加不加回来由他决定。"
+        +(rejectNoteText(c)?"上次重新申请被拒绝，他留的话："+rejectNoteText(c)+"。":"")
         :(last?"最近消息 "+fmtTime(last.ts):"还没有聊过，发条消息打个招呼吧")));
   var actions="";
   if(p.kind==="friend"&&byChar){
@@ -22689,7 +22813,9 @@ function renderChatRoom(){
     +'<div class="msgs'+(wall?" has-wall":"")+'" id="msgs"'+(wall?' style="background:'+wall+'"':"")+'></div>'
     +(st.blocked?'<div class="blocked-banner"><span style="flex:1">你已拉黑'+esc(displayName(char))+'，不能发送消息，这个号也不能再联系你。</span><button class="link-text" id="room-unblock">解除拉黑</button></div>':"")
     +((st.blockedByChar&&failedSinceBlock(char))
-      ?'<div class="blocked-banner"><span style="flex:1">消息发送失败，对方已将你拉黑或删除。好友还在，可以重新申请。</span>'
+      ?'<div class="blocked-banner"><span style="flex:1">消息发送失败，对方已将你拉黑或删除。好友还在，可以重新申请。'
+        +(rejectNoteText(char)?'他上次拒绝时留的话：'+esc(rejectNoteText(char)):'')
+        +'</span>'
         +'<button class="link-text" id="room-reapply">重新申请好友</button></div>'
       :"")
     +(room.panel==="emoji"?emojiPanelHTML():(room.panel==="plus"?plusPanelHTML(char):""))
@@ -26542,8 +26668,10 @@ function renderMaskThreadSettings(thread){
       :(maskPromoted(mask)?"这个马甲已提升为人设"
         :"他只当你是个陌生人"))+'</div></div></div>'
     +'<div class="row"><div class="r-main"><div class="r-title">好友状态</div>'
-    +'<div class="r-sub">'+esc(maskStatusLabel(thread))+'</div></div></div>'
-    +'<div class="row"><div class="r-main"><div class="r-title">置顶聊天</div></div>'
+    +'<div class="r-sub">'+esc(maskStatusLabel(thread))+'</div>'
+    +((thread.maskStatus==="rejected"||st.blockedByChar)
+      ?rejectNoteHTML(thread):"")
+    +'</div></div>'     +'<div class="row"><div class="r-main"><div class="r-title">置顶聊天</div></div>'
     +'<button class="switch'+(st.pinned?" on":"")+'" id="mask-cs-pin" aria-label="置顶开关"></button></div>'
     +'<div class="row"><div class="r-main"><div class="r-title">消息免打扰</div></div>'
     +'<button class="switch'+(st.mute?" on":"")+'" id="mask-cs-mute" aria-label="免打扰开关"></button></div>'

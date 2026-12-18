@@ -59953,7 +59953,9 @@ function renderPeekApp(){
    实时观察是用户自己打开的开关（默认关），开着时每分钟自动刷新，
    离开应用就停，绝不偷偷调用 API。生图开关默认开：开着时监控窗
    只显示图片，文字描述只在下面的时间线记录里，监控下面不再单独
-   显示一份；刚打开开关就给当前这条补图，图片 API 没配好时右下角
+   显示一份；文字先生成完也不进监控窗，等图期间保持上一帧抽动
+   （没有上一帧就空信号画面），图片出来直接换上，只有生图失败
+   才把文字放进监控窗；刚打开开关就给当前这条补图，图片 API 没配好时右下角
    徽标明说缺什么并可点进设置，不静默只出文字；关掉后不调用生图
    API、只用文字显示（已有图片也先藏起来，重新打开再显示）。
    生成中不挂「画面生成中」徽标，整个监控画面抽动、撕裂、短暂
@@ -59968,7 +59970,7 @@ function renderPeekApp(){
    被看过；用户在聊天里提起看到的事，他只会按性格惊讶或追问。
    没配 API 或生成失败就什么都不生成，不用模板画面冒充。 */
 var nowUI={view:"list",charId:"",filter:"all",viewingId:"",busy:"",imgBusy:"",
-  listFrom:"",listReturnCharId:""};
+  imgHoldFor:"",imgHoldSrc:"",listFrom:"",listReturnCharId:""};
 var nowLiveTimer=null;
 var nowClockTimer=null;
 var nowGlitchTimer=null;
@@ -60405,26 +60407,50 @@ function nowImageMissingText(){
   if(!cfg.model) miss.push("模型");
   return miss.length?("还缺"+miss.join("和")):"";
 }
-/* 有生图 API 时给这条记录补监控静帧；失败只保留文字画面，不删记录。
+/* 有生图 API 时给这条记录补监控静帧。生图开着时监控窗不等文字：
+   文字先生成完也只进时间线，监控窗保持抽动过渡（有上一帧图片就
+   拿上一帧抽动，没有就空信号画面），图片出来直接换上；只有生图
+   失败（或图片 API 没配好、根本没法生）才把文字放进监控窗。
    上一张还在生成时排队等它，不直接丢掉这一条（实时观察连刷时
-   图片生成常常比文字慢，丢掉就永远只有文字了）。 */
+   图片生成常常比文字慢，丢掉就永远只有文字了），排队期间同样
+   不在监控窗露文字。 */
 var nowImgQueue=[];
+function nowImgPending(recordId){
+  return !!recordId&&(nowUI.imgBusy===recordId
+    ||nowUI.imgHoldFor===recordId
+    ||nowImgQueue.some(function(q){ return q.record.id===recordId; }));
+}
+function nowClearImgHold(recordId){
+  if(nowUI.imgHoldFor===recordId){
+    nowUI.imgHoldFor=""; nowUI.imgHoldSrc="";
+  }
+}
 function nowGenImage(char,record,quiet){
-  /* 生图开关关着时绝不调用生图 API，只用文字显示 */
-  if(!nowImageOn()) return Promise.resolve(false);
   if(!record) return Promise.resolve(false);
+  /* 这次不生图了（开关关着/API 没配好/没提示词）：撤掉等待状态，
+     监控窗回落到文字画面，并重渲染让文字和徽标立刻出现 */
+  function bail(v){
+    nowClearImgHold(record.id);
+    if(nav.app==="now") nowRenderKeepScroll();
+    return Promise.resolve(v);
+  }
+  /* 生图开关关着时绝不调用生图 API，只用文字显示 */
+  if(!nowImageOn()) return bail(false);
   /* 已有能显示的图才算有图；存了个显示不出来的地址（如 http 链接）
      不算，允许重新生成，不然点「生成画面图」也永远没反应 */
-  if(record.image&&rawSafeImgSrc(record.image)) return Promise.resolve(true);
+  if(record.image&&rawSafeImgSrc(record.image)) return bail(true);
   if(typeof imageApiReady!=="function"||!imageApiReady())
-    return Promise.resolve(false);
+    return bail(false);
   var prompt=record.imagePrompt
     ||(record.scene||record.action);
-  if(!prompt) return Promise.resolve(false);
+  if(!prompt) return bail(false);
   if(nowUI.imgBusy){
     if(nowUI.imgBusy!==record.id
       &&!nowImgQueue.some(function(q){ return q.record.id===record.id; }))
       nowImgQueue.push({char:char,record:record,quiet:quiet});
+    /* 排队也要立刻重渲染：监控窗马上撤下文字进入等待，
+       不能等上一张生完才变 */
+    if(nav.app==="now") nowRenderKeepScroll();
     return Promise.resolve(false);
   }
   nowUI.imgBusy=record.id;
@@ -60454,10 +60480,13 @@ function nowGenImage(char,record,quiet){
         throw new Error("图片接口返回的图没法显示，再点一次试试。");
       record.image=src;
       save();
+      nowClearImgHold(record.id);
       done();
       if(nav.app==="now") nowRenderKeepScroll();
       return true;
     }).catch(function(err){
+      /* 生图失败才回落：撤掉等待，监控窗这时才显示文字画面 */
+      nowClearImgHold(record.id);
       done();
       if(nav.app==="now") nowRenderKeepScroll();
       if(!quiet) toast("画面图没生成出来，先看文字画面："+apiErrorMessage(err));
@@ -60485,6 +60514,13 @@ function nowGenerate(char,mode,opts){
     return Promise.resolve(false);
   }
   var box=nowBox(char.id,true);
+  /* 生图开着时先记住当前这帧图片：新画面等图期间监控窗拿它抽动
+     过渡，不先把新生成的文字放进去；当前没图就空信号画面等 */
+  var holdSrc="";
+  if(nowImageOn()){
+    var cur=nowViewingRecord(box);
+    holdSrc=cur?safeImgSrc(cur.image):"";
+  }
   nowUI.busy=char.id;
   if(nav.app==="now") nowRenderKeepScroll();
   var instruction=nowInstruction(char,mode,box);
@@ -60537,6 +60573,14 @@ function nowGenerate(char,mode,opts){
     S.now.lastCharId=char.id;
     /* 手动刷新跳到最新画面；实时刷新时若用户正在回看旧记录，不打断他 */
     if(!opts.live) nowUI.viewingId="";
+    /* 生图开着就先进入等图状态再渲染：这一帧的文字只进时间线，
+       监控窗保持上一帧抽动（或空信号画面），图片出来直接换上；
+       图片 API 没配好时 nowGenImage 会撤掉等待、回落文字+徽标 */
+    if(nowImageOn()
+      &&!(record.image&&rawSafeImgSrc(record.image))){
+      nowUI.imgHoldFor=record.id;
+      nowUI.imgHoldSrc=holdSrc;
+    }
     save();
     if(nav.app==="now") nowRenderKeepScroll();
     nowArmLive(NOW_LIVE_GAP);
@@ -60598,13 +60642,16 @@ function nowCamHTML(char,box){
   var record=nowViewingRecord(box);
   var isLatest=record&&box.records[0]&&record.id===box.records[0].id;
   var busy=nowUI.busy===char.id;
-  var imgBusy=record&&nowUI.imgBusy===record.id;
   /* 生图关着时只用文字显示，已生成的图也先不露出来 */
   var img=record&&nowImageOn()?safeImgSrc(record.image):"";
   var body=nowBodyText(record);
+  /* 这条正在等图（生成中/排队中）：监控窗不露它的文字，
+     等图片出来直接显示；生图失败撤掉等待后才回落文字 */
+  var imgPending=!!(record&&nowImageOn()&&!img
+    &&nowImgPending(record.id));
   /* 生成中（文字或图片阶段）整个监控画面随机抽动、信号丢失作过渡，
      不再挂「画面生成中」徽标；动效由 nowGlitchStart 随机触发 */
-  var glitching=busy||(imgBusy&&nowImageOn());
+  var glitching=busy||imgPending;
   /* 右下/左下有徽标时正文底部多留一截，滑到底最后一行不被徽标挡住 */
   var badgeCls=((record&&!isLatest)
     ||(record&&!img&&nowImageOn()&&!glitching))
@@ -60616,6 +60663,13 @@ function nowCamHTML(char,box){
   }else if(img){
     /* 开了生图监控窗就只显示图片，文字描述只在时间线记录里 */
     frame='<img class="now-frame" id="now-frame-img" src="'+img+'" alt="监控画面">';
+  }else if(imgPending||(busy&&nowImageOn())){
+    /* 等图期间不显示文字画面：有上一帧图片就拿它抽动过渡，
+       没有就空信号画面抽动，图片出来直接换上。等图帧不带
+       now-frame-img，点它不会把上一帧当新画面打开 */
+    frame=imgPending&&nowUI.imgHoldFor===record.id&&nowUI.imgHoldSrc
+      ?'<img class="now-frame" src="'+nowUI.imgHoldSrc+'" alt="监控画面">'
+      :'<div class="now-textframe empty"></div>';
   }else{
     frame='<div class="now-textframe'+badgeCls+'">'
       +(body?'<p class="now-body">'+esc(body)+'</p>':"")
@@ -60851,6 +60905,7 @@ function renderNowWatch(char){
     save();
     if(!S.now.genImage){
       nowImgQueue.length=0;
+      nowUI.imgHoldFor=""; nowUI.imgHoldSrc="";
       nowRenderKeepScroll();
       return;
     }

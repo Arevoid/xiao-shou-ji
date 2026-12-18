@@ -8222,7 +8222,7 @@ function miniMsgsHTML(t){
       +'<span class="typing-label">'+esc(room.typingLabel||"正在输入")+'</span>'
       +'</div></div></div>';
   }
-  return html||'<p class="sys-note">还没有消息，打个招呼吧</p>';
+  return html||'<p class="sys-note">还没有消息，打个招呼吧，或点发送让对方先说话</p>';
 }
 function renderMiniChat(scrollBottom){
   var el=$("#chat-mini"),t=miniTarget();
@@ -8332,14 +8332,17 @@ function miniUpdateComposer(){
     ?groupPendingCount(t.group):chatPendingCount(t.char);
   var canContinue=!gen&&!hasText&&!pending&&(t.kind==="group"
     ?groupCanContinue(t.group):chatCanContinue(t.char));
+  var canFirst=!gen&&!hasText&&!pending&&(t.kind==="group"
+    ?groupIsBlank(t.group):chatIsBlank(t.char));
   var blocked=t.kind==="char"&&cs(t.char).blocked;
-  btn.disabled=!gen&&(blocked||(!hasText&&!pending&&!canContinue));
+  btn.disabled=!gen&&(blocked||(!hasText&&!pending&&!canContinue&&!canFirst));
   btn.innerHTML=gen?ICONS.stop:ICONS.send;
   btn.classList.toggle("stop",gen);
   btn.classList.toggle("await",!gen&&!hasText&&pending>0);
   btn.setAttribute("aria-label",gen?"停止生成"
     :(!hasText&&pending?"让对方回复"
-    :(canContinue?"让对方继续说":"发送")));
+    :(canFirst?"让对方先说话"
+    :(canContinue?"让对方继续说":"发送"))));
 }
 function miniFindMsg(t,id){
   var msgs=miniMsgsOf(t);
@@ -8622,14 +8625,16 @@ function miniTriggerReply(t){
     }
     var pending=chatPendingCount(char);
     var cont=!pending&&chatCanContinue(char);
-    if(!pending&&!cont) return;
+    var first=!pending&&chatIsBlank(char);
+    if(!pending&&!cont&&!first) return;
     if(!apiReadyFor(char)){
       toast(pending?"消息已发出；配置 API 后角色才能回复"
+        :first?"配置 API 后角色才能先说话"
         :"配置 API 后角色才能继续说");
       return;
     }
     miniSwapRoom("char",char.id);
-    generateReply(false,cont);
+    generateReply(false,first?"first":cont);
     miniWatchGeneration();
   }else{
     var group=t.group;
@@ -8639,14 +8644,17 @@ function miniTriggerReply(t){
     }
     var gPending=groupPendingCount(group);
     var gCont=!gPending&&groupCanContinue(group);
-    if(!gPending&&!gCont) return;
+    var gFirst=!gPending&&groupIsBlank(group);
+    if(!gPending&&!gCont&&!gFirst) return;
     if(!groupApiReady(group)){
       toast(gPending?"消息已发出；配置 API 后群成员才能回复"
+        :gFirst?"配置 API 后群成员才能先说话"
         :"配置 API 后群成员才能继续聊");
       return;
     }
     miniSwapRoom("group",group.id);
-    if(gCont) generateGroupReply(null,{continueMode:true});
+    if(gFirst) generateGroupReply(null,{firstSpeak:true});
+    else if(gCont) generateGroupReply(null,{continueMode:true});
     else generateGroupReply();
     miniWatchGeneration();
   }
@@ -16959,6 +16967,14 @@ function groupCanContinue(group){
   var last=lastNonSystemMsg((S.groupChats||{})[group.id]||[]);
   return !!last&&last.role==="assistant";
 }
+/* 对话空白（刚加上好友、还没说过话，只有系统记录也算）：输入框为空
+   点发送 = 让对方先开口，不用非得自己先发第一条 */
+function chatIsBlank(char){
+  return !lastNonSystemMsg(S.chats[char.id]||[]);
+}
+function groupIsBlank(group){
+  return !lastNonSystemMsg((S.groupChats||{})[group.id]||[]);
+}
 function afterMyMessage(char){
   /* 只刷新输入栏状态（发送按钮亮起、提示文案），不触发回复 */
   if(room.charId===char.id&&room.autosize) room.autosize();
@@ -18139,6 +18155,14 @@ function innerVoiceLine(scope){
     +'可以没头没尾、可以跳、可以停在半截，贴合你的性格、你和'+scope+'的关系和刚才发生的事。'
     +'不要写完整，不要交代来龙去脉、解释自己为什么这样想或接下来打算怎么做，'
     +'不要复述或预告要发的话，不要写成旁白或情绪分析，也不要刻意加戏。'
+    /* 心声先行：先有真实念头，再决定嘴上漏多少。起因是心声写对了、
+       嘴上却只剩通用礼貌话，两边脱节——漏出来的那部分必须和念头
+       同源，克制也要留痕迹，而不是漏成零。 */
+    +'顺序是先有这个念头，再决定嘴上漏多少：全说、只漏一点、反着说、转移话题，'
+    +'都由你的性格、你和'+scope+'实际的关系和你此刻的状态决定。漏出来的那部分要和念头同源——'
+    +'语气、长短、称呼、多问一句或突然收住，都能看出是同一份情绪漏出来的一角；'
+    +'本来就克制的人可以只漏一点，但克制本身也要有痕迹（变短、变硬、答非所问、换个话题），'
+    +'不要心里明明有事，嘴上却只剩和谁都能说的通用礼貌话。也不要把心声原样倒出来。'
     +'心声里也不会出现「作为角色」「我是 AI/模型」这类念头——你不会这样想自己，你就是你本人。';
 }
 function togetherVoiceNote(){
@@ -18320,6 +18344,54 @@ function stanceReminder(){
     +"对方的定性不是你的结论，表面退让若是策略不等于真心放弃，心声写真实的那一层；"
     +"情绪、想法会变，但不因一句话清零，也不无故翻转本性；想说就说，不想说就少说，"
     +"真心认同也不必硬顶。";
+}
+/* 当下状态 + 关系锚定：进尾段贴生成位置，只进对话场景。起因是
+   没有当下处境和实际关系作锚时，寒暄和问题会被当成要答得完整
+   周到的题目，回成和谁都能说的通用礼貌话。机制只写怎么定状态、
+   怎么分关系层级，不给任何性格配固定反应；状态和关系都从他
+   自己的生活、经历与真实相处里推，不许硬编细节填空。 */
+function presentMomentBlock(scene,timeAware,strangerGate,isAlt){
+  var relation;
+  if(strangerGate){
+    relation="再定关系：你们才刚认识、还不熟，你对对方的了解只有对方自己说过的那些，"
+      +"亲疏、称呼和玩笑的尺度都按陌生人来，不要把你和别人的关系、感情套到对方身上，"
+      +"也不要凭空生出好感或敌意；聊得来或聊不来，看这几句实际聊得怎么样。";
+  }else if(scene==="group"){
+    relation="再定关系：你和群里每个人分别是什么关系、亲疏到哪一步、你对谁是什么心意、"
+      +"哪些话在群里不会说出口、哪些在意又藏不住——按你和每个人的真实相处分开算，"
+      +"不要对所有人用同一种客气距离，也不要把私下才说的话搬到群里。称呼、玩笑的尺度、"
+      +"接谁的话不接谁的话，都从实际关系里来。";
+  }else{
+    relation="再定关系：你们名义上是什么关系、实际上已经走到哪一步、你对对方是什么心意、"
+      +"你在这段关系里想要什么又怕什么、哪些话你现在不会说出口、哪些在意又藏不住——"
+      +"这几层分开算，以你的经历、你们真实相处和你记得的事为准，不要只按名义关系"
+      +"用最客气的距离说话，也不要跳过你们还没走到的那一步。称呼、亲疏、玩笑的尺度、"
+      +"关心的方式，都从实际关系里来。被问到你们是什么关系、你对对方什么感受时，也从这里答："
+      +"按你的性格可以直说、含糊、回避、反问或只说一部分，不要做定义式的汇报，"
+      +"也不要把没说出口的话一次全交代。"
+      +(isAlt?"你心里清楚真实关系和心意，嘴上仍按小号身份的分寸来，不要露馅。":"");
+  }
+  return "[开口之前 · 你此刻的状态和你们的关系]\n"
+    +"先有状态，再回话。开口前先在心里定下你这一刻的处境："
+    +(timeAware?"结合现在的时间、":"结合你自己的作息和刚才的上下文，")
+    +"你刚在做什么、现在在哪儿、手边有什么事、身体是什么感受"
+    +"（累、饿、困、刚忙完、注意力在不在这儿）、上一份情绪散没散。依据是你的生活习惯、"
+    +"你们刚聊的和已经确立的局面；没交代的就选最合你生活的一种，含糊地成立就行，"
+    +"不要每轮重新抽一个状态，也不要为了显得真实硬编具体细节。状态要真实影响你回多少、"
+    +"语气软硬和注意力，但不必汇报出来——除非你这个人本来就会提，或对方问起。"
+    +"忙、累、心里有事时可以短、可以只接一半、可以先说自己的事，"
+    +"不要不管什么状态都回得完整周到。\n"
+    +relation+"\n"
+    +"最后才决定嘴上说什么：先有你真实的反应和念头，再决定漏多少。"
+    +"寒暄和问题都不是要答得完整周到的题目——可以只接半句、带一点你此刻的状态、"
+    +"反问回去、不接话茬先说自己的事，或干脆短回；明确问你的事别装没看见，"
+    +"但答多少、怎么答由你这个人和你们的关系决定。不要用和谁都能说的通用礼貌话填空。";
+}
+function presentMomentReminder(hasExample){
+  return "\n[当下] 先定状态和关系再开口：你刚在干嘛、身体感受如何、你们实际走到哪一步、"
+    +"你对对方什么心意、哪些话不会说出口；先有真实念头，再决定嘴上漏多少，"
+    +"漏出来的要和念头同源，不要用通用礼貌话填空。"
+    +(hasExample?"说话的样子以你平时发消息的样子为准。":"");
 }
 /* 线下叙事版主体规则：线下是作者视角、没有心声元素，但出场角色同样是
    独立主体，不只为配合用户人设和剧情需要存在。只管角色的判断、目标与
@@ -18568,7 +18640,9 @@ function replyExtraSystem(char,continueMode){
   var parts=[];
   var msgs=S.chats[char.id]||[];
   var pendingCount=pendingMyMessages(msgs).length;
-  if(continueMode){
+  if(continueMode==="first"){
+    parts.push("[先开口] 你和"+userNameFor(char)+"在这个聊天里还没说过话，对方没有发消息，这次由你先开口。这只是你们第一次在这个聊天里说话，不等于你们刚认识：你们实际是什么关系、熟到什么程度，按你的人生和你们的相处来——本来就认识的人不要自我介绍，也不要用陌生人的客气。按你的性格、你们的关系和你此刻的状态，自然地先说第一句：可以是打招呼、顺手说一句你正在做的事，或者你本来就想跟对方说的话。不要解释为什么由你先说，不要提「刚加上好友」「对话空白」「点发送」之类的事，也不要问要不要开始聊天。");
+  }else if(continueMode){
     parts.push("[继续说] "+userNameFor(char)+"没有发新消息，只是点了发送，想让你接着自己上一条的话继续说下去。自然地延续刚才的话题和语气往下说：可以补充细节、展开刚才没说完的、或者顺势追问一句。不要重复已经说过的内容，不要问对方为什么不说话，也不要提「继续」「点发送」之类的动作本身。");
   }
   if(pendingCount>1){
@@ -21321,10 +21395,22 @@ function buildPrompt(char,history,opts){
   entriesAt("before_char").forEach(function(t){stableParts.push(t);});
   var charDef=[];
   var owner=char.isAlt?ownerCharOf(char):null;
+  /* 定性：下面写的是他自己的人生，不是供参考的档案。第三人称写成的
+     经历/性格若只当资料读，开口时就会先输出最安全的通用句；
+     这里先把读法说死——不用核对、不用复述、不用证明，自然从
+     这些出发。概括说法与实际言行冲突时以实际言行为准（示例对话
+     的权重在下面单独压）。人设原文一个字不改，只改这里的框法。 */
+  var selfLifeFraming="下面不是一份供你参考的资料，而是你自己的人生：你的经历、性格、"
+    +"习惯、好恶、说话方式、你和身边人的关系，本来就是这样。你不用逐条核对，"
+    +"也不用把它们复述或证明给谁看；你开口、打字、做决定时，自然就从这些出发。"
+    +"写得细的地方只是把你这个人写清楚了，不是额外要完成的任务。后来真实发生的事"
+    +"和你此刻的状态可以让你慢慢变，但底层的你不变；概括性的说法和你平时实际言行"
+    +"对不上时，以实际言行为准。";
   if(owner){
     if(owner.systemPrompt) charDef.push(macro(owner.systemPrompt,char));
     var ownerLine=charAgeGenderLine(owner);
     charDef.push("[你的真实身份："+owner.name+(ownerLine?"，"+ownerLine:"")+"，下面是你的经历与背景]");
+    charDef.push(selfLifeFraming);
     if(owner.desc) charDef.push(macro(owner.desc,char));
     if(owner.personality) charDef.push("你的性格："+macro(owner.personality,char));
     if(owner.scenario) charDef.push("你生活所处的环境（不代表此刻对方就在你身边）："+macro(owner.scenario,char));
@@ -21333,6 +21419,7 @@ function buildPrompt(char,history,opts){
     if(char.systemPrompt) charDef.push(macro(char.systemPrompt,char));
     var idLine=charAgeGenderLine(char);
     charDef.push("[你就是"+char.name+(idLine?"，"+idLine:"")+"，下面是你的经历与背景]");
+    charDef.push(selfLifeFraming);
     if(char.desc) charDef.push(macro(char.desc,char));
     if(char.personality) charDef.push("你的性格："+macro(char.personality,char));
     if(char.scenario) charDef.push("你生活所处的环境（不代表此刻对方就在你身边）："+macro(char.scenario,char));
@@ -21352,7 +21439,17 @@ function buildPrompt(char,history,opts){
   if(memBlock.stableText) stableParts.push(memBlock.stableText);
   entriesAt("after_char").forEach(function(t){stableParts.push(t);});
   entriesAt("before_examples").forEach(function(t){stableParts.push(t);});
-  if(char.example) stableParts.push("[你平时就是这样说话的 · 不要复述]\n"+macro(char.example,char));
+  /* 示例对话是他真实的声音，权重压过概括性性格说法和通用礼貌习惯；
+     小号取大号的示例（小号记录本身没有示例，别把声音丢了）。 */
+  var exampleSrc=owner?owner.example:char.example;
+  if(exampleSrc) stableParts.push("[你平时发消息就是这样 · 你的声音以这里为准]\n"
+    +"下面是你平时真实说话、发消息的样子，不是让你复述的内容。你的句长、断句、标点、"
+    +"称呼、语气词、话多话少、关心和拒绝的方式、情绪露多少，都以这里实际的样子为最高权重："
+    +"和前面概括性的性格说法、或和谁都能用的通用礼貌习惯冲突时，按这里来"
+    +"（说话语言和输出格式照旧）。只学你自己的声音，对方的台词不是你的；"
+    +"里面的事情是过去的，不要当成刚发生，也不要照抄原句。"
+    +"没覆盖到的场合，再从你的性格、你们的关系和此刻状态自然推。\n"
+    +macro(exampleSrc,char));
   entriesAt("after_examples").forEach(function(t){stableParts.push(t);});
   entriesAt("an_bottom").forEach(function(t){stableParts.push(t);});
   /* 对话场景才带活人感说话方式：chatFormat 的几处（聊天/群聊/主动/一起听/一起看）
@@ -21451,6 +21548,11 @@ function buildPrompt(char,history,opts){
     }
   }
   if(memBlock.tailText) tailParts.push(memBlock.tailText);
+  /* 当下状态 + 关系锚定贴尾段：先有状态和实际关系，再决定嘴上漏多少
+     （见 presentMomentBlock）。只进对话场景，结构化生成不带。 */
+  if(dialogueScene){
+    tailParts.push(presentMomentBlock(scene,!!cst.timeAware,strangerGate,!!char.isAlt));
+  }
   /* 应用认知：本场景或话题相关给全量，其余只给事实摘要。
      一起听/一起看的实时状态走 extraSystem（离生成更近），这里不重复。 */
   var appBlocks=[
@@ -21544,6 +21646,7 @@ function buildPrompt(char,history,opts){
         :""))
     +logicCoherenceReminder()
     +(dialogueScene?stanceReminder():"")
+    +(dialogueScene?presentMomentReminder(!!exampleSrc):"")
     +charLanguageReminder(char,inlineTransScene)});
   segmentOf.push("tail");
   function segChars(name){
@@ -22662,17 +22765,20 @@ function renderChatRoom(){
        最后一条是对方发的时也亮起：点它让对方接着自己的话继续说 */
     var awaitReply=!room.generating&&!hasText&&pending>0;
     var canContinue=!room.generating&&!hasText&&!pending&&!st.blockedByChar&&chatCanContinue(char);
-    sendBtn.disabled=room.generating?false:(st.blocked||(!hasText&&!pending&&!canContinue));
+    var canFirst=!room.generating&&!hasText&&!pending&&!st.blockedByChar&&chatIsBlank(char);
+    sendBtn.disabled=room.generating?false:(st.blocked||(!hasText&&!pending&&!canContinue&&!canFirst));
     sendBtn.innerHTML=room.generating?ICONS.stop:ICONS.send;
     sendBtn.classList.toggle("stop",room.generating);
     sendBtn.classList.toggle("await",awaitReply);
     sendBtn.setAttribute("aria-label",room.generating?"停止生成"
       :(awaitReply?"让"+displayName(char)+"回复"
-      :(canContinue?"让"+displayName(char)+"继续说":"发送")));
+      :(canFirst?"让"+displayName(char)+"先说话"
+      :(canContinue?"让"+displayName(char)+"继续说":"发送"))));
     if(!st.blocked) input.setAttribute("aria-label",awaitReply
       ?"继续发，或点发送触发回复"
+      :(canFirst?"点发送让"+displayName(char)+"先说话，或发消息"
       :(canContinue?"点发送让"+displayName(char)+"继续说，或发消息"
-      :"发消息给 "+displayName(char)));
+      :"发消息给 "+displayName(char))));
   }
   room.autosize=autosize;
   input.addEventListener("click",collapseComposerPanel);
@@ -23771,7 +23877,7 @@ function renderMsgs(streamingText){
       +'</div></div></div>';
   }
   closeMsgMenu();
-  box.innerHTML=html||'<p class="sys-note">还没有消息，打个招呼吧</p>';
+  box.innerHTML=html||'<p class="sys-note">还没有消息，打个招呼吧，或点发送让对方先说话</p>';
   box.scrollTop=box.scrollHeight;
   var gs=$("#room-goto-settings");
   if(gs) gs.addEventListener("click",function(){goApp("settings");});
@@ -24051,13 +24157,17 @@ function sendMessage(){
   var text=input?input.value.trim():"";
   if(!text){
     /* 输入框为空时点发送 = 让对方回复连发的这一批消息；
-       没有待回复、最后一条是对方发的时 = 让对方接着自己的话继续说 */
+       没有待回复、最后一条是对方发的时 = 让对方接着自己的话继续说；
+       对话空白时 = 让对方先开口 */
     if(chatPendingCount(char)){
       if(apiReadyFor(char)) generateReply();
       else toast("消息已发出；配置 API 后角色才能回复");
     }else if(chatCanContinue(char)){
       if(apiReadyFor(char)) generateReply(false,true);
       else toast("配置 API 后角色才能继续说");
+    }else if(chatIsBlank(char)){
+      if(apiReadyFor(char)) generateReply(false,"first");
+      else toast("配置 API 后角色才能先说话");
     }
     return;
   }
@@ -24091,6 +24201,12 @@ function generateReply(prepared,continueMode){
   if(char.isMaskThread) syncMaskThread(char);
   if(!apiReadyFor(char)){showApiError(new Error("该角色还没有可用的 API：请在设置里填全局接口，或在聊天设置里给该角色单独配置。"));return;}
   var history=(S.chats[char.id]||[]).filter(function(m){return m.role!=="system"&&!m.failed;});
+  /* 对话空白时不管从哪条路进来（点发送先开口、重生成第一条、失败重试），
+     都按「由对方先开口」生成，不让他去接一句不存在的话 */
+  if(!history.length){
+    continueMode="first";
+    S.chatStarted[char.id]=true;
+  }
   room.generating=true;
   room.generatingCharId=char.id;
   room.typingLabel="正在输入";
@@ -24102,7 +24218,8 @@ function generateReply(prepared,continueMode){
   }
   var built=buildPrompt(char,history,{scene:"chat",chatFormat:true,
     extraSystem:replyExtraSystem(char,continueMode),
-    finalNote:continueMode?"接着你自己上一条的话继续说下去，不要跳出身份、不要解释设定、不要问要不要开始。":undefined});
+    finalNote:continueMode==="first"?"由你先开口说第一句，不要跳出身份、不要解释设定、不要问要不要开始。"
+      :continueMode?"接着你自己上一条的话继续说下去，不要跳出身份、不要解释设定、不要问要不要开始。":undefined});
   room.lastBuilt=built;
   room.abort=(typeof AbortController!=="undefined")?new AbortController():null;
   if(room.autosize)room.autosize();
@@ -24114,7 +24231,7 @@ function generateReply(prepared,continueMode){
     signal:room.abort?room.abort.signal:undefined,
     onMcpError:function(errs){mcpNotes=mcpNotes.concat(errs);},
     onToolCall:function(tool){ setRoomTyping(char,"正在调用工具 "+tool.name); },
-    usageSource:"聊天 · "+displayName(char)+(continueMode?" 续写回复":" 回复"),onDelta:function(full){ streamText=full; }
+    usageSource:"聊天 · "+displayName(char)+(continueMode==="first"?" 先开口":continueMode?" 续写回复":" 回复"),onDelta:function(full){ streamText=full; }
   }).then(function(items){
     if(mcpNotes.length){
       S.chats[char.id].push({id:uid("msg"),role:"system",text:"MCP 提示："+mcpNotes.join("；")+" 普通聊天不受影响。",ts:Date.now()});
@@ -24146,7 +24263,7 @@ function generateReply(prepared,continueMode){
             +'<div class="err-actions"><button id="reply-retry">重试回复</button></div>';
           box.appendChild(note); box.scrollTop=box.scrollHeight;
           var rb=$("#reply-retry");
-          if(rb) rb.addEventListener("click",function(){ generateReply(); });
+          if(rb) rb.addEventListener("click",function(){ generateReply(false,continueMode); });
         }else showApiError(err);
       }
     };
@@ -24598,17 +24715,20 @@ function renderGroupRoom(){
        最后一条是成员发的时也亮起：点它让成员接着刚才的话题继续聊 */
     var awaitReply=!busy&&!hasText&&pending>0;
     var canContinue=!busy&&!hasText&&!pending&&groupCanContinue(group);
-    sendBtn.disabled=busy?false:(!hasText&&!pending&&!canContinue);
+    var canFirst=!busy&&!hasText&&!pending&&groupIsBlank(group);
+    sendBtn.disabled=busy?false:(!hasText&&!pending&&!canContinue&&!canFirst);
     sendBtn.innerHTML=busy?ICONS.stop:ICONS.send;
     sendBtn.classList.toggle("stop",busy);
     sendBtn.classList.toggle("await",awaitReply);
     sendBtn.setAttribute("aria-label",busy?"停止生成"
       :(awaitReply?"让群成员回复"
-      :(canContinue?"让群成员继续聊":"发送")));
+      :(canFirst?"让群成员先说话"
+      :(canContinue?"让群成员继续聊":"发送"))));
     input.setAttribute("aria-label",awaitReply
       ?"继续发，或点发送触发回复"
+      :(canFirst?"点发送让成员先说话，或发消息到「"+groupDisplayName(group)+"」"
       :(canContinue?"点发送让成员继续聊，或发消息到「"+groupDisplayName(group)+"」"
-      :"发消息到「"+groupDisplayName(group)+"」"));
+      :"发消息到「"+groupDisplayName(group)+"」")));
   }
   room.autosize=autosize;
   input.addEventListener("click",collapseComposerPanel);
@@ -24800,7 +24920,7 @@ function renderGroupMsgs(streamingText){
     }
   }
   closeMsgMenu();
-  box.innerHTML=html||'<p class="sys-note">还没有消息，打个招呼吧<br>在群里 @某位成员，可以只让 TA 回复</p>';
+  box.innerHTML=html||'<p class="sys-note">还没有消息，打个招呼吧，或点发送让成员先说话<br>在群里 @某位成员，可以只让 TA 回复</p>';
   box.scrollTop=box.scrollHeight;
   var gs=$("#room-goto-settings");
   if(gs) gs.addEventListener("click",function(){goApp("settings");});
@@ -25527,13 +25647,17 @@ function sendGroupMessage(){
   var text=input?input.value.trim():"";
   if(!text){
     /* 输入框为空时点发送 = 让群成员回复连发的这一批消息；
-       没有待回复、最后一条是成员发的时 = 让成员接着刚才的话题继续聊 */
+       没有待回复、最后一条是成员发的时 = 让成员接着刚才的话题继续聊；
+       群里还没人说话时 = 让成员先开口 */
     if(groupPendingCount(group)){
       if(groupApiReady(group)) generateGroupReply();
       else toast("消息已发出；配置 API 后群成员才能回复");
     }else if(groupCanContinue(group)){
       if(groupApiReady(group)) generateGroupReply(null,{continueMode:true});
       else toast("配置 API 后群成员才能继续聊");
+    }else if(groupIsBlank(group)){
+      if(groupApiReady(group)) generateGroupReply(null,{firstSpeak:true});
+      else toast("配置 API 后群成员才能先说话");
     }
     return;
   }
@@ -25862,7 +25986,11 @@ function groupExtraSystem(member,group,opts){
       gPending.map(function(m){return m.text||"";}).join("\n"));
     if(gxNote) parts.push(gxNote);
   }
-  if(opts.continueMode){
+  if(opts.firstSpeak&&groupIsBlank(group)){
+    parts.push("[先开口] 群里还没人说话，"+userNameFor(member)+"没有发消息，这次由你先开口。按你的性格、你和群里人的关系和你此刻的状态，自然地先说第一句：可以是打招呼、顺手分享你正在做的事，或者你本来就想跟大家说的话。不要解释为什么由你先说，不要提「对话空白」「点发送」之类的事，也不要问要不要开始聊天。");
+  }else if(opts.firstSpeak){
+    parts.push("[接话] 群里刚有人开口，你自然地接上往下聊：可以附和、补充、追问或开个玩笑。不要重复已经说过的内容，也不要提「点发送」之类的动作本身。");
+  }else if(opts.continueMode){
     parts.push("[继续聊] "+userNameFor(member)+"没有发新消息，只是点了发送，想让群里接着刚才的话题继续聊下去。你自然地接话往下聊：可以补充、展开、追问或换个相关的话头。不要重复已经说过的内容，不要问为什么没人说话，也不要提「继续」「点发送」之类的动作本身。");
   }
   groupMoneyPromptNotes(member,group).forEach(function(n){ parts.push(n); });
@@ -26037,7 +26165,11 @@ function generateGroupReply(onlyCharId,opts){
         var built=buildPrompt(member,history,{scene:"group",chatFormat:true,
           formatBlock:groupFormatBlock(member,group),
           extraSystem:groupExtraSystem(member,group,opts),
-          finalNote:opts.continueMode
+          finalNote:opts.firstSpeak
+            ?(groupIsBlank(group)
+              ?"由你先在群里开口说第一句，不要跳出身份、不要解释设定、不要替别人说话。"
+              :"接着群里刚说的话自然接话，不要跳出身份、不要解释设定、不要替别人说话。")
+            :opts.continueMode
             ?"接着群里刚才的话题继续聊，不要跳出身份、不要解释设定、不要替别人说话。"
             :"直接在群里接话，不要跳出身份、不要解释设定、不要替别人说话。"});
         function attempt(isRetry){

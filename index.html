@@ -6295,6 +6295,51 @@ function fmtGap(ms){
   var d=Math.floor(h/24);
   return d+" 天"+(h%24?" "+(h%24)+" 小时":"");
 }
+/* 事情是什么时候发生的：半小时内算刚刚，久了就报真实时间，
+   不能把昨天发的邀约说成「刚发的」。 */
+function sentWhen(ts){
+  if(!ts||Date.now()-ts<30*60*1000) return "刚刚";
+  return fmtTime(ts);
+}
+/* 相对日期换算：消息里说的「明天下午」是以发出那天为准的，隔天
+   再提起要换算成现在（昨天发的「明天下午」就是今天下午）。只换
+   相对日期词，时刻地点原样保留；同一天发的不动。 */
+function relDayConvert(text,ts){
+  if(!text||!ts) return text||"";
+  var sent=new Date(ts),now=new Date();
+  var dayDiff=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())
+    -new Date(sent.getFullYear(),sent.getMonth(),sent.getDate()))/86400000);
+  if(dayDiff<=0) return text;
+  var words=[["大后天",3,"天"],["后天",2,"天"],["明天",1,"天"],["明日",1,"天"],
+    ["今天",0,"天"],["今日",0,"天"],["昨天",-1,"天"],["昨日",-1,"天"],["前天",-2,"天"],
+    ["明晚",1,"晚"],["今晚",0,"晚"],["昨晚",-1,"晚"],
+    ["明早",1,"早"],["今早",0,"早"]];
+  function wordFor(off,suffix){
+    if(suffix==="晚"){
+      if(off===-1) return "昨晚"; if(off===0) return "今晚"; if(off===1) return "明晚";
+      return wordFor(off,"天")+"晚上";
+    }
+    if(suffix==="早"){
+      if(off===0) return "今早"; if(off===1) return "明早";
+      return wordFor(off,"天")+"早上";
+    }
+    var map={"-2":"前天","-1":"昨天","0":"今天","1":"明天","2":"后天","3":"大后天"};
+    if(map[off]) return map[off];
+    return off<0?Math.abs(off)+"天前":off+"天后";
+  }
+  /* 先换成编号占位再还原，免得「明天→今天」又被「今天」的规则
+     二次换算成「昨天」。 */
+  var out=text,repls=[];
+  words.forEach(function(w){
+    if(out.indexOf(w[0])>=0){
+      var token="\u0001"+repls.length+"\u0002";
+      repls.push(wordFor(w[1]-dayDiff,w[2]));
+      out=out.split(w[0]).join(token);
+    }
+  });
+  repls.forEach(function(r,i){ out=out.split("\u0001"+i+"\u0002").join(r); });
+  return out;
+}
 /* 聊天时间戳：第一条、与上一条间隔超过 30 分钟、或跨天时，在中间加一个时间分隔 */
 function needTimeSep(prevTs,ts){
   if(!ts) return false;
@@ -19013,6 +19058,8 @@ function chatFormatBlock(char){
 function replyExtraSystem(char,continueMode){
   var parts=[];
   var msgs=S.chats[char.id]||[];
+  /* 时间感知开着才报真实发生时间；关着就只说事情本身，不提时间。 */
+  var ta=!!cs(char).timeAware;
   var pendingCount=pendingMyMessages(msgs).length;
   if(continueMode==="first"){
     parts.push("[先开口] 你和"+userNameFor(char)+"在这个聊天里还没说过话，对方没有发消息，这次由你先开口。这只是你们第一次在这个聊天里说话，不等于你们刚认识：你们实际是什么关系、熟到什么程度，按你的人生和你们的相处来——本来就认识的人不要自我介绍，也不要用陌生人的客气。按你的性格、你们的关系和你此刻的状态，自然地先说第一句：可以是打招呼、顺手说一句你正在做的事，或者你本来就想跟对方说的话。不要解释为什么由你先说，不要提「刚加上好友」「对话空白」「点发送」之类的事，也不要问要不要开始聊天。");
@@ -19025,23 +19072,32 @@ function replyExtraSystem(char,continueMode){
   var pending=null;
   msgs.forEach(function(m){ if(m.role==="me"&&(m.kind==="redpacket"||m.kind==="transfer")&&m.status==="pending") pending=m; });
   if(pending){
-    parts.push("[红包/转账] "+userNameFor(char)+" 刚给你发了"+(pending.kind==="redpacket"?"红包":"转账")+" "+fmtMoney(pending.amount)
+    parts.push("[红包/转账] "+userNameFor(char)+(ta?sentWhen(pending.ts):"")+"给你发了"+(pending.kind==="redpacket"?"红包":"转账")+" "+fmtMoney(pending.amount)
       +(pending.note?"，留言「"+pending.note+"」":"")+"。按你的性格决定收下还是退回，在文字消息里自然地回应这件事，并在 JSON 数组最后加一个元素 {\"type\":\"accept_money\"} 或 {\"type\":\"return_money\"}，不要在正文里提这两个标记。");
   }
   var lastInvite=null;
   msgs.forEach(function(m){ if(m.role==="assistant"&&m.kind==="offline_invite") lastInvite=m; });
+  /* 邀约卡上的时间是发出那天说的（「明天下午」），隔天提起要换算；
+     发出/回应时间也按真实时间报，不能写死「刚发」「刚刚」。 */
+  var invMeta=[lastInvite&&lastInvite.inviteTime,lastInvite&&lastInvite.invitePlace].filter(Boolean).join(" · ");
+  var invConvNote="";
+  if(ta&&lastInvite&&lastInvite.inviteTime){
+    var invConv=relDayConvert(lastInvite.inviteTime,lastInvite.ts);
+    if(invConv!==lastInvite.inviteTime){
+      invConvNote="卡片上写的时间「"+lastInvite.inviteTime+"」是发出那天说的，换算到现在是「"
+        +invConv+"」，你再提起时按换算后的时间说，不要照抄卡片上的说法，也不要说成是刚才约的。";
+    }
+  }
   if(lastInvite&&lastInvite.status==="pending"){
-    parts.push("[线下邀约] 你刚向"+userNameFor(char)+"发了线下见面邀约「"+(lastInvite.inviteTitle||"线下见面")+"」"
-      +([lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).length
-        ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
-      +"，对方还没回应。不要催，也不要再发一张新的邀约卡，等对方接受或婉拒。");
+    parts.push("[线下邀约] 你"+(ta?sentWhen(lastInvite.ts):"之前")+"向"+userNameFor(char)+"发了线下见面邀约「"+(lastInvite.inviteTitle||"线下见面")+"」"
+      +(invMeta?"（"+invMeta+"）":"")
+      +"，对方还没回应。"+invConvNote+"不要催，也不要再发一张新的邀约卡，等对方接受或婉拒。");
   }else if(lastInvite&&(lastInvite.status==="accepted"||lastInvite.status==="declined")
       &&!msgs.some(function(m){return m.role==="assistant"&&m.ts>(lastInvite.respondedAt||0);})){
-    parts.push("[线下邀约] "+userNameFor(char)+"刚刚"+(lastInvite.status==="accepted"?"接受了":"婉拒了")
+    parts.push("[线下邀约] "+userNameFor(char)+(ta?sentWhen(lastInvite.respondedAt||lastInvite.ts):"")+(lastInvite.status==="accepted"?"接受了":"婉拒了")
       +"你的线下见面邀约「"+(lastInvite.inviteTitle||"线下见面")+"」"
-      +([lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).length
-        ?"（"+[lastInvite.inviteTime,lastInvite.invitePlace].filter(Boolean).join(" · ")+"）":"")
-      +"。在回复里自然地回应这件事：接受了就期待见面、确认细节；婉拒了就按你的性格反应，不要立刻再发新的邀约卡。");
+      +(invMeta?"（"+invMeta+"）":"")
+      +"。"+invConvNote+"在回复里自然地回应这件事：接受了就期待见面、确认细节；婉拒了就按你的性格反应，不要立刻再发新的邀约卡。");
   }else if(meetingContextActive(char)){
     parts.push("[线下见面 · 这一轮要发卡] 你们已经聊到线下见面了（约见面、确认时间地点、或正在赴约/马上到），"
       +"而且「主动线下邀约」开着。这一轮只要你的话里在约"+userNameFor(char)+"见面、确认见面、说来找对方或马上到，"
@@ -22030,6 +22086,9 @@ function buildPrompt(char,history,opts){
     var quotePrefix=m.quote?("[引用了"+(m.quote.role==="me"?(role==="user"?"自己":"对方"):(role==="user"?"你":"自己"))+"之前的消息：「"+m.quote.text+"」]\n"):"";
     if(m.kind==="call_scene") quotePrefix+="[视频通话画面 · 你的镜头] ";
     else if(m.kind==="call_my_scene") quotePrefix+="[视频通话画面 · 对方摄像头] ";
+    /* 时间感知开着时，每条历史消息带上发出时间：不然昨天发的邀约
+       和刚才发的长得一样，卡片上的「明天下午」也没有日期锚点。 */
+    if(cst.timeAware&&m.ts) quotePrefix="["+fmtTime(m.ts)+"] "+quotePrefix;
     if(imgAttach[mi]){
       return {role:role,content:[
         {type:"text",text:quotePrefix+macro(m.text,char)+"\n（"+(m.imageNote?String(m.imageNote).slice(0,300):"这是发来的一张图片，请结合图片内容自然回应")+"；如果你看不到图片，就根据上面的说明回应，不要假装看清了细节。）"},
@@ -22058,6 +22117,7 @@ function buildPrompt(char,history,opts){
     var lastTs=0;
     history.forEach(function(m){if(m.ts&&m.ts>lastTs)lastTs=m.ts;});
     if(lastTs&&Date.now()-lastTs>60*1000) timeLine+="。距上一条消息约 "+fmtGap(Date.now()-lastTs)+"，请自然地感知这段时间，不要生硬报时。";
+    timeLine+="。聊天记录里每条消息前括号里的时间是它发出的时间；消息里说的今天、明天、昨晚、刚才，都是以发出那天为准——隔天再提起时先换算成现在的时间（比如昨天发的消息里说的明天下午，就是今天下午），不要把几天前说的事说成刚才，也不要在回复里写出括号里的时间格式。";
     tailParts.push(timeLine);
   }
   /* 结构化生成（查手机/恋我资产/关系网生成人物等）不带情绪延续，

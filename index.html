@@ -3634,10 +3634,12 @@
   .ws-tabs-anim{animation:wsTabsBack .24s cubic-bezier(.22,.9,.3,1)}
   @keyframes wsTabsBack{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
   @media (prefers-reduced-motion:reduce){.ws-search-anim,.ws-tabs-anim{animation:none}}
-  /* 编辑页：预览/按钮/页签固定在上半区，只有对话（或设置/代码）区域滚动，
-     免得整页一起滚时预览占满屏幕、对话被挤到下面滑不动 */
+  /* 编辑页：只有预览固定在上半区；对话/设置/代码页签跟下面的内容
+     一起滚动，滑页面时页签滑上去让出空间。保存/添加到桌面放在
+     设置页内容的最底部，不再占预览下面那一行 */
   .ws-edit-top{flex:none;padding:4px 18px 0}
-  .ws-edit-top .seg{margin-bottom:6px}
+  #ws-edit-tabs{margin:14px 0 6px}
+  .ws-edit-actions{margin:22px 0 4px}
   .ws-preview.compact.app iframe{height:min(320px,40dvh)}
   .ws-preview.compact.widget .ws-preview-empty{min-height:0}
   .ws-create-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:2px 0 18px}
@@ -58061,23 +58063,26 @@ function renderWorkshopEditor(scrollChat){
     +esc(draft.name||"未命名")+"</div></div>"
     +'<button class="icon-btn" id="ws-edit-export" aria-label="导出作品">'
     +ICONS.exportI+"</button></header>"
-    /* 预览/按钮/页签固定，只让下面的对话（设置/代码）区域滚动 */
+    /* 只有预览固定；页签进滚动区，滑页面时跟内容一起滑上去。
+       保存/添加到桌面只在设置页出现，放在设置内容的最底部 */
     +'<div class="ws-edit-top">'
     +workshopPreviewHTML(draft,true)
-    +'<div class="ws-actions">'
-    +'<button class="btn-ghost" id="ws-edit-save">保存</button>'
-    +(draft.kind==="app"&&onDesk
-      ?'<button class="btn-primary" id="ws-edit-open">打开应用</button>'
-      :'<button class="btn-primary" id="ws-edit-desk">添加到桌面</button>')
     +"</div>"
-    +'<div class="seg" id="ws-edit-tabs" style="margin-top:14px">'
+    +'<div class="ws-scroll" id="ws-edit-scroll">'
+    +'<div class="seg" id="ws-edit-tabs">'
     +[["chat","对话"],["settings","设置"],["code","代码"]].map(function(t){
       return '<button data-ws-edit-tab="'+t[0]+'"'
         +(tab===t[0]?' class="on"':"")+">"+t[1]+"</button>";
     }).join("")+"</div>"
-    +"</div>"
-    +'<div class="ws-scroll" id="ws-edit-scroll">'
     +'<div id="ws-edit-body">'+tabBody+"</div>"
+    +(tab==="settings"
+      ?'<div class="ws-actions ws-edit-actions">'
+        +'<button class="btn-ghost" id="ws-edit-save">保存</button>'
+        +(draft.kind==="app"&&onDesk
+          ?'<button class="btn-primary" id="ws-edit-open">打开应用</button>'
+          :'<button class="btn-primary" id="ws-edit-desk">添加到桌面</button>')
+        +"</div>"
+      :"")
     +"</div>"
     +(tab==="chat"
       ?'<div class="ws-composer">'
@@ -58120,11 +58125,17 @@ function renderWorkshopEditor(scrollChat){
     var pkg=workshopSaveDraft();
     if(pkg) workshopExportModal(pkg);
   });
-  $("#ws-edit-save",screen).addEventListener("click",function(){
+  /* 保存按钮只在设置页底部，对话/代码页没有，绑定前先判空；
+     保存后重渲染留在原来的滚动位置，不跳回设置页顶部 */
+  var saveBtn=$("#ws-edit-save",screen);
+  if(saveBtn) saveBtn.addEventListener("click",function(){
+    var sc=$("#ws-edit-scroll",screen),y=sc?sc.scrollTop:0;
     var pkg=workshopSaveDraft();
     if(pkg){
       toast("已保存「"+pkg.name+"」");
       renderWorkshopEditor(false);
+      var sc2=$("#ws-edit-scroll",screen);
+      if(sc2) sc2.scrollTop=y;
     }
   });
   var deskBtn=$("#ws-edit-desk",screen);

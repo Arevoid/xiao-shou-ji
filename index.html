@@ -5201,7 +5201,7 @@
     background:rgba(10,12,11,.72);color:#fff;border:1px solid rgba(255,255,255,.28);
     border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:600}
   .now-latest-chip:active{transform:scale(.96)}
-  /* 控制区：开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮 */
+  /* 控制区：开始观察 / 切换机位 / 实时观察 / 生图，一排小按钮 */
   .now-controls{display:flex;gap:6px;margin:12px 0 0;align-items:stretch}
   .now-controls>button{min-height:38px;border-radius:999px;font-size:12.5px;
     font-weight:600;display:flex;align-items:center;justify-content:center;
@@ -14922,6 +14922,11 @@ function inferImageAspect(prompt,opts){
   return best||normalizeImageAspect(opts.defaultAspect)||"3:2";
 }
 function resolveImageApiSize(prompt,opts,isNovelAi){
+  /* 调用方可以指定一个更小的尺寸（此刻监控帧就这么干：窗口就那么大，
+     小一号生成快得多，清晰度也够）。指定了就压过设置里的默认尺寸；
+     接口若不认这个尺寸，generateAiImage 会退回默认尺寸重试一次。 */
+  if(opts&&opts.sizeOverride)
+    return {size:String(opts.sizeOverride),aspect:"",auto:false,override:true};
   var cfg=ensureImageApi();
   var configured=isNovelAi?(cfg.novelai.size||"832x1216"):(cfg.size||"1024x1024");
   if(configured!=="auto")
@@ -14933,7 +14938,8 @@ function resolveImageApiSize(prompt,opts,isNovelAi){
 }
 function imageSizeUsageNote(resolved){
   return "尺寸 "+resolved.size
-    +(resolved.auto?" · 不固定（"+resolved.aspect+"）":"");
+    +(resolved.auto?" · 不固定（"+resolved.aspect+"）":"")
+    +(resolved.override?" · 小尺寸":"");
 }
 /* NovelAI 返回 zip（里面是 PNG），浏览器端自己解：读中央目录找图片条目，
    deflate 用 DecompressionStream 解压。接口若直接回 PNG/JPEG 也认。 */
@@ -15192,6 +15198,18 @@ function generateAiImage(prompt,usageSource,opts){
     });
   }
   return request(true).catch(function(err){
+    if(resolvedSize.override&&err
+      &&/size|dimension|resolution|尺寸/i
+        .test(err.detail||err.message||"")){
+      /* 这个接口不认调用方指定的小尺寸：退回设置里的默认尺寸再试一次，
+         慢一点也比生不出图强 */
+      var retryOpts={};
+      Object.keys(opts||{}).forEach(function(k){
+        if(k!=="sizeOverride") retryOpts[k]=opts[k];
+      });
+      resolvedSize=resolveImageApiSize(prompt,retryOpts,false);
+      imgRetried=true; return request(true);
+    }
     if(refBlobs.length&&err&&/image\[\]|unexpected[^.]*image|unknown parameter/i
       .test(err.detail||err.message||"")){
       /* 个别中转只认 image 字段名（不带 []），换个字段名再试一次 */
@@ -61440,7 +61458,12 @@ function renderPeekApp(){
    隐秘观察：打开就是上次看的那位角色的监控窗——REC 红点、机位名、
    走秒的时间戳。画面按人设/世界书/作息/最近发生的事生成他此刻
    不在用户面前的样子：配了生图 API 就生成监控静帧，没配就用文字
-   画面。刷新画面是时间往前推进，切换位置是换一个机位看他；
+   画面。地点由他当下的生活节奏决定：按现在的时间、作息、今天的
+   安排和距上一条画面的间隔定他本来应该在哪，不随机抽地点。刷新
+   画面是时间往前推进（间隔短就还待在同一处，间隔够长才按作息
+   自然换地方），切换机位只换角度看同一个场景、绝不移动他——
+   一直点切换机位也只是同一场景的多个角度，不会瞬移。监控帧
+   生图固定用小尺寸 1024×576，生成快一些；
    实时观察是用户自己打开的开关（默认关），开着时每分钟自动刷新，
    离开应用就停，绝不偷偷调用 API。生图开关默认开：开着时监控窗
    只显示图片，文字描述只在下面的时间线记录里，监控下面不再单独
@@ -61798,6 +61821,28 @@ function nowMaybeLive(){
   if(age>=NOW_LIVE_GAP&&!nowUI.busy) nowGenerate(char,"refresh",{live:true});
   else nowArmLive(NOW_LIVE_GAP-Math.max(0,age));
 }
+/* ---- 位置锚点：他在哪由生活节奏和真实流逝的时间决定，不由按钮决定。
+   距上一条画面不到一小时算「还待在原处」：切换机位只换角度，
+   刷新也只在同一处里往下进展；间隔够长、或已经在同一处待了
+   三个小时以上，才允许按作息/安排自然换地方。anchorMins 是他
+   连续待在上一条那个地点的时长（往回数 place 相同的记录），
+   免得一直点刷新把「原处」无限续期、一天都出不了门。 ---- */
+function nowContinuity(box){
+  var records=(box&&box.records)||[];
+  var last=records[0]||null;
+  if(!last) return {last:null,mins:0,anchorMins:0,recent:false};
+  var mins=Math.max(0,Math.round((Date.now()-last.ts)/60000));
+  var anchorTs=last.ts;
+  if(last.place){
+    for(var i=1;i<records.length;i++){
+      if(records[i].place!==last.place) break;
+      anchorTs=records[i].ts;
+    }
+  }
+  var anchorMins=Math.max(mins,
+    Math.round((Date.now()-anchorTs)/60000));
+  return {last:last,mins:mins,anchorMins:anchorMins,recent:mins<60};
+}
 /* ---- 生成指令：第三人称观察，只写监控画面里看得见的。
    刻意避开会触发其他应用认知块的词（查手机/日记/动态之类），
    免得把他的私生活整块拉进这次生成。 ---- */
@@ -61811,11 +61856,19 @@ function nowInstruction(char,mode,box){
     +"你在哪、在做什么、是什么状态。\n";
   var ctx=[];
   var records=(box&&box.records)||[];
+  var cont=nowContinuity(box);
   if(records.length){
     ctx.push("刚才已经看到的画面（从新到旧）：\n"+records.slice(0,3).map(function(r){
       return "- "+fmtTime(r.ts)+" 在「"+(r.place||"某处")+"」"
         +(r.cam?"（机位："+r.cam+"）":"")+"："+clipText(r.action||r.scene||"",70);
     }).join("\n"));
+    if(cont.last&&cont.last.place){
+      ctx.push(cont.recent
+        ?"上一条画面距现在约"+cont.mins+"分钟，从约"+cont.anchorMins
+          +"分钟前到现在，看到的都是他在「"+cont.last.place+"」。"
+        :"上一条画面距现在约"+cont.mins+"分钟，当时他在「"
+          +cont.last.place+"」，中间这段时间没人看着他。");
+    }
   }
   /* 他自己排的今日安排（查手机里生成过的日程）是他此刻在哪的依据 */
   var phone=(typeof peekPhone==="function")?peekPhone(char.id,false):null;
@@ -61827,7 +61880,8 @@ function nowInstruction(char,mode,box){
       ctx.push("你今天自己排的安排："+items.map(function(x){
         return (x.time?x.time+" ":"")+x.title+(x.place?"（"+x.place+"）":"");
       }).join("；")+"。此刻该在哪、该在做什么，和这份安排对得上；"
-        +"安排之外的空档就按你的作息和习惯过。");
+        +"安排之外的空档就按你的作息和习惯过。地点先按这份安排和现在"
+        +"的时间定，不要为了画面新鲜感临时换一个地方。");
     }
   }
   var chat=S.chats[char.id]||[];
@@ -61839,20 +61893,54 @@ function nowInstruction(char,mode,box){
       :"你上次和"+me+"说话是约"+fmtGap(gap)+"前，之后你一直在过自己的生活。");
   }
   var modeText;
-  if(mode==="move"&&records.length){
-    modeText="这次是切换位置：换一个机位看你。可以是同一空间的另一个角度"
-      +"（门口、窗边、俯角、走廊那头），看清刚才那个角度看不清的细节；"
-      +"也可以是你刚好起身移动到了相邻的空间（去倒水、去阳台、走到楼下）。"
-      +"时间只往前走一两分钟，你做的事和刚才连得上，不要突然跳到完全无关的场面。";
+  var lastPlace=(cont.last&&cont.last.place)||"刚才那一处";
+  if(mode==="move"&&records.length&&cont.recent){
+    /* 切换机位绝不移动他：同一场景换个角度，连点也只是多个角度 */
+    modeText="这次是切换机位，不是切换位置：时间只往前走一两分钟，"
+      +"你还在「"+lastPlace+"」做刚才那件事，位置、姿势的大方向和手里"
+      +"在做的事都不许变——不许起身去别处，不许换房间，更不许出现在"
+      +"另一个地方。唯一变的是机位：换一个角度看同一个场景（门口、"
+      +"窗边、俯角、侧面、走廊那头望进去），把刚才那个角度看不清的"
+      +"细节看清。就算连续多次切换机位，也只是同一场景的多个角度，"
+      +"你不会因为被切换就移动。"
+      +(cont.last&&cont.last.place
+        ?"place 必须原样填「"+cont.last.place+"」，":"")
+      +"cam 换成新角度的机位名，不要和上一条机位相同。";
+  }else if(mode==="move"&&records.length){
+    modeText="这次是切换机位：距上一条画面已经约"+cont.mins+"分钟，"
+      +"先按现在的时间、你的作息和今天的安排，定下你此刻本来应该在"
+      +"的那个地方——可能还是「"+lastPlace+"」，也可能已经按生活节奏"
+      +"去了别处，但只能是你日常会去、且这段时间足够走到的地方——"
+      +"然后从一个机位角度看你。切换机位本身不移动你：不要为了换机位"
+      +"把你挪到另一个地方，也不要随机挑一个新地点。";
+  }else if(records.length&&cont.recent&&cont.anchorMins<180){
+    modeText="这次是刷新画面：距上一条画面约"+cont.mins+"分钟，"
+      +"时间只往前走了这么一点，你还待在「"+lastPlace+"」这一处"
+      +"（同一个家里、宿舍、单位或店里），不许离开去另一个地方，"
+      +"也不许突然出现在别处。接着往下看：可以是同一件事有了进展、"
+      +"换了姿势或状态、在同一处里走动（比如从书桌走到床边、去厨房"
+      +"倒水再回来）。place 写这一处即可，可以带上现在所在的小位置，"
+      +"但大地点必须和上一条是同一个。不要原地不动把上一条复读一遍。";
+  }else if(records.length&&cont.recent){
+    modeText="这次是刷新画面：距上一条画面约"+cont.mins+"分钟，"
+      +"从约"+cont.anchorMins+"分钟前到现在你一直待在「"+lastPlace+"」。"
+      +"按你的作息和今天的安排判断你这会儿该不该动身：多数时候还是"
+      +"待在原处把事情往下做；只有到了该出门、该去下一处的时候，"
+      +"才写你动身或已经到了日常会去的下一处。不要无缘无故换到一个"
+      +"新地方，也不要原地不动把上一条复读一遍。";
   }else if(records.length){
-    var mins=Math.max(1,Math.round((Date.now()-records[0].ts)/60000));
-    modeText="这次是刷新画面：距上一条画面约"+mins+"分钟。接着往下看："
-      +"可以是同一件事有了进展、换了姿势或状态、起身去做下一件事、"
-      +"或者已经移动到了别处——按真实生活的节奏来，不要每次都换地点，"
-      +"也不要原地不动把上一条复读一遍。";
+    modeText="这次是刷新画面：距上一条画面已经约"+cont.mins+"分钟。"
+      +"先按现在的时间、你的作息、今天的安排和最近聊到的事，定下你"
+      +"此刻本来应该在哪：该在家就在家、该在单位或学校就在单位或学校。"
+      +"和上一条比如果换了地方，必须是这段时间里按生活节奏自然走过去"
+      +"的（下班回家、去上课、回宿舍这类），路程要对得上间隔的时间；"
+      +"不要随机挑一个新地点，也不要为了画面新鲜感把你挪走。如果按"
+      +"作息你这会儿本来就还待在「"+lastPlace+"」，就继续写那里，"
+      +"事情往下进展，不要把上一条复读一遍。";
   }else{
     modeText="这是第一次看到你此刻的样子：按现在这个时间、你的作息、住处、"
-      +"身份和最近发生的事，定下你现在在哪、在做什么。";
+      +"身份和最近发生的事，定下你现在在哪、在做什么。这个点你按作息"
+      +"和安排本来应该在哪，就写哪，不要随机挑一个地方。";
   }
   var rules="写法：\n"
     +"0. 这一次不是聊天：不要以第一人称说话，不要回应任何人，"
@@ -61879,6 +61967,10 @@ function nowInstruction(char,mode,box){
     +"光线只说灯开没开、天亮没亮这种能直接看出来的，不展开描写。\n"
     +"6. 画面里出现的人只能是你生活中真实存在的人（家人、朋友、同事等，"
     +"以人设、世界书和关系网名单为准），不要凭空编一个陌生人来陪你。\n"
+    +"7. 地点不是每次随机抽的：由现在的时间、你的作息、今天的安排和"
+    +"最近明确说过的话共同决定。你日常活动的就是住处、单位或学校和"
+    +"常去的那几个地方；没有安排或聊天依据时，不要临时编一个新地点"
+    +"把你放过去，也不要因为想让画面不一样就换地方。\n"
     +"只输出一个 JSON 对象：{\"place\":\"地点，简短，如 宿舍书桌前/账房/楼下便利店门口\","
     +"\"cam\":\"机位名，现代世界写成 CAM 01 · 客厅 这样，古代或异世界只写位置如 账房梁上\","
     +"\"action\":\"一句话摘要你此刻在做什么，15 到 40 字，第三人称"
@@ -61892,7 +61984,7 @@ function nowInstruction(char,mode,box){
     +"muted colors, no text, no watermark\"}）";
   return head+(ctx.length?ctx.join("\n")+"\n":"")+modeText+"\n"+rules;
 }
-function nowApplyGenerated(char,box,obj){
+function nowApplyGenerated(char,box,obj,mode){
   if(!obj||typeof obj!=="object"||Array.isArray(obj)) return null;
   var action=String(obj.action||"").trim().slice(0,120);
   var scene=String(obj.scene||"").trim().slice(0,900);
@@ -61904,6 +61996,11 @@ function nowApplyGenerated(char,box,obj){
     action:action,scene:scene,
     image:"",imagePrompt:String(obj.imagePrompt||"").trim().slice(0,900)
   };
+  /* 硬约束：刚看过他（不到一小时）又切换机位，地点直接沿用上一条，
+     模型就算写飘了，监控窗和时间线也不会显示他瞬移到了别处 */
+  var cont=nowContinuity(box);
+  if(mode==="move"&&cont.recent&&cont.last&&cont.last.place)
+    record.place=cont.last.place;
   box.records.unshift(record);
   if(box.records.length>150) box.records=box.records.slice(0,150);
   return record;
@@ -61985,7 +62082,10 @@ function nowGenImage(char,record,quiet){
       +", security camera footage still, high angle wide shot, "
       +"slightly grainy, muted colors, candid, no text, no watermark",
       "此刻 · "+displayName(char)+" 监控画面",
-      {aspectHint:"16:9",defaultAspect:"16:9",refs:refs});
+      /* 监控窗就手机那么宽，固定小尺寸 1024×576 生成快得多，
+         清晰度也够；接口不认这个尺寸时会自动退回默认尺寸重试 */
+      {aspectHint:"16:9",defaultAspect:"16:9",sizeOverride:"1024x576",
+        refs:refs});
   }catch(err){ task=Promise.reject(err); }
   return task.then(function(src){
       if(!rawSafeImgSrc(src))
@@ -62050,7 +62150,7 @@ function nowGenerate(char,mode,opts){
     return callChatAPI(messages,{stream:false,api:effectiveApi(char),
       preset:built.preset,temperature:0.9,maxTokens:1600,
       maxTokensFloor:true,
-      usageSource:"此刻 · "+displayName(char)+(mode==="move"?" 切换位置":" 刷新画面")
+      usageSource:"此刻 · "+displayName(char)+(mode==="move"?" 切换机位":" 刷新画面")
     }).then(function(text){
       var obj=(typeof pkParseJson==="function")?pkParseJson(text):null;
       if(Array.isArray(obj)){
@@ -62059,7 +62159,7 @@ function nowGenerate(char,mode,opts){
         })[0];
         if(hit) obj=hit;
       }
-      var record=nowApplyGenerated(char,box,obj);
+      var record=nowApplyGenerated(char,box,obj,mode);
       if(record) return record;
       if(!isRetry){
         return attempt(messages.concat([
@@ -62318,13 +62418,13 @@ function renderNowWatch(char){
   var busy=nowUI.busy===char.id;
   var viewing=nowViewingRecord(box);
   var imageOn=nowImageOn();
-  /* 开始观察 / 切换位置 / 实时观察 / 生图，一排小按钮。
+  /* 开始观察 / 切换机位 / 实时观察 / 生图，一排小按钮。
      生成中时刷新按钮不换字、不变灰，状态看监控画面本身的抽动动效。 */
   var controls='<div class="now-controls">'
     +'<button class="now-refresh" id="now-refresh"'+(busy?" disabled":"")+'>'
     +(box.records.length?"刷新画面":"开始观察")+'</button>'
     +'<button class="now-move" id="now-move"'
-    +(busy||!box.records.length?" disabled":"")+'>切换位置</button>'
+    +(busy||!box.records.length?" disabled":"")+'>切换机位</button>'
     +'<button class="now-toggle live'+(box.live?" on":"")+'" '
     +'id="now-live-switch" role="switch" '
     +'aria-checked="'+(box.live?"true":"false")+'" aria-label="实时观察">'

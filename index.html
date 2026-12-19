@@ -1527,9 +1527,12 @@
   .sticker-panel-chip:active{transform:scale(.96)}
   .sticker-suggest{flex:none;margin:0 14px 8px;background:var(--card);border-radius:22px;
     padding:10px 12px 6px;box-shadow:var(--card-shadow)}
-  .sticker-suggest-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  /* 联想只显示一行，多了左右滑 */
+  .sticker-suggest-grid{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
+    overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .sticker-suggest-grid::-webkit-scrollbar{display:none}
   .sticker-suggest-item{display:flex;flex-direction:column;align-items:center;gap:3px;
-    padding:5px 2px 4px;border-radius:14px;min-width:0}
+    padding:5px 2px 4px;border-radius:14px;min-width:0;flex:0 0 62px}
   .sticker-suggest-item:active{background:var(--card2)}
   .sticker-suggest-item img{width:52px;height:52px;max-width:100%;object-fit:contain;border-radius:10px;display:block}
   .sticker-suggest-item span{font-size:11px;color:var(--ink2);max-width:100%;
@@ -4789,6 +4792,238 @@
      隐秘观察：深色监控窗（REC 红点、机位、走秒时间戳、扫描线），
      有生图 API 时画面是生成的监控静帧，没有就用文字画面；
      下面是按天筛选的观察记录。记录只存在本应用，不进角色记忆。 */
+  /* ================= 饭的店 app =================
+     购物 + 外卖，仿真实平台：分类、商品/商家、购物车、结算、订单、
+     物流/配送进度。品牌色暖橙红，其余跟随 Muse 风格变量。 */
+  /* 饭的店桌面图标不做品牌色，跟其他应用一样白底黑图标（默认 tile） */
+  .pk-app .tile.bank-tile{background:linear-gradient(145deg,#3a7bd5,#1d4fa0);color:#fff}
+  .shopapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+  .shop-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:2px 18px 26px;scrollbar-width:none;min-height:0;min-width:0;width:100%;max-width:100%;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .shop-scroll::-webkit-scrollbar{display:none}
+  .shop-search{display:flex;align-items:center;gap:8px;background:var(--card);
+    border:1px solid var(--btn-border);border-radius:999px;padding:0 16px;height:44px;
+    box-shadow:var(--card-shadow);margin:2px 0 14px}
+  .shop-search svg{width:18px;height:18px;color:var(--ink3);flex:none}
+  .shop-search input{flex:1;min-width:0;border:none;background:none;outline:none;font-size:15px;color:var(--ink)}
+  /* 分类单行横滑：品类再多也只占一行，左右滑着选，选中项自动滑进视野 */
+  .shop-cats{position:relative;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    margin:0 -18px 14px;padding:1px 18px 3px;scrollbar-width:none;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  .shop-cats::-webkit-scrollbar{display:none}
+  .shop-cat{flex:none;padding:7px 15px;border-radius:999px;background:var(--card);
+    border:1px solid var(--btn-border);font-size:13.5px;color:var(--ink2);white-space:nowrap}
+  .shop-cat.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+  .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .shop-prod{background:var(--card);border-radius:20px;box-shadow:var(--card-shadow);
+    overflow:hidden;text-align:left;display:block;width:100%}
+  .shop-prod-tile{height:104px;display:flex;align-items:center;justify-content:center;
+    font-size:40px;font-weight:700;color:rgba(60,40,30,.55)}
+  .shop-prod-body{padding:11px 13px 13px}
+  .shop-prod-name{font-size:14.5px;font-weight:600;line-height:1.35;color:var(--ink);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .shop-prod-sub{font-size:12px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-price{color:#e6452a;font-weight:700;font-variant-numeric:tabular-nums}
+  .shop-price .yuan{font-size:12px;font-weight:600}
+  .shop-prod-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+  .shop-add{width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#ff8a5c,#f04e36);
+    color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  .shop-add svg{width:16px;height:16px}
+  .shop-src{font-size:11px;color:var(--ink3)}
+  .shop-tabs{flex:none;display:flex;background:var(--tabbar);border-top:1px solid var(--line);
+    padding:6px 10px calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  html.kb-open .shop-tabs{display:none}
+  .shop-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:11.5px;color:var(--ink3);padding:4px 0 2px;position:relative}
+  .shop-tab svg{width:23px;height:23px}
+  .shop-tab.on{color:#e6452a;font-weight:600}
+  .shop-tab .dot-badge{position:absolute;top:0;right:calc(50% - 22px)}
+  /* 我的：顶部头像/名称/会员徽章（不显示余额与亲属卡），下面是
+     快捷入口（快递/收藏/关注店铺/足迹）与订单状态入口，仿真实平台 */
+  .shop-profile{display:flex;align-items:center;gap:11px;padding:6px 2px 16px}
+  .shop-profile-ava{flex:none;border-radius:50%;display:block}
+  .shop-profile-ava:active{opacity:.75}
+  .shop-profile .avatar{width:48px;height:48px;border-radius:50%;font-size:19px;
+    border:2px solid #f08a5d;box-shadow:var(--card-shadow)}
+  .shop-profile-main{flex:1;min-width:0}
+  .shop-profile-name{display:flex;align-items:center;gap:8px;min-width:0;
+    font-size:20px;font-weight:700;color:var(--ink);line-height:1.3}
+  .shop-profile-name .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-member{display:inline-flex;align-items:center;gap:5px;flex:none;
+    padding:3px 9px;border-radius:7px;font-size:12px;font-weight:600;line-height:1.5}
+  .shop-member svg{width:13px;height:13px;flex:none}
+  .shop-member.silver{background:#e7edf6;color:#56739e}
+  .shop-member.gold{background:#f6ead0;color:#8f6a1c}
+  .shop-member.platinum{background:#45403a;color:#f3e9d7}
+  .shop-member.diamond{background:#e2effa;color:#2f6da3}
+  .shop-mine-card{background:var(--card);border-radius:22px;box-shadow:var(--card-shadow);
+    padding:16px 10px 12px;margin-bottom:12px}
+  .shop-mine-head{display:flex;align-items:baseline;justify-content:space-between;
+    padding:0 8px 6px}
+  .shop-mine-head .t{font-size:16.5px;font-weight:700;color:var(--ink)}
+  .shop-mine-head .all{font-size:13px;color:var(--ink3);display:flex;align-items:center;gap:2px}
+  .shop-mine-head .all svg{width:14px;height:14px}
+  .shop-mine-grid{display:flex}
+  .shop-mine-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;
+    gap:7px;padding:10px 0 6px;font-size:12px;color:var(--ink);position:relative;
+    white-space:nowrap}
+  .shop-mine-item svg{width:26px;height:26px;color:var(--ink)}
+  .shop-mine-item .dot-badge{position:absolute;top:2px;right:calc(50% - 24px)}
+  .shop-mine-item:active{opacity:.6}
+  .shop-upnew{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .shop-upnew button{min-height:52px;border-radius:18px;background:var(--card);
+    box-shadow:var(--card-shadow);font-size:14.5px;font-weight:600;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px}
+  .shop-upnew button svg{width:18px;height:18px;color:#e6452a;flex:none}
+  .shop-upnew button[disabled]{opacity:.55}
+  .shop-fav-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;
+    border-radius:999px;background:var(--card);box-shadow:var(--card-shadow);
+    font-size:13.5px;font-weight:600;color:var(--ink2)}
+  .shop-fav-btn svg{width:17px;height:17px}
+  .shop-fav-btn.on{color:#e6452a}
+  .shop-fav-btn.on svg{fill:#e6452a}
+  .shop-stars{display:flex;gap:6px}
+  .shop-star{font-size:30px;line-height:1;color:var(--dashed);padding:2px}
+  .shop-star.on{color:#f59e0b}
+  /* 消息：客服/店家会话列表与聊天 */
+  .shop-cs-thread{display:flex;gap:12px;align-items:center;background:var(--card);
+    border-radius:20px;box-shadow:var(--card-shadow);padding:14px 16px;width:100%;
+    text-align:left;margin-bottom:11px;position:relative}
+  .shop-cs-ava{width:48px;height:48px;border-radius:16px;flex:none;display:flex;
+    align-items:center;justify-content:center;font-size:20px;font-weight:700;
+    color:rgba(60,40,30,.55)}
+  .shop-cs-ava svg{width:24px;height:24px;color:#e6452a}
+  .shop-cs-main{flex:1;min-width:0}
+  .shop-cs-name{font-size:15.5px;font-weight:700;color:var(--ink);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .shop-cs-last{font-size:13px;color:var(--ink3);margin-top:3px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .shop-cs-time{font-size:11.5px;color:var(--ink3);flex:none;align-self:flex-start;
+    padding-top:3px}
+  .shop-cs-thread .dot-badge{position:absolute;top:12px;left:52px}
+  .shop-cs-msgs{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+  .shop-cs-row{display:flex;gap:9px;align-items:flex-end;max-width:100%}
+  .shop-cs-row.me{flex-direction:row-reverse}
+  .shop-cs-bubble{max-width:76%;padding:11px 15px;border-radius:20px;font-size:15px;
+    line-height:1.6;color:var(--ink);background:var(--card);box-shadow:var(--card-shadow);
+    white-space:pre-wrap;word-break:break-word;border-bottom-left-radius:7px}
+  .shop-cs-row.me .shop-cs-bubble{background:var(--accent);color:var(--on-accent);
+    border-bottom-left-radius:20px;border-bottom-right-radius:7px}
+  .shop-cs-typing{font-size:13px;color:var(--ink3);padding:2px 4px}
+  .shop-coupon-card{width:248px;max-width:82%;border-radius:18px;padding:14px 16px;
+    color:#fff;background:linear-gradient(145deg,#ff8a5c,#f04e36);
+    box-shadow:var(--card-shadow);text-align:left}
+  .shop-coupon-card .cp-amt{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+  .shop-coupon-card .cp-sub{font-size:12.5px;opacity:.92;margin-top:3px;line-height:1.55}
+  .shop-cs-quick{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 12px}
+  .shop-cs-quick button{padding:7px 14px;border-radius:999px;background:var(--card);
+    border:1px solid var(--btn-border);font-size:13px;color:var(--ink2)}
+  .shop-cs-inputbar{flex:none;display:flex;gap:10px;align-items:center;
+    padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .shop-cs-inputbar input{flex:1;min-width:0;height:46px;border-radius:999px;
+    border:1px solid var(--btn-border);background:var(--card);padding:0 18px;
+    font-size:15px;color:var(--ink);outline:none;box-shadow:var(--card-shadow)}
+  .shop-cs-send{width:46px;height:46px;border-radius:50%;flex:none;color:#fff;
+    background:linear-gradient(145deg,#ff8a5c,#f04e36);display:flex;
+    align-items:center;justify-content:center}
+  .shop-cs-send svg{width:20px;height:20px}
+  .shop-cs-send[disabled]{opacity:.45}
+  .shop-order-chips{position:relative;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    margin:0 -18px 14px;padding:1px 18px 3px;scrollbar-width:none;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+  .shop-order-chips::-webkit-scrollbar{display:none}
+  .shop-cartbar{flex:none;margin:0 14px 10px;background:var(--accent);color:var(--on-accent);
+    border-radius:999px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;
+    box-shadow:0 10px 26px rgba(0,0,0,.18)}
+  .shop-cartbar .cb-main{flex:1;min-width:0;text-align:left}
+  .shop-cartbar .cb-total{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+  .shop-cartbar .cb-sub{font-size:11.5px;opacity:.72}
+  .shop-cartbar .cb-go{background:linear-gradient(145deg,#ff8a5c,#f04e36);color:#fff;
+    border-radius:999px;padding:11px 22px;font-size:15px;font-weight:700;flex:none}
+  .shop-foodshop{display:flex;gap:13px;background:var(--card);border-radius:20px;
+    box-shadow:var(--card-shadow);padding:14px;width:100%;text-align:left;margin-bottom:12px}
+  .shop-food-tile{width:64px;height:64px;border-radius:16px;flex:none;display:flex;
+    align-items:center;justify-content:center;font-size:27px;font-weight:700;color:rgba(60,40,30,.55)}
+  .shop-food-main{flex:1;min-width:0}
+  .shop-food-name{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-food-meta{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.55}
+  .shop-food-meta .star{color:#f59e0b;font-weight:700}
+  .shop-dish{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+  .shop-dish:last-child{border-bottom:none}
+  .shop-dish-tile{width:56px;height:56px;border-radius:14px;flex:none;display:flex;
+    align-items:center;justify-content:center;font-size:23px;font-weight:700;color:rgba(60,40,30,.55)}
+  .shop-stepper{display:flex;align-items:center;gap:10px;flex:none}
+  .shop-step{width:27px;height:27px;border-radius:50%;border:1.5px solid var(--btn-border);
+    color:var(--ink2);display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+  .shop-step.plus{background:linear-gradient(145deg,#ff8a5c,#f04e36);border-color:transparent;color:#fff}
+  .shop-qty{min-width:18px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .shop-card{background:var(--card);border-radius:20px;box-shadow:var(--card-shadow);
+    padding:16px;margin-bottom:12px}
+  .shop-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .shop-row:last-child{border-bottom:none}
+  .shop-seg{display:flex;background:var(--card2);border-radius:999px;padding:3px;margin-bottom:14px}
+  .shop-seg button{flex:1;padding:8px 0;border-radius:999px;font-size:14px;color:var(--ink2)}
+  .shop-seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--card-shadow)}
+  .shop-payopt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}
+  .shop-payopt:last-child{border-bottom:none}
+  .shop-radio{width:21px;height:21px;border-radius:50%;border:2px solid var(--dashed);flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .shop-payopt.on .shop-radio{border-color:#f04e36}
+  .shop-payopt.on .shop-radio::after{content:"";width:11px;height:11px;border-radius:50%;background:#f04e36}
+  /* 朋友代付：选中后展开好友名单，点谁就把付款卡片发给谁 */
+  .shop-proxy-pick{margin:2px 0 6px 32px;border-top:1px solid var(--line)}
+  .shop-proxy-pick .shop-payopt{padding:10px 0}
+  .shop-proxy-pick .avatar{width:40px;height:40px;border-radius:14px;font-size:16px}
+  .shop-order-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .shop-order-status{margin-left:auto;font-size:13px;font-weight:700;color:#e6452a;flex:none}
+  .shop-order-status.done{color:var(--ink3)}
+  .shop-timeline{margin:6px 0 2px;padding-left:8px}
+  .shop-tl-item{display:flex;gap:13px;position:relative;padding-bottom:20px}
+  .shop-tl-item:last-child{padding-bottom:2px}
+  .shop-tl-item::before{content:"";position:absolute;left:5px;top:16px;bottom:0;width:2px;background:var(--line)}
+  .shop-tl-item:last-child::before{display:none}
+  .shop-tl-dot{width:12px;height:12px;border-radius:50%;background:var(--card2);
+    border:2px solid var(--dashed);flex:none;margin-top:3px;position:relative;z-index:1}
+  .shop-tl-item.done .shop-tl-dot{background:#f04e36;border-color:#f04e36}
+  .shop-tl-item.done::before{background:#ffb59f}
+  .shop-tl-title{font-size:14.5px;font-weight:600;color:var(--ink3)}
+  .shop-tl-item.done .shop-tl-title{color:var(--ink)}
+  .shop-tl-sub{font-size:12.5px;color:var(--ink3);margin-top:2px;line-height:1.5}
+  .shop-eta{font-size:13px;color:var(--ink2)}
+  .shop-eta b{color:#e6452a;font-variant-numeric:tabular-nums}
+  .bank-card-visual{border-radius:24px;padding:22px;color:#fff;margin:4px 0 16px;
+    background:linear-gradient(140deg,#3a7bd5,#1d4fa0 60%,#173a75);
+    box-shadow:0 14px 32px rgba(29,79,160,.32)}
+  .bank-card-visual .bc-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.9}
+  .bank-card-visual .bc-balance{font-size:36px;font-weight:700;margin-top:14px;font-variant-numeric:tabular-nums}
+  .bank-card-visual .bc-no{font-size:14px;letter-spacing:.14em;margin-top:14px;opacity:.92;font-variant-numeric:tabular-nums}
+  .bank-card-visual .bc-name{font-size:13px;margin-top:6px;opacity:.85}
+  /* 亲属卡面跟钱包余额卡同色（黑卡），不用橙色 */
+  .family-card-visual{border-radius:24px;padding:20px;color:var(--on-accent);margin:4px 0 14px;
+    background:var(--accent);box-shadow:var(--card-shadow)}
+  .family-card-visual .fc-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.92}
+  .family-card-visual .fc-title{font-size:21px;font-weight:700;margin-top:12px}
+  .family-card-visual .fc-sub{font-size:13px;margin-top:6px;opacity:.9;line-height:1.6}
+  button.family-card-visual{display:block;width:100%;text-align:left;font:inherit}
+  /* 聊天里的亲属卡 / 订单卡 */
+  .family-msg-card{width:248px;max-width:100%;border-radius:20px;padding:16px 17px;text-align:left;
+    color:var(--on-accent);background:var(--accent);box-shadow:var(--card-shadow)}
+  .family-msg-card .mc-top{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;opacity:.95}
+  .family-msg-card .mc-top svg{width:19px;height:19px}
+  .family-msg-card .mc-title{font-size:19px;font-weight:700;line-height:1.4;margin-top:10px;word-break:break-word}
+  .family-msg-card .mc-note{font-size:13px;opacity:.92;margin-top:5px;word-break:break-word}
+  .family-msg-card .mc-status{font-size:12px;opacity:.88;margin-top:11px;padding-top:9px;
+    border-top:1px solid color-mix(in srgb,currentColor 32%,transparent)}
+  .shop-msg-card{width:258px;max-width:100%;background:var(--card);border-radius:20px;
+    box-shadow:var(--card-shadow);padding:15px 16px;text-align:left;display:block}
+  .shop-msg-card .sm-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#e6452a}
+  .shop-msg-card .sm-head svg{width:18px;height:18px}
+  .shop-msg-card .sm-items{font-size:14.5px;font-weight:600;color:var(--ink);margin-top:9px;line-height:1.5;word-break:break-word}
+  .shop-msg-card .sm-sub{font-size:12.5px;color:var(--ink2);margin-top:4px;line-height:1.55}
+  .shop-msg-card .sm-foot{display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--ink3);margin-top:11px;padding-top:9px;border-top:1px solid var(--line)}
+  .shop-msg-card .sm-status{color:#e6452a;font-weight:700}
   .app-icon .tile.now-tile{background:#101014;color:#fff}
   .app-icon .tile.now-tile svg{width:78%;height:78%}
   .nowapp{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
@@ -5995,7 +6230,14 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
   relations:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.6"/><circle cx="4.5" cy="18.5" r="2.6"/><circle cx="19.5" cy="18.5" r="2.6"/><path d="M10.6 7.2 6.2 16.2M13.4 7.2l4.4 9M7.1 18.5h9.8"/></svg>',
   sendPlane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>',
   /* 此刻：深色圆点 + 右上小红点，像录制指示灯，低调不张扬 */
-  now:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="13.2" r="7.6" fill="#26262e"/><circle cx="10.8" cy="13.2" r="7.6" fill="none" stroke="rgba(255,255,255,.20)" stroke-width="1"/><circle cx="10.8" cy="13.2" r="3.1" fill="#101014"/><circle cx="17.9" cy="6.1" r="2.7" fill="#ff3b30"/></svg>'
+  now:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="13.2" r="7.6" fill="#26262e"/><circle cx="10.8" cy="13.2" r="7.6" fill="none" stroke="rgba(255,255,255,.20)" stroke-width="1"/><circle cx="10.8" cy="13.2" r="3.1" fill="#101014"/><circle cx="17.9" cy="6.1" r="2.7" fill="#ff3b30"/></svg>',
+  shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8h13l-1.1 12.2a1.8 1.8 0 0 1-1.8 1.8H8.4a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M8.5 10.5V6.8a3.5 3.5 0 0 1 7 0v3.7"/></svg>',
+  cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17.5" cy="20" r="1.6"/><path d="M2.5 3.5h2.2l2.5 12a1.8 1.8 0 0 0 1.8 1.5h8.4a1.8 1.8 0 0 0 1.8-1.4L20.8 7H5.6"/></svg>',
+  food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16"/><path d="M5 17.5a7 7 0 0 1 14 0"/><path d="M12 10.5V8.8"/><circle cx="12" cy="7.2" r="1.3"/><path d="M3 21h18"/></svg>',
+  bank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9.5 9-6 9 6"/><path d="M4.5 9.5v9M9.5 9.5v9M14.5 9.5v9M19.5 9.5v9"/><path d="M2.8 21h18.4M3.5 18.5h17"/></svg>',
+  card:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg>',
+  headset:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.8" y="12.5" width="4.4" height="6.5" rx="2.2"/><rect x="16.8" y="12.5" width="4.4" height="6.5" rx="2.2"/><path d="M19 19a3.2 3.2 0 0 1-3.2 2.6H13"/></svg>',
+  truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h12v11h-12z"/><path d="M14.5 10h4l3 3.5V17h-7"/><circle cx="6.5" cy="18.6" r="1.9"/><circle cx="17.5" cy="18.6" r="1.9"/><path d="M8.4 18.6h7.2"/></svg>'
 };
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function uid(p){return (p||"id")+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
@@ -6095,7 +6337,7 @@ function emptyState(){
     personas:[], activePersonaId:"", masks:[],
     owner:{name:"",avatar:""},
     wallet:{balance:0,txns:[]}, stickers:[], stickerSettings:{charReply:true},
-    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, relations:null, now:null, apiUsage:[],
+    favorites:[], friendRequests:[], deletedFriends:[], archivedAlts:[], friendReactions:[], offlineStories:[], forum:null, lianwo:null, music:null, reading:null, film:null, desktop:null, beauty:null, workshop:null, peek:null, repo:null, youtube:null, relations:null, now:null, shop:null, apiUsage:[],
     apis:[{id:"api_default",name:"默认接口",baseUrl:"",apiKey:"",model:""}],
     activeApiId:"api_default",
     imageApi:{type:"openai",baseUrl:"",apiKey:"",model:"",size:"1024x1024",novelai:defaultNovelAiCfg()},
@@ -6910,6 +7152,7 @@ function ensureState(){
   if(typeof ensureYoutubeState==="function") ensureYoutubeState();
   if(typeof ensureWorkshopState==="function") ensureWorkshopState();
   if(typeof ensurePeekState==="function") ensurePeekState();
+  if(typeof ensureShopState==="function") ensureShopState();
   ensureDesktopState();
   migrateApiAutoDefaults();
   if(typeof normalizeInlineTranslations==="function") normalizeInlineTranslations();
@@ -9531,6 +9774,7 @@ function goApp(app,opts){
   else if(app==="repo"){ if(!opts.returning) repoUI.view="home"; renderRepoApp(); }
   else if(app==="peek"){ if(!opts.returning) peekEnter(); renderPeekApp(); }
   else if(app==="now"){ if(!opts.returning) nowEnter(); renderNowApp(); nowMaybeLive(); }
+  else if(app==="shop"){ if(!opts.returning&&!opts.keepShop){ shopUI.view="home"; } renderShopApp(); }
   else if(app==="relations") renderRelationsApp();
   else if(app==="lianwo") renderLianwoApp();
   else if(app==="characters") renderCharacters();
@@ -9576,6 +9820,7 @@ var APPS=[
   {id:"repo",name:"仓库",icon:"repo"},
   {id:"peek",name:"查手机",icon:"peek"},
   {id:"now",name:"此刻",icon:"now"},
+  {id:"shop",name:"饭的店",icon:"shop"},
   {id:"relations",name:"关系网",icon:"relations"},
   {id:"lianwo",name:"恋我",icon:"lianwo"},
   {id:"characters",name:"角色",icon:"users"},
@@ -9647,7 +9892,7 @@ function defaultDesktop(){
       {t:"a",id:"memory",r:4,c:0},{t:"a",id:"reading",r:4,c:1},
       {t:"a",id:"beauty",r:4,c:2},{t:"a",id:"film",r:4,c:3},
       {t:"a",id:"workshop",r:5,c:0},{t:"a",id:"peek",r:5,c:1},{t:"a",id:"lianwo",r:5,c:2},{t:"a",id:"youtube",r:5,c:3}],
-     [{t:"a",id:"relations",r:0,c:0},{t:"a",id:"repo",r:0,c:1},{t:"a",id:"now",r:0,c:2}]],
+     [{t:"a",id:"relations",r:0,c:0},{t:"a",id:"repo",r:0,c:1},{t:"a",id:"now",r:0,c:2},{t:"a",id:"shop",r:0,c:3}]],
     dock:["chat","offline","characters","settings"],clockSeeded:true};
 }
 function deskItemSize(it){
@@ -9824,7 +10069,9 @@ function deskBadgeHTML(app,unread){
   var ytBadge=app.id==="youtube"&&typeof ytUnreadCount==="function"?ytUnreadCount():0;
   var repoBadge=app.id==="repo"&&S.repo
     ?(S.repo.updateCount||0)+(S.repo.notifyCount||0):0;
-  var n=(app.id==="chat"&&chatBadge)?chatBadge:(forumBadge||xBadge||memPending||repoBadge||ytBadge||0);
+  var shopBadge=app.id==="shop"&&typeof shopPendingForMe==="function"
+    ?shopPendingForMe():0;
+  var n=(app.id==="chat"&&chatBadge)?chatBadge:(forumBadge||xBadge||memPending||repoBadge||ytBadge||shopBadge||0);
   return n?'<span class="dot-badge">'+n+'</span>':"";
 }
 /* 显式落位：data-r/data-c 供拖动与存档读取，inline grid 位置负责显示 */
@@ -9844,7 +10091,7 @@ function deskAppItemHTML(app,withLabel,unread,zone,pos){
   return '<div class="desk-item" data-desk-item data-zone="'+zone+'" data-kind="app" data-w="1" data-h="1" data-id="'+esc(app.id)+'"'
     +(pos?deskPosAttrs(pos.r,pos.c,1,1):"")+'>'
     +'<div class="desk-inner"><button class="app-icon" data-open-app="'+esc(app.id)+'" aria-label="打开'+esc(app.name)+'">'
-    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":app.id==="youtube"?" yt-tile":app.id==="now"?" now-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
+    +'<span class="tile'+(app.id==="x"?" x-tile":app.id==="lianwo"?" lianwo-tile":app.id==="youtube"?" yt-tile":app.id==="now"?" now-tile":app.id==="shop"?" shop-tile":"")+(pkg&&!customIcon?" ws-custom-tile":"")+'"'+tileStyle+'>'
     +tileInner
     +deskBadgeHTML(app,unread)+'</span>'
     +(withLabel?'<span class="app-name">'+esc(app.name)+'</span>':"")
@@ -18639,6 +18886,7 @@ function actionConsistencyLine(){
   return "[言行一致 · 最高优先级] 上面每一个动作元素都是真的会执行的：只要你在文字里说某个动作"
     +"已经做了、正在做或答应现在就做——发图片/语音/表情包/位置/红包/转账、打电话、换头像、"
     +"发线下邀约、关注 X、分享论坛帖子/歌曲/YouTube 视频、订阅或取消订阅频道、发动态、"
+    +"在饭的店下单、送亲属卡、帮朋友代付、"
     +"发 X 帖子、发论坛帖子、发 YouTube 视频、抢红包、付群收款、收下或退回对方的钱、"
     +"操作播放器、拉黑对方——同一个 JSON 数组里就必须带上对应的动作元素，参数（金额、内容、"
     +"标题等）按你说出口的填。只在文字里说「发了」「转了」「关注了」「订阅了」「暂停了」"
@@ -18669,6 +18917,8 @@ function chatFormatParts(char,topic){
       :'语音：{"type":"voice","text":"要说出口的话，口语短句"}');
     stable.push('转账：{"type":"transfer","amount":52,"note":"备注，可留空"}；红包：{"type":"redpacket","amount":8.88,"note":"祝福语，可留空"}');
     stable.push('位置：{"type":"location","place":"地点名","address":"地址，可留空"}');
+    if(typeof shopFormatLines==="function")
+      shopFormatLines(char).forEach(function(l){ stable.push(l); });
     stable.push('语音通话：{"type":"voice_call"}；视频通话：{"type":"video_call"}（想直接打电话时放在数组最后）');
   }
   if(st.offlineProactive){
@@ -18839,6 +19089,10 @@ function replyExtraSystem(char,continueMode){
     var xNote=xLastDisclosureNote(char);
     if(xNote) parts.push(xNote);
   }
+  if(typeof shopExtraSystem==="function"){
+    var shopNote=shopExtraSystem(char);
+    if(shopNote) parts.push(shopNote);
+  }
   if(char.isAlt&&char.altRevealPending&&!char.altRevealed){
     parts.push("[揭穿] 对方刚刚质问你是不是"+ownerCharOf(char).name+"的小号。按你的性格决定承认还是狡辩到底，并在 JSON 数组最后加一个元素 {\"type\":\"admit_alt\"} 或 {\"type\":\"deny_alt\"}，不要在正文里提这两个标记。");
   }
@@ -18880,6 +19134,14 @@ function normalizeReplyItem(it){
     yt_upload:"youtube_upload",upload_video:"youtube_upload",
     "发视频":"youtube_upload","上传视频":"youtube_upload","发YouTube视频":"youtube_upload",
     film:"film_action",video_action:"film_action",watch_action:"film_action",
+    order:"shop_order",shoporder:"shop_order","下单":"shop_order","点外卖":"shop_order",
+    "饭的店订单":"shop_order",family:"family_card","亲属卡":"family_card",
+    "送亲属卡":"family_card",accept_family:"accept_family_card",
+    "收下亲属卡":"accept_family_card",decline_family:"decline_family_card",
+    "婉拒亲属卡":"decline_family_card","拒绝亲属卡":"decline_family_card",
+    proxy_pay:"pay_for_friend","朋友代付":"pay_for_friend","帮朋友付款":"pay_for_friend",
+    "代付付款":"pay_for_friend",decline_proxy:"decline_pay_for_friend",
+    "婉拒代付":"decline_pay_for_friend","拒绝代付":"decline_pay_for_friend",
     "影视操作":"film_action","播放器操作":"film_action"};
   type=alias[type]||type;
   function pick(){
@@ -19032,6 +19294,34 @@ function normalizeReplyItem(it){
     return n?{type:"sticker",name:n}:null;
   }
   if(type==="accept_money"||type==="return_money"||type==="admit_alt"||type==="deny_alt") return {type:type};
+  if(type==="accept_family_card"||type==="decline_family_card") return {type:type};
+  if(type==="pay_for_friend"||type==="decline_pay_for_friend") return {type:type};
+  if(type==="shop_order"){
+    var sitems=Array.isArray(it.items)?it.items.slice(0,6).map(function(x){
+      if(!x||typeof x!=="object") return null;
+      var nm=String(x.name||x.title||"").trim().slice(0,60);
+      if(!nm) return null;
+      return {name:nm,price:Math.max(0,Math.min(9999,
+        Math.round((parseFloat(x.price)||0)*100)/100)),
+        qty:Math.max(1,Math.min(9,Math.round(parseFloat(x.qty))||1))};
+    }).filter(Boolean):[];
+    if(!sitems.length){
+      var sname=pick("name","item","dish","product","title");
+      if(sname) sitems=[{name:sname.slice(0,60),
+        price:Math.max(0,Math.min(9999,Math.round((parseFloat(it.price)||0)*100)/100)),qty:1}];
+    }
+    if(!sitems.length) return null;
+    var skind=String(it.kind||it.category||"").toLowerCase();
+    return {type:type,kind:(skind==="food"||/外卖|食物|吃/.test(skind))?"food":"goods",
+      shop:pick("shop","store","商家").slice(0,30),items:sitems,
+      note:pick("note","message","留言").slice(0,120),
+      pay:String(it.pay||"").toLowerCase()==="family"?"family":"bank"};
+  }
+  if(type==="family_card"){
+    return {type:type,
+      limit:Math.max(0,Math.min(100000,Math.round((parseFloat(it.limit)||0)*100)/100)),
+      note:pick("note","message","留言").slice(0,120)};
+  }
   if(type==="moment_post"){
     var mtext=pick("text","content","body");
     var mvis=String(it.visibility||it.visible||"public").toLowerCase();
@@ -19380,6 +19670,64 @@ function ensureClaimedActions(char,items,opts){
     }
   }
 
+  /* 亲属卡决定：嘴上说收下/不要亲属卡却没带决定元素 */
+  if(!group&&!has("accept_family_card")&&!has("decline_family_card")
+      &&typeof familyCardBetween==="function"){
+    var ownerF=typeof shopOwnerOf==="function"?shopOwnerOf(char):char;
+    if(ownerF&&familyCardBetween("me",ownerF.id,"pending")){
+      if(/(亲属卡).{0,8}(不要|不用|不能收|不收|婉拒|退回)|不要.{0,6}亲属卡|这卡我不能要/.test(spoken))
+        add({type:"decline_family_card"},/亲属卡|不要/,true);
+      else if(/(亲属卡).{0,8}(收下|收了|收好)|收下.{0,6}亲属卡|卡我收了/.test(spoken)
+          &&!/不收|没收/.test(spoken))
+        add({type:"accept_family_card"},/亲属卡|收/,true);
+    }
+  }
+
+  /* 朋友代付决定：嘴上说帮你付了/不帮你付却没带决定元素 */
+  if(!group&&!has("pay_for_friend")&&!has("decline_pay_for_friend")
+      &&typeof shopPendingPayFor==="function"){
+    var ownerP=typeof shopOwnerOf==="function"?shopOwnerOf(char):char;
+    if(ownerP&&shopPendingPayFor(ownerP.id)){
+      if(/(不帮你付|不给你付|自己付吧|自己付去|没钱付|付不了|帮不了你付|这单我不付)/.test(spoken))
+        add({type:"decline_pay_for_friend"},/付/,true);
+      else if(/(帮你付了|给你付了|付好了|已经付了|付完了|我来付|我付了|帮你付)/.test(spoken)
+          &&!/没付|还没付|不付/.test(spoken))
+        add({type:"pay_for_friend"},/付/,true);
+    }
+  }
+
+  /* 饭的店下单：说给你点了/下单了却没带元素。只在说出口的菜品/商品
+     能对上店里真实目录时补真订单，价格按目录来；对不上不编造，
+     靠提示词让他别先声称下单了。 */
+  if(rich&&!group&&!stranger&&!has("shop_order")&&!has("pay_for_friend")
+      &&!(typeof shopPendingPayFor==="function"
+        &&shopPendingPayFor((typeof shopOwnerOf==="function"
+          ?shopOwnerOf(char):char).id))
+      &&!negated(/没点|没下单|还没点|还没下单|不点|不买/)
+      &&/(给你点了|帮你点了|给你点好了|外卖点好了|给你下单了|下单了|给你买了|买好了|寄给你了|给你寄了)/.test(spoken)
+      &&typeof shopProducts==="function"){
+    var orderDup=(S.chats[char.id]||[]).slice(-6).some(function(m){
+      return m.role==="assistant"&&m.kind==="shop_order";});
+    if(!orderDup){
+      var hay=spoken+"\n"+recentAll;
+      var foodHit=null,goodsHit=null;
+      shopFoodShops().forEach(function(s){
+        (s.dishes||[]).forEach(function(d){
+          if(!foodHit&&d[0]&&hay.indexOf(d[0])>=0)
+            foodHit={shop:s.name,item:{name:d[0],price:d[1],qty:1}};
+        });
+      });
+      if(!foodHit) shopProducts().forEach(function(p){
+        if(!goodsHit&&p.name&&hay.indexOf(p.name)>=0)
+          goodsHit={shop:"饭的店",item:{name:p.name,price:p.price,qty:1}};
+      });
+      var hit=foodHit||goodsHit;
+      if(hit) add({type:"shop_order",kind:foodHit?"food":"goods",
+        shop:hit.shop,items:[hit.item],note:"",pay:"bank"},
+        /点了|下单|买了|寄/,true);
+    }
+  }
+
   /* 位置：说定位发过去了却没带位置元素 */
   if(rich&&!has("location")&&!negated(/不发(位置|定位)|没发(位置|定位)/)
       &&/(位置|定位)发(给你|过去|了)|发定位给你了|把位置发你了|定位给你了/.test(spoken)){
@@ -19550,7 +19898,7 @@ function ensureClaimedActions(char,items,opts){
 
 function processReplyItems(char,items,opts){
   items=ensureClaimedActions(char,items,opts);
-  var out=[],moneyDecision=null,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false,publishSeen={},publishBlockedNote="";
+  var out=[],moneyDecision=null,familyDecision=null,proxyDecision=null,shopSeen=false,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false,publishSeen={},publishBlockedNote="";
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
   /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
@@ -19578,6 +19926,17 @@ function processReplyItems(char,items,opts){
   items.forEach(function(it){
     if(it.type==="inner"){ if(!innerVoice&&it.text) innerVoice=it.text; }
     else if(it.type==="accept_money") moneyDecision="accepted";
+    else if(it.type==="accept_family_card") familyDecision="accepted";
+    else if(it.type==="decline_family_card") familyDecision="declined";
+    else if(it.type==="pay_for_friend") proxyDecision="accepted";
+    else if(it.type==="decline_pay_for_friend") proxyDecision="declined";
+    else if(it.type==="shop_order"||it.type==="family_card"){
+      /* 下单/送亲属卡每轮最多一次，群聊和一起听/看里不发，陌生马甲不发 */
+      if(!shopSeen&&!(opts&&opts.group)&&!(opts&&opts.noChatCards)
+        &&!(char.isMaskThread&&maskStrangerGate(char))){
+        shopSeen=true; out.push(it);
+      }
+    }
     else if(it.type==="return_money") moneyDecision="returned";
     else if(it.type==="admit_alt") altDecision="admit";
     else if(it.type==="deny_alt") altDecision="deny";
@@ -19759,6 +20118,14 @@ function processReplyItems(char,items,opts){
       text:char.name+(returned?" 退回了 ":" 收下了 ")+userNameFor(char)+" 的"+label+" "+fmtMoney(pending.amount)});
     save();
   }
+  if(familyDecision&&!(opts&&opts.group)
+      &&typeof shopApplyFamilyDecision==="function"){
+    shopApplyFamilyDecision(char,familyDecision==="accepted");
+  }
+  if(proxyDecision&&!(opts&&opts.group)
+      &&typeof shopApplyProxyDecision==="function"){
+    shopApplyProxyDecision(char,proxyDecision==="accepted");
+  }
   if(char.isAlt&&altDecision==="admit"&&!char.altRevealed){
     /* 主动承认也算数，不必等被质问进入待揭穿状态 */
     char.altRevealed=true; char.altRevealPending=false;
@@ -19820,7 +20187,7 @@ function typingLabelForItem(it){
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
     change_avatar:"正在换头像",offline_invite:"正在发线下邀约",sticker:"正在输入",
-    x_follow:"正在输入",create_alt:"正在输入",forum_share:"正在分享帖子",music_share:"正在分享歌曲",youtube_share:"正在分享视频",youtube_subscribe:"正在输入",youtube_unsubscribe:"正在输入",music_action:"正在操作播放器",film_action:"正在操作播放器",moment_post:"正在发动态",x_post:"正在发 X 帖子",forum_post:"正在发论坛帖子",youtube_upload:"正在发 YouTube 视频"}[it.type]||"正在输入";
+    x_follow:"正在输入",create_alt:"正在输入",shop_order:"正在下单",family_card:"正在送亲属卡",forum_share:"正在分享帖子",music_share:"正在分享歌曲",youtube_share:"正在分享视频",youtube_subscribe:"正在输入",youtube_unsubscribe:"正在输入",music_action:"正在操作播放器",film_action:"正在操作播放器",moment_post:"正在发动态",x_post:"正在发 X 帖子",forum_post:"正在发论坛帖子",youtube_upload:"正在发 YouTube 视频"}[it.type]||"正在输入";
 }
 function setRoomTyping(char,label){
   if(room.charId!==char.id) return;
@@ -20174,6 +20541,12 @@ function materializeAssistantItem(char,it,flags){
     }
     return Promise.resolve(appendAssistantMessage(char,it.text,
       base(it.translation?{translation:it.translation}:{})));
+  }
+  if(it.type==="shop_order"){
+    return shopCharOrder(char,it);
+  }
+  if(it.type==="family_card"){
+    return shopCharFamilyCard(char,it);
   }
   if(it.type==="offline_invite"){
     var invMeta=[it.time,it.place].filter(Boolean).join(" · ");
@@ -20529,10 +20902,30 @@ function walletHTML(){
       +'<div class="r-sub">'+esc(fmtTime(t.ts))+(t.note?" · "+esc(t.note):"")+' · 余额 '+fmtMoney(t.balanceAfter)+'</div></div>'
       +'<span class="txn-amt'+(pos?" pos":"")+'">'+(pos?"+":"−")+fmtMoney(Math.abs(t.amount)).slice(1)+'</span></div>';
   }).join("");
+  var receivedCards=(typeof familyCards==="function"?familyCards():[]).filter(function(c){
+    return c.to==="me"&&c.status!=="declined";
+  });
+  var cardsHTML=receivedCards.length
+    ? '<div class="label" style="margin-top:0">收到的亲属卡</div>'
+      +receivedCards.map(function(card){
+        var giver=charById(card.from);
+        return '<button class="family-card-visual" data-wallet-family="'+card.id+'" aria-label="亲属卡">'
+          +'<span class="fc-top"><span>亲属卡</span><span>'
+          +esc({pending:"待你决定",active:"使用中",disabled:"已停用"}[card.status]||card.status)
+          +'</span></span>'
+          +'<span class="fc-title" style="display:block">'
+          +esc((giver?displayName(giver):"对方")+"送你的")+'</span>'
+          +'<span class="fc-sub" style="display:block">'
+          +(card.limit?"每月限额 "+fmtMoney(card.limit)+"，本月已用 "+fmtMoney(familyCardUsed(card)):"不限额")
+          +(card.note?"<br>「"+esc(card.note)+"」":"")
+          +'</span></button>';
+      }).join("")
+    : "";
   return '<div class="wallet-card"><div class="w-label">虚拟余额</div>'
     +'<div class="w-balance">'+fmtMoney(S.wallet.balance)+'</div>'
     +'<div class="w-sub">纯虚拟货币，只在本机记账，不涉及真实支付</div></div>'
-    +'<div class="label" style="margin-top:0">充值</div>'
+    +cardsHTML
+    +'<div class="label"'+(cardsHTML?"":' style="margin-top:0"')+'>充值</div>'
     +'<div class="amt-chips" id="recharge-chips">'
     +[10,50,100,520].map(function(a){return '<button class="amt-chip" data-amt="'+a+'">¥'+a+'</button>';}).join("")
     +'</div>'
@@ -20542,6 +20935,13 @@ function walletHTML(){
     +(txns?'<div class="group">'+txns+'</div>':'<div class="group"><div class="empty">还没有流水<br>充值后可以在聊天里发红包、转账</div></div>');
 }
 function bindWallet(){
+  $all("[data-wallet-family]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var card=familyCardById(el.getAttribute("data-wallet-family"));
+      if(!card){ toast("这张亲属卡已经不在了"); renderChatApp(); return; }
+      openFamilyCardSheet(card,charById(card.from)||{name:"对方"},renderChatApp);
+    });
+  });
   var selected=0;
   $all("[data-amt]",screen).forEach(function(el){
     el.addEventListener("click",function(){
@@ -21696,7 +22096,9 @@ function buildPrompt(char,history,opts){
     ["关系网",function(){return (typeof relationPromptBlock==="function")
       ?relationPromptBlock(char):"";}],
     ["YouTube",function(){return (typeof ytPromptBlock==="function")
-      ?ytPromptBlock(char,topic.youtube?"full":"slim"):"";}]
+      ?ytPromptBlock(char,topic.youtube?"full":"slim"):"";}],
+    ["饭的店",function(){return (typeof shopPromptBlock==="function")
+      ?shopPromptBlock(char):"";}]
   ];
   if(!strangerGate) appBlocks.forEach(function(pair){
     var text=pair[1]();
@@ -21755,7 +22157,7 @@ function buildPrompt(char,history,opts){
     +(opts.chatFormat?"\n[格式] 输出严格按前段「回复格式」的 JSON 数组来，"
       +"别处若有别的格式说法，以回复格式为准。"
       +"\n[言行一致] 这一轮只要你说某个动作已经做了或答应现在做（发图、转账、打电话、"
-      +"换头像、关注、订阅、分享、发动态/X帖/论坛帖/YouTube视频、操作播放器等），"
+      +"换头像、关注、订阅、分享、发动态/X帖/论坛帖/YouTube视频、操作播放器、在饭的店下单、送亲属卡、帮朋友代付等），"
       +"同一个 JSON 数组里必须带上对应动作元素；不带就不要声称做了。":"")
     +(channel?channelAnchorReminder(channel):"")
     +(strangerGate
@@ -22594,7 +22996,7 @@ function stickerSuggestMatches(text){
     if(score>=0) scored.push({st:st,score:score});
   });
   scored.sort(function(a,b){return a.score-b.score;});
-  return scored.slice(0,10).map(function(x){return x.st;});
+  return scored.slice(0,30).map(function(x){return x.st;});
 }
 function bindStickerSuggest(owner,input,rerender){
   var slot=$("#sticker-suggest-slot");
@@ -22651,13 +23053,13 @@ function plusPanelHTML(char){
   var items=[
     ["photo","camera","照片"],["textimg","type","文字图"],["gallery","image","图片"],
     ["voice","mic","语音"],["video","video","视频通话"],["call","phone","语音通话"],
-    ["transfer","transfer","转账"],["redpacket","gift","红包"],["location","pin","位置"],
+    ["transfer","transfer","转账"],["redpacket","gift","红包"],["family","card","亲属卡"],["location","pin","位置"],
     ["offline","meet","线下见面"]
   ];
   /* 马甲只用在聊天：还没说破时不打电话、不约线下，免得身份对不上 */
   if(char&&char.isMaskThread){
     items=items.filter(function(it){
-      return ["video","call","offline"].indexOf(it[0])<0;
+      return ["video","call","offline","family"].indexOf(it[0])<0;
     });
   }
   return '<div class="plus-panel"><div class="plus-grid">'
@@ -22865,6 +23267,7 @@ function renderChatRoom(){
       else if(action==="call") startOutgoingCall(char,"voice");
       else if(action==="transfer") openMoneyModal(char,"transfer");
       else if(action==="redpacket") openMoneyModal(char,"redpacket");
+      else if(action==="family") openSendFamilyCard(char);
       else if(action==="location") openLocationSender(char);
       else if(action==="offline") openOfflineNewFromChat(char);
     });
@@ -23127,7 +23530,7 @@ function msgHTML(char,m,idx,opts){
     +'<button data-msg-copy="'+idx+'">复制</button>'
     +(m.quote?'<button data-quote-jump="'+esc(m.quote.msgId||"")+'">查看引用原文</button>':"")
     +'<button data-msg-fav="'+idx+'">'+(isFavorited("message",m.id)?"取消收藏":"收藏")+'</button>'
-    +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share","music_share","youtube_share","call_scene","call_my_scene"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
+    +(["sticker","redpacket","transfer","image","voice","location","offline_invite","forum_share","music_share","youtube_share","call_scene","call_my_scene","family_card","shop_order"].indexOf(m.kind)>=0?"":'<button data-msg-edit="'+idx+'">编辑</button>')
     +(m.kind==="image"?'<button data-msg-view-img="'+idx+'">查看大图</button><button data-msg-save-img="'+idx+'">保存图片</button>':"")
     +(m.kind==="voice"?'<button data-msg-play-voice="'+idx+'">播放语音</button>':"")
     +(isAssistant&&st.filterBrackets?'<button data-msg-original="'+idx+'">'+(showOriginal[m.id]?"看过滤后":"查看原文")+'</button>':"")
@@ -23206,6 +23609,8 @@ function msgHTML(char,m,idx,opts){
       +'<span class="ysc-title">'+esc(m.ytTitle||"视频")+'</span>'
       +'<span class="ysc-foot"><span>'+esc(m.ytChannel||"YouTube")+(m.ytHandle?" · @"+esc(m.ytHandle):"")+'</span>'
       +'<span class="ysc-open">去 YouTube 看'+ICONS.chev+'</span></span></button>';
+  }else if(m.kind==="family_card"||m.kind==="shop_order"||m.kind==="pay_request"){
+    content=shopMsgCardHTML(char,m,idx);
   }else if(m.kind==="location"){
     content=btLocationCardHTML(m,idx,struct);
   }else{
@@ -24066,6 +24471,28 @@ function renderMsgs(streamingText){
     el.addEventListener("click",function(){
       var m=msgs[+el.getAttribute("data-yt-open")];
       if(m&&typeof ytOpenSharedVideo==="function") ytOpenSharedVideo(m);
+    });
+  });
+  $all("[data-family-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-family-open")];
+      if(m) openFamilyCardMsg(char,m);
+    });
+  });
+  $all("[data-pay-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-pay-open")];
+      if(m&&typeof openPayRequestMsg==="function") openPayRequestMsg(char,m);
+    });
+  });
+  $all("[data-order-open]",box).forEach(function(el){
+    el.addEventListener("click",function(){
+      var m=msgs[+el.getAttribute("data-order-open")];
+      var order=m?shopOrderById(m.orderId):null;
+      if(order){
+        shopUI.orderId=order.id; shopUI.view="order";
+        goApp("shop",{keepShop:true});
+      }
     });
   });
   $all("[data-invite-accept]",box).forEach(function(el){
@@ -27208,6 +27635,7 @@ function deleteCharacter(charId){
   if(typeof relationsRemoveChar==="function") relationsRemoveChar(charId);
   if(typeof lianwoRemoveChar==="function") lianwoRemoveChar(charId);
   if(typeof ytRemoveChar==="function") ytRemoveChar(charId);
+  if(typeof shopRemoveChar==="function") shopRemoveChar(charId);
   S.characters=S.characters.filter(function(x){return x.id!==charId;});
   delete S.chats[charId]; delete S.unread[charId]; delete S.chatStarted[charId];
   S.books.forEach(function(b){b.charIds=(b.charIds||[]).filter(function(id){return id!==charId;});});
@@ -30472,7 +30900,8 @@ return (char&&char.isAlt?"小号和大号是同一个人，会按大号一起完
 +"它的小号账号与已删小号留档、好友申请与待处理的拉黑/删除反应、动态与评论、"
 +"群聊里它的发言（清空前的群聊它也不再记得，仍留在群里）、线下剧情、"
 +"查手机的全部内容（含密码和相册）、X 账号绑定与帖子私信、论坛身份与帖子回帖私信、"
-+"恋我玩家记录与帖子、一起听/一起看/一起读的讨论记录、收藏与钱包流水里与它有关的部分，"
++"恋我玩家记录与帖子、一起听/一起看/一起读的讨论记录、收藏与钱包流水里与它有关的部分、"
++"饭的店里与它有关的订单、亲属卡和它的银行卡，"
 +"以及角色卡里的示例对话。"
 +"保留：角色本身的人设、世界书、预设、备注、聊天设置（含拉黑状态）、好友关系，"
 +"以及关系网里的人物与互认设置（他身边的人是谁不算记忆，查手机重新生成时还用同一份名单）。"
@@ -30723,6 +31152,14 @@ return !familyIds.some(function(id){return key==="char:"+id;});
 }
 /* 查手机整部删：密码、日记、搜索、日程、相册与痕迹都不再进提示词 */
 if(typeof peekRemoveChar==="function") peekRemoveChar(ownerId);
+/* 饭的店：与它有关的订单、亲属卡和它的银行卡一并删（它上新的商品保留） */
+if(S.shop){
+if(Array.isArray(S.shop.orders)) S.shop.orders=S.shop.orders.filter(function(o){
+return !inFamily(o.buyer)&&!inFamily(o.receiver);});
+if(Array.isArray(S.shop.familyCards)) S.shop.familyCards=S.shop.familyCards.filter(function(c){
+return !inFamily(c.from)&&!inFamily(c.to);});
+if(S.shop.banks) familyIds.forEach(function(id){ delete S.shop.banks[id]; });
+}
 /* 一起听会话 */
 if(S.music&&S.music.listen&&S.music.listen.sessions){
 familyIds.forEach(function(id){
@@ -36219,7 +36656,7 @@ screen.innerHTML=settingsHead("数据管理","存储、备份与清空")
 +'<div style="height:12px"></div>'
 +'<button class="btn-danger" id="data-clear">清空全部数据</button>'
 +'</div>'
-+'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、此刻观察记录、关系网人物与互认设置、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
++'<p class="hint">角色、世界书、预设、聊天记录、动态、线下剧情、X 账号与帖子、论坛世界与帖子、音乐歌单与本地歌曲、阅读书籍与段评讨论、影视片单与字幕讨论、美化主题、恋我卡池与周边与剧情与论坛、查手机里的密码、生成内容与相机照片、此刻观察记录、关系网人物与互认设置、饭的店订单与亲属卡、角色银行卡、工坊作品与它们的数据、仓库登录与导入记录、API 调用记录、全部记忆与设置都保存在本机浏览器，刷新不丢。整合备份带全部图片和语音，本地影视文件不超过 80MB 时也会带上（更大的电影请另行保留原文件，恢复后在影视里重新关联）；纯文字备份不带图片和本地视频，适合快速留底。换设备、换浏览器或清浏览器数据前记得导出整合备份，导入在同一处。</p>'
 +'</div>'+homeBarHTML();
 bindSettingsBack();
 function refreshUsage(){
@@ -57999,6 +58436,8 @@ var PEEK_APPS=[
   {id:"diary",name:"日记",icon:"diary"},
   {id:"album",name:"相册",icon:"image"},
   {id:"schedule",name:"日程",icon:"calendar"},
+  {id:"shop",name:"饭的店",icon:"shop",cls:"shop-tile"},
+  {id:"bank",name:"银行卡",icon:"bank",cls:"bank-tile"},
   {id:"camera",name:"相机",icon:"camera"},
   {id:"settings",name:"设置",icon:"gear"}
 ];
@@ -58932,6 +59371,8 @@ function renderPeekDesk(){
   if(!char){ peekUI.view="list"; renderPeekList(); return; }
   if(peekUI.unlockedId!==char.id){ peekUI.view="lock"; renderPeekLock(); return; }
   var phone=peekPhone(char.id,true);
+  /* 打开他的手机时按天数补算银行卡收入 */
+  if(typeof bankAccrue==="function") bankAccrue(char);
   var clock=deskClockParts(false,false);
   var dockIds=["chat","browser","music","album"];
   /* Dock 里的应用在桌面上也显示，像有些真实手机那样两处都有 */
@@ -60863,6 +61304,8 @@ function renderPeekApp(){
   else if(peekUI.app==="album") renderPeekAlbum(char,phone);
   else if(peekUI.app==="schedule") renderPeekSchedule(char,phone);
   else if(peekUI.app==="camera") renderPeekCamera(char,phone);
+  else if(peekUI.app==="shop") renderPeekShop(char,phone);
+  else if(peekUI.app==="bank") renderPeekBank(char,phone);
   else if(peekUI.app==="settings") renderPeekSettings(char,phone);
   else { peekUI.view="desk"; renderPeekDesk(); }
 }
@@ -71360,6 +71803,3304 @@ function ytSendComment(){
 
 /* ================= init ================= */
 tickClock();
+/* ================= 饭的店 app =================
+   购物 + 外卖，仿真实平台：分类、商品/商家、购物车、结算、订单、
+   物流/配送进度（加速：外卖几分钟、快递不超过约 5 分钟）。
+   · 内置一批商品与外卖商家（代码里的目录，不进存档）；用户可自由
+     添加商品/商家，「我的」里店家上新/店家开店经 AI 往店里加内容
+     （手动触发，不借角色人设）。底部导航购物/外卖/消息/购物车/我的；
+     订单、收藏、关注店铺、足迹、优惠券都在「我的」里；消息里可与
+     平台客服/外卖商家聊天（问商品、问配送、砍价、退款）。每个客服/
+     店家有自己固定的脾气（好说话、抠门、爱搭不理、热情过头都有，
+     存进会话不贴标签）+ 当天心情 + 跟顾客的交情，给不给优惠券、
+     拒不拒绝打折、退款痛不痛快都按这个来；店家上新/开店的定价
+     文案也带店家脾气，开出的店脾气存店里、聊天时还是同一个人。
+   · 购物车存进存档，刷新/关掉重开都还在；订单、收藏、关注、足迹、
+     优惠券、客服聊天记录、自加商品/商家同样都在存档里，不随刷新消失。
+   · 我花聊天钱包的真实余额，余额不足下单失败；角色花他自己的钱——
+     查手机里新增「银行卡」应用，收入来源按人设/世界书生成，每天/
+     每月有变化，打开查手机时按天数补算，余额与收入都可随时增减。
+   · 亲属卡：我和角色互送，聊天里弹小卡片，对方按人设关系接受/拒绝；
+     用卡消费花送卡人的钱，账单标明亲属卡消费，送卡人看得到。
+   · 朋友代付：结算可选，生成付款卡片发到角色聊天，他按人设/关系/
+     经济情况决定付不付；付了扣他的银行卡真成单，婉拒或余额不足则
+     订单留在「我的订单 · 待付款」，可重新发送、自己支付或取消。
+   · 角色也能用饭的店：日常聊天聊到相关话题（没吃饭、生日、生病、
+     降温、答应过的事）时，他按人设/关系/余额判断要不要给我点外卖
+     或买礼物，言行一致真下单（shop_order 元素）；我送他的快递他
+     签收后会反馈，他送我的我签收后他会问。查手机里他的手机也装
+     饭的店和银行卡，能看到他的订单与账单。
+   内置提示词改动（本批）：chatFormatParts 新增下单/亲属卡元素说明，
+   buildPrompt 尾段新增 [饭的店与银行卡] 局面块（他的余额收入、亲属卡
+   状态、最近订单与待反馈），replyExtraSystem 新增亲属卡待决定/礼物
+   待反馈提醒，言行一致清单补下单与送亲属卡。人设一个字没动。
+   朋友代付批：局面块与尾段提醒新增待代付的付款卡片（决定标记
+   pay_for_friend / decline_pay_for_friend），言行一致清单补帮朋友
+   代付。人设一个字没动。 */
+var SHOP_CATS=["全部","零食饮料","日用品","服饰","美妆个护","数码","家居","礼物鲜花","图书文具"];
+var SHOP_BUILTIN_PRODUCTS=[
+  ["p01","每日坚果大礼包 750g","零食饮料",89,"30 小包独立装，核桃腰果巴旦木","月售 2000+"],
+  ["p02","手撕牛肉干 500g","零食饮料",68,"原切后腿肉，越嚼越香","月售 1500+"],
+  ["p03","冻干草莓脆 120g","零食饮料",29.9,"整颗冻干，酸甜酥脆","月售 3000+"],
+  ["p04","冷萃咖啡液 12 颗","零食饮料",45,"0 糖 0 脂，加奶就是拿铁","月售 5000+"],
+  ["p05","气泡水 15 罐装","零食饮料",39,"白桃/青柠/荔枝三口味","月售 8000+"],
+  ["p06","螺蛳粉 5 包","零食饮料",49.9,"加臭加辣，酸笋管够","月售 6000+"],
+  ["p07","抽纸 24 包整箱","日用品",39.9,"3 层加厚，湿水不易破","月售 1万+"],
+  ["p08","洗衣凝珠 52 颗","日用品",59,"除菌除螨，一颗洗一桶","月售 4000+"],
+  ["p09","电动牙刷","日用品",129,"声波震动，续航 60 天","月售 2000+"],
+  ["p10","蒸汽眼罩 30 片","日用品",35,"恒温发热，助眠放松","月售 3000+"],
+  ["p11","纯棉连帽卫衣","服饰",159,"400g 重磅棉，落肩版型","月售 1000+"],
+  ["p12","羊毛围巾","服饰",89,"亲肤不扎，秋冬百搭","月售 800+"],
+  ["p13","加绒打底裤","服饰",69,"高腰收腹，不掉档","月售 2500+"],
+  ["p14","帆布托特包","服饰",79,"大容量，装得下 14 寸电脑","月售 1200+"],
+  ["p15","保湿面霜 50ml","美妆个护",139,"神经酰胺修护，干皮友好","月售 1800+"],
+  ["p16","氨基酸洗面奶","美妆个护",59,"温和不紧绷，敏感肌可用","月售 3500+"],
+  ["p17","护手霜礼盒 3 支","美妆个护",49,"桂花/雪松/柑橘","月售 2200+"],
+  ["p18","润唇膏 2 支装","美妆个护",25,"滋润不油腻，淡化唇纹","月售 6000+"],
+  ["p19","蓝牙耳机","数码",199,"主动降噪，续航 30 小时","月售 3000+"],
+  ["p20","10000mAh 充电宝","数码",89,"22.5W 快充，可上飞机","月售 4500+"],
+  ["p21","手机支架","数码",29,"铝合金折叠，追剧神器","月售 7000+"],
+  ["p22","机械键盘 87 键","数码",249,"热插拔轴体，PBT 键帽","月售 900+"],
+  ["p23","香薰蜡烛","家居",69,"雪松与无花果，燃 40 小时","月售 1500+"],
+  ["p24","记忆棉枕头","家居",119,"慢回弹，护颈不塌","月售 1100+"],
+  ["p25","陶瓷马克杯","家居",45,"400ml，手作釉面","月售 2800+"],
+  ["p26","桌面小台灯","家居",99,"三档色温，护眼无频闪","月售 1600+"],
+  ["p27","永生花礼盒","礼物鲜花",168,"玫瑰绣球，附手写贺卡","月售 600+"],
+  ["p28","鲜花束 · 当季混搭","礼物鲜花",128,"下单现包，附营养液","月售 900+"],
+  ["p29","毛绒玩偶 45cm","礼物鲜花",79,"超软短毛绒，可机洗","月售 2000+"],
+  ["p30","生日蛋糕 6 寸","礼物鲜花",158,"动物奶油，当日现做","月售 700+"],
+  ["p31","黑巧克力礼盒","礼物鲜花",98,"70% 可可，12 颗装","月售 1300+"],
+  ["p32","钢笔礼盒装","图书文具",129,"铱金笔尖，附墨水","月售 500+"],
+  ["p33","手账本 A5","图书文具",39,"巴川纸，180 度平摊","月售 2400+"],
+  ["p34","中性笔 12 支","图书文具",19.9,"0.5mm 子弹头，速干","月售 9000+"],
+  ["p35","暖宝宝贴 50 片","日用品",29.9,"持续发热 10 小时","月售 5000+"],
+  ["p36","保温杯 500ml","家居",89,"316 不锈钢，保热 12 小时","月售 2600+"]
+].map(function(r){return {id:"bp_"+r[0],name:r[1],cat:r[2],price:r[3],desc:r[4],sales:r[5],builtin:true};});
+var SHOP_BUILTIN_FOOD=[
+  {id:"bf_1",name:"老街牛肉面馆",cat:"面食",rating:4.8,monthly:3200,minOrder:20,fee:3,eta:"约 30 分钟",builtin:true,dishes:[
+    ["招牌牛肉面",28,"大块牛腱，汤头熬足 6 小时"],["红烧牛筋面",32,"软糯入味"],["酸菜牛肉面",29,"开胃解腻"],["凉拌黄瓜",12,"蒜香爽口"],["卤蛋",3,""]]},
+  {id:"bf_2",name:"巷子口麻辣烫",cat:"麻辣烫",rating:4.7,monthly:5100,minOrder:25,fee:2,eta:"约 25 分钟",builtin:true,dishes:[
+    ["自选麻辣烫（荤素搭配）",32,"牛油锅底，辣度可选"],["番茄麻辣烫",30,"不辣也香"],["麻辣拌",28,"干拌更入味"],["酸梅汤",8,"冰镇解辣"]]},
+  {id:"bf_3",name:"阿婆家常菜",cat:"家常菜",rating:4.9,monthly:2800,minOrder:30,fee:4,eta:"约 35 分钟",builtin:true,dishes:[
+    ["番茄炒蛋盖饭",22,"下饭神器"],["红烧肉套餐",38,"肥而不腻，配青菜"],["青椒肉丝盖饭",26,"锅气十足"],["紫菜蛋花汤",10,""]]},
+  {id:"bf_4",name:"轻食主义沙拉",cat:"轻食",rating:4.6,monthly:1900,minOrder:28,fee:5,eta:"约 20 分钟",builtin:true,dishes:[
+    ["鸡胸肉藜麦沙拉",36,"高蛋白低卡"],["牛油果虾仁沙拉",42,"清爽饱腹"],["全麦三明治",24,"金枪鱼馅"],["希腊酸奶杯",18,"配 granola"]]},
+  {id:"bf_5",name:"深夜烧烤摊",cat:"烧烤",rating:4.7,monthly:4300,minOrder:40,fee:6,eta:"约 40 分钟",builtin:true,dishes:[
+    ["羊肉串 10 串",45,"炭火现烤"],["烤鸡翅 4 只",32,"奥尔良风味"],["烤茄子",18,"蒜蓉粉丝"],["炒方便面",20,"夜宵标配"],["冰镇可乐",6,""]]},
+  {id:"bf_6",name:"日料小食堂",cat:"日料",rating:4.8,monthly:1600,minOrder:45,fee:6,eta:"约 35 分钟",builtin:true,dishes:[
+    ["三文鱼寿司 8 贯",58,"当日现切"],["鳗鱼饭",52,"蒲烧酱汁"],["味噌汤",12,""],["玉子烧",22,"微甜松软"]]},
+  {id:"bf_7",name:"粥铺·暖胃记",cat:"粥品",rating:4.9,monthly:2400,minOrder:18,fee:2,eta:"约 25 分钟",builtin:true,dishes:[
+    ["皮蛋瘦肉粥",18,"熬到绵滑"],["南瓜小米粥",15,"养胃清甜"],["鲜虾砂锅粥",32,"现点现熬"],["油条",5,"酥脆"],["茶叶蛋",3,""]]},
+  {id:"bf_8",name:"奶茶研究所",cat:"饮品",rating:4.7,monthly:6800,minOrder:15,fee:3,eta:"约 20 分钟",builtin:true,dishes:[
+    ["珍珠奶茶（大杯）",18,"黑糖珍珠现熬"],["杨枝甘露",22,"芒果西柚"],["多肉葡萄",24,"手剥葡萄肉"],["芋泥波波奶茶",21,"厚芋泥挂壁"],["柠檬茶",14,"手打香水柠檬"]]}
+];
+var shopUI={tab:"goods",view:"home",cat:"全部",q:"",productId:"",foodShopId:"",
+  orderId:"",payRequestId:"",ordersFilter:"all",cart:{kind:"",shopId:"",items:{}},buyNow:null,
+  checkoutReceiver:"me",checkoutPay:"wallet",checkoutProxy:"",checkoutNote:"",checkoutCoupon:"",
+  csThreadId:"",csDraft:"",detailBack:"",busy:""};
+function ensureShopState(){
+  if(!S.shop||typeof S.shop!=="object") S.shop={};
+  var sh=S.shop;
+  if(!Array.isArray(sh.products)) sh.products=[];
+  if(!Array.isArray(sh.foodShops)) sh.foodShops=[];
+  if(!Array.isArray(sh.orders)) sh.orders=[];
+  if(!sh.banks||typeof sh.banks!=="object") sh.banks={};
+  if(!Array.isArray(sh.familyCards)) sh.familyCards=[];
+  if(!Array.isArray(sh.payRequests)) sh.payRequests=[];
+  if(!Array.isArray(sh.favorites)) sh.favorites=[];
+  if(!Array.isArray(sh.follows)) sh.follows=[];
+  if(!Array.isArray(sh.history)) sh.history=[];
+  if(!Array.isArray(sh.coupons)) sh.coupons=[];
+  if(!sh.csChats||typeof sh.csChats!=="object"||Array.isArray(sh.csChats)) sh.csChats={};
+  /* 购物车也存进存档（S.shop.cart），刷新/关掉重开都还在，不会丢；
+     shopUI.cart 直接指向存档里这份，改动后 save() 即落盘。旧存档没有
+     cart 时补一份空的。 */
+  if(!sh.cart||typeof sh.cart!=="object"||Array.isArray(sh.cart)
+    ||!sh.cart.items||typeof sh.cart.items!=="object"||Array.isArray(sh.cart.items))
+    sh.cart={kind:"",shopId:"",items:{}};
+  if(sh.cart.kind!=="goods"&&sh.cart.kind!=="food"){
+    sh.cart.kind=""; sh.cart.shopId=""; sh.cart.items={};
+  }
+  Object.keys(sh.cart.items).forEach(function(k){
+    var q=Math.floor(Number(sh.cart.items[k])||0);
+    if(q<=0) delete sh.cart.items[k]; else sh.cart.items[k]=Math.min(99,q);
+  });
+  if(typeof shopUI!=="undefined"&&shopUI&&shopUI.cart!==sh.cart)
+    shopUI.cart=sh.cart;
+  return sh;
+}
+/* 分类：内置类目 + 商品里出现的新品类（添加商品/店家上新带来的），
+   单行横滑展示，品类再多也只占一行 */
+function shopCats(){
+  var cats=SHOP_CATS.slice();
+  shopProducts().forEach(function(p){
+    if(p.cat&&cats.indexOf(p.cat)<0) cats.push(p.cat);
+  });
+  return cats;
+}
+function shopIsFav(kind,id){
+  return ensureShopState().favorites.some(function(f){
+    return f.kind===kind&&f.id===id;
+  });
+}
+function shopToggleFav(kind,id){
+  var sh=ensureShopState();
+  if(shopIsFav(kind,id)){
+    sh.favorites=sh.favorites.filter(function(f){
+      return !(f.kind===kind&&f.id===id);
+    });
+    save(); return false;
+  }
+  sh.favorites.unshift({kind:kind,id:id,ts:Date.now()});
+  save(); return true;
+}
+function shopIsFollow(shopId){
+  return ensureShopState().follows.indexOf(shopId)>=0;
+}
+function shopToggleFollow(shopId){
+  var sh=ensureShopState();
+  if(shopIsFollow(shopId)){
+    sh.follows=sh.follows.filter(function(x){return x!==shopId;});
+    save(); return false;
+  }
+  sh.follows.unshift(shopId);
+  save(); return true;
+}
+function shopRecordHistory(kind,id){
+  var sh=ensureShopState();
+  sh.history=sh.history.filter(function(h){
+    return !(h.kind===kind&&h.id===id);
+  });
+  sh.history.unshift({kind:kind,id:id,ts:Date.now()});
+  if(sh.history.length>60) sh.history=sh.history.slice(0,60);
+  save();
+}
+function shopUsableCoupons(subtotalWithFee){
+  var now=Date.now();
+  return ensureShopState().coupons.filter(function(c){
+    return !c.usedAt&&!c.reservedBy&&(!c.expiresAt||c.expiresAt>now)
+      &&subtotalWithFee>=(c.threshold||0);
+  });
+}
+function shopProducts(){ return ensureShopState().products.concat(SHOP_BUILTIN_PRODUCTS); }
+function shopFoodShops(){ return ensureShopState().foodShops.concat(SHOP_BUILTIN_FOOD); }
+function shopProductById(id){
+  return shopProducts().filter(function(p){return p.id===id;})[0]||null;
+}
+function shopFoodShopById(id){
+  return shopFoodShops().filter(function(s){return s.id===id;})[0]||null;
+}
+function shopTileGrad(name){
+  var grads=["linear-gradient(145deg,#ffe3d3,#ffc9a8)","linear-gradient(145deg,#e3ecff,#c3d4f7)",
+    "linear-gradient(145deg,#e6f4e3,#c6e3c0)","linear-gradient(145deg,#ffe0e6,#ffc2d1)",
+    "linear-gradient(145deg,#fff3cf,#ffe29a)","linear-gradient(145deg,#ece4ff,#d3c4f7)",
+    "linear-gradient(145deg,#dcf2f0,#b3e0da)","linear-gradient(145deg,#ffe9d6,#ffd0a8)"];
+  var h=0,s=String(name||"?");
+  for(var i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0;
+  return grads[h%grads.length];
+}
+function shopTileHTML(name,cls){
+  return '<span class="'+cls+'" style="background:'+shopTileGrad(name)+'">'
+    +esc(String(name||"?").trim().slice(0,1)||"?")+'</span>';
+}
+function shopMoney(n){ return fmtMoney(n); }
+function shopRound(n){ return Math.round((parseFloat(n)||0)*100)/100; }
+function shopOwnerOf(char){
+  if(!char) return null;
+  if(char.isAlt) return ownerCharOf(char)||char;
+  if(char.isMaskThread) return charById(char.realCharId)||char;
+  return char;
+}
+function shopFriendChars(){
+  return S.characters.filter(function(c){return !c.isAlt&&!c.isMaskThread&&isFriendChar(c);});
+}
+/* ---------- 角色银行卡 ---------- */
+function bankOf(charId,create){
+  var sh=ensureShopState();
+  var b=sh.banks[charId]||null;
+  if(!b&&create){
+    b={balance:0,incomeLabel:"",incomeAmount:0,incomeCycle:"month",
+      lastIncomeAt:0,profileAt:0,cardNo:"",txns:[]};
+    sh.banks[charId]=b;
+  }
+  if(b&&!Array.isArray(b.txns)) b.txns=[];
+  return b;
+}
+function bankTxn(charId,amount,title,note){
+  var b=bankOf(charId,true);
+  b.balance=shopRound(b.balance+amount);
+  var txn={id:uid("btxn"),amount:shopRound(amount),title:title,note:note||"",
+    ts:Date.now(),balanceAfter:b.balance};
+  b.txns.unshift(txn);
+  if(b.txns.length>200) b.txns=b.txns.slice(0,200);
+  return txn;
+}
+/* 打开查手机时按天数补算收入：日结每 24 小时一笔、月结每 30 天一笔，
+   每笔金额在约定收入上下浮动（提成/稿费/生意有好有坏），逐笔进账单 */
+function bankAccrue(char){
+  var owner=shopOwnerOf(char); if(!owner) return 0;
+  var b=bankOf(owner.id,false);
+  if(!b||!b.profileAt||!(b.incomeAmount>0)||!b.lastIncomeAt) return 0;
+  var period=b.incomeCycle==="day"?86400000:30*86400000;
+  var cycles=Math.floor((Date.now()-b.lastIncomeAt)/period);
+  if(cycles<=0) return 0;
+  cycles=Math.min(cycles,b.incomeCycle==="day"?90:24);
+  var total=0;
+  for(var i=0;i<cycles;i++){
+    var amt=shopRound(b.incomeAmount*(0.82+Math.random()*0.4));
+    b.lastIncomeAt+=period;
+    b.balance=shopRound(b.balance+amt);
+    b.txns.unshift({id:uid("btxn"),amount:amt,
+      title:b.incomeLabel||"收入",note:"",ts:b.lastIncomeAt,balanceAfter:b.balance});
+    total=shopRound(total+amt);
+  }
+  if(b.txns.length>200) b.txns=b.txns.slice(0,200);
+  save();
+  return total;
+}
+function bankEnsureProfile(char){
+  var owner=shopOwnerOf(char);
+  var b=bankOf(owner.id,true);
+  if(b.profileAt) return Promise.resolve(b);
+  if(!apiReadyFor(owner)) return Promise.resolve(null);
+  var instruction="[银行卡 · 你的收入情况] 你有一张自己的银行卡，钱都是你自己挣的。"
+    +"按你的人生、职业、家境和现在的生活状态，定下你的收入：收入来源是什么、"
+    +"大概多久到账一次、每次大概多少、卡里现在大概有多少钱。学生/没工作就按"
+    +"生活费、兼职、家里给的来；有工作按工资/稿费/生意收入来，金额和你的"
+    +"处境对得上，不要人人都是高薪。再补 3~6 条最近的账单流水（收入和日常"
+    +"支出都有，时间在最近一个月内，金额合理）。\n"
+    +"只输出一个 JSON 对象，不要解释、不要代码块："
+    +'{"incomeLabel":"收入来源，如 工资 / 稿费 / 生活费","incomeAmount":8000,'
+    +'"incomeCycle":"month 或 day","balance":23500,'
+    +'"txns":[{"daysAgo":2,"amount":-86,"title":"超市购物"},{"daysAgo":5,"amount":8000,"title":"工资"}]}'
+    +"\nincomeCycle：工资/生活费这类按月到账写 month，兼职/日结/每天有进账写 day。"
+    +"balance 是卡里现在的总余额。";
+  var built=buildPrompt(owner,[{role:"user",text:instruction,ts:Date.now()}],
+    {scene:"peek",extraSystem:instruction});
+  return callChatAPI(built.messages,{stream:false,api:effectiveApi(owner),
+    preset:built.preset,maxTokens:900,maxTokensFloor:true,
+    usageSource:"银行卡 · "+displayName(owner)+" 收入生成"})
+  .then(function(text){
+    var data=shopParseJsonObject(text);
+    if(!data) return null;
+    b.incomeLabel=String(data.incomeLabel||"收入").slice(0,30);
+    b.incomeAmount=Math.max(0,Math.min(1000000,shopRound(data.incomeAmount)));
+    b.incomeCycle=data.incomeCycle==="day"?"day":"month";
+    b.balance=Math.max(0,Math.min(10000000,shopRound(data.balance)));
+    b.profileAt=Date.now();
+    b.lastIncomeAt=Date.now();
+    if(!b.cardNo) b.cardNo="6222 "+String(1000+Math.floor(Math.random()*9000))
+      +" "+String(1000+Math.floor(Math.random()*9000))
+      +" "+String(1000+Math.floor(Math.random()*9000));
+    var seed=Array.isArray(data.txns)?data.txns.slice(0,8):[];
+    b.txns=seed.map(function(t){
+      var days=Math.max(0,Math.min(60,parseFloat(t.daysAgo)||0));
+      return {id:uid("btxn"),amount:shopRound(t.amount),
+        title:String(t.title||"账单").slice(0,40),note:"",
+        ts:Date.now()-days*86400000,balanceAfter:b.balance};
+    }).filter(function(t){return t.amount!==0;})
+      .sort(function(x,y){return y.ts-x.ts;});
+    save();
+    return b;
+  }).catch(function(){ return null; });
+}
+function shopParseJsonObject(text){
+  var t=String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  var a=t.indexOf("{"),b=t.lastIndexOf("}");
+  if(a<0||b<=a) return null;
+  try{ return JSON.parse(t.slice(a,b+1)); }catch(e){}
+  try{ return JSON.parse(t.slice(a,b+1).replace(/,\s*([}\]])/g,"$1")); }catch(e2){}
+  return null;
+}
+function shopParseJsonArray(text){
+  var t=String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  var a=t.indexOf("["),b=t.lastIndexOf("]");
+  if(a<0||b<=a) return null;
+  try{ var v=JSON.parse(t.slice(a,b+1)); return Array.isArray(v)?v:null; }catch(e){}
+  try{ var v2=JSON.parse(t.slice(a,b+1).replace(/,\s*([}\]])/g,"$1"));
+    return Array.isArray(v2)?v2:null; }catch(e2){}
+  return null;
+}
+/* ---------- 亲属卡 ---------- */
+function familyCards(){ return ensureShopState().familyCards; }
+function familyCardById(id){
+  return familyCards().filter(function(c){return c.id===id;})[0]||null;
+}
+function familyCardBetween(from,to,status){
+  return familyCards().filter(function(c){
+    return c.from===from&&c.to===to&&(!status||c.status===status);
+  })[0]||null;
+}
+function familyMonthKey(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1); }
+function familyCardUsed(card){
+  return card.usedMonthKey===familyMonthKey()?(card.usedAmount||0):0;
+}
+function familyCardLimitLeft(card){
+  if(!card.limit) return Infinity;
+  return Math.max(0,shopRound(card.limit-familyCardUsed(card)));
+}
+function familyCardCharge(card,amount){
+  if(card.usedMonthKey!==familyMonthKey()){
+    card.usedMonthKey=familyMonthKey(); card.usedAmount=0;
+  }
+  card.usedAmount=shopRound((card.usedAmount||0)+amount);
+}
+/* 付款：payer 是 "me" 或角色 id；method 是 wallet / bank / family:卡id。
+   成功返回 {ok:true,label} 并已扣款记账；失败 {ok:false,reason} 不扣款。
+   角色付款前先补算收入；银行卡还没生成过收入情况时先按人设生成。 */
+function shopPay(payer,method,amount,title,otherCharId){
+  amount=shopRound(amount);
+  ensureMeStateSoft();
+  if(method&&method.indexOf("family:")===0){
+    var card=familyCardById(method.slice(7));
+    if(!card||card.status!=="active")
+      return Promise.resolve({ok:false,reason:"这张亲属卡已经不能用了"});
+    if(amount>familyCardLimitLeft(card))
+      return Promise.resolve({ok:false,reason:"超过亲属卡本月限额，这单没能下成"});
+    var giver=card.from;
+    var giverName=giver==="me"?"我":displayName(charById(giver)||{name:"对方"});
+    var doCharge=function(){
+      familyCardCharge(card,amount);
+      if(giver==="me"){
+        S.wallet.balance=shopRound(S.wallet.balance-amount);
+        walletTxn("family_card",-amount,title+"（亲属卡）",otherCharId||card.to,"");
+      }else{
+        bankTxn(giver,-amount,title+"（亲属卡）","");
+      }
+      save();
+      return {ok:true,label:"亲属卡 · "+giverName+"的卡"};
+    };
+    if(giver==="me"){
+      if(S.wallet.balance<amount)
+        return Promise.resolve({ok:false,reason:"亲属卡余额不足，这单没能下成"});
+      return Promise.resolve(doCharge());
+    }
+    var gChar=charById(giver);
+    return bankEnsureProfile(gChar).then(function(b){
+      if(!b) return {ok:false,reason:"亲属卡暂时付不了，这单没能下成"};
+      bankAccrue(gChar);
+      if(bankOf(giver).balance<amount)
+        return {ok:false,reason:"亲属卡余额不足，这单没能下成"};
+      return doCharge();
+    });
+  }
+  if(payer==="me"){
+    if(S.wallet.balance<amount)
+      return Promise.resolve({ok:false,reason:"余额不足，下单失败"});
+    S.wallet.balance=shopRound(S.wallet.balance-amount);
+    walletTxn("shop",-amount,title,otherCharId||"","");
+    save();
+    return Promise.resolve({ok:true,label:"钱包余额"});
+  }
+  var pChar=charById(payer);
+  return bankEnsureProfile(pChar).then(function(b){
+    if(!b) return {ok:false,reason:"银行卡暂时付不了，这单没能下成"};
+    bankAccrue(pChar);
+    if(bankOf(payer).balance<amount)
+      return {ok:false,reason:"余额不足，这单没能下成"};
+    bankTxn(payer,-amount,title,"");
+    save();
+    return {ok:true,label:"银行卡"};
+  });
+}
+/* ---------- 订单 ---------- */
+function shopOrders(){ return ensureShopState().orders; }
+function shopOrderById(id){
+  return shopOrders().filter(function(o){return o.id===id;})[0]||null;
+}
+var SHOP_FOOD_STEPS=["商家已接单","正在制作","骑手已取餐","配送中","已送达"];
+var SHOP_GOODS_STEPS=["已下单","商家已发货","运输中","快递派送中","已签收"];
+function shopOrderSteps(order){
+  return order.kind==="food"?SHOP_FOOD_STEPS:SHOP_GOODS_STEPS;
+}
+function shopOrderProgress(order){
+  /* 返回当前步下标（0 起）；签收后固定最后一步 */
+  if(order.signedAt) return shopOrderSteps(order).length-1;
+  var total=Math.max(1000,order.etaAt-order.ts);
+  var frac=(Date.now()-order.ts)/total;
+  if(frac>=1) return shopOrderSteps(order).length-1;
+  var idx=Math.floor(frac*(shopOrderSteps(order).length-1));
+  return Math.max(0,Math.min(shopOrderSteps(order).length-2,idx));
+}
+function shopOrderStatusText(order){
+  var steps=shopOrderSteps(order);
+  if(order.refundedAt) return "已退款";
+  if(order.signedAt) return order.kind==="food"?"已送达":"已签收";
+  if(Date.now()>=order.etaAt)
+    return order.receiver==="me"?(order.kind==="food"?"已送达，待确认":"已到达，待签收")
+      :(order.kind==="food"?"配送中":"派送中");
+  return steps[shopOrderProgress(order)];
+}
+function shopOrderDone(order){ return !!order.signedAt; }
+function shopOrderItemsText(order){
+  return order.items.map(function(it){
+    return it.name+(it.qty>1?" ×"+it.qty:"");
+  }).join("、");
+}
+function shopCreateOrder(fields){
+  var order={id:uid("ord"),kind:fields.kind,buyer:fields.buyer,
+    receiver:fields.receiver,items:fields.items,total:shopRound(fields.total),
+    fee:shopRound(fields.fee||0),payLabel:fields.payLabel||"",
+    payMethod:fields.payMethod||"",couponId:fields.couponId||"",
+    couponAmount:shopRound(fields.couponAmount||0),
+    shopId:fields.shopId||"",
+    shopName:fields.shopName||"饭的店",note:fields.note||"",
+    ts:Date.now(),etaAt:0,signedAt:0,feedbackTriedAt:0,notifiedAt:0};
+  order.etaAt=order.ts+(order.kind==="food"
+    ?(150+Math.random()*110)*1000:(200+Math.random()*100)*1000);
+  ensureShopState().orders.unshift(order);
+  if(ensureShopState().orders.length>300)
+    ensureShopState().orders=ensureShopState().orders.slice(0,300);
+  var buyerName=order.buyer==="me"?"我":(charById(order.buyer)||{}).name;
+  var recvName=order.receiver==="me"?"我":(charById(order.receiver)||{}).name;
+  var otherId=order.buyer==="me"?order.receiver:order.buyer;
+  if(otherId&&otherId!=="me"){
+    logMemoryEvent({sourceApp:"shop",charId:otherId,type:"shop_order",
+      refId:order.id,actor:order.buyer==="me"?"me":order.buyer,
+      text:buyerName+" 在饭的店"+(order.kind==="food"?"点了外卖":"下了单")
+        +"（"+order.shopName+"）："+shopOrderItemsText(order)
+        +"，共 "+fmtMoney(order.total)
+        +(order.receiver!==order.buyer?"，是给 "+recvName+" 的":"")
+        +(order.note?"，留言「"+order.note+"」":"")});
+  }
+  save();
+  return order;
+}
+function shopSignOrder(order,byChar){
+  if(order.signedAt||order.refundedAt) return;
+  order.signedAt=Date.now();
+  var otherId=order.buyer==="me"?order.receiver:order.buyer;
+  if(otherId&&otherId!=="me"){
+    var recvName=order.receiver==="me"?"我":(charById(order.receiver)||{}).name;
+    logMemoryEvent({sourceApp:"shop",charId:otherId,type:"shop_signed",
+      refId:order.id+"_signed",actor:order.receiver==="me"?"me":order.receiver,
+      text:recvName+" 签收了"+(order.kind==="food"?"外卖":"快递")
+        +"："+shopOrderItemsText(order)+"（"+order.shopName+"）"});
+  }
+  save();
+  shopMaybeFeedback(order);
+}
+/* 签收后的交流：我送他的他签收后主动反馈；他送我的我签收后他来问。
+   没 API 就什么都不发，待反馈会进下一轮聊天尾段，他下次说话时自然提起。 */
+function shopMaybeFeedback(order){
+  if(order.feedbackTriedAt) return;
+  var charId=order.buyer==="me"?order.receiver:order.buyer;
+  /* 我下单、朋友代付、送到我这里：签收后由代付的人来问 */
+  if((!charId||charId==="me")&&order.payMethod
+      &&order.payMethod.indexOf("proxy:")===0)
+    charId=order.payMethod.slice(6);
+  if(!charId||charId==="me") return;
+  var char=charById(charId);
+  if(!char||char.isAlt||char.isMaskThread) return;
+  if(cs(char).blocked||cs(char).blockedByChar) return;
+  if(!apiReadyFor(char)) return;
+  order.feedbackTriedAt=Date.now(); save();
+  var me=userNameFor(char);
+  var instruction;
+  if(order.buyer==="me"&&order.receiver==="me"
+      &&order.payMethod==="proxy:"+charId){
+    instruction="（你帮"+me+"代付的那单已经送到，"+me+"刚签收："
+      +shopOrderItemsText(order)
+      +"。现在主动发消息问问"+me+"收到没、合不合口味/喜不喜欢，按你的性格和"
+      +"你们的关系自然地说，不要客套模板。）";
+  }else if(order.buyer==="me"){
+    instruction="（你刚收到"+me+"在饭的店给你"+(order.kind==="food"?"点的外卖":"买的东西")
+      +"，已经签收了："+shopOrderItemsText(order)
+      +(order.note?"，"+me+"的留言是「"+order.note+"」":"")
+      +"。现在主动给"+me+"发消息说说收到之后的感觉：喜不喜欢、合不合口味/用不用得上、"
+      +"想怎么回礼或说什么，都按你的性格、你们的关系和当下状态来，不要客套模板，"
+      +"也不要提「系统」「订单状态」这类话。）";
+  }else{
+    instruction="（你给"+me+"在饭的店"+(order.kind==="food"?"点的外卖":"买的东西")
+      +"已经送到了，"+me+"刚签收："+shopOrderItemsText(order)
+      +"。现在主动发消息问问"+me+"收到没、合不合口味/喜不喜欢，按你的性格和"
+      +"你们的关系自然地说，不要客套模板。）";
+  }
+  setTimeout(function(){
+    sendProactiveMessage(char,"shop",0,false,instruction);
+  },1200);
+}
+/* 订单推进检查：角色收货到时自动签收并反馈；我收货到时提醒一次 */
+function shopTick(){
+  if(!S.shop||!Array.isArray(S.shop.orders)) return;
+  var changed=false;
+  S.shop.orders.forEach(function(order){
+    if(order.signedAt||order.refundedAt||Date.now()<order.etaAt) return;
+    if(order.receiver!=="me"){
+      shopSignOrder(order,true);
+      changed=true;
+      var rc=charById(order.receiver);
+      if(rc&&order.buyer==="me")
+        toast(displayName(rc)+" 已签收"+(order.kind==="food"?"外卖":"快递"));
+    }else if(!order.notifiedAt){
+      order.notifiedAt=Date.now(); changed=true;
+      toast(order.kind==="food"?"外卖到了，去饭的店确认收货":"快递到了，去饭的店签收");
+      if(nav.app==="desktop"&&typeof renderDesktop==="function") renderDesktop();
+    }
+  });
+  if(changed){
+    save();
+    if(nav.app==="shop") renderShopApp(true);
+    if(nav.app==="peek"&&peekUI.app==="shop") renderPeekApp();
+  }else if(nav.app==="shop"&&shopUI.view==="order"){
+    renderShopApp(true);
+  }
+}
+function shopPendingForMe(){
+  if(!S.shop||!Array.isArray(S.shop.orders)) return 0;
+  return S.shop.orders.filter(function(o){
+    return o.receiver==="me"&&!o.signedAt&&!o.refundedAt&&Date.now()>=o.etaAt;
+  }).length;
+}
+/* 我的订单状态入口：待发货/待收货/待签收/待评价/退款售后 */
+function shopOrderBucket(order){
+  if(order.refundedAt) return "refund";
+  if(order.signedAt) return order.review?"done":"review";
+  if(Date.now()>=order.etaAt)
+    return order.receiver==="me"?"arrived":"transit";
+  var prog=shopOrderProgress(order);
+  return prog<=(order.kind==="food"?1:0)?"ship":"transit";
+}
+function shopOrderCounts(){
+  var counts={ship:0,transit:0,arrived:0,review:0,refund:0,express:0,unpaid:0};
+  shopOrders().forEach(function(o){
+    var b=shopOrderBucket(o);
+    if(counts[b]!=null) counts[b]++;
+    if(o.kind==="goods"&&!o.signedAt&&!o.refundedAt) counts.express++;
+  });
+  counts.unpaid=shopPayRequests().filter(function(r){
+    return r.status==="pending"||r.status==="declined";
+  }).length;
+  return counts;
+}
+/* 退款：只退我自己下的单，钱原路退回（钱包/亲属卡送卡人/代付人），
+   用掉的优惠券退回未使用。退完订单标记已退款，不再派送签收。 */
+function shopRefundOrder(order,reason){
+  if(!order||order.buyer!=="me"||order.refundedAt)
+    return {ok:false,reason:"这单退不了"};
+  ensureMeStateSoft();
+  var amount=shopRound(order.total);
+  var method=order.payMethod||"";
+  if(!method&&/^亲属卡/.test(order.payLabel||"")){
+    var card=familyCards().filter(function(c){
+      if(c.to!=="me") return false;
+      var g=charById(c.from);
+      return g&&order.payLabel.indexOf(displayName(g))>=0;
+    })[0];
+    if(card) method="family:"+card.id;
+  }
+  var title=(order.kind==="food"?"饭的店外卖退款 · ":"饭的店购物退款 · ")
+    +order.shopName;
+  if(method.indexOf("proxy:")===0){
+    bankTxn(method.slice(6),amount,title+"（朋友代付退款）","");
+  }else if(method.indexOf("family:")===0){
+    var fcard=familyCardById(method.slice(7));
+    if(fcard){
+      if(fcard.usedMonthKey===familyMonthKey())
+        fcard.usedAmount=Math.max(0,shopRound((fcard.usedAmount||0)-amount));
+      if(fcard.from==="me"){
+        S.wallet.balance=shopRound(S.wallet.balance+amount);
+        walletTxn("refund",amount,title+"（亲属卡）",fcard.to,"");
+      }else{
+        bankTxn(fcard.from,amount,title+"（亲属卡）","");
+      }
+    }else{
+      S.wallet.balance=shopRound(S.wallet.balance+amount);
+      walletTxn("refund",amount,title,"","");
+    }
+  }else{
+    S.wallet.balance=shopRound(S.wallet.balance+amount);
+    walletTxn("refund",amount,title,
+      order.receiver!=="me"?order.receiver:"","");
+  }
+  if(order.couponId){
+    ensureShopState().coupons.forEach(function(c){
+      if(c.id===order.couponId){ c.usedAt=0; c.reservedBy=""; }
+    });
+  }
+  order.refundedAt=Date.now();
+  order.refundReason=String(reason||"").slice(0,120);
+  save();
+  return {ok:true,amount:amount};
+}
+function shopRemoveChar(charId){
+  var sh=ensureShopState();
+  delete sh.banks[charId];
+  sh.orders=sh.orders.filter(function(o){
+    return o.buyer!==charId&&o.receiver!==charId;
+  });
+  sh.familyCards=sh.familyCards.filter(function(c){
+    return c.from!==charId&&c.to!==charId;
+  });
+  sh.payRequests=sh.payRequests.filter(function(r){
+    return r.charId!==charId&&r.receiver!==charId;
+  });
+  sh.products=sh.products.filter(function(p){return p.byCharId!==charId;});
+  sh.foodShops=sh.foodShops.filter(function(s){return s.byCharId!==charId;});
+}
+
+/* ---------- 聊天里下单 / 亲属卡 ---------- */
+function shopFormatLines(char){
+  if(char.isMaskThread&&maskStrangerGate(char)) return [];
+  var me=userNameFor(char);
+  return [
+    '在饭的店给对方下单：{"type":"shop_order","kind":"food 或 goods","shop":"商家名，可留空",'
+    +'"items":[{"name":"菜品/商品名","price":28,"qty":1}],"note":"给对方的留言，可留空",'
+    +'"pay":"bank 或 family"}'
+    +'（你手机里装着「饭的店」，能点外卖也能购物，钱从你自己的银行卡出，'
+    +'有对方送你的亲属卡且你愿意用时 pay 写 family。只在聊天自然聊到时才考虑下单：'
+    +'对方没吃饭/饿了/生病、过生日、降温没外套、你答应过、或你就是想对对方好——'
+    +'下不下、买什么、花多少，都按你的性格、你们的关系、你的经济情况和当下状态决定，'
+    +'不是聊到就必须买，更不要每轮都买；关系没到那一步或你手头紧，就不买或买便宜的。'
+    +'决定下单就把这一条带上，价格写真实市价；只在文字里说「给你点了」「下单了」'
+    +'却不带这一条，等于没下，对方什么都收不到。外卖几分钟送到，快递也很快，'
+    +'送到后对方签收了你会知道。给自己买东西不用发这个。）',
+    '送对方亲属卡：{"type":"family_card","limit":500,"note":"留言，可留空"}'
+    +'（亲属卡是把你的钱给对方花：对方消费时可以用你的亲属卡，'
+    +'花的是你的银行卡，账单你看得到。limit 是每月限额，0 表示不限。'
+    +'只在关系和气氛到了、你真心想这么做时才送，不要随便送、不要每轮都送；'
+    +'已经送过且对方收下了就不要再送。送出后对方可以接受也可以拒绝。）'
+  ];
+}
+function shopPromptBlock(char){
+  if(!char||(char.isMaskThread&&maskStrangerGate(char))) return "";
+  var owner=shopOwnerOf(char); if(!owner) return "";
+  ensureShopState();
+  var me=userNameFor(char);
+  var lines=["[饭的店与银行卡] 你手机里装着「饭的店」（购物+外卖）和「银行卡」应用。"];
+  var b=bankOf(owner.id,false);
+  if(b&&b.profileAt){
+    lines.push("你的银行卡余额约 "+fmtMoney(b.balance)
+      +(b.incomeLabel?"，收入来源是"+b.incomeLabel:"")
+      +(b.incomeAmount?"，"+(b.incomeCycle==="day"?"每天":"每月")+"约 "+fmtMoney(b.incomeAmount):"")
+      +"。花钱量力而行，余额不够就不要硬下单。");
+  }else{
+    lines.push("你有自己的银行卡和收入，花钱按你的经济情况来，不要超出你能负担的。");
+  }
+  var cards=familyCards().filter(function(c){
+    return (c.from===owner.id&&c.to==="me")||(c.from==="me"&&c.to===owner.id);
+  });
+  cards.forEach(function(c){
+    if(c.from===owner.id&&c.to==="me"){
+      if(c.status==="active") lines.push("你送给"+me+"的亲属卡"+me+"已经收下了"
+        +(c.limit?"，每月限额 "+fmtMoney(c.limit):"")
+        +"，"+me+"用卡消费花的是你的钱，账单你能看到。");
+      else if(c.status==="pending") lines.push("你送给"+me+"的亲属卡"+me+"还没决定收不收，不要催，也不要再送一张。");
+      else if(c.status==="declined") lines.push(me+"之前婉拒了你送的亲属卡，不要马上再送。");
+      else if(c.status==="disabled") lines.push("你送给"+me+"的亲属卡现在停用中。");
+    }else{
+      if(c.status==="active") lines.push(me+"送了你一张亲属卡，你消费时可以用它"
+        +(c.limit?"（每月限额 "+fmtMoney(c.limit)+"，本月已用 "+fmtMoney(familyCardUsed(c))+"）":"")
+        +"，花的是"+me+"的钱，"+me+"看得到账单。用不用、用多少按你的性格和你们的关系来。");
+      else if(c.status==="pending") lines.push(me+"刚送你一张亲属卡，你还没决定收不收（见下面的决定说明）。");
+    }
+  });
+  var pendingPay=shopPendingPayFor(owner.id);
+  if(pendingPay){
+    lines.push(me+"刚发来一张朋友代付的付款卡片，请你帮她付一单："
+      +shopPayReqItemsText(pendingPay)+"，共 "+fmtMoney(pendingPay.total)
+      +"（"+pendingPay.shopName+"），你还没决定付不付（见下面的决定说明）。");
+  }
+  var recent=shopOrders().filter(function(o){
+    return o.buyer===owner.id||o.receiver===owner.id
+      ||o.payMethod==="proxy:"+owner.id;
+  }).slice(0,4);
+  if(recent.length){
+    lines.push("最近的订单："+recent.map(function(o){
+      var who=o.payMethod==="proxy:"+owner.id?"你帮"+me+"代付的"
+        :o.buyer==="me"?me+"给你":(o.receiver==="me"?"你给"+me:"你给自己");
+      return who+(o.kind==="food"?"点的外卖":"买的")+"「"+shopOrderItemsText(o)+"」"
+        +fmtMoney(o.total)+"，"+shopOrderStatusText(o)
+        +"（"+fmtTime(o.ts)+"）";
+    }).join("；")+"。");
+  }
+  return lines.join("\n");
+}
+/* 尾段提醒：朋友代付/亲属卡待决定、礼物已签收还没反馈 */
+function shopExtraSystem(char){
+  if(!char||(char.isMaskThread&&maskStrangerGate(char))) return "";
+  var owner=shopOwnerOf(char); if(!owner) return "";
+  ensureShopState();
+  var me=userNameFor(char),parts=[];
+  var pendingPay=shopPendingPayFor(owner.id);
+  if(pendingPay){
+    var recvText=pendingPay.receiver==="me"?"送到"+me+"那里"
+      :pendingPay.receiver===owner.id?"送到你那里"
+      :"送给别人";
+    parts.push("[朋友代付] "+me+"刚在饭的店下了一单，发来付款卡片请你帮她付："
+      +shopPayReqItemsText(pendingPay)+"，共 "+fmtMoney(pendingPay.total)
+      +"（"+pendingPay.shopName+"，"+recvText+"）"
+      +(pendingPay.note?"，"+me+"的留言是「"+pendingPay.note+"」":"")
+      +"。付不付按你的性格、你们实际的关系、你的经济情况和当下心情决定："
+      +"关系没到、手头紧、觉得不该惯着、或想让她自己付，都可以婉拒，婉拒也按你的性格说，"
+      +"不要模板式客套；愿意付就付，钱从你的银行卡出，付完这单就真的下了、东西会送到。"
+      +"在文字消息里自然回应这件事，"
+      +'并在 JSON 数组最后加 {"type":"pay_for_friend"} 或 {"type":"decline_pay_for_friend"}，'
+      +"不要在正文里提这两个标记。只在文字里说「帮你付了」却不带标记，等于没付。");
+  }
+  var pending=familyCardBetween("me",owner.id,"pending");
+  if(pending){
+    parts.push("[亲属卡] "+me+"刚送你一张亲属卡"
+      +(pending.limit?"，每月限额 "+fmtMoney(pending.limit):"（不限额）")
+      +(pending.note?"，留言「"+pending.note+"」":"")
+      +"。收不收按你的性格、你们实际的关系和当下心情决定：关系没到、不好意思花对方的钱、"
+      +"或你更习惯自己付，都可以婉拒；收下也不代表要马上用。在文字消息里自然回应这件事，"
+      +'并在 JSON 数组最后加 {"type":"accept_family_card"} 或 {"type":"decline_family_card"}，'
+      +"不要在正文里提这两个标记。");
+  }
+  var msgs=S.chats[char.id]||[];
+  var lastAssistantTs=0;
+  msgs.forEach(function(m){ if(m.role==="assistant"&&m.ts>lastAssistantTs) lastAssistantTs=m.ts; });
+  shopOrders().forEach(function(o){
+    if(!o.signedAt||o.signedAt<=lastAssistantTs) return;
+    if(o.buyer==="me"&&o.receiver===owner.id){
+      parts.push("[快递签收] 你刚签收了"+me+"在饭的店给你"
+        +(o.kind==="food"?"点的外卖":"买的东西")+"："+shopOrderItemsText(o)
+        +(o.note?"，"+me+"的留言是「"+o.note+"」":"")
+        +"。这一轮自然地回应收到之后的感觉：喜不喜欢、合不合口味/用不用得上，"
+        +"按你的性格和你们的关系来，不要客套模板。");
+    }else if(o.buyer===owner.id&&o.receiver==="me"){
+      parts.push("[外卖/快递送达] 你给"+me+(o.kind==="food"?"点的外卖":"买的东西")
+        +"已经送到，"+me+"刚签收："+shopOrderItemsText(o)
+        +"。这一轮自然地问问收到没、合不合口味/喜不喜欢，按你的性格来。");
+    }else if(o.payMethod==="proxy:"+owner.id&&o.receiver==="me"){
+      parts.push("[外卖/快递送达] 你帮"+me+"代付的那单已经送到，"+me+"刚签收："
+        +shopOrderItemsText(o)
+        +"。这一轮自然地问问收到没、合不合口味/喜不喜欢，按你的性格来。");
+    }
+  });
+  return parts.join("\n");
+}
+/* 角色在聊天里下单：真扣款、真生成订单，卡片发进聊天 */
+function shopCharOrder(char,it){
+  var owner=shopOwnerOf(char);
+  var kind=it.kind==="food"?"food":"goods";
+  var items=(it.items||[]).slice(0,6).map(function(x){
+    return {name:String(x.name||"").slice(0,60),
+      price:Math.max(0.01,Math.min(9999,shopRound(x.price))),
+      qty:Math.max(1,Math.min(9,Math.round(x.qty)||1))};
+  }).filter(function(x){return x.name;});
+  if(!items.length) return Promise.resolve(null);
+  var subtotal=shopRound(items.reduce(function(s,x){return s+x.price*x.qty;},0));
+  var fee=kind==="food"?3:(subtotal>=99?0:6);
+  var total=shopRound(subtotal+fee);
+  var shopName=String(it.shop||"").slice(0,30)||(kind==="food"?"外卖商家":"饭的店");
+  var method="bank";
+  if(it.pay==="family"){
+    var card=familyCardBetween("me",owner.id,"active");
+    if(card) method="family:"+card.id;
+  }
+  var title=(kind==="food"?"饭的店外卖 · ":"饭的店购物 · ")+shopName;
+  return shopPay(owner.id,method,total,title,"me").then(function(r){
+    if(!r.ok){
+      pushSystemNote(char,displayName(char)+" 想在饭的店下单，但"+r.reason.replace("，这单没能下成","")+"，这单没能下成");
+      if(isViewingRoom(char.id)) renderMsgs();
+      return null;
+    }
+    var order=shopCreateOrder({kind:kind,buyer:owner.id,receiver:"me",
+      items:items,total:total,fee:fee,payLabel:r.label,payMethod:method,
+      shopName:shopName,note:String(it.note||"").slice(0,120)});
+    return appendAssistantMessage(char,
+      "[饭的店订单] "+(kind==="food"?"外卖":"购物")+" · "+shopName+"："
+      +shopOrderItemsText(order)+"，共 "+fmtMoney(total)
+      +(order.note?"，留言「"+order.note+"」":""),
+      {kind:"shop_order",orderId:order.id,deferOrganize:true,deferTranslate:true});
+  });
+}
+/* 角色送亲属卡：生成待接受的卡 + 聊天卡片 */
+function shopCharFamilyCard(char,it){
+  var owner=shopOwnerOf(char);
+  var existing=familyCards().filter(function(c){
+    return c.from===owner.id&&c.to==="me"
+      &&(c.status==="active"||c.status==="pending");
+  })[0];
+  if(existing) return Promise.resolve(null);
+  var card={id:uid("fcard"),from:owner.id,to:"me",
+    limit:Math.max(0,Math.min(100000,shopRound(it.limit))),
+    note:String(it.note||"").slice(0,120),status:"pending",
+    ts:Date.now(),usedAmount:0,usedMonthKey:familyMonthKey()};
+  ensureShopState().familyCards.unshift(card);
+  logMemoryEvent({sourceApp:"shop",charId:owner.id,type:"family_card_sent",
+    refId:card.id,actor:owner.id,
+    text:owner.name+" 送了 "+userNameFor(char)+" 一张亲属卡"
+      +(card.limit?"，每月限额 "+fmtMoney(card.limit):"")
+      +(card.note?"，留言「"+card.note+"」":"")});
+  save();
+  return Promise.resolve(appendAssistantMessage(char,
+    "[亲属卡] "+displayName(char)+"送你一张亲属卡"
+    +(card.limit?"，每月限额 "+fmtMoney(card.limit):"")
+    +(card.note?"，留言「"+card.note+"」":""),
+    {kind:"family_card",cardId:card.id,deferOrganize:true,deferTranslate:true}));
+}
+/* 我送亲属卡（聊天 + 号面板） */
+function openSendFamilyCard(char){
+  var owner=shopOwnerOf(char);
+  var existing=familyCards().filter(function(c){
+    return c.from==="me"&&c.to===owner.id
+      &&(c.status==="active"||c.status==="pending");
+  })[0];
+  if(existing){
+    toast(existing.status==="active"
+      ?"已经送过亲属卡了，点聊天里的亲属卡可以停用"
+      :"亲属卡已经送出，等对方决定");
+    return;
+  }
+  openModal('<h3>送亲属卡给'+esc(displayName(char))+'</h3>'
+    +'<p class="m-sub">对方消费时可以用这张卡，花的是你的钱包余额，账单你看得到。对方可以接受，也可以拒绝。</p>'
+    +'<div class="field-label" style="margin-top:4px">每月限额（0 或留空 = 不限）</div>'
+    +'<input class="text-input" id="fc-limit" type="number" min="0" step="1" placeholder="如 500">'
+    +'<div class="field-label">留言（可留空）</div>'
+    +'<input class="text-input" id="fc-note" type="text" placeholder="想花就花">'
+    +'<div style="height:16px"></div>'
+    +'<button class="btn-primary" id="fc-send" style="margin-bottom:11px">送出亲属卡</button>'
+    +'<button class="btn-ghost" id="fc-cancel">取消</button>');
+  $("#fc-cancel").addEventListener("click",closeModal);
+  $("#fc-send").addEventListener("click",function(){
+    var limit=Math.max(0,Math.min(100000,shopRound($("#fc-limit").value)));
+    var note=$("#fc-note").value.trim().slice(0,120);
+    var card={id:uid("fcard"),from:"me",to:owner.id,limit:limit,note:note,
+      status:"pending",ts:Date.now(),usedAmount:0,usedMonthKey:familyMonthKey()};
+    ensureShopState().familyCards.unshift(card);
+    logMemoryEvent({sourceApp:"shop",charId:owner.id,type:"family_card_sent",
+      refId:card.id,actor:"me",
+      text:userNameFor(char)+" 送了 "+owner.name+" 一张亲属卡"
+        +(limit?"，每月限额 "+fmtMoney(limit):"")
+        +(note?"，留言「"+note+"」":"")});
+    var msg={id:uid("msg"),role:"me",kind:"family_card",cardId:card.id,
+      text:"[亲属卡] 你送"+displayName(char)+"一张亲属卡"
+        +(limit?"，每月限额 "+fmtMoney(limit):"")
+        +(note?"，留言「"+note+"」":""),ts:Date.now()};
+    appendMyMessage(char,msg);
+    afterMyMessage(char);
+    save(); closeModal();
+    toast("亲属卡已送出");
+  });
+}
+/* 亲属卡决定落库（角色决定收/拒我送的卡） */
+function shopApplyFamilyDecision(char,accepted){
+  var owner=shopOwnerOf(char);
+  var card=familyCardBetween("me",owner.id,"pending");
+  if(!card) return;
+  card.status=accepted?"active":"declined";
+  card.decidedAt=Date.now();
+  logMemoryEvent({sourceApp:"shop",charId:owner.id,
+    type:accepted?"family_card_accepted":"family_card_declined",
+    refId:card.id+"_decided",actor:owner.id,
+    text:owner.name+(accepted?" 收下了 ":" 婉拒了 ")+userNameFor(char)+" 送的亲属卡"});
+  save();
+}
+/* ---------- 朋友代付 ----------
+   结算选朋友代付：先生成一张待付款的单（payRequest，优惠券先锁定），
+   付款卡片发到角色聊天；他决定付才扣他的银行卡真成单，婉拒/余额
+   不足则单留在「待付款」，可重新发送、自己支付或取消。 */
+function shopPayRequests(){ return ensureShopState().payRequests; }
+function shopPayRequestById(id){
+  return shopPayRequests().filter(function(r){return r.id===id;})[0]||null;
+}
+function shopPendingPayFor(charId){
+  return shopPayRequests().filter(function(r){
+    return r.charId===charId&&r.status==="pending";
+  }).sort(function(a,b){return a.ts-b.ts;})[0]||null;
+}
+function shopPayReqItemsText(req){
+  return req.items.map(function(it){
+    return it.name+(it.qty>1?" ×"+it.qty:"");
+  }).join("、");
+}
+function shopPayReqStatusText(req){
+  var payer=charById(req.charId);
+  var payerName=payer?displayName(payer):"对方";
+  if(req.status==="pending") return "等待"+payerName+"付款";
+  if(req.status==="declined") return payerName+"婉拒了 · 待付款";
+  if(req.status==="paid") return req.paidBy==="me"?"已自己支付":"已代付";
+  if(req.status==="cancelled") return "已取消";
+  return req.status;
+}
+function shopReleasePayCoupon(req){
+  if(!req.couponId) return;
+  ensureShopState().coupons.forEach(function(c){
+    if(c.id===req.couponId&&c.reservedBy===req.id) c.reservedBy="";
+  });
+}
+/* 把付款卡片发进聊天，并打开聊天让对方回应（用户主动发起的生成） */
+function shopSendPayCard(req){
+  var char=charById(req.charId);
+  if(!char) return;
+  var msg={id:uid("msg"),role:"me",kind:"pay_request",payRequestId:req.id,
+    text:"[朋友代付] 请你帮我付这单："+shopPayReqItemsText(req)
+      +"，共 "+fmtMoney(req.total)+"（"+req.shopName+"）"
+      +(req.note?"，留言「"+req.note+"」":""),ts:Date.now()};
+  appendMyMessage(char,msg);
+  afterMyMessage(char);
+  logMemoryEvent({sourceApp:"shop",charId:req.charId,type:"pay_request_sent",
+    refId:req.id+"_"+msg.id,actor:"me",
+    text:userNameFor(char)+" 请 "+char.name+" 帮她代付饭的店一单："
+      +shopPayReqItemsText(req)+"，共 "+fmtMoney(req.total)});
+  save();
+  openChatRoom(char.id);
+  toast("代付卡片已发给"+displayName(char));
+  if(apiReadyFor(char)&&!cs(char).blocked&&!cs(char).blockedByChar){
+    setTimeout(function(){
+      if(room.charId===char.id&&!room.generating) generateReply();
+    },400);
+  }
+}
+/* 代付成单：payerId 是实际出钱的人（角色 id 或 "me" 自己支付） */
+function shopFulfillPayRequest(req,payerId,payLabel,payMethod){
+  if(req.couponId){
+    ensureShopState().coupons.forEach(function(c){
+      if(c.id===req.couponId){ c.usedAt=Date.now(); c.reservedBy=""; }
+    });
+  }
+  var order=shopCreateOrder({kind:req.kind,buyer:"me",receiver:req.receiver,
+    items:req.items,total:req.total,fee:req.fee,payLabel:payLabel,
+    payMethod:payMethod,couponId:req.couponId||"",
+    couponAmount:req.couponAmount||0,shopId:req.shopId||"",
+    shopName:req.shopName,note:req.note||""});
+  req.status="paid"; req.paidBy=payerId; req.orderId=order.id;
+  req.decidedAt=Date.now();
+  if(payerId!=="me"&&req.receiver!==payerId){
+    var payer=charById(payerId);
+    if(payer) logMemoryEvent({sourceApp:"shop",charId:payerId,
+      type:"pay_request_paid",refId:req.id+"_paid",actor:payerId,
+      text:payer.name+" 帮 "+userNameFor(payer)+" 代付了饭的店一单："
+        +shopPayReqItemsText(req)+"，共 "+fmtMoney(req.total)});
+  }
+  save();
+  return order;
+}
+/* 角色决定代付落库：付则扣他的银行卡成单；婉拒或付不了则单留待付款 */
+function shopApplyProxyDecision(char,accepted){
+  var owner=shopOwnerOf(char);
+  var req=owner?shopPendingPayFor(owner.id):null;
+  if(!req) return;
+  if(!accepted){
+    req.status="declined"; req.decidedAt=Date.now();
+    shopReleasePayCoupon(req);
+    logMemoryEvent({sourceApp:"shop",charId:owner.id,
+      type:"pay_request_declined",refId:req.id+"_declined",actor:owner.id,
+      text:owner.name+" 婉拒了帮 "+userNameFor(char)+" 代付："
+        +shopPayReqItemsText(req)+"，共 "+fmtMoney(req.total)});
+    save();
+    if(isViewingRoom(char.id)) renderMsgs();
+    return;
+  }
+  var title=(req.kind==="food"?"饭的店外卖 · ":"饭的店购物 · ")
+    +req.shopName+"（朋友代付）";
+  shopPay(owner.id,"bank",req.total,title,"me").then(function(r){
+    if(req.status!=="pending") return;
+    if(!r.ok){
+      req.status="declined"; req.decidedAt=Date.now();
+      req.failReason=r.reason;
+      shopReleasePayCoupon(req);
+      save();
+      pushSystemNote(char,displayName(char)+" 想帮你付款，但"
+        +r.reason.replace("，这单没能下成","")+"，这单没能付成，留在饭的店「待付款」里");
+      if(isViewingRoom(char.id)) renderMsgs();
+      return;
+    }
+    shopFulfillPayRequest(req,owner.id,
+      "朋友代付 · "+displayName(owner),"proxy:"+owner.id);
+    toast(displayName(owner)+" 已帮你付款，订单已下");
+    if(isViewingRoom(char.id)) renderMsgs();
+    if(nav.app==="shop") renderShopApp(true);
+  });
+}
+/* 点开聊天里的代付卡片 */
+function openPayRequestMsg(char,m){
+  var req=shopPayRequestById(m.payRequestId);
+  if(!req){ toast("这张代付卡片已经不在了"); return; }
+  var body='<h3>朋友代付</h3>'
+    +'<div class="family-card-visual"><div class="fc-top"><span>饭的店 · 朋友代付</span><span>'
+    +esc(shopPayReqStatusText(req))+'</span></div>'
+    +'<div class="fc-title">'+fmtMoney(req.total)+'</div>'
+    +'<div class="fc-sub">'+esc(shopPayReqItemsText(req))
+    +'<br>'+esc(req.shopName)
+    +(req.note?"<br>「"+esc(req.note)+"」":"")
+    +'</div></div>'
+    +'<button class="btn-primary" id="pr-goto" style="margin-bottom:11px">'
+    +(req.status==="paid"?"去饭的店看订单":"去饭的店看这单")+'</button>'
+    +(req.status==="pending"
+      ?'<button class="btn-ghost" id="pr-cancel" style="margin-bottom:11px">取消代付</button>':"")
+    +'<button class="btn-ghost" id="pr-close">关闭</button>';
+  openModal(body);
+  $("#pr-close").addEventListener("click",closeModal);
+  $("#pr-goto").addEventListener("click",function(){
+    closeModal();
+    if(req.status==="paid"&&req.orderId){
+      shopUI.orderId=req.orderId; shopUI.view="order";
+    }else{
+      shopUI.payRequestId=req.id; shopUI.view="payRequest";
+    }
+    shopUI.tab="mine";
+    goApp("shop",{keepShop:true});
+  });
+  var cancel=$("#pr-cancel");
+  if(cancel) cancel.addEventListener("click",function(){
+    req.status="cancelled"; req.decidedAt=Date.now();
+    shopReleasePayCoupon(req); save(); closeModal(); renderMsgs();
+    toast("已取消代付");
+  });
+}
+/* 点开聊天里的亲属卡 */
+function openFamilyCardMsg(char,m){
+  var card=familyCardById(m.cardId);
+  if(!card){ toast("这张亲属卡已经不在了"); return; }
+  openFamilyCardSheet(card,char,renderMsgs);
+}
+/* 亲属卡详情（聊天卡片和钱包里共用；refresh 是操作后刷新当前页） */
+function openFamilyCardSheet(card,char,refresh){
+  refresh=typeof refresh==="function"?refresh:function(){};
+  var fromMe=card.from==="me";
+  var statusText={pending:fromMe?"等待对方决定":"待你决定",active:"使用中",
+    declined:"已婉拒",disabled:"已停用"}[card.status]||card.status;
+  var body='<h3>亲属卡</h3>'
+    +'<div class="family-card-visual"><div class="fc-top"><span>亲属卡</span><span>'
+    +esc(statusText)+'</span></div>'
+    +'<div class="fc-title">'+esc(fromMe?("送给"+displayName(char)):(displayName(char)+"送你的"))+'</div>'
+    +'<div class="fc-sub">'
+    +(card.limit?"每月限额 "+fmtMoney(card.limit)+"，本月已用 "+fmtMoney(familyCardUsed(card)):"不限额")
+    +(card.note?"<br>「"+esc(card.note)+"」":"")
+    +'<br>'+(fromMe?"对方用卡消费花你的钱包余额":"你消费时可用这张卡，花对方的钱")
+    +'</div></div>';
+  if(!fromMe&&card.status==="pending"){
+    body+='<button class="btn-primary" id="fc-accept" style="margin-bottom:11px">收下亲属卡</button>'
+      +'<button class="btn-ghost" id="fc-decline" style="margin-bottom:11px">婉拒</button>'
+      +'<button class="btn-ghost" id="fc-later">先放着</button>';
+  }else if(card.status==="active"){
+    body+=(fromMe?'<button class="btn-ghost" id="fc-disable" style="margin-bottom:11px">停用亲属卡</button>':"")
+      +'<button class="btn-ghost" id="fc-close">关闭</button>';
+  }else if(fromMe&&card.status==="disabled"){
+    body+='<button class="btn-primary" id="fc-enable" style="margin-bottom:11px">重新启用</button>'
+      +'<button class="btn-ghost" id="fc-close">关闭</button>';
+  }else{
+    body+='<button class="btn-ghost" id="fc-close">关闭</button>';
+  }
+  openModal(body);
+  var later=$("#fc-later"); if(later) later.addEventListener("click",closeModal);
+  var close=$("#fc-close"); if(close) close.addEventListener("click",closeModal);
+  var dis=$("#fc-disable");
+  if(dis) dis.addEventListener("click",function(){
+    card.status="disabled"; save(); closeModal(); refresh();
+    toast("亲属卡已停用");
+  });
+  var ena=$("#fc-enable");
+  if(ena) ena.addEventListener("click",function(){
+    var dup=familyCards().some(function(c){
+      return c.id!==card.id&&c.from==="me"&&c.to===card.to
+        &&(c.status==="active"||c.status==="pending");
+    });
+    if(dup){ toast("已经有另一张亲属卡在用了"); return; }
+    card.status="active"; save(); closeModal(); refresh();
+    toast("亲属卡已启用");
+  });
+  var acc=$("#fc-accept");
+  if(acc) acc.addEventListener("click",function(){
+    card.status="active"; card.decidedAt=Date.now();
+    logMemoryEvent({sourceApp:"shop",charId:card.from,type:"family_card_accepted",
+      refId:card.id+"_decided",actor:"me",
+      text:userNameFor(char)+" 收下了 "+(charById(card.from)||{}).name+" 送的亲属卡"});
+    save(); closeModal(); refresh();
+    toast("已收下亲属卡，结算时可选");
+  });
+  var dec=$("#fc-decline");
+  if(dec) dec.addEventListener("click",function(){
+    card.status="declined"; card.decidedAt=Date.now();
+    logMemoryEvent({sourceApp:"shop",charId:card.from,type:"family_card_declined",
+      refId:card.id+"_decided",actor:"me",
+      text:userNameFor(char)+" 婉拒了 "+(charById(card.from)||{}).name+" 送的亲属卡"});
+    save(); closeModal(); refresh();
+    toast("已婉拒亲属卡");
+  });
+}
+/* 聊天卡片 HTML（msgHTML 调用） */
+function shopMsgCardHTML(char,m,idx){
+  if(m.kind==="family_card"){
+    var card=familyCardById(m.cardId);
+    var fromMe=m.role==="me";
+    var statusText=!card?"已失效"
+      :card.status==="pending"?(fromMe?"等待对方决定":"点开收下或婉拒")
+      :card.status==="active"?"使用中"
+      :card.status==="declined"?"已婉拒":"已停用";
+    return '<button class="family-msg-card" data-msg="'+idx+'" data-family-open="'+idx+'" aria-label="亲属卡">'
+      +'<span class="mc-top">'+ICONS.card+'亲属卡</span>'
+      +'<span class="mc-title" style="display:block">'
+      +esc(fromMe?("送给"+displayName(char)):(displayName(char)+"送你的亲属卡"))+'</span>'
+      +'<span class="mc-note" style="display:block">'
+      +esc(card?(card.limit?"每月限额 "+fmtMoney(card.limit):"不限额"):"")
+      +(card&&card.note?" · 「"+esc(card.note)+"」":"")+'</span>'
+      +'<span class="mc-status" style="display:block">'+esc(statusText)+'</span></button>';
+  }
+  if(m.kind==="pay_request"){
+    var req=shopPayRequestById(m.payRequestId);
+    if(!req) return '<button class="bubble" data-msg="'+idx+'">'+esc(m.text)+'</button>';
+    var reqDone=req.status==="paid"||req.status==="cancelled";
+    return '<button class="shop-msg-card" data-msg="'+idx+'" data-pay-open="'+idx+'" aria-label="朋友代付">'
+      +'<span class="sm-head">'+ICONS.card+'饭的店 · 朋友代付</span>'
+      +'<span class="sm-items" style="display:block">'+esc(shopPayReqItemsText(req))+'</span>'
+      +'<span class="sm-sub" style="display:block">请'+esc(displayName(char))+'帮我付这单 · '
+      +esc(req.shopName)+(req.note?" · 「"+esc(req.note)+"」":"")+'</span>'
+      +'<span class="sm-foot"><span>'+fmtMoney(req.total)+'</span>'
+      +'<span class="sm-status"'+(reqDone?' style="color:var(--ink3)"':"")+'>'
+      +esc(shopPayReqStatusText(req))+'</span></span></button>';
+  }
+  if(m.kind==="shop_order"){
+    var order=shopOrderById(m.orderId);
+    if(!order) return '<button class="bubble" data-msg="'+idx+'">'+esc(m.text)+'</button>';
+    var done=shopOrderDone(order);
+    return '<button class="shop-msg-card" data-msg="'+idx+'" data-order-open="'+idx+'" aria-label="饭的店订单">'
+      +'<span class="sm-head">'+ICONS.shop+'饭的店 · '+(order.kind==="food"?"外卖":"购物")+'</span>'
+      +'<span class="sm-items" style="display:block">'+esc(shopOrderItemsText(order))+'</span>'
+      +'<span class="sm-sub" style="display:block">'+esc(order.shopName)
+      +(order.note?" · 「"+esc(order.note)+"」":"")+'</span>'
+      +'<span class="sm-foot"><span>'+fmtMoney(order.total)+'</span>'
+      +'<span class="sm-status"'+(done?' style="color:var(--ink3)"':"")+'>'
+      +esc(shopOrderStatusText(order))+'</span></span></button>';
+  }
+  return "";
+}
+
+/* ---------- 饭的店界面 ---------- */
+function shopCartCount(){
+  var items=shopUI.cart.items,n=0;
+  Object.keys(items).forEach(function(k){ n+=items[k]; });
+  return n;
+}
+function shopCartLines(){
+  var lines=[];
+  Object.keys(shopUI.cart.items).forEach(function(id){
+    var qty=shopUI.cart.items[id];
+    if(qty<=0) return;
+    if(shopUI.cart.kind==="food"){
+      var shop=shopFoodShopById(shopUI.cart.shopId);
+      if(!shop) return;
+      var dish=null;
+      (shop.dishes||[]).forEach(function(d,i){
+        var did=shop.id+"_d"+i;
+        if(did===id) dish={id:did,name:d[0],price:d[1],desc:d[2]||""};
+      });
+      if(dish) lines.push({id:id,name:dish.name,price:dish.price,qty:qty});
+    }else{
+      var p=shopProductById(id);
+      if(p) lines.push({id:id,name:p.name,price:p.price,qty:qty});
+    }
+  });
+  return lines;
+}
+function shopCartTotal(){
+  return shopRound(shopCartLines().reduce(function(s,l){return s+l.price*l.qty;},0));
+}
+function shopHeadHTML(title,sub,backView){
+  return '<header class="head">'
+    +(backView
+      ?'<button class="icon-btn back-btn" id="shop-back" aria-label="返回">'+ICONS.back+'</button>'
+      :'<button class="icon-btn back-btn" data-nav="desktop" aria-label="返回桌面">'+ICONS.back+'</button>')
+    +'<div class="head-title"><h2>'+esc(title)+'</h2>'
+    +(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div>'
+    +'<span></span></header>';
+}
+function shopTabsHTML(){
+  var pending=shopPendingForMe();
+  var cartN=shopCartCount();
+  var csUnread=shopCsUnread();
+  var tabs=[["goods","shop","购物"],["food","food","外卖"],
+    ["msg","chat","消息"],["cart","cart","购物车"],["mine","user","我的"]];
+  return '<nav class="shop-tabs">'+tabs.map(function(t){
+    var badge=t[0]==="cart"&&cartN?cartN
+      :t[0]==="msg"&&csUnread?csUnread
+      :t[0]==="mine"&&pending?pending:0;
+    return '<button class="shop-tab'+(shopUI.tab===t[0]?" on":"")+'" data-shop-tab="'+t[0]+'">'
+      +ICONS[t[1]]+'<span>'+t[2]+'</span>'
+      +(badge?'<span class="dot-badge">'+badge+'</span>':"")
+      +'</button>';
+  }).join("")+'</nav>';
+}
+function shopCartBarHTML(){
+  var n=shopCartCount();
+  if(!n||shopUI.view!=="home"&&shopUI.view!=="product"&&shopUI.view!=="foodShop")
+    return "";
+  if(shopUI.view==="home"&&shopUI.tab!=="goods"&&shopUI.tab!=="food") return "";
+  var shop=shopUI.cart.kind==="food"?shopFoodShopById(shopUI.cart.shopId):null;
+  var total=shopCartTotal();
+  var fee=shopUI.cart.kind==="food"?(shop?shop.fee:0):(total>=99?0:6);
+  var canGo=!shop||total>=shop.minOrder;
+  return '<div class="shop-cartbar"><div class="cb-main">'
+    +'<div class="cb-total">'+fmtMoney(shopRound(total+fee))+'</div>'
+    +'<div class="cb-sub">'+n+' 件 · '+(shopUI.cart.kind==="food"
+      ?("配送费 "+fmtMoney(fee)+(canGo?"":" · 还差 "+fmtMoney(shopRound(shop.minOrder-total))+" 起送"))
+      :(fee?"运费 "+fmtMoney(fee)+"，满 ¥99 包邮":"已包邮"))+'</div></div>'
+    +'<button class="cb-go" id="shop-goto-cart"'+(canGo?"":' style="opacity:.55"')+'>'
+    +(canGo?"去结算":"未满起送")+'</button></div>';
+}
+function shopGoodsHTML(){
+  var q=shopUI.q.trim();
+  var list=shopProducts().filter(function(p){
+    if(shopUI.cat!=="全部"&&p.cat!==shopUI.cat) return false;
+    if(q&&(p.name+p.desc+p.cat).indexOf(q)<0) return false;
+    return true;
+  });
+  var html='<div class="shop-search">'+ICONS.search
+    +'<input id="shop-q" type="text" placeholder="搜商品" value="'+esc(shopUI.q)+'"></div>'
+    +'<div class="shop-cats">'+shopCats().map(function(c){
+      return '<button class="shop-cat'+(shopUI.cat===c?" on":"")+'" data-shop-cat="'+c+'">'+c+'</button>';
+    }).join("")+'</div>';
+  if(!list.length){
+    html+='<div class="group"><div class="empty">没有找到商品<br>换个分类或关键词看看</div></div>';
+  }else{
+    html+='<div class="shop-grid">'+list.map(function(p){
+      return '<div class="shop-prod"><button data-shop-product="'+p.id+'" style="display:block;width:100%;text-align:left" aria-label="'+esc(p.name)+'">'
+        +shopTileHTML(p.name,"shop-prod-tile")
+        +'<span class="shop-prod-body" style="display:block">'
+        +'<span class="shop-prod-name">'+esc(p.name)+'</span>'
+        +'<span class="shop-prod-sub" style="display:block">'+esc(p.desc||p.cat)+'</span>'
+        +'</span></button>'
+        +'<div class="shop-prod-body" style="padding-top:0"><div class="shop-prod-foot">'
+        +'<span class="shop-price"><span class="yuan">¥</span>'+shopRound(p.price)+'</span>'
+        +'<button class="shop-add" data-shop-add="'+p.id+'" aria-label="加入购物车">'+ICONS.plus+'</button>'
+        +'</div><div class="shop-src" style="margin-top:5px">'
+        +esc(p.sales||"")+'</div></div></div>';
+    }).join("")+'</div>';
+  }
+  return html;
+}
+function shopFoodHTML(){
+  var q=shopUI.q.trim();
+  var list=shopFoodShops().filter(function(s){
+    return !q||(s.name+s.cat).indexOf(q)>=0;
+  });
+  var html='<div class="shop-search">'+ICONS.search
+    +'<input id="shop-q" type="text" placeholder="搜商家" value="'+esc(shopUI.q)+'"></div>';
+  if(!list.length) html+='<div class="group"><div class="empty">没有找到商家</div></div>';
+  html+=list.map(function(s){
+    return '<button class="shop-foodshop" data-shop-foodshop="'+s.id+'" aria-label="'+esc(s.name)+'">'
+      +shopTileHTML(s.name,"shop-food-tile")
+      +'<span class="shop-food-main"><span class="shop-food-name">'+esc(s.name)+'</span>'
+      +'<span class="shop-food-meta" style="display:block"><span class="star">★ '
+      +(s.rating||"4.8")+'</span> · 月售 '+(s.monthly||0)+' · '+esc(s.cat||"美食")+'</span>'
+      +'<span class="shop-food-meta" style="display:block">起送 '+fmtMoney(s.minOrder)
+      +' · 配送费 '+fmtMoney(s.fee)+' · '+esc(s.eta||"约 30 分钟")
+      +'</span></span></button>';
+  }).join("");
+  return html;
+}
+function shopProductHTML(p){
+  var inCart=shopUI.cart.kind==="goods"?(shopUI.cart.items[p.id]||0):0;
+  return shopTileHTML(p.name,"shop-prod-tile")
+    .replace('class="shop-prod-tile"','class="shop-prod-tile" style="height:190px;font-size:72px;border-radius:24px;margin-bottom:16px;background:'+shopTileGrad(p.name)+'"')
+    +'<div class="shop-card"><div style="font-size:19px;font-weight:700;line-height:1.45">'+esc(p.name)+'</div>'
+    +'<div style="color:var(--ink2);font-size:14px;line-height:1.65;margin-top:7px">'+esc(p.desc||"")+'</div>'
+    +'<div style="display:flex;align-items:baseline;gap:10px;margin-top:13px">'
+    +'<span class="shop-price" style="font-size:26px"><span class="yuan">¥</span>'+shopRound(p.price)+'</span>'
+    +'<span class="shop-src">'+esc(p.sales||"")+'</span></div></div>'
+    +'<div style="display:flex;gap:10px;margin-bottom:11px">'
+    +'<button class="shop-fav-btn'+(shopIsFav("goods",p.id)?" on":"")+'" id="shop-prod-fav" style="flex:1;justify-content:center">'
+    +ICONS.star+(shopIsFav("goods",p.id)?"已收藏":"收藏")+'</button>'
+    +'<button class="shop-fav-btn" id="shop-prod-cs" style="flex:1;justify-content:center">'
+    +ICONS.headset+'联系客服</button></div>'
+    +'<div style="display:flex;gap:10px">'
+    +'<button class="btn-ghost" id="shop-prod-cart" style="flex:1">加入购物车'+(inCart?"（"+inCart+"）":"")+'</button>'
+    +'<button class="btn-primary" id="shop-prod-buy" style="flex:1">立即购买</button></div>'
+    +(p.builtin?"":'<button class="btn-ghost" id="shop-prod-del" style="margin-top:11px;color:var(--danger)">删除这个商品</button>');
+}
+function shopFoodShopHTML(shop){
+  var html='<div class="shop-card" style="display:flex;gap:13px;align-items:center">'
+    +shopTileHTML(shop.name,"shop-food-tile")
+    +'<div class="shop-food-main"><div class="shop-food-name">'+esc(shop.name)+'</div>'
+    +'<div class="shop-food-meta"><span class="star">★ '+(shop.rating||"4.8")+'</span> · 月售 '
+    +(shop.monthly||0)+' · 起送 '+fmtMoney(shop.minOrder)+' · 配送费 '+fmtMoney(shop.fee)
+    +' · '+esc(shop.eta||"约 30 分钟")+'</div></div></div>'
+    +'<div style="display:flex;gap:10px;margin-bottom:12px">'
+    +'<button class="shop-fav-btn'+(shopIsFollow(shop.id)?" on":"")+'" id="shop-food-follow" style="flex:1;justify-content:center">'
+    +ICONS.star+(shopIsFollow(shop.id)?"已关注":"关注店铺")+'</button>'
+    +'<button class="shop-fav-btn" id="shop-food-cs" style="flex:1;justify-content:center">'
+    +ICONS.headset+'联系商家</button></div>'
+    +'<div class="shop-card">';
+  html+=(shop.dishes||[]).map(function(d,i){
+    var did=shop.id+"_d"+i;
+    var qty=shopUI.cart.kind==="food"&&shopUI.cart.shopId===shop.id
+      ?(shopUI.cart.items[did]||0):0;
+    return '<div class="shop-dish">'+shopTileHTML(d[0],"shop-dish-tile")
+      +'<div class="shop-food-main"><div style="font-size:15px;font-weight:600">'+esc(d[0])+'</div>'
+      +(d[2]?'<div class="shop-food-meta">'+esc(d[2])+'</div>':"")
+      +'<div class="shop-price" style="margin-top:5px"><span class="yuan">¥</span>'+shopRound(d[1])+'</div></div>'
+      +'<div class="shop-stepper">'
+      +(qty?'<button class="shop-step" data-dish-dec="'+did+'" aria-label="减少">−</button>'
+        +'<span class="shop-qty">'+qty+'</span>':"")
+      +'<button class="shop-step plus" data-dish-inc="'+did+'" aria-label="加入">+</button>'
+      +'</div></div>';
+  }).join("");
+  html+='</div>';
+  if(!shop.builtin)
+    html+='<button class="btn-ghost" id="shop-foodshop-del" style="color:var(--danger)">删除这个商家</button>';
+  return html;
+}
+function shopCartHTML(){
+  var lines=shopCartLines();
+  if(!lines.length)
+    return '<div class="group"><div class="empty">购物车是空的<br>去逛逛，挑点喜欢的</div></div>';
+  var shop=shopUI.cart.kind==="food"?shopFoodShopById(shopUI.cart.shopId):null;
+  var total=shopCartTotal();
+  var fee=shopUI.cart.kind==="food"?(shop?shop.fee:0):(total>=99?0:6);
+  var html='<div class="shop-card">'
+    +'<div style="font-size:15px;font-weight:700;margin-bottom:4px">'
+    +esc(shop?shop.name:"饭的店")+'</div>'
+    +lines.map(function(l){
+      return '<div class="shop-row">'+shopTileHTML(l.name,"shop-dish-tile")
+        +'<div class="shop-food-main"><div style="font-size:14.5px;font-weight:600">'+esc(l.name)+'</div>'
+        +'<div class="shop-price" style="margin-top:3px"><span class="yuan">¥</span>'+shopRound(l.price)+'</div></div>'
+        +'<div class="shop-stepper"><button class="shop-step" data-cart-dec="'+l.id+'" aria-label="减少">−</button>'
+        +'<span class="shop-qty">'+l.qty+'</span>'
+        +'<button class="shop-step plus" data-cart-inc="'+l.id+'" aria-label="增加">+</button></div></div>';
+    }).join("")
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">'
+    +(shopUI.cart.kind==="food"?"配送费":"运费")+'</span><span>'+fmtMoney(fee)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;font-weight:700">合计</span>'
+    +'<span class="shop-price" style="font-size:19px">'+fmtMoney(shopRound(total+fee))+'</span></div>'
+    +'</div>'
+    +'<button class="btn-primary" id="shop-cart-checkout">去结算</button>'
+    +'<button class="btn-ghost" id="shop-cart-clear" style="margin-top:11px">清空购物车</button>';
+  return html;
+}
+function shopCheckoutHTML(){
+  var lines=shopUI.buyNow?shopUI.buyNow.lines:shopCartLines();
+  var kind=shopUI.buyNow?shopUI.buyNow.kind:shopUI.cart.kind;
+  var shop=kind==="food"
+    ?shopFoodShopById(shopUI.buyNow?shopUI.buyNow.shopId:shopUI.cart.shopId):null;
+  var total=shopRound(lines.reduce(function(s,l){return s+l.price*l.qty;},0));
+  var fee=kind==="food"?(shop?shop.fee:0):(total>=99?0:6);
+  var coupons=shopUsableCoupons(shopRound(total+fee));
+  var coupon=coupons.filter(function(c){return c.id===shopUI.checkoutCoupon;})[0]||null;
+  var couponAmt=coupon?Math.min(coupon.amount,shopRound(total+fee)):0;
+  var grand=shopRound(total+fee-couponAmt);
+  ensureMeStateSoft();
+  var friends=shopFriendChars();
+  var myCards=familyCards().filter(function(c){return c.to==="me"&&c.status==="active";});
+  var persona=currentPersona(),owner=ownerProfile();
+  var myName=persona.name||owner.name||"我";
+  var myAvatar=persona.avatar||owner.avatar||"";
+  var proxyFriends=friends.filter(function(c){
+    return !cs(c).blocked&&!cs(c).blockedByChar;
+  });
+  var proxyChar=proxyFriends.filter(function(c){
+    return c.id===shopUI.checkoutProxy;
+  })[0]||proxyFriends[0]||null;
+  var html='<div class="label" style="margin-top:0">送给谁</div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +'<button class="shop-payopt'+(shopUI.checkoutReceiver==="me"?" on":"")+'" data-co-receiver="me">'
+    +'<span class="shop-radio"></span>'+avatarHTML(myName,myAvatar)
+    +'<span class="shop-food-main">'
+    +'<span style="font-size:15px;font-weight:600">我自己</span>'
+    +'<span class="shop-food-meta" style="display:block">送到我这里，我来签收</span></span></button>'
+    +friends.map(function(c){
+      var owner=c;
+      return '<button class="shop-payopt'+(shopUI.checkoutReceiver===owner.id?" on":"")+'" data-co-receiver="'+owner.id+'">'
+        +'<span class="shop-radio"></span>'+avatarHTML(displayName(c),c.avatar)
+        +'<span class="shop-food-main"><span style="font-size:15px;font-weight:600">'
+        +esc(displayName(c))+'</span>'
+        +'<span class="shop-food-meta" style="display:block">送到'+esc(displayName(c))+'那里，他签收后会不会很惊喜</span></span></button>';
+    }).join("")
+    +'</div>'
+    +'<div class="label">留言（可留空）</div>'
+    +'<input class="text-input" id="co-note" type="text" placeholder="'
+    +(kind==="food"?"如：趁热吃":"如：给你的小礼物")+'" value="'+esc(shopUI.checkoutNote)+'">'
+    +'<div class="label">订单明细</div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +lines.map(function(l){
+      return '<div class="shop-row"><span style="flex:1;font-size:14.5px">'+esc(l.name)
+        +(l.qty>1?' <span style="color:var(--ink3)">×'+l.qty+'</span>':"")
+        +'</span><span>'+fmtMoney(shopRound(l.price*l.qty))+'</span></div>';
+    }).join("")
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">'
+    +(kind==="food"?"配送费":"运费")+'</span><span>'+fmtMoney(fee)+'</span></div>'
+    +(couponAmt?'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">优惠券</span>'
+      +'<span style="color:#e6452a;font-weight:700">−'+fmtMoney(couponAmt)+'</span></div>':"")
+    +'<div class="shop-row"><span style="flex:1;font-weight:700">应付</span>'
+    +'<span class="shop-price" style="font-size:19px">'+fmtMoney(grand)+'</span></div></div>'
+    +(coupons.length?'<div class="label">优惠券</div>'
+      +'<div class="shop-card" style="padding:6px 16px">'
+      +'<button class="shop-payopt'+(!coupon?" on":"")+'" data-co-coupon="">'
+      +'<span class="shop-radio"></span><span class="shop-food-main">'
+      +'<span style="font-size:15px;font-weight:600">不使用优惠券</span></span></button>'
+      +coupons.map(function(c){
+        return '<button class="shop-payopt'+(coupon&&coupon.id===c.id?" on":"")
+          +'" data-co-coupon="'+c.id+'"><span class="shop-radio"></span>'
+          +'<span class="shop-food-main"><span style="font-size:15px;font-weight:600">'
+          +'减 '+fmtMoney(c.amount)+'</span>'
+          +'<span class="shop-food-meta" style="display:block">'
+          +(c.threshold?"满 "+fmtMoney(c.threshold)+" 可用":"无门槛")
+          +(c.fromName?" · "+esc(c.fromName)+"发的":"")
+          +(c.expiresAt?" · "+fmtTime(c.expiresAt)+" 前有效":"")
+          +'</span></span></button>';
+      }).join("")+'</div>':"")
+    +'<div class="label">支付方式</div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +'<button class="shop-payopt'+(shopUI.checkoutPay==="wallet"?" on":"")+'" data-co-pay="wallet">'
+    +'<span class="shop-radio"></span><span class="shop-food-main">'
+    +'<span style="font-size:15px;font-weight:600">钱包余额</span>'
+    +'<span class="shop-food-meta" style="display:block">余额 '+fmtMoney(S.wallet.balance)+'</span></span></button>'
+    +myCards.map(function(card){
+      var giver=charById(card.from);
+      var method="family:"+card.id;
+      return '<button class="shop-payopt'+(shopUI.checkoutPay===method?" on":"")+'" data-co-pay="'+method+'">'
+        +'<span class="shop-radio"></span><span class="shop-food-main">'
+        +'<span style="font-size:15px;font-weight:600">亲属卡 · '+esc(giver?displayName(giver):"对方")+'的卡</span>'
+        +'<span class="shop-food-meta" style="display:block">'
+        +(card.limit?"每月限额 "+fmtMoney(card.limit)+"，本月已用 "+fmtMoney(familyCardUsed(card)):"不限额")
+        +'，花对方的钱</span></span></button>';
+    }).join("")
+    +'<button class="shop-payopt'+(shopUI.checkoutPay==="proxy"?" on":"")+'" data-co-pay="proxy">'
+    +'<span class="shop-radio"></span><span class="shop-food-main">'
+    +'<span style="font-size:15px;font-weight:600">朋友代付</span>'
+    +'<span class="shop-food-meta" style="display:block">'
+    +(proxyChar?"生成付款卡片发给"+esc(displayName(proxyChar))+"，请他帮你付"
+      :"还没有可以代付的好友")
+    +'</span></span></button>'
+    +(shopUI.checkoutPay==="proxy"&&proxyFriends.length
+      ?'<div class="shop-proxy-pick">'
+        +proxyFriends.map(function(c){
+          return '<button class="shop-payopt'
+            +(proxyChar&&proxyChar.id===c.id?" on":"")
+            +'" data-co-proxy="'+c.id+'">'
+            +'<span class="shop-radio"></span>'+avatarHTML(displayName(c),c.avatar)
+            +'<span class="shop-food-main"><span style="font-size:14.5px;font-weight:600">'
+            +esc(displayName(c))+'</span></span></button>';
+        }).join("")+'</div>'
+      :"")
+    +'</div>'
+    +'<button class="btn-primary" id="co-pay"'+(shopUI.busy?" disabled":"")+'>'
+    +(shopUI.busy?"处理中…"
+      :shopUI.checkoutPay==="proxy"?"发送代付卡片 "+fmtMoney(grand)
+      :"确认支付 "+fmtMoney(grand))+'</button>';
+  return html;
+}
+function shopOrdersHTML(){
+  var filter=shopUI.ordersFilter;
+  var list=shopOrders().filter(function(o){
+    if(filter==="all") return true;
+    if(filter==="express") return o.kind==="goods";
+    if(filter==="doing") return !o.signedAt&&!o.refundedAt;
+    if(filter==="done") return !!o.signedAt&&!o.refundedAt;
+    return shopOrderBucket(o)===filter;
+  });
+  var reqList=(filter==="all"||filter==="unpaid")
+    ?shopPayRequests().filter(function(r){
+        return r.status==="pending"||r.status==="declined";
+      }):[];
+  if(filter==="unpaid") list=[];
+  var chips=[["all","全部"],["unpaid","待付款"],["ship","待发货"],["transit","待收货"],
+    ["arrived","待签收"],["review","待评价"],["done","已完成"],
+    ["refund","退款/售后"],["express","快递"]];
+  var html='<div class="shop-order-chips">'
+    +chips.map(function(t){
+      return '<button class="shop-cat'+(filter===t[0]?" on":"")
+        +'" data-orders-filter="'+t[0]+'">'+t[1]+'</button>';
+    }).join("")+'</div>';
+  if(!list.length&&!reqList.length){
+    var emptyText={unpaid:"没有待付款的订单",ship:"没有待发货的订单",
+      transit:"没有在路上的订单",
+      arrived:"没有待签收的订单",review:"没有待评价的订单",
+      refund:"没有退款/售后记录",express:"还没有快递订单",
+      done:"还没有已完成的订单"}[filter]
+      ||"还没有订单<br>下单后物流和配送进度都在这里";
+    return html+'<div class="group"><div class="empty">'+emptyText+'</div></div>';
+  }
+  var entries=list.map(function(o){return {ts:o.ts,order:o};})
+    .concat(reqList.map(function(r){return {ts:r.ts,req:r};}))
+    .sort(function(a,b){return b.ts-a.ts;});
+  html+=entries.map(function(e){
+    if(e.req){
+      var r=e.req;
+      var payerName=displayName(charById(r.charId)||{name:"对方"});
+      var rRecvName=r.receiver==="me"?"我"
+        :displayName(charById(r.receiver)||{name:"对方"});
+      return '<button class="shop-card" data-shop-payreq="'+r.id+'" style="display:block;width:100%;text-align:left">'
+        +'<span class="shop-order-head"><span style="font-weight:700;font-size:15px">'
+        +esc(r.shopName)+'</span><span class="shop-src">朋友代付</span>'
+        +'<span class="shop-order-status">'+esc(shopPayReqStatusText(r))+'</span></span>'
+        +'<span style="display:block;font-size:14.5px;line-height:1.55">'
+        +esc(shopPayReqItemsText(r))+'</span>'
+        +'<span class="shop-food-meta" style="display:block;margin-top:5px">'
+        +'请'+esc(payerName)+'代付 · 送给'+esc(rRecvName)+" · "+fmtTime(r.ts)
+        +' · <span class="shop-price">'+fmtMoney(r.total)+'</span>'
+        +'</span></button>';
+    }
+    var o=e.order;
+    var buyerName=o.buyer==="me"?"我":displayName(charById(o.buyer)||{name:"对方"});
+    var recvName=o.receiver==="me"?"我":displayName(charById(o.receiver)||{name:"对方"});
+    var done=shopOrderDone(o)||!!o.refundedAt;
+    return '<button class="shop-card" data-shop-order="'+o.id+'" style="display:block;width:100%;text-align:left">'
+      +'<span class="shop-order-head"><span style="font-weight:700;font-size:15px">'
+      +esc(o.shopName)+'</span><span class="shop-src">'
+      +(o.kind==="food"?"外卖":"购物")+'</span>'
+      +'<span class="shop-order-status'+(done?" done":"")+'">'+esc(shopOrderStatusText(o))+'</span></span>'
+      +'<span style="display:block;font-size:14.5px;line-height:1.55">'+esc(shopOrderItemsText(o))+'</span>'
+      +'<span class="shop-food-meta" style="display:block;margin-top:5px">'
+      +esc(buyerName)+" 买给 "+esc(recvName)+" · "+fmtTime(o.ts)
+      +' · <span class="shop-price">'+fmtMoney(o.total)+'</span>'
+      +(o.review?' · 已评价 '+o.review.stars+" 星":"")
+      +'</span></button>';
+  }).join("");
+  return html;
+}
+function shopOrderDetailHTML(order){
+  var steps=shopOrderSteps(order);
+  var prog=shopOrderProgress(order);
+  var buyerName=order.buyer==="me"?"我":displayName(charById(order.buyer)||{name:"对方"});
+  var recvName=order.receiver==="me"?"我":displayName(charById(order.receiver)||{name:"对方"});
+  var arrived=Date.now()>=order.etaAt&&!order.signedAt&&!order.refundedAt;
+  var remainSec=Math.max(0,Math.ceil((order.etaAt-Date.now())/1000));
+  var html='<div class="shop-card">'
+    +'<div style="font-size:17px;font-weight:700">'+esc(shopOrderStatusText(order))+'</div>'
+    +(order.refundedAt
+      ?'<div class="shop-eta" style="margin-top:5px">'+fmtMoney(order.total)
+        +' 已原路退回'+(order.refundReason?" · "+esc(order.refundReason):"")+'</div>'
+      :!order.signedAt
+      ?'<div class="shop-eta" style="margin-top:5px">'
+        +(arrived?(order.receiver==="me"?"已经送到了，签收一下吧":"正在派送，马上就到")
+          :"预计 <b>"+Math.floor(remainSec/60)+" 分 "+(remainSec%60)+" 秒</b> 后送达")
+        +'</div>':"")
+    +'<div class="shop-timeline" style="margin-top:16px">'
+    +steps.map(function(s,i){
+      var doneStep=i<=prog||order.signedAt;
+      var sub="";
+      if(i===0) sub=fmtTime(order.ts)+" · "+buyerName+"下单，"+(order.payLabel||"已支付");
+      else if(i===steps.length-1&&order.signedAt) sub=fmtTime(order.signedAt)+" · "+recvName+"已签收";
+      else if(i===prog&&!order.signedAt) sub=order.kind==="food"
+        ?["商家正在备餐","锅里正炒着","骑手取餐出发了","骑手正在路上"][i]||""
+        :["仓库打包中","快递已揽收","正在运输途中","快递员正在派送"][i]||"";
+      return '<div class="shop-tl-item'+(doneStep?" done":"")+'">'
+        +'<span class="shop-tl-dot"></span><span>'
+        +'<span class="shop-tl-title">'+esc(s)+'</span>'
+        +(sub?'<span class="shop-tl-sub" style="display:block">'+esc(sub)+'</span>':"")
+        +'</span></div>';
+    }).join("")
+    +'</div></div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +order.items.map(function(it){
+      return '<div class="shop-row">'+shopTileHTML(it.name,"shop-dish-tile")
+        +'<span class="shop-food-main"><span style="font-size:14.5px;font-weight:600">'+esc(it.name)+'</span>'
+        +(it.qty>1?'<span class="shop-food-meta" style="display:block">×'+it.qty+'</span>':"")
+        +'</span><span>'+fmtMoney(shopRound(it.price*it.qty))+'</span></div>';
+    }).join("")
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">'
+    +(order.kind==="food"?"配送费":"运费")+'</span><span>'+fmtMoney(order.fee)+'</span></div>'
+    +(order.couponAmount?'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">优惠券</span>'
+      +'<span style="color:#e6452a;font-weight:700">−'+fmtMoney(order.couponAmount)+'</span></div>':"")
+    +'<div class="shop-row"><span style="flex:1;font-weight:700">实付</span>'
+    +'<span class="shop-price" style="font-size:18px">'+fmtMoney(order.total)+'</span></div>'
+    +'</div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">商家</span><span>'+esc(order.shopName)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">买家</span><span>'+esc(buyerName)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">收货人</span><span>'+esc(recvName)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">支付方式</span><span>'+esc(order.payLabel||"—")+'</span></div>'
+    +(order.note?'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">留言</span><span>'+esc(order.note)+'</span></div>':"")
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">订单号</span><span style="font-size:12.5px;color:var(--ink3)">'+esc(order.id)+'</span></div>'
+    +'</div>';
+  if(order.review){
+    html+='<div class="shop-card"><div style="font-size:15px;font-weight:700">我的评价 '
+      +'<span style="color:#f59e0b">'+("★★★★★".slice(0,order.review.stars))
+      +'</span></div>'
+      +(order.review.text?'<div style="font-size:14.5px;line-height:1.65;margin-top:7px">'
+        +esc(order.review.text)+'</div>':"")
+      +'<div class="shop-food-meta" style="margin-top:6px">'+fmtTime(order.review.ts)+'</div></div>';
+  }
+  if(arrived&&order.receiver==="me"){
+    html+='<button class="btn-primary" id="order-sign" style="margin-bottom:11px">'
+      +(order.kind==="food"?"确认收货":"签收快递")+'</button>';
+  }
+  html+='<div style="display:flex;gap:10px">'
+    +'<button class="btn-ghost" id="order-cs" style="flex:1">'
+    +(order.kind==="food"?"联系商家":"联系客服")+'</button>'
+    +(order.signedAt&&!order.review&&!order.refundedAt
+        &&(order.buyer==="me"||order.receiver==="me")
+      ?'<button class="btn-ghost" id="order-review" style="flex:1">评价</button>':"")
+    +(order.buyer==="me"&&!order.refundedAt
+      ?'<button class="btn-ghost" id="order-refund" style="flex:1">退款/售后</button>':"")
+    +'</div>';
+  return html;
+}
+function shopPayRequestDetailHTML(req){
+  var payer=charById(req.charId);
+  var payerName=payer?displayName(payer):"对方";
+  var recvName=req.receiver==="me"?"我"
+    :displayName(charById(req.receiver)||{name:"对方"});
+  var html='<div class="shop-card">'
+    +'<div style="font-size:17px;font-weight:700">'
+    +esc(shopPayReqStatusText(req))+'</div>'
+    +'<div class="shop-eta" style="margin-top:5px">'
+    +(req.status==="pending"
+      ?"付款卡片已经发到"+esc(payerName)+"的聊天里，他付了这单就真的下了"
+      :req.status==="declined"
+      ?(req.failReason?"这单没能付成，可以重新发送、自己支付或取消"
+        :"可以重新发送代付卡片、自己支付或取消这单")
+      :req.status==="paid"?"这单已经付过了"
+      :"这单已经取消")
+    +'</div></div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +req.items.map(function(it){
+      return '<div class="shop-row">'+shopTileHTML(it.name,"shop-dish-tile")
+        +'<span class="shop-food-main"><span style="font-size:14.5px;font-weight:600">'
+        +esc(it.name)+'</span>'
+        +(it.qty>1?'<span class="shop-food-meta" style="display:block">×'+it.qty+'</span>':"")
+        +'</span><span>'+fmtMoney(shopRound(it.price*it.qty))+'</span></div>';
+    }).join("")
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">'
+    +(req.kind==="food"?"配送费":"运费")+'</span><span>'+fmtMoney(req.fee)+'</span></div>'
+    +(req.couponAmount?'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">优惠券</span>'
+      +'<span style="color:#e6452a;font-weight:700">−'+fmtMoney(req.couponAmount)+'</span></div>':"")
+    +'<div class="shop-row"><span style="flex:1;font-weight:700">应付</span>'
+    +'<span class="shop-price" style="font-size:18px">'+fmtMoney(req.total)+'</span></div>'
+    +'</div>'
+    +'<div class="shop-card" style="padding:6px 16px">'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">商家</span><span>'+esc(req.shopName)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">代付人</span><span>'+esc(payerName)+'</span></div>'
+    +'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">收货人</span><span>'+esc(recvName)+'</span></div>'
+    +(req.note?'<div class="shop-row"><span style="flex:1;color:var(--ink2);font-size:14px">留言</span><span>'+esc(req.note)+'</span></div>':"")
+    +'</div>';
+  if(req.status==="paid"&&req.orderId){
+    html+='<button class="btn-primary" id="payreq-order">查看订单</button>';
+  }else if(req.status==="pending"||req.status==="declined"){
+    if(req.status==="declined")
+      html+='<button class="btn-primary" id="payreq-resend" style="margin-bottom:11px">重新发送代付卡片</button>';
+    else
+      html+='<button class="btn-primary" id="payreq-chat" style="margin-bottom:11px">去聊天里看看</button>';
+    html+='<button class="btn-ghost" id="payreq-selfpay" style="margin-bottom:11px">自己支付 '
+      +fmtMoney(req.total)+'</button>'
+      +'<button class="btn-ghost" id="payreq-cancel" style="color:var(--danger)">取消这单</button>';
+  }
+  return html;
+}
+/* 会员等级会变：按我累计下单金额升（钱包/亲属卡/朋友代付都算，
+   退款的不算）——白银起步，满 500 黄金、满 2000 铂金、满 5000 钻石 */
+function shopMemberInfo(){
+  var spent=ensureShopState().orders.filter(function(o){
+    return o.buyer==="me"&&!o.refundedAt;
+  }).reduce(function(n,o){ return n+(parseFloat(o.total)||0); },0);
+  spent=shopRound(spent);
+  var tiers=[
+    {cls:"silver",label:"白银会员",at:0},
+    {cls:"gold",label:"黄金会员",at:500},
+    {cls:"platinum",label:"铂金会员",at:2000},
+    {cls:"diamond",label:"钻石会员",at:5000}
+  ];
+  var cur=tiers[0],next=null;
+  tiers.forEach(function(t,i){
+    if(spent>=t.at){ cur=t; next=tiers[i+1]||null; }
+  });
+  return {spent:spent,cls:cur.cls,label:cur.label,tiers:tiers,
+    next:next,left:next?shopRound(next.at-spent):0};
+}
+function shopMineHTML(){
+  ensureMeStateSoft();
+  var counts=shopOrderCounts();
+  var sh=ensureShopState();
+  var coupons=sh.coupons.filter(function(c){
+    return !c.usedAt&&!c.reservedBy&&(!c.expiresAt||c.expiresAt>Date.now());
+  });
+  function mineItem(action,icon,label,badge){
+    return '<button class="shop-mine-item" data-mine-go="'+action+'">'
+      +ICONS[icon]+'<span>'+label+'</span>'
+      +(badge?'<span class="dot-badge">'+badge+'</span>':"")+'</button>';
+  }
+  /* 顶部只放头像、名称和会员徽章，不显示余额和亲属卡（余额在结算时看，
+     亲属卡在聊天卡片里管理）。头像小一点、点头像可上传人设头像，
+     会员徽章跟在名字后面，点徽章看等级进度。 */
+  var member=shopMemberInfo();
+  var persona=currentPersona(),owner=ownerProfile();
+  var myName=persona.name||owner.name||"我";
+  var myAvatar=persona.avatar||owner.avatar||"";
+  var html='<div class="shop-profile">'
+    +'<button class="shop-profile-ava" id="shop-profile-ava" aria-label="上传头像">'
+    +avatarHTML(myName,myAvatar)+'</button>'
+    +'<div class="shop-profile-main"><div class="shop-profile-name">'
+    +'<span class="nm">'+esc(myName)+'</span>'
+    +'<button class="shop-member '+member.cls+'" id="shop-member-btn">'
+    +ICONS.sparkle+member.label+'</button>'
+    +'</div></div></div>'
+    +'<div class="shop-mine-card"><div class="shop-mine-grid">'
+    +mineItem("express","box","快递",counts.express)
+    +mineItem("fav","star","收藏",0)
+    +mineItem("follow","repo","关注店铺",0)
+    +mineItem("history","history","足迹",0)
+    +'</div></div>'
+    +'<div class="shop-mine-card"><div class="shop-mine-head">'
+    +'<span class="t">我的订单</span>'
+    +'<button class="all" data-mine-go="all">全部 '+ICONS.chev+'</button></div>'
+    +'<div class="shop-mine-grid">'
+    +mineItem("unpaid","card","待付款",counts.unpaid)
+    +mineItem("ship","box","待发货",counts.ship)
+    +mineItem("transit","truck","待收货",counts.transit)
+    +mineItem("arrived","gift","待签收",counts.arrived)
+    +mineItem("review","comment","待评价",counts.review)
+    +mineItem("refund","wallet","退款/售后",0)
+    +'</div></div>'
+    +(coupons.length?'<div class="label" style="margin-top:2px">我的优惠券</div>'
+      +coupons.map(function(c){
+        return '<div class="shop-card" style="display:flex;align-items:center;gap:12px">'
+          +'<span class="shop-price" style="font-size:24px">¥'+shopRound(c.amount)+'</span>'
+          +'<span class="shop-food-main"><span style="font-size:14.5px;font-weight:600">'
+          +(c.threshold?"满 "+fmtMoney(c.threshold)+" 可用":"无门槛券")+'</span>'
+          +'<span class="shop-food-meta" style="display:block">'
+          +(c.fromName?esc(c.fromName)+"发的 · ":"")
+          +(c.expiresAt?fmtTime(c.expiresAt)+" 前有效":"长期有效")
+          +' · 结算时可用</span></span></div>';
+      }).join(""):"")
+    +'<div class="label" style="margin-top:2px">上新与开店</div>'
+    +'<div class="shop-upnew">'
+    +'<button id="shop-add-product">'+ICONS.plus+'添加商品</button>'
+    +'<button id="shop-ai-new"'+(shopUI.busy?" disabled":"")+'>'+ICONS.sparkle
+    +(shopUI.busy==="ai"?"店家上新中…":"店家上新")+'</button>'
+    +'<button id="shop-add-shop">'+ICONS.plus+'添加商家</button>'
+    +'<button id="shop-ai-new-food"'+(shopUI.busy?" disabled":"")+'>'+ICONS.sparkle
+    +(shopUI.busy==="ai"?"店家开店中…":"店家开店")+'</button>'
+    +'</div>';
+  return html;
+}
+function shopAddProductHTML(){
+  return '<div class="field-label" style="margin-top:0">商品名</div>'
+    +'<input class="text-input" id="ap-name" type="text" placeholder="如：手作曲奇礼盒">'
+    +'<div class="field-label">价格（元）</div>'
+    +'<input class="text-input" id="ap-price" type="number" min="0.01" step="0.01" placeholder="0.00">'
+    +'<div class="field-label">分类</div>'
+    +'<input class="text-input" id="ap-cat" type="text" list="ap-cat-list"'
+    +' placeholder="选一个，或自己写新品类" value="零食饮料">'
+    +'<datalist id="ap-cat-list">'
+    +shopCats().slice(1).map(function(c){return '<option value="'+esc(c)+'"></option>';}).join("")
+    +'</datalist>'
+    +'<div class="field-label">简介（可留空）</div>'
+    +'<input class="text-input" id="ap-desc" type="text" placeholder="一句话介绍">'
+    +'<div style="height:18px"></div>'
+    +'<button class="btn-primary" id="ap-save">上架商品</button>';
+}
+function shopAddShopHTML(){
+  return '<div class="field-label" style="margin-top:0">商家名</div>'
+    +'<input class="text-input" id="as-name" type="text" placeholder="如：楼下饺子馆">'
+    +'<div class="field-label">品类</div>'
+    +'<input class="text-input" id="as-cat" type="text" placeholder="如：饺子 / 粉面 / 甜品">'
+    +'<div class="field-label">起送价 / 配送费（元）</div>'
+    +'<div style="display:flex;gap:10px"><input class="text-input" id="as-min" type="number" min="0" step="1" placeholder="起送 20" style="flex:1">'
+    +'<input class="text-input" id="as-fee" type="number" min="0" step="1" placeholder="配送费 3" style="flex:1"></div>'
+    +'<div class="field-label">菜单（一行一道，菜名 价格）</div>'
+    +'<textarea class="field" id="as-dishes" style="min-height:130px" placeholder="韭菜鸡蛋饺子 18&#10;三鲜饺子 22&#10;酸辣汤 10"></textarea>'
+    +'<div style="height:18px"></div>'
+    +'<button class="btn-primary" id="as-save">开张营业</button>';
+}
+/* ---------- 消息：客服 / 店家 ----------
+   每个客服/店家有自己的脾气（好说话的、抠门的、爱搭不理的、
+   热情过头的都有），定下来就存进会话、不会每次变脸；再叠加
+   当天的心情和跟这位顾客聊得怎么样——给不给优惠券、拒不拒绝
+   打折、退款痛不痛快，都按这个来，不是开口必给。脾气只进
+   提示词，不在界面上贴标签，靠回复本身感受。 */
+var SHOP_CS_PERSONAS=[
+  {key:"warm",maxCoupon:30,
+   trait:"热情大方，好说话，爱招呼人，觉得顾客开心比多赚几块重要",
+   talk:"话多一点，语气热乎，偶尔带个~或表情符号，爱主动推荐",
+   coupon:"乐意给券留人，顾客态度好、是老顾客、单子大时给得更痛快；但也不是无底线，刚给过或明显来薅的会笑着打住",
+   refund:"痛快，出了问题先道歉再处理，不跟顾客掰扯"},
+  {key:"cold",maxCoupon:10,
+   trait:"爱搭不理，高冷，懒得解释，觉得东西就值这个价，爱买不买",
+   talk:"回复很短，一句能说完绝不说两句，不用表情，不寒暄",
+   coupon:"基本不给，砍价多半直接回绝；真出问题补偿时才可能甩一张小额的",
+   refund:"按规矩来，该退的退，但不会多解释一句；不合理的直接拒绝"},
+  {key:"stingy",maxCoupon:8,
+   trait:"抠门，精打细算，一分钱掰成两半花，总觉得利润薄得可怜",
+   talk:"说话实在带点诉苦，爱提成本、房租、食材涨价",
+   coupon:"极少给，给也是小额高门槛，还得顾客磨半天或单子够大；常拿利润薄、老板定的价挡回去",
+   refund:"能不退就不退，先提议换货或给张小券补偿；理由实在站不住才退"},
+  {key:"gruff",maxCoupon:15,
+   trait:"暴躁急性子，嗓门大、心直口快，但人不坏，忙起来更没耐心",
+   talk:"说话冲、短、带火气，但不骂人不人身攻击；心情好时又格外爽快",
+   coupon:"看心情：顺眼了大手一挥就给，被纠缠烦了直接拒绝、越磨越不给",
+   refund:"是自己的问题认得干脆，退得快；觉得顾客无理取闹会直接顶回去"},
+  {key:"strict",maxCoupon:5,
+   trait:"严格按规矩办事，活动之外一分不让，权限之外的事绝不松口",
+   talk:"礼貌、客气、滴水不漏，但没什么人情味，爱说「这边没办法哦」",
+   coupon:"几乎不发，优惠只认平台活动；只有真出了差错补偿时才给小额的",
+   refund:"只认规则：符合条件的走流程退，不符合的一步不退，解释得很清楚"},
+  {key:"zen",maxCoupon:20,
+   trait:"佛系随缘，不争不抢，店开成什么样算什么样，顾客来去都随缘",
+   talk:"慢悠悠的，不催不劝，话里带点看淡了的松弛感",
+   coupon:"给不给看缘分和当下心情，有时随手就给，有时笑着摇头；不吃软磨硬泡那一套",
+   refund:"不纠结，顾客说退就退，懒得争对错"},
+  {key:"newbie",maxCoupon:25,
+   trait:"新手，刚干这行没多久，紧张，怕投诉、怕差评，拿不准分寸",
+   talk:"说话小心翼翼，爱确认、爱道歉，有点手忙脚乱",
+   coupon:"容易被说服，顾客态度强硬或提差评就慌着给券；金额拿捏不准，有时给多有时不敢给",
+   refund:"怕惹麻烦，基本都同意退，哪怕理由有点勉强"},
+  {key:"smooth",maxCoupon:20,
+   trait:"圆滑老江湖，见人说人话，心里有本账，优惠是留人的手段不是义务",
+   talk:"话术一套一套的，先夸顾客眼光好，再慢慢谈，绝不一口答应也不一口回绝",
+   coupon:"先推脱、再松一点：顾客坚持、态度好、是老顾客或单子大，才给中等额度；一开口就要大额的先晾一晾",
+   refund:"先安抚再谈条件，能用券解决的不退钱；实在压不住才退"},
+  {key:"sharp",maxCoupon:15,
+   trait:"毒舌但实在，嘴上不饶人，东西好坏都说实话，不糊弄人",
+   talk:"说话带刺、爱吐槽，但句句实在；介绍商品缺点也不藏着",
+   coupon:"砍价先怼回去，觉得顾客识货、聊得投机反而会给；被威胁差评只会更硬气",
+   refund:"是自己的问题认账干脆；想占便宜的会被当面拆穿、拒绝"},
+  {key:"gentle",maxCoupon:20,
+   trait:"温柔耐心，脾气好，愿意听顾客把话说完，但权限有限、做不了大主",
+   talk:"语气软，解释细，爱用「我帮你看看」开头，不跟人急",
+   coupon:"愿意给，但额度有限，多是小额；金额大的会说要请示、给不了那么多",
+   refund:"愿意退，流程上慢慢帮顾客办；不合理的也会软软地解释清楚"}
+];
+var SHOP_CS_NAMES_PLATFORM=["小周","晓琳","阿哲","小满","子航","小鹿","阿凯","思雨"];
+var SHOP_CS_NAMES_FOOD=["老周","阿萍","老陈","阿哲","阿婆","小满","老刘","晓琳"];
+var SHOP_CS_MOODS=[
+  "今天心情不错，耐心比平时多一点，也比平时好说话一点",
+  "今天一切如常",
+  "今天一切如常",
+  "今天特别忙，咨询/单子排着队，回话更简短，没耐心跟人来回拉扯",
+  "刚被一个难缠的顾客气到，还没缓过来，比平时更容易不耐烦",
+  "今天有点累、没睡好，反应慢半拍，小事懒得计较，大事反而更怕担责任",
+  "今天业绩压力大，特别想留住顾客下单",
+  "刚被老板提醒优惠不能乱发，今天对发券格外谨慎"
+];
+function shopCsHash(s){
+  var h=5381,str=String(s||"");
+  for(var i=0;i<str.length;i++) h=((h*33)+str.charCodeAt(i))>>>0;
+  return h;
+}
+function shopCsPersonaByKey(key){
+  return SHOP_CS_PERSONAS.filter(function(p){return p.key===key;})[0]||null;
+}
+/* 脾气定下来存进会话；老会话没有就按 id 固定推一个（同一家店
+   每次都是同一个人），AI 开的店用开店时定下的店家脾气 */
+function shopCsEnsurePersona(thread){
+  if(thread.persona&&shopCsPersonaByKey(thread.persona.key))
+    return thread.persona;
+  var persona=null;
+  if(thread.shopId){
+    var shop=shopFoodShopById(thread.shopId);
+    if(shop&&shop.ownerPersona)
+      persona=shopCsPersonaByKey(shop.ownerPersona);
+  }
+  if(!persona)
+    persona=SHOP_CS_PERSONAS[shopCsHash(thread.id)%SHOP_CS_PERSONAS.length];
+  var names=thread.kind==="platform"
+    ?SHOP_CS_NAMES_PLATFORM:SHOP_CS_NAMES_FOOD;
+  thread.persona={key:persona.key,
+    name:names[shopCsHash(thread.id+"name")%names.length]};
+  save();
+  return thread.persona;
+}
+function shopCsMood(thread){
+  var d=new Date();
+  var day=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  return SHOP_CS_MOODS[shopCsHash(thread.id+day)%SHOP_CS_MOODS.length];
+}
+/* 脾气 + 当天心情 + 跟这位顾客的交情，拼进客服提示词 */
+function shopCsPersonaLines(thread){
+  var p=shopCsPersonaByKey(shopCsEnsurePersona(thread).key);
+  var lines=[];
+  lines.push("你叫"+thread.persona.name+"。你的脾气："+p.trait+"。"
+    +"你说话的样子："+p.talk+"。");
+  lines.push("你今天的状态："+shopCsMood(thread)
+    +"。状态会影响你的耐心和好说话程度，但脾气底子不变。");
+  var myOrders=shopOrders().filter(function(o){
+    return o.buyer==="me"
+      &&(thread.kind!=="food"||o.shopId===thread.shopId
+        ||o.shopName===thread.shopName);
+  });
+  if(myOrders.length){
+    var spent=myOrders.reduce(function(n,o){
+      return n+(o.refundedAt?0:(o.total||0));},0);
+    lines.push("这位顾客在你这里下过 "+myOrders.length+" 单，一共花了约 "
+      +fmtMoney(spent)+(myOrders.length>=3?"，算老顾客了":"")+"。");
+  }
+  var given=thread.msgs.filter(function(m){return m.coupon;});
+  if(given.length){
+    var todayStart=new Date(); todayStart.setHours(0,0,0,0);
+    var todayGiven=given.filter(function(m){return m.ts>=todayStart.getTime();});
+    lines.push("你之前给这位顾客发过 "+given.length+" 张优惠券"
+      +(todayGiven.length?"，其中今天已经给了 "+todayGiven.length+" 张":"")
+      +"。给过的就别当没给过。");
+  }
+  var bargains=thread.msgs.filter(function(m){
+    return m.from==="me"
+      &&/便宜|打折|优惠|少点|抹零|降价|折扣|能不能少|贵了|发张券|给张券/.test(m.text||"");
+  }).length;
+  if(bargains>=2)
+    lines.push("这位顾客已经跟你磨过 "+bargains+" 次价格了，你心里有数。");
+  lines.push("优惠券这件事按你的脾气来："+p.coupon+"。");
+  lines.push("退款这件事按你的脾气来："+p.refund+"。");
+  return lines.join("\n");
+}
+function shopCsThreads(){
+  var chats=ensureShopState().csChats;
+  return Object.keys(chats).map(function(k){return chats[k];})
+    .filter(function(t){return t&&t.id;})
+    .sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});
+}
+function shopCsUnread(){
+  if(!S.shop||!S.shop.csChats) return 0;
+  return Object.keys(S.shop.csChats).reduce(function(n,k){
+    return n+((S.shop.csChats[k]||{}).unread||0);
+  },0);
+}
+function shopCsThread(id){ return ensureShopState().csChats[id]||null; }
+function shopCsEnsureThread(fields){
+  var chats=ensureShopState().csChats;
+  var t=chats[fields.id];
+  if(!t){
+    t={id:fields.id,kind:fields.kind,shopId:fields.shopId||"",
+      shopName:fields.shopName,msgs:[],unread:0,updatedAt:Date.now()};
+    chats[fields.id]=t;
+    save();
+  }
+  if(fields.productId){
+    t.productId=fields.productId; t.productName=fields.productName||"";
+  }
+  if(fields.orderId) t.orderId=fields.orderId;
+  shopCsEnsurePersona(t);
+  return t;
+}
+function shopCsOpen(fields){
+  var t=shopCsEnsureThread(fields);
+  t.unread=0; save();
+  shopUI.csThreadId=t.id;
+  shopUI.view="csChat";
+  shopUI.csDraft="";
+  renderShopApp();
+}
+function shopCsPlatformFields(product){
+  return {id:"cs_platform",kind:"platform",shopName:"饭的店客服",
+    productId:product?product.id:"",productName:product?product.name:""};
+}
+function shopCsFoodFields(shop){
+  return {id:"cs_food_"+shop.id,kind:"food",shopId:shop.id,shopName:shop.name};
+}
+function shopCsMsgHTML(thread){
+  var html='<div class="shop-search">'+ICONS.search
+    +'<input id="shop-cs-q" type="text" placeholder="搜客服/商家"></div>';
+  var threads=shopCsThreads();
+  var hasPlatform=threads.some(function(t){return t.id==="cs_platform";});
+  if(!hasPlatform)
+    threads=[{id:"cs_platform",kind:"platform",shopName:"饭的店客服",
+      msgs:[],unread:0,updatedAt:0}].concat(threads);
+  html+=threads.map(function(t){
+    var last=t.msgs&&t.msgs.length?t.msgs[t.msgs.length-1]:null;
+    var lastText=last?(last.coupon?"[优惠券] 减 "+fmtMoney(last.coupon.amount)
+      :(last.from==="me"?"我：":"")+last.text)
+      :(t.kind==="platform"?"问商品、问物流、聊优惠，都可以找我"
+        :"问菜品、问配送、聊优惠，都可以找商家");
+    return '<button class="shop-cs-thread" data-cs-thread="'+t.id+'">'
+      +(t.kind==="platform"
+        ?'<span class="shop-cs-ava" style="background:linear-gradient(145deg,#ffe3d3,#ffc9a8)">'
+          +ICONS.headset+'</span>'
+        :shopTileHTML(t.shopName,"shop-cs-ava"))
+      +'<span class="shop-cs-main"><span class="shop-cs-name">'+esc(t.shopName)
+      +'</span><span class="shop-cs-last" style="display:block">'+esc(lastText)
+      +'</span></span>'
+      +(last?'<span class="shop-cs-time">'+fmtTime(last.ts)+'</span>':"")
+      +(t.unread?'<span class="dot-badge">'+t.unread+'</span>':"")
+      +'</button>';
+  }).join("");
+  var followed=ensureShopState().follows.map(shopFoodShopById).filter(Boolean);
+  var recentShops=[];
+  shopOrders().forEach(function(o){
+    if(o.kind!=="food"||!o.shopId) return;
+    if(recentShops.indexOf(o.shopId)<0) recentShops.push(o.shopId);
+  });
+  var more=followed.concat(recentShops.map(shopFoodShopById).filter(Boolean))
+    .filter(function(s,i,arr){
+      return arr.indexOf(s)===i
+        &&!threads.some(function(t){return t.shopId===s.id;});
+    });
+  if(more.length){
+    html+='<div class="label">关注与常点的商家</div>'
+      +more.map(function(s){
+        return '<button class="shop-foodshop" data-cs-foodshop="'+s.id+'">'
+          +shopTileHTML(s.name,"shop-food-tile")
+          +'<span class="shop-food-main"><span class="shop-food-name">'+esc(s.name)+'</span>'
+          +'<span class="shop-food-meta" style="display:block">点这里和商家聊天</span>'
+          +'</span></button>';
+      }).join("");
+  }
+  return html;
+}
+function shopCsChatHTML(thread){
+  var quick=thread.kind==="platform"
+    ?["这个能打折吗？","什么时候能送到？","这个商品怎么样？","可以退款吗？"]
+    :["老板，能便宜点吗？","大概多久送到？","有什么推荐的？","可以退款吗？"];
+  var html="";
+  if(thread.productId){
+    var p=shopProductById(thread.productId);
+    if(p) html+='<button class="shop-card" data-cs-product="'+p.id
+      +'" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left">'
+      +shopTileHTML(p.name,"shop-dish-tile")
+      +'<span class="shop-food-main"><span style="font-size:14.5px;font-weight:600">'
+      +esc(p.name)+'</span><span class="shop-food-meta" style="display:block">'
+      +esc(p.desc||p.cat)+'</span></span>'
+      +'<span class="shop-price">¥'+shopRound(p.price)+'</span></button>';
+  }
+  if(thread.orderId){
+    var o=shopOrderById(thread.orderId);
+    if(o) html+='<div class="shop-card"><div class="shop-order-head">'
+      +'<span style="font-weight:700;font-size:15px">'+esc(o.shopName)+'</span>'
+      +'<span class="shop-order-status'+(o.signedAt||o.refundedAt?" done":"")+'">'
+      +esc(shopOrderStatusText(o))+'</span></div>'
+      +'<div style="font-size:14.5px;line-height:1.55">'+esc(shopOrderItemsText(o))+'</div>'
+      +'<div class="shop-food-meta" style="margin-top:5px">'+fmtTime(o.ts)
+      +' · '+fmtMoney(o.total)+'</div></div>';
+  }
+  html+='<div class="shop-cs-quick">'
+    +quick.map(function(q){
+      return '<button data-cs-quick="'+esc(q)+'">'+esc(q)+'</button>';
+    }).join("")+'</div>';
+  if(!thread.msgs.length){
+    html+='<div class="group"><div class="empty">'
+      +(thread.kind==="platform"
+        ?"有问题直接问客服<br>商品、物流、优惠、退款都可以聊"
+        :"有问题直接问商家<br>菜品、配送、优惠、退款都可以聊")
+      +'</div></div>';
+  }else{
+    html+='<div class="shop-cs-msgs">'
+      +thread.msgs.map(function(m){
+        if(m.coupon){
+          return '<div class="shop-cs-row"><div class="shop-coupon-card">'
+            +'<div class="cp-amt">¥'+shopRound(m.coupon.amount)+' 优惠券</div>'
+            +'<div class="cp-sub">'
+            +(m.coupon.threshold?"满 "+fmtMoney(m.coupon.threshold)+" 可用":"无门槛")
+            +' · 结算时在优惠券里选它<br>已放进「我的 · 我的优惠券」</div>'
+            +'</div></div>';
+        }
+        return '<div class="shop-cs-row'+(m.from==="me"?" me":"")+'">'
+          +'<div class="shop-cs-bubble">'+esc(m.text)+'</div></div>';
+      }).join("")
+      +(shopUI.busy==="cs"?'<div class="shop-cs-typing">'
+        +(thread.kind==="platform"?"客服":"商家")+'正在回复…</div>':"")
+      +'</div>';
+  }
+  return html;
+}
+function shopCsContext(thread){
+  var lines=[];
+  var now=new Date();
+  lines.push("现在是 "+now.getFullYear()+"年"+(now.getMonth()+1)+"月"
+    +now.getDate()+"日 "+("0"+now.getHours()).slice(-2)+":"
+    +("0"+now.getMinutes()).slice(-2)+"。");
+  if(thread.kind==="food"){
+    var shop=shopFoodShopById(thread.shopId);
+    if(shop){
+      lines.push("你的店："+shop.name+"（"+(shop.cat||"美食")+"，评分 "
+        +(shop.rating||"4.8")+"，月售 "+(shop.monthly||0)+"，起送 "
+        +fmtMoney(shop.minOrder)+"，配送费 "+fmtMoney(shop.fee)+"，"
+        +(shop.eta||"约 30 分钟")+"）。");
+      lines.push("菜单："+(shop.dishes||[]).map(function(d){
+        return d[0]+" "+fmtMoney(d[1])+(d[2]?"（"+d[2]+"）":"");
+      }).join("；")+"。");
+    }
+  }else{
+    lines.push("平台在售品类："+shopCats().slice(1).join("、")+"。");
+    if(thread.productId){
+      var p=shopProductById(thread.productId);
+      if(p) lines.push("顾客正在看的商品："+p.name+"，"+fmtMoney(p.price)
+        +"，"+(p.desc||"")+"，"+(p.sales||"")+"，分类 "+p.cat+"。");
+    }
+  }
+  var myOrders=shopOrders().filter(function(o){
+    return o.buyer==="me"
+      &&(thread.kind!=="food"||o.shopId===thread.shopId
+        ||o.shopName===thread.shopName);
+  }).slice(0,4);
+  if(thread.orderId){
+    var linked=shopOrderById(thread.orderId);
+    if(linked&&myOrders.indexOf(linked)<0) myOrders.unshift(linked);
+  }
+  if(myOrders.length){
+    lines.push("这位顾客最近的订单："+myOrders.map(function(o){
+      var remain=Math.max(0,Math.ceil((o.etaAt-Date.now())/60000));
+      return "「"+shopOrderItemsText(o)+"」"+fmtMoney(o.total)+"，"
+        +shopOrderStatusText(o)
+        +(!o.signedAt&&!o.refundedAt&&remain>0?"，预计约 "+remain+" 分钟后送达":"")
+        +"（"+fmtTime(o.ts)+"，订单号 "+o.id+"）";
+    }).join("；")+"。");
+  }else{
+    lines.push("这位顾客还没有在你这里下过单。");
+  }
+  var coupons=ensureShopState().coupons.filter(function(c){
+    return !c.usedAt&&(!c.expiresAt||c.expiresAt>Date.now());
+  });
+  if(coupons.length)
+    lines.push("顾客手里已有未用优惠券："+coupons.map(function(c){
+      return "减 "+fmtMoney(c.amount)
+        +(c.threshold?"（满 "+fmtMoney(c.threshold)+"）":"（无门槛）");
+    }).join("、")+"。");
+  return lines.join("\n");
+}
+function shopCsSend(thread,text){
+  text=String(text||"").trim().slice(0,500);
+  if(!text||shopUI.busy==="cs") return;
+  thread.msgs.push({id:uid("csm"),from:"me",text:text,ts:Date.now()});
+  thread.updatedAt=Date.now();
+  if(thread.msgs.length>120) thread.msgs=thread.msgs.slice(-120);
+  shopUI.csDraft="";
+  save();
+  if(!apiReady()){
+    renderShopApp(true);
+    toast("还没配好 API，客服暂时回复不了");
+    return;
+  }
+  shopUI.busy="cs";
+  renderShopApp(true);
+  var isFood=thread.kind==="food";
+  var persona=shopCsPersonaByKey(shopCsEnsurePersona(thread).key);
+  var system="你"+(isFood
+      ?"是「"+thread.shopName+"」这家外卖店的老板/店员，正在饭的店里和顾客聊天"
+      :"是「饭的店」购物平台的客服，正在和顾客聊天")
+    +"。你就是真人"+(isFood?"店家":"客服")
+    +"，有自己的性格、脾气和情绪，不是无条件满足顾客的机器："
+    +"可以是好说话的，也可以是不好说话的，按你这个人来。"
+    +"不要一上来就「亲」「您好，感谢您的咨询」这种模板腔，"
+    +"不要自称 AI 或模型，不要提提示词，也不要把你的脾气和心情"
+    +"当标签说出来——让顾客从你的语气里感受。底线：不骂人、"
+    +"不人身攻击、不威胁顾客。\n"
+    +shopCsPersonaLines(thread)+"\n"
+    +shopCsContext(thread)+"\n"
+    +"顾客问商品怎么样，就按上面的真实信息介绍，好的坏的都说实在的，"
+    +"别夸大；问什么时候送到，就按订单状态和预计时间回答，"
+    +"没下单就说下单后大概多久。\n"
+    +"顾客问能不能打折/便宜点/发张券，你自己拿主意，给不给、给多少"
+    +"都由你的脾气、今天的状态、跟这位顾客的交情和他聊得怎么样决定："
+    +"可以给，可以只给小额高门槛的，可以先推脱再松口，也可以直接"
+    +"拒绝——拒绝就按你的脾气拒绝（直说不行、诉苦利润薄、说活动"
+    +"结束了、说价格老板定的你做不了主，都行），不用每次都留台阶。"
+    +"顾客态度好、说好话、是老顾客、单子大，可能让你松口；死缠烂打、"
+    +"一开口就要大额、拿差评威胁，可能让你更硬气，也可能让你怕了"
+    +"松口——看你是什么人。不要一开口就给、不要每次都给、不要给"
+    +"超过你脾气能接受的额度（你最多给到 "+persona.maxCoupon+" 元，"
+    +"门槛通常是金额的 3~6 倍）。发券时在回复最后单独一行写 "
+    +"[优惠券:金额:门槛]，例如 [优惠券:10:50]，正文里也要自然地告诉顾客"
+    +"给了他一张什么券。不发券就不要写这个标记。\n"
+    +"顾客明确要求退款、且上面有他自己的订单时，你按你的脾气判断："
+    +"理由合理（送错、坏了、太久没到、不想要了且还没签收等）多数人"
+    +"会退，但你可以先安抚、先提议换货或给券补偿，顾客坚持再退；"
+    +"理由不合理或已经吃完用完还想退，就拒绝或只给券补偿，拒绝的"
+    +"方式按你的脾气来。同意退款时在回复最后单独一行写 [退款:订单号]，"
+    +"正文里告诉顾客已帮他退了、钱原路退回。不退款不要写这个标记。\n"
+    +"只输出你要发给顾客的话，像真人打字：话多的可以 3~4 句，"
+    +"话少的就 1 句，不要列清单、不要加标题。";
+  var history=thread.msgs.slice(-16).map(function(m){
+    if(m.coupon) return {role:"assistant",
+      content:"（给顾客发了一张减 "+m.coupon.amount+" 元的优惠券）"};
+    return {role:m.from==="me"?"user":"assistant",content:m.text};
+  });
+  callChatAPI([{role:"system",content:system}].concat(history),{
+    stream:false,api:activeApi(),maxTokens:600,maxTokensFloor:true,
+    usageSource:"饭的店 · "+thread.shopName+"客服"})
+  .then(function(reply){
+    shopUI.busy="";
+    var text2=String(reply||"").trim();
+    var couponMatch=text2.match(/\[优惠券[:：]\s*(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)\]/);
+    var refundMatch=text2.match(/\[退款[:：]\s*([A-Za-z0-9_-]+)\]/);
+    text2=text2.replace(/\[优惠券[:：][^\]]*\]/g,"")
+      .replace(/\[退款[:：][^\]]*\]/g,"").trim();
+    if(text2){
+      thread.msgs.push({id:uid("csm"),from:"cs",text:text2.slice(0,800),
+        ts:Date.now()});
+    }
+    if(couponMatch){
+      /* 额度封顶按这个客服/店家的脾气：抠门的人说破天也给不了大额 */
+      var amount=Math.max(1,Math.min(persona.maxCoupon,
+        shopRound(couponMatch[1])));
+      var threshold=Math.max(0,Math.min(500,shopRound(couponMatch[2])));
+      var coupon={id:uid("cpn"),amount:amount,threshold:threshold,
+        fromName:thread.shopName,ts:Date.now(),
+        expiresAt:Date.now()+7*86400000,usedAt:0};
+      ensureShopState().coupons.unshift(coupon);
+      thread.msgs.push({id:uid("csm"),from:"cs",text:"",
+        coupon:{amount:amount,threshold:threshold},ts:Date.now()});
+    }
+    if(refundMatch){
+      var order=shopOrderById(refundMatch[1]);
+      if(order&&order.buyer==="me"&&!order.refundedAt){
+        var r=shopRefundOrder(order,"客服同意退款");
+        if(r.ok) toast("已退款 "+fmtMoney(r.amount)+"，原路退回");
+      }
+    }
+    thread.updatedAt=Date.now();
+    if(thread.msgs.length>120) thread.msgs=thread.msgs.slice(-120);
+    var viewing=nav.app==="shop"&&shopUI.view==="csChat"
+      &&shopUI.csThreadId===thread.id;
+    if(!viewing) thread.unread=(thread.unread||0)+1;
+    save();
+    if(nav.app==="shop") renderShopApp(true);
+  }).catch(function(err){
+    shopUI.busy="";
+    save();
+    if(nav.app==="shop") renderShopApp(true);
+    toast("回复失败："+apiErrorMessage(err));
+  });
+}
+/* ---------- 我的：收藏 / 关注店铺 / 足迹 ---------- */
+function shopFavHTML(){
+  var favs=ensureShopState().favorites;
+  if(!favs.length)
+    return '<div class="group"><div class="empty">还没有收藏<br>在商品详情里点「收藏」就会出现在这里</div></div>';
+  return favs.map(function(f){
+    if(f.kind==="food"){
+      var s=shopFoodShopById(f.id);
+      if(!s) return "";
+      return '<button class="shop-foodshop" data-shop-foodshop="'+s.id+'">'
+        +shopTileHTML(s.name,"shop-food-tile")
+        +'<span class="shop-food-main"><span class="shop-food-name">'+esc(s.name)+'</span>'
+        +'<span class="shop-food-meta" style="display:block">外卖商家 · 起送 '
+        +fmtMoney(s.minOrder)+'</span></span></button>';
+    }
+    var p=shopProductById(f.id);
+    if(!p) return "";
+    return '<button class="shop-foodshop" data-shop-product="'+p.id+'">'
+      +shopTileHTML(p.name,"shop-food-tile")
+      +'<span class="shop-food-main"><span class="shop-food-name">'+esc(p.name)+'</span>'
+      +'<span class="shop-food-meta" style="display:block">'+esc(p.desc||p.cat)+'</span>'
+      +'</span><span class="shop-price">¥'+shopRound(p.price)+'</span></button>';
+  }).join("");
+}
+function shopFollowHTML(){
+  var shops=ensureShopState().follows.map(shopFoodShopById).filter(Boolean);
+  if(!shops.length)
+    return '<div class="group"><div class="empty">还没有关注的店铺<br>在商家页点「关注店铺」就会出现在这里</div></div>';
+  return shops.map(function(s){
+    return '<button class="shop-foodshop" data-shop-foodshop="'+s.id+'">'
+      +shopTileHTML(s.name,"shop-food-tile")
+      +'<span class="shop-food-main"><span class="shop-food-name">'+esc(s.name)+'</span>'
+      +'<span class="shop-food-meta" style="display:block"><span class="star">★ '
+      +(s.rating||"4.8")+'</span> · 月售 '+(s.monthly||0)+' · '+esc(s.cat||"美食")
+      +'</span></span></button>';
+  }).join("");
+}
+function shopHistoryHTML(){
+  var hist=ensureShopState().history;
+  if(!hist.length)
+    return '<div class="group"><div class="empty">还没有足迹<br>逛过的商品和商家会出现在这里</div></div>';
+  return hist.map(function(h){
+    if(h.kind==="food"){
+      var s=shopFoodShopById(h.id);
+      if(!s) return "";
+      return '<button class="shop-foodshop" data-shop-foodshop="'+s.id+'">'
+        +shopTileHTML(s.name,"shop-food-tile")
+        +'<span class="shop-food-main"><span class="shop-food-name">'+esc(s.name)+'</span>'
+        +'<span class="shop-food-meta" style="display:block">外卖商家 · '
+        +fmtTime(h.ts)+'看过</span></span></button>';
+    }
+    var p=shopProductById(h.id);
+    if(!p) return "";
+    return '<button class="shop-foodshop" data-shop-product="'+p.id+'">'
+      +shopTileHTML(p.name,"shop-food-tile")
+      +'<span class="shop-food-main"><span class="shop-food-name">'+esc(p.name)+'</span>'
+      +'<span class="shop-food-meta" style="display:block">'+fmtTime(h.ts)+'看过</span>'
+      +'</span><span class="shop-price">¥'+shopRound(p.price)+'</span></button>';
+  }).join("")
+    +'<button class="btn-ghost" id="shop-history-clear">清空足迹</button>';
+}
+function renderShopApp(keepScroll){
+  ensureShopState();
+  shopTickLight();
+  var scrollEl=keepScroll?$(".shop-scroll",screen):null;
+  var scrollTop=scrollEl?scrollEl.scrollTop:0;
+  var title="饭的店",sub="",backView="",body="",foot="";
+  if(shopUI.view==="product"){
+    var p=shopProductById(shopUI.productId);
+    if(!p){ shopUI.view="home"; renderShopApp(); return; }
+    title="商品详情"; backView="home"; body=shopProductHTML(p);
+  }else if(shopUI.view==="foodShop"){
+    var fs=shopFoodShopById(shopUI.foodShopId);
+    if(!fs){ shopUI.view="home"; renderShopApp(); return; }
+    title=fs.name; sub=fs.cat||""; backView="home"; body=shopFoodShopHTML(fs);
+  }else if(shopUI.view==="checkout"){
+    title="确认订单"; backView="cart"; body=shopCheckoutHTML();
+  }else if(shopUI.view==="orders"){
+    title="我的订单"; backView="mine"; body=shopOrdersHTML();
+  }else if(shopUI.view==="fav"){
+    title="收藏"; backView="mine"; body=shopFavHTML();
+  }else if(shopUI.view==="follow"){
+    title="关注店铺"; backView="mine"; body=shopFollowHTML();
+  }else if(shopUI.view==="history"){
+    title="足迹"; backView="mine"; body=shopHistoryHTML();
+  }else if(shopUI.view==="csChat"){
+    var thread=shopCsThread(shopUI.csThreadId);
+    if(!thread){ shopUI.view="home"; shopUI.tab="msg"; renderShopApp(); return; }
+    title=thread.shopName;
+    sub=(thread.kind==="platform"?"客服":"商家")
+      +(thread.persona&&thread.persona.name?" · "+thread.persona.name:"");
+    backView="msg"; body=shopCsChatHTML(thread);
+    foot='<div class="shop-cs-inputbar">'
+      +'<input id="shop-cs-input" type="text" placeholder="'
+      +(thread.kind==="platform"?"问问客服…":"问问商家…")
+      +'" value="'+esc(shopUI.csDraft)+'">'
+      +'<button class="shop-cs-send" id="shop-cs-send" aria-label="发送"'
+      +(shopUI.busy==="cs"?" disabled":"")+'>'+ICONS.sendPlane+'</button></div>';
+  }else if(shopUI.view==="order"){
+    var order=shopOrderById(shopUI.orderId);
+    if(!order){ shopUI.view="orders"; shopUI.tab="mine"; renderShopApp(); return; }
+    title="订单详情"; sub=order.kind==="food"?"外卖":"快递"; backView="orders";
+    body=shopOrderDetailHTML(order);
+  }else if(shopUI.view==="payRequest"){
+    var payReq=shopPayRequestById(shopUI.payRequestId);
+    if(!payReq){ shopUI.view="orders"; shopUI.tab="mine"; renderShopApp(); return; }
+    title="待付款"; sub="朋友代付"; backView="orders";
+    body=shopPayRequestDetailHTML(payReq);
+  }else if(shopUI.view==="addProduct"){
+    title="添加商品"; backView="mine"; body=shopAddProductHTML();
+  }else if(shopUI.view==="addShop"){
+    title="添加商家"; backView="mine"; body=shopAddShopHTML();
+  }else{
+    shopUI.view="home";
+    if(["goods","food","msg","cart","mine"].indexOf(shopUI.tab)<0)
+      shopUI.tab="goods";
+    sub={goods:"购物",food:"外卖",msg:"消息",cart:"购物车",mine:""}[shopUI.tab]||"";
+    body=shopUI.tab==="goods"?shopGoodsHTML()
+      :shopUI.tab==="food"?shopFoodHTML()
+      :shopUI.tab==="msg"?shopCsMsgHTML()
+      :shopUI.tab==="cart"?shopCartHTML():shopMineHTML();
+  }
+  screen.innerHTML='<div class="shopapp">'
+    +shopHeadHTML(title,sub,backView)
+    +'<div class="shop-scroll">'+body+'</div>'
+    +shopCartBarHTML()
+    +foot
+    +(shopUI.view==="home"?shopTabsHTML():"")
+    +homeBarHTML()+'</div>';
+  bindNav(screen);
+  bindShopApp();
+  if(shopUI.view==="csChat"&&!keepScroll){
+    var csScroll=$(".shop-scroll",screen);
+    if(csScroll) csScroll.scrollTop=csScroll.scrollHeight;
+  }else if(keepScroll){
+    var el=$(".shop-scroll",screen);
+    if(el) el.scrollTop=shopUI.view==="csChat"?el.scrollHeight:scrollTop;
+  }
+  /* 选中分类滑到分类条中间（只横向滚分类条，不动页面纵向位置） */
+  var onCat=$(".shop-cat.on",screen);
+  if(onCat&&onCat.parentNode
+    &&onCat.parentNode.scrollWidth>onCat.parentNode.clientWidth){
+    var rail=onCat.parentNode;
+    rail.scrollLeft=Math.max(0,
+      onCat.offsetLeft-(rail.clientWidth-onCat.offsetWidth)/2);
+  }
+}
+/* 只推进状态不重渲染（renderShopApp 内部调用，避免递归） */
+function shopTickLight(){
+  if(!S.shop||!Array.isArray(S.shop.orders)) return;
+  S.shop.orders.forEach(function(order){
+    if(order.signedAt||order.refundedAt||Date.now()<order.etaAt) return;
+    if(order.receiver!=="me") shopSignOrder(order,true);
+    else if(!order.notifiedAt){
+      order.notifiedAt=Date.now(); save();
+      toast(order.kind==="food"?"外卖到了，去饭的店确认收货":"快递到了，去饭的店签收");
+    }
+  });
+}
+function shopClearCart(){
+  ensureShopState();
+  shopUI.cart.kind=""; shopUI.cart.shopId=""; shopUI.cart.items={};
+}
+function shopSetCartQty(kind,shopId,id,qty){
+  ensureShopState();
+  if(shopUI.cart.kind!==kind||(kind==="food"&&shopUI.cart.shopId!==shopId)){
+    if(shopCartCount()>0&&qty>0){
+      /* 换商家/品类清空旧购物车，像真实平台一样 */
+      shopUI.cart.kind=kind; shopUI.cart.shopId=shopId||"";
+      shopUI.cart.items={};
+    }else{
+      shopUI.cart.kind=kind; shopUI.cart.shopId=shopId||"";
+    }
+  }
+  if(qty<=0) delete shopUI.cart.items[id];
+  else shopUI.cart.items[id]=Math.min(99,qty);
+  if(!shopCartCount()) shopClearCart();
+  save();
+}
+function bindShopApp(){
+  var back=$("#shop-back",screen);
+  if(back) back.addEventListener("click",function(){
+    if(shopUI.view==="order"||shopUI.view==="payRequest"){
+      shopUI.view="orders"; shopUI.tab="mine";
+    }
+    else if(shopUI.view==="checkout"){
+      shopUI.view="home"; shopUI.tab=shopUI.buyNow?"goods":"cart";
+    }
+    else if(shopUI.view==="orders"||shopUI.view==="fav"
+      ||shopUI.view==="follow"||shopUI.view==="history"
+      ||shopUI.view==="addProduct"||shopUI.view==="addShop"){
+      shopUI.view="home"; shopUI.tab="mine";
+    }
+    else if(shopUI.view==="csChat"){ shopUI.view="home"; shopUI.tab="msg"; }
+    else if((shopUI.view==="product"||shopUI.view==="foodShop")
+      &&shopUI.detailBack){
+      shopUI.view=shopUI.detailBack; shopUI.detailBack="";
+    }
+    else shopUI.view="home";
+    shopUI.buyNow=null;
+    renderShopApp();
+  });
+  $all("[data-shop-tab]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.tab=el.getAttribute("data-shop-tab");
+      shopUI.view="home"; shopUI.q="";
+      renderShopApp();
+    });
+  });
+  var q=$("#shop-q",screen);
+  if(q) q.addEventListener("input",function(){
+    shopUI.q=q.value;
+    var pos=q.selectionStart;
+    renderShopApp(true);
+    var nq=$("#shop-q",screen);
+    if(nq){ nq.focus(); try{nq.setSelectionRange(pos,pos);}catch(e){} }
+  });
+  $all("[data-shop-cat]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.cat=el.getAttribute("data-shop-cat"); renderShopApp(true);
+    });
+  });
+  $all("[data-shop-product]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.productId=el.getAttribute("data-shop-product");
+      shopUI.detailBack=["fav","history"].indexOf(shopUI.view)>=0?shopUI.view:"";
+      shopRecordHistory("goods",shopUI.productId);
+      shopUI.view="product"; renderShopApp();
+    });
+  });
+  $all("[data-shop-add]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var id=el.getAttribute("data-shop-add");
+      var cur=shopUI.cart.kind==="goods"?(shopUI.cart.items[id]||0):0;
+      shopSetCartQty("goods","",id,cur+1);
+      toast("已加入购物车");
+      renderShopApp(true);
+    });
+  });
+  $all("[data-shop-foodshop]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.foodShopId=el.getAttribute("data-shop-foodshop");
+      shopUI.detailBack=["fav","follow","history"].indexOf(shopUI.view)>=0
+        ?shopUI.view:"";
+      shopRecordHistory("food",shopUI.foodShopId);
+      shopUI.view="foodShop"; renderShopApp();
+    });
+  });
+  function dishQty(did){
+    return shopUI.cart.kind==="food"&&shopUI.cart.shopId===shopUI.foodShopId
+      ?(shopUI.cart.items[did]||0):0;
+  }
+  $all("[data-dish-inc]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var did=el.getAttribute("data-dish-inc");
+      shopSetCartQty("food",shopUI.foodShopId,did,dishQty(did)+1);
+      renderShopApp(true);
+    });
+  });
+  $all("[data-dish-dec]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var did=el.getAttribute("data-dish-dec");
+      shopSetCartQty("food",shopUI.foodShopId,did,dishQty(did)-1);
+      renderShopApp(true);
+    });
+  });
+  var gotoCart=$("#shop-goto-cart",screen);
+  if(gotoCart) gotoCart.addEventListener("click",function(){
+    var shop=shopUI.cart.kind==="food"?shopFoodShopById(shopUI.cart.shopId):null;
+    if(shop&&shopCartTotal()<shop.minOrder){
+      toast("还差 "+fmtMoney(shopRound(shop.minOrder-shopCartTotal()))+" 起送");
+      return;
+    }
+    shopUI.view="home"; shopUI.tab="cart"; renderShopApp();
+  });
+  $all("[data-cart-inc]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var id=el.getAttribute("data-cart-inc");
+      shopSetCartQty(shopUI.cart.kind,shopUI.cart.shopId,id,(shopUI.cart.items[id]||0)+1);
+      renderShopApp(true);
+    });
+  });
+  $all("[data-cart-dec]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var id=el.getAttribute("data-cart-dec");
+      shopSetCartQty(shopUI.cart.kind,shopUI.cart.shopId,id,(shopUI.cart.items[id]||0)-1);
+      renderShopApp(true);
+    });
+  });
+  var cartClear=$("#shop-cart-clear",screen);
+  if(cartClear) cartClear.addEventListener("click",function(){
+    shopClearCart(); save();
+    renderShopApp();
+  });
+  var cartCheckout=$("#shop-cart-checkout",screen);
+  if(cartCheckout) cartCheckout.addEventListener("click",function(){
+    shopUI.buyNow=null; shopUI.view="checkout";
+    shopUI.checkoutReceiver="me"; shopUI.checkoutPay="wallet";
+    shopUI.checkoutNote=""; shopUI.checkoutCoupon="";
+    renderShopApp();
+  });
+  var prodCart=$("#shop-prod-cart",screen);
+  if(prodCart) prodCart.addEventListener("click",function(){
+    var id=shopUI.productId;
+    var cur=shopUI.cart.kind==="goods"?(shopUI.cart.items[id]||0):0;
+    shopSetCartQty("goods","",id,cur+1);
+    toast("已加入购物车");
+    renderShopApp(true);
+  });
+  var prodBuy=$("#shop-prod-buy",screen);
+  if(prodBuy) prodBuy.addEventListener("click",function(){
+    var p=shopProductById(shopUI.productId);
+    if(!p) return;
+    shopUI.buyNow={kind:"goods",shopId:"",
+      lines:[{id:p.id,name:p.name,price:p.price,qty:1}]};
+    shopUI.view="checkout";
+    shopUI.checkoutReceiver="me"; shopUI.checkoutPay="wallet";
+    shopUI.checkoutNote=""; shopUI.checkoutCoupon="";
+    renderShopApp();
+  });
+  var prodDel=$("#shop-prod-del",screen);
+  if(prodDel) prodDel.addEventListener("click",function(){
+    confirmModal("删除这个商品？","删掉后购物页就看不到了。","删除",function(){
+      ensureShopState().products=ensureShopState().products.filter(function(p){
+        return p.id!==shopUI.productId;
+      });
+      save(); shopUI.view="home"; renderShopApp(); toast("已删除");
+    },true);
+  });
+  var fsDel=$("#shop-foodshop-del",screen);
+  if(fsDel) fsDel.addEventListener("click",function(){
+    confirmModal("删除这个商家？","删掉后外卖页就看不到了。","删除",function(){
+      ensureShopState().foodShops=ensureShopState().foodShops.filter(function(s){
+        return s.id!==shopUI.foodShopId;
+      });
+      save(); shopUI.view="home"; renderShopApp(); toast("已删除");
+    },true);
+  });
+  $all("[data-co-receiver]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var note=$("#co-note",screen);
+      if(note) shopUI.checkoutNote=note.value;
+      shopUI.checkoutReceiver=el.getAttribute("data-co-receiver");
+      renderShopApp(true);
+    });
+  });
+  $all("[data-co-pay]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var note=$("#co-note",screen);
+      if(note) shopUI.checkoutNote=note.value;
+      shopUI.checkoutPay=el.getAttribute("data-co-pay");
+      if(shopUI.checkoutPay==="proxy"&&!shopUI.checkoutProxy){
+        var first=shopFriendChars().filter(function(c){
+          return !cs(c).blocked&&!cs(c).blockedByChar;
+        })[0];
+        if(first) shopUI.checkoutProxy=first.id;
+      }
+      renderShopApp(true);
+    });
+  });
+  $all("[data-co-proxy]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var note=$("#co-note",screen);
+      if(note) shopUI.checkoutNote=note.value;
+      shopUI.checkoutProxy=el.getAttribute("data-co-proxy");
+      shopUI.checkoutPay="proxy";
+      renderShopApp(true);
+    });
+  });
+  var coPay=$("#co-pay",screen);
+  if(coPay) coPay.addEventListener("click",shopSubmitCheckout);
+  $all("[data-orders-filter]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.ordersFilter=el.getAttribute("data-orders-filter");
+      renderShopApp(true);
+    });
+  });
+  $all("[data-shop-order]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.orderId=el.getAttribute("data-shop-order");
+      shopUI.view="order"; renderShopApp();
+    });
+  });
+  $all("[data-shop-payreq]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.payRequestId=el.getAttribute("data-shop-payreq");
+      shopUI.view="payRequest"; renderShopApp();
+    });
+  });
+  var payReqOrder=$("#payreq-order",screen);
+  if(payReqOrder) payReqOrder.addEventListener("click",function(){
+    var req=shopPayRequestById(shopUI.payRequestId);
+    if(req&&req.orderId){
+      shopUI.orderId=req.orderId; shopUI.view="order"; renderShopApp();
+    }
+  });
+  var payReqChat=$("#payreq-chat",screen);
+  if(payReqChat) payReqChat.addEventListener("click",function(){
+    var req=shopPayRequestById(shopUI.payRequestId);
+    if(req) openChatRoom(req.charId);
+  });
+  var payReqResend=$("#payreq-resend",screen);
+  if(payReqResend) payReqResend.addEventListener("click",function(){
+    var req=shopPayRequestById(shopUI.payRequestId);
+    if(!req||req.status!=="declined") return;
+    var payer=charById(req.charId);
+    if(!payer||cs(payer).blocked||cs(payer).blockedByChar){
+      toast("对方现在收不到代付卡片"); return;
+    }
+    /* 优惠券若已被别处用掉，这单按原价重新发 */
+    if(req.couponId){
+      var coupon=ensureShopState().coupons.filter(function(c){
+        return c.id===req.couponId;
+      })[0];
+      if(coupon&&!coupon.usedAt&&!coupon.reservedBy){
+        coupon.reservedBy=req.id;
+      }else{
+        req.total=shopRound(req.total+(req.couponAmount||0));
+        req.couponId=""; req.couponAmount=0;
+      }
+    }
+    req.status="pending"; req.decidedAt=0; req.failReason="";
+    req.ts=Date.now();
+    save();
+    shopSendPayCard(req);
+  });
+  var payReqSelf=$("#payreq-selfpay",screen);
+  if(payReqSelf) payReqSelf.addEventListener("click",function(){
+    var req=shopPayRequestById(shopUI.payRequestId);
+    if(!req||(req.status!=="pending"&&req.status!=="declined")) return;
+    if(shopUI.busy) return;
+    shopUI.busy="pay"; renderShopApp(true);
+    shopPay("me","wallet",req.total,
+      (req.kind==="food"?"饭的店外卖 · ":"饭的店购物 · ")+req.shopName,
+      req.receiver!=="me"?req.receiver:"")
+    .then(function(r){
+      shopUI.busy="";
+      if(!r.ok){ toast(r.reason); renderShopApp(true); return; }
+      var order=shopFulfillPayRequest(req,"me",r.label,"wallet");
+      shopUI.orderId=order.id; shopUI.view="order";
+      toast("已支付，下单成功");
+      renderShopApp();
+    });
+  });
+  var payReqCancel=$("#payreq-cancel",screen);
+  if(payReqCancel) payReqCancel.addEventListener("click",function(){
+    var req=shopPayRequestById(shopUI.payRequestId);
+    if(!req) return;
+    confirmModal("取消这单？","取消后代付卡片失效，优惠券会退回。","取消这单",function(){
+      req.status="cancelled"; req.decidedAt=Date.now();
+      shopReleasePayCoupon(req); save();
+      shopUI.view="orders"; shopUI.ordersFilter="unpaid";
+      renderShopApp(); toast("已取消");
+    },true);
+  });
+  var sign=$("#order-sign",screen);
+  if(sign) sign.addEventListener("click",function(){
+    var order=shopOrderById(shopUI.orderId);
+    if(!order) return;
+    shopSignOrder(order,false);
+    toast(order.kind==="food"?"已确认收货":"已签收");
+    renderShopApp(true);
+  });
+  var addP=$("#shop-add-product",screen);
+  if(addP) addP.addEventListener("click",function(){
+    shopUI.view="addProduct"; renderShopApp();
+  });
+  var addS=$("#shop-add-shop",screen);
+  if(addS) addS.addEventListener("click",function(){
+    shopUI.view="addShop"; renderShopApp();
+  });
+  var apSave=$("#ap-save",screen);
+  if(apSave) apSave.addEventListener("click",function(){
+    var name=$("#ap-name",screen).value.trim();
+    var price=shopRound($("#ap-price",screen).value);
+    if(!name){ toast("先填商品名"); return; }
+    if(price<=0){ toast("价格要大于 0"); return; }
+    ensureShopState().products.unshift({id:uid("prod"),name:name.slice(0,60),
+      cat:($("#ap-cat",screen).value.trim().slice(0,12)||"日用品"),price:price,
+      desc:$("#ap-desc",screen).value.trim().slice(0,80),sales:"我上架的"});
+    save(); shopUI.view="home"; shopUI.tab="goods"; shopUI.cat="全部";
+    renderShopApp(); toast("已上架");
+  });
+  var asSave=$("#as-save",screen);
+  if(asSave) asSave.addEventListener("click",function(){
+    var name=$("#as-name",screen).value.trim();
+    if(!name){ toast("先填商家名"); return; }
+    var dishes=$("#as-dishes",screen).value.split(/\n+/).map(function(line){
+      var m=line.trim().match(/^(.+?)\s+(\d+(?:\.\d+)?)$/);
+      return m?[m[1].trim().slice(0,40),shopRound(m[2]),""]:null;
+    }).filter(Boolean);
+    if(!dishes.length){ toast("菜单至少一道，格式：菜名 价格"); return; }
+    ensureShopState().foodShops.unshift({id:uid("fshop"),name:name.slice(0,40),
+      cat:$("#as-cat",screen).value.trim().slice(0,20)||"美食",
+      rating:4.8,monthly:0,
+      minOrder:Math.max(0,shopRound($("#as-min",screen).value)||20),
+      fee:Math.max(0,shopRound($("#as-fee",screen).value)),
+      eta:"约 30 分钟",dishes:dishes});
+    save(); shopUI.view="home"; shopUI.tab="food";
+    renderShopApp(); toast("已开张");
+  });
+  var aiNew=$("#shop-ai-new",screen);
+  if(aiNew) aiNew.addEventListener("click",function(){ shopAiNew(false); });
+  var aiNewFood=$("#shop-ai-new-food",screen);
+  if(aiNewFood) aiNewFood.addEventListener("click",function(){ shopAiNew(true); });
+  /* 我的：点头像上传人设头像，点会员徽章看等级进度 */
+  var profileAva=$("#shop-profile-ava",screen);
+  if(profileAva) profileAva.addEventListener("click",function(){
+    var persona=currentPersona();
+    if(!persona.id){
+      toast("还没有人设，先去聊天「我的」里添加人设");
+      return;
+    }
+    pickFile("image/*",function(f){
+      compressImage(f,function(data){
+        persona.avatar=data; syncPersona(); save();
+        renderShopApp(true);
+        toast("头像已更新");
+      });
+    });
+  });
+  var memberBtn=$("#shop-member-btn",screen);
+  if(memberBtn) memberBtn.addEventListener("click",function(){
+    var info=shopMemberInfo();
+    openModal('<h3>'+esc(info.label)+'</h3>'
+      +'<p class="m-sub">累计下单 '+fmtMoney(info.spent)+'（退款的不算）'
+      +(info.next
+        ?'<br>再下单 '+fmtMoney(info.left)+' 就升到'+esc(info.next.label)
+        :'<br>已经是最高等级了')
+      +'</p>'
+      +'<div class="shop-card" style="padding:6px 16px;margin-bottom:14px">'
+      +info.tiers.map(function(t){
+        var on=t.label===info.label;
+        return '<div class="shop-row"><span style="flex:1;font-size:14.5px'
+          +(on?';font-weight:700':'')+'">'
+          +'<span class="shop-member '+t.cls+'">'+ICONS.sparkle+t.label+'</span></span>'
+          +'<span style="color:var(--ink3);font-size:13px">'
+          +(t.at?"累计满 "+fmtMoney(t.at):"下单即享")
+          +(on?" · 当前":"")+'</span></div>';
+      }).join("")+'</div>'
+      +'<button class="btn-ghost" id="member-close">关闭</button>');
+    $("#member-close").addEventListener("click",closeModal);
+  });
+  /* 我的：快捷入口与订单状态 */
+  $all("[data-mine-go]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var go=el.getAttribute("data-mine-go");
+      if(go==="fav"||go==="follow"||go==="history") shopUI.view=go;
+      else{ shopUI.view="orders"; shopUI.ordersFilter=go; }
+      renderShopApp();
+    });
+  });
+  var histClear=$("#shop-history-clear",screen);
+  if(histClear) histClear.addEventListener("click",function(){
+    ensureShopState().history=[]; save(); renderShopApp(true);
+    toast("足迹已清空");
+  });
+  /* 收藏 / 关注 / 联系客服商家 */
+  var prodFav=$("#shop-prod-fav",screen);
+  if(prodFav) prodFav.addEventListener("click",function(){
+    var on=shopToggleFav("goods",shopUI.productId);
+    toast(on?"已收藏":"已取消收藏");
+    renderShopApp(true);
+  });
+  var prodCs=$("#shop-prod-cs",screen);
+  if(prodCs) prodCs.addEventListener("click",function(){
+    shopCsOpen(shopCsPlatformFields(shopProductById(shopUI.productId)));
+  });
+  var foodFollow=$("#shop-food-follow",screen);
+  if(foodFollow) foodFollow.addEventListener("click",function(){
+    var on=shopToggleFollow(shopUI.foodShopId);
+    toast(on?"已关注店铺":"已取消关注");
+    renderShopApp(true);
+  });
+  var foodCs=$("#shop-food-cs",screen);
+  if(foodCs) foodCs.addEventListener("click",function(){
+    var shop=shopFoodShopById(shopUI.foodShopId);
+    if(shop) shopCsOpen(shopCsFoodFields(shop));
+  });
+  /* 结算优惠券 */
+  $all("[data-co-coupon]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var note=$("#co-note",screen);
+      if(note) shopUI.checkoutNote=note.value;
+      shopUI.checkoutCoupon=el.getAttribute("data-co-coupon");
+      renderShopApp(true);
+    });
+  });
+  /* 消息列表 */
+  $all("[data-cs-thread]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var id=el.getAttribute("data-cs-thread");
+      if(id==="cs_platform") shopCsOpen(shopCsPlatformFields(null));
+      else{
+        var t=shopCsThread(id);
+        if(t) shopCsOpen({id:t.id,kind:t.kind,shopId:t.shopId,
+          shopName:t.shopName});
+      }
+    });
+  });
+  $all("[data-cs-foodshop]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var shop=shopFoodShopById(el.getAttribute("data-cs-foodshop"));
+      if(shop) shopCsOpen(shopCsFoodFields(shop));
+    });
+  });
+  var csQ=$("#shop-cs-q",screen);
+  if(csQ) csQ.addEventListener("input",function(){
+    var kw=csQ.value.trim();
+    $all(".shop-cs-thread,.shop-foodshop",screen).forEach(function(el){
+      el.style.display=!kw||el.textContent.indexOf(kw)>=0?"":"none";
+    });
+  });
+  /* 客服聊天 */
+  var csThread=shopUI.view==="csChat"?shopCsThread(shopUI.csThreadId):null;
+  var csInput=$("#shop-cs-input",screen);
+  if(csInput){
+    csInput.addEventListener("input",function(){
+      shopUI.csDraft=csInput.value;
+    });
+    csInput.addEventListener("keydown",function(e){
+      if(e.key==="Enter"&&csThread) shopCsSend(csThread,csInput.value);
+    });
+  }
+  var csSend=$("#shop-cs-send",screen);
+  if(csSend&&csThread) csSend.addEventListener("click",function(){
+    shopCsSend(csThread,csInput?csInput.value:shopUI.csDraft);
+  });
+  $all("[data-cs-quick]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      if(csThread) shopCsSend(csThread,el.getAttribute("data-cs-quick"));
+    });
+  });
+  $all("[data-cs-product]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      shopUI.productId=el.getAttribute("data-cs-product");
+      shopUI.detailBack="";
+      shopUI.tab="goods";
+      shopUI.view="product"; renderShopApp();
+    });
+  });
+  /* 订单详情：联系客服 / 评价 / 退款 */
+  var orderCs=$("#order-cs",screen);
+  if(orderCs) orderCs.addEventListener("click",function(){
+    var order=shopOrderById(shopUI.orderId);
+    if(!order) return;
+    if(order.kind==="food"&&order.shopId&&shopFoodShopById(order.shopId)){
+      var f=shopCsFoodFields(shopFoodShopById(order.shopId));
+      f.orderId=order.id; shopCsOpen(f);
+    }else if(order.kind==="food"){
+      shopCsOpen({id:"cs_food_name_"+order.shopName,kind:"food",
+        shopId:"",shopName:order.shopName,orderId:order.id});
+    }else{
+      var pf=shopCsPlatformFields(null);
+      pf.orderId=order.id; shopCsOpen(pf);
+    }
+  });
+  var orderReview=$("#order-review",screen);
+  if(orderReview) orderReview.addEventListener("click",function(){
+    var order=shopOrderById(shopUI.orderId);
+    if(!order) return;
+    var stars=5;
+    openModal('<h3>评价这单</h3>'
+      +'<p class="m-sub">'+esc(shopOrderItemsText(order))+'</p>'
+      +'<div class="shop-stars" id="rv-stars" style="margin:4px 0 14px">'
+      +[1,2,3,4,5].map(function(n){
+        return '<button class="shop-star on" data-rv-star="'+n
+          +'" aria-label="'+n+' 星">★</button>';
+      }).join("")+'</div>'
+      +'<textarea class="field" id="rv-text" style="min-height:88px"'
+      +' placeholder="味道/质量怎么样，写两句（可留空）"></textarea>'
+      +'<div style="height:14px"></div>'
+      +'<button class="btn-primary" id="rv-save" style="margin-bottom:11px">提交评价</button>'
+      +'<button class="btn-ghost" id="rv-cancel">取消</button>');
+    $all("[data-rv-star]",modalSheet).forEach(function(el){
+      el.addEventListener("click",function(){
+        stars=+el.getAttribute("data-rv-star");
+        $all("[data-rv-star]",modalSheet).forEach(function(x){
+          x.classList.toggle("on",+x.getAttribute("data-rv-star")<=stars);
+        });
+      });
+    });
+    $("#rv-cancel").addEventListener("click",closeModal);
+    $("#rv-save").addEventListener("click",function(){
+      order.review={stars:stars,
+        text:$("#rv-text",modalSheet).value.trim().slice(0,300),
+        ts:Date.now()};
+      save(); closeModal(); renderShopApp(true); toast("评价已提交");
+    });
+  });
+  var orderRefund=$("#order-refund",screen);
+  if(orderRefund) orderRefund.addEventListener("click",function(){
+    var order=shopOrderById(shopUI.orderId);
+    if(!order) return;
+    openModal('<h3>申请退款</h3>'
+      +'<p class="m-sub">'+esc(shopOrderItemsText(order))+'<br>实付 '
+      +fmtMoney(order.total)+'，退款原路退回'
+      +(order.couponAmount?"，用掉的优惠券也会退回":"")+'。</p>'
+      +'<input class="text-input" id="rf-reason" type="text"'
+      +' placeholder="退款原因（可留空），如：不想要了">'
+      +'<div style="height:14px"></div>'
+      +'<button class="btn-primary" id="rf-ok" style="margin-bottom:11px">确认退款</button>'
+      +'<button class="btn-ghost" id="rf-cancel">取消</button>');
+    $("#rf-cancel").addEventListener("click",closeModal);
+    $("#rf-ok").addEventListener("click",function(){
+      var reason=$("#rf-reason",modalSheet).value.trim();
+      var r=shopRefundOrder(order,reason);
+      closeModal();
+      if(r.ok) toast("已退款 "+fmtMoney(r.amount)+"，原路退回");
+      else toast(r.reason);
+      renderShopApp(true);
+    });
+  });
+}
+function shopSubmitCheckout(){
+  if(shopUI.busy) return;
+  var lines=shopUI.buyNow?shopUI.buyNow.lines:shopCartLines();
+  var kind=shopUI.buyNow?shopUI.buyNow.kind:shopUI.cart.kind;
+  var shopId=shopUI.buyNow?shopUI.buyNow.shopId:shopUI.cart.shopId;
+  if(!lines.length){ toast("没有可结算的商品"); return; }
+  var shop=kind==="food"?shopFoodShopById(shopId):null;
+  var total=shopRound(lines.reduce(function(s,l){return s+l.price*l.qty;},0));
+  if(shop&&total<shop.minOrder){
+    toast("还差 "+fmtMoney(shopRound(shop.minOrder-total))+" 起送");
+    return;
+  }
+  var fee=kind==="food"?(shop?shop.fee:0):(total>=99?0:6);
+  var coupon=shopUsableCoupons(shopRound(total+fee))
+    .filter(function(c){return c.id===shopUI.checkoutCoupon;})[0]||null;
+  var couponAmt=coupon?Math.min(coupon.amount,shopRound(total+fee)):0;
+  var grand=shopRound(total+fee-couponAmt);
+  var noteEl=$("#co-note",screen);
+  var note=(noteEl?noteEl.value:shopUI.checkoutNote).trim().slice(0,120);
+  var receiver=shopUI.checkoutReceiver;
+  var shopName=shop?shop.name:"饭的店";
+  if(shopUI.checkoutPay==="proxy"){
+    var payer=shopFriendChars().filter(function(c){
+      return c.id===shopUI.checkoutProxy
+        &&!cs(c).blocked&&!cs(c).blockedByChar;
+    })[0]||shopFriendChars().filter(function(c){
+      return !cs(c).blocked&&!cs(c).blockedByChar;
+    })[0];
+    if(!payer){ toast("还没有可以代付的好友"); return; }
+    var req={id:uid("payreq"),charId:payer.id,kind:kind,
+      shopId:shop?shop.id:"",shopName:shopName,
+      items:lines.map(function(l){
+        return {name:l.name,price:l.price,qty:l.qty};
+      }),
+      total:grand,fee:fee,couponId:coupon?coupon.id:"",
+      couponAmount:couponAmt,receiver:receiver,note:note,
+      status:"pending",ts:Date.now(),decidedAt:0,orderId:"",paidBy:""};
+    ensureShopState().payRequests.unshift(req);
+    if(coupon) coupon.reservedBy=req.id;
+    shopUI.checkoutCoupon="";
+    if(!shopUI.buyNow) shopClearCart();
+    shopUI.buyNow=null;
+    shopUI.payRequestId=req.id;
+    save();
+    shopSendPayCard(req);
+    return;
+  }
+  shopUI.busy="pay"; renderShopApp(true);
+  shopPay("me",shopUI.checkoutPay,grand,
+    (kind==="food"?"饭的店外卖 · ":"饭的店购物 · ")+shopName,
+    receiver!=="me"?receiver:"")
+  .then(function(r){
+    shopUI.busy="";
+    if(!r.ok){
+      toast(r.reason);
+      renderShopApp(true);
+      return;
+    }
+    if(coupon){ coupon.usedAt=Date.now(); }
+    var order=shopCreateOrder({kind:kind,buyer:"me",receiver:receiver,
+      items:lines.map(function(l){return {name:l.name,price:l.price,qty:l.qty};}),
+      total:grand,fee:fee,payLabel:r.label,payMethod:shopUI.checkoutPay,
+      couponId:coupon?coupon.id:"",couponAmount:couponAmt,
+      shopId:shop?shop.id:"",shopName:shopName,note:note});
+    shopUI.checkoutCoupon="";
+    if(!shopUI.buyNow) shopClearCart();
+    shopUI.buyNow=null;
+    save();
+    shopUI.orderId=order.id;
+    shopUI.view="order";
+    toast(receiver==="me"?"下单成功":"已下单，送给"+displayName(charById(receiver)||{name:"对方"}));
+    renderShopApp();
+  });
+}
+/* 店家上新 / 店家开店：手动触发，店家往平台里加新品/新店。
+   用全局 API 生成，不借任何角色的人设；没配 API 就生成不了。 */
+function shopAiNew(isFood){
+  if(!apiReady()){ toast("还没配好 API，店家暂时上不了新"); return; }
+  if(shopUI.busy){ toast("正在生成，稍等一下"); return; }
+  shopUI.busy="ai";
+  renderShopApp(true);
+  toast(isFood?"店家正在筹备开店…":"店家正在挑选上新…");
+  var existingProducts=shopProducts().map(function(p){return p.name;});
+  var existingShops=shopFoodShops().map(function(s){
+    return s.name+"（"+(s.cat||"美食")+"）";
+  });
+  /* 这位店家也有自己的脾气，定价和文案都带出来；开店的话脾气
+     存进店里，之后在消息里跟他聊天还是同一个人 */
+  var ownerPersona=SHOP_CS_PERSONAS[
+    Math.floor(Math.random()*SHOP_CS_PERSONAS.length)];
+  var temperament="你这个店家的脾气："+ownerPersona.trait+"。"
+    +"定价和介绍文案要带出这个脾气（抠门/严格的定价偏硬、文案实在"
+    +"不花哨；大方热情的定价实在、文案爱招呼人；毒舌的文案带点刺"
+    +"但说实话），但价格仍在真实市价范围内，别离谱。";
+  var instruction=isFood
+    ?"你是「饭的店」外卖平台上的一位店家，准备新开一家店。"+temperament
+      +"给这家店起名、定品类、写菜单（5~7 道菜，价格是真实市价，"
+      +"起送价和配送费也按真实行情）。店要有自己的特色，不要和已有的店重样。"
+      +"已有商家："+existingShops.join("、")+"。\n"
+      +"只输出一个 JSON 对象，不要解释、不要代码块："
+      +'{"name":"店名","cat":"品类","minOrder":25,"fee":3,'
+      +'"dishes":[{"name":"菜名","price":28,"desc":"一句话介绍"}]}'
+    :"你是「饭的店」购物平台的店家，准备上架几样新品。"+temperament
+      +"选 3~5 样真实会卖的商品（吃的、用的、礼物都可以），价格是真实市价，"
+      +"不要和已有商品重名。分类优先从这些里选："+shopCats().slice(1).join("、")
+      +"；实在不合适可以自己定一个简短的新品类名（2~5 个字）。"
+      +"已有商品："+existingProducts.slice(0,60).join("、")+"。\n"
+      +"只输出一个 JSON 数组，不要解释、不要代码块："
+      +'[{"name":"商品名","cat":"分类","price":59,"desc":"一句话介绍"}]';
+  callChatAPI([{role:"user",content:instruction}],{
+    stream:false,api:activeApi(),maxTokens:1000,maxTokensFloor:true,
+    usageSource:"饭的店 · 店家"+(isFood?"开店":"上新")})
+  .then(function(text){
+    shopUI.busy="";
+    if(isFood){
+      var data=shopParseJsonObject(text);
+      if(!data||!data.name||!Array.isArray(data.dishes)||!data.dishes.length)
+        throw new Error("没生成出完整的店，再试一次");
+      var dishes=data.dishes.slice(0,10).map(function(d){
+        return [String(d.name||"").slice(0,40),
+          Math.max(0.01,Math.min(9999,shopRound(d.price))),
+          String(d.desc||"").slice(0,60)];
+      }).filter(function(d){return d[0];});
+      if(!dishes.length) throw new Error("没生成出菜单，再试一次");
+      ensureShopState().foodShops.unshift({id:uid("fshop"),
+        name:String(data.name).slice(0,40),
+        cat:String(data.cat||"美食").slice(0,20),
+        rating:4.8,monthly:0,
+        minOrder:Math.max(0,Math.min(200,shopRound(data.minOrder)||25)),
+        fee:Math.max(0,Math.min(30,shopRound(data.fee))),
+        eta:"约 30 分钟",ownerPersona:ownerPersona.key,dishes:dishes});
+      save();
+      toast("新店开张了："+data.name);
+      if(nav.app==="shop"){ shopUI.tab="food"; shopUI.view="home"; renderShopApp(); }
+    }else{
+      var arr=shopParseJsonArray(text);
+      if(!arr||!arr.length) throw new Error("没生成出商品，再试一次");
+      var added=0;
+      arr.slice(0,6).forEach(function(p){
+        if(!p||!p.name) return;
+        if(existingProducts.indexOf(String(p.name))>=0) return;
+        ensureShopState().products.unshift({id:uid("prod"),
+          name:String(p.name).slice(0,60),
+          cat:(String(p.cat||"").trim().slice(0,12)||"日用品"),
+          price:Math.max(0.01,Math.min(9999,shopRound(p.price))),
+          desc:String(p.desc||"").slice(0,80),
+          sales:"店家上新"});
+        added++;
+      });
+      if(!added) throw new Error("没生成出商品，再试一次");
+      save();
+      toast("店家上新了 "+added+" 样东西");
+      if(nav.app==="shop"){ shopUI.tab="goods"; shopUI.view="home"; shopUI.cat="全部"; renderShopApp(); }
+    }
+  }).catch(function(err){
+    shopUI.busy="";
+    if(nav.app==="shop") renderShopApp(true);
+    toast("生成失败："+apiErrorMessage(err));
+  });
+}
+
+/* ---------- 查手机：他的饭的店 / 银行卡 ---------- */
+function renderPeekShop(char,phone){
+  ensureShopState();
+  shopTickLight();
+  var orders=shopOrders().filter(function(o){
+    return o.buyer===char.id||o.receiver===char.id
+      ||o.payMethod==="proxy:"+char.id;
+  });
+  var cards=familyCards().filter(function(c){
+    return c.from===char.id||c.to===char.id;
+  });
+  var html='<div class="pkapp">'
+    +pkSubHeadHTML("饭的店",displayName(char)+" 的手机")
+    +'<div class="pk-scroll">'
+    +'<div class="label" style="margin-top:2px">他的订单</div>';
+  if(!orders.length){
+    html+='<div class="group"><div class="empty">还没有订单</div></div>';
+  }else{
+    html+=orders.slice(0,30).map(function(o){
+      var who=o.payMethod==="proxy:"+char.id?"他帮我代付的"
+        :o.buyer===char.id
+        ?(o.receiver==="me"?"他买给我的":"他买给自己的")
+        :"我买给他的";
+      var done=shopOrderDone(o);
+      return '<button class="shop-card" data-pk-order="'+o.id+'" style="display:block;width:100%;text-align:left">'
+        +'<span class="shop-order-head"><span style="font-weight:700;font-size:15px">'
+        +esc(o.shopName)+'</span><span class="shop-src">'+who+'</span>'
+        +'<span class="shop-order-status'+(done?" done":"")+'">'+esc(shopOrderStatusText(o))+'</span></span>'
+        +'<span style="display:block;font-size:14.5px;line-height:1.55">'+esc(shopOrderItemsText(o))+'</span>'
+        +'<span class="shop-food-meta" style="display:block;margin-top:5px">'
+        +fmtTime(o.ts)+' · <span class="shop-price">'+fmtMoney(o.total)+'</span>'
+        +' · '+esc(o.payLabel||"")+'</span></button>';
+    }).join("");
+  }
+  if(cards.length){
+    html+='<div class="label">亲属卡</div>'+cards.map(function(card){
+      var mine=card.from===char.id;
+      return '<div class="family-card-visual"><div class="fc-top"><span>'
+        +(mine?"他送我的亲属卡":"我送他的亲属卡")+'</span><span>'
+        +esc({pending:"待决定",active:"使用中",declined:"已婉拒",disabled:"已停用"}[card.status]||"")
+        +'</span></div><div class="fc-title">'
+        +(card.limit?"每月限额 "+fmtMoney(card.limit):"不限额")+'</div>'
+        +'<div class="fc-sub">本月已用 '+fmtMoney(familyCardUsed(card))
+        +(card.note?"<br>「"+esc(card.note)+"」":"")+'</div></div>';
+    }).join("");
+  }
+  html+='</div>'+homeBarHTML()+'</div>';
+  screen.innerHTML=html;
+  pkBindSubBack();
+  bindNav(screen);
+  $all("[data-pk-order]",screen).forEach(function(el){
+    el.addEventListener("click",function(){
+      var order=shopOrderById(el.getAttribute("data-pk-order"));
+      if(!order) return;
+      openModal('<h3>订单详情</h3>'+shopOrderDetailHTML(order)
+        +'<button class="btn-ghost" id="pk-order-close">关闭</button>');
+      $("#pk-order-close").addEventListener("click",closeModal);
+    });
+  });
+}
+function renderPeekBank(char,phone){
+  ensureShopState();
+  bankAccrue(char);
+  var b=bankOf(char.id,true);
+  var cards=familyCards().filter(function(c){
+    return c.from===char.id||c.to===char.id;
+  });
+  var html='<div class="pkapp">'
+    +pkSubHeadHTML("银行卡",displayName(char)+" 的手机")
+    +'<div class="pk-scroll">';
+  if(!b.profileAt){
+    html+='<div class="bank-card-visual"><div class="bc-top"><span>饭的店银行</span><span>储蓄卡</span></div>'
+      +'<div class="bc-balance">¥ —</div>'
+      +'<div class="bc-no">6222 •••• •••• ••••</div>'
+      +'<div class="bc-name">'+esc(char.name)+'</div></div>'
+      +'<div class="group"><div class="empty">还没生成他的收入情况<br>按他的人设和生活生成收入来源、余额和账单</div></div>'
+      +'<button class="btn-primary" id="bank-gen"'+(shopUI.busy?" disabled":"")+'>'
+      +(shopUI.busy?"生成中…":"生成他的收入情况")+'</button>';
+  }else{
+    html+='<div class="bank-card-visual"><div class="bc-top"><span>饭的店银行</span><span>储蓄卡</span></div>'
+      +'<div class="bc-balance">'+fmtMoney(b.balance)+'</div>'
+      +'<div class="bc-no">'+esc(b.cardNo||"6222 •••• •••• ••••")+'</div>'
+      +'<div class="bc-name">'+esc(char.name)
+      +(b.incomeLabel?" · "+esc(b.incomeLabel):"")
+      +(b.incomeAmount?" · "+(b.incomeCycle==="day"?"每天":"每月")+"约 "+fmtMoney(b.incomeAmount):"")
+      +'</div></div>'
+      +'<div style="display:flex;gap:10px;margin-bottom:16px">'
+      +'<button class="btn-ghost" id="bank-adjust" style="flex:1">增减余额</button>'
+      +'<button class="btn-ghost" id="bank-income" style="flex:1">改收入</button>'
+      +'<button class="btn-ghost" id="bank-regen" style="flex:1">重新生成</button></div>';
+    if(cards.length){
+      html+='<div class="label" style="margin-top:0">亲属卡</div>'
+        +cards.map(function(card){
+          var mine=card.from===char.id;
+          return '<div class="shop-card"><div style="font-size:15px;font-weight:700">'
+            +(mine?"他送我的亲属卡":"我送他的亲属卡")
+            +' <span class="shop-src">'
+            +esc({pending:"待决定",active:"使用中",declined:"已婉拒",disabled:"已停用"}[card.status]||"")
+            +'</span></div><div class="shop-food-meta" style="margin-top:4px">'
+            +(card.limit?"每月限额 "+fmtMoney(card.limit):"不限额")
+            +' · 本月已用 '+fmtMoney(familyCardUsed(card))+'</div></div>';
+        }).join("");
+    }
+    html+='<div class="label">账单流水</div>';
+    if(!b.txns.length){
+      html+='<div class="group"><div class="empty">还没有流水</div></div>';
+    }else{
+      html+='<div class="group">'+b.txns.slice(0,60).map(function(t){
+        var pos=t.amount>0;
+        return '<div class="row"><div class="r-main"><div class="r-title">'+esc(t.title)+'</div>'
+          +'<div class="r-sub">'+esc(fmtTime(t.ts))+(t.note?" · "+esc(t.note):"")
+          +' · 余额 '+fmtMoney(t.balanceAfter)+'</div></div>'
+          +'<span class="txn-amt'+(pos?" pos":"")+'">'+(pos?"+":"−")
+          +fmtMoney(Math.abs(t.amount)).slice(1)+'</span></div>';
+      }).join("")+'</div>';
+    }
+  }
+  html+='</div>'+homeBarHTML()+'</div>';
+  screen.innerHTML=html;
+  pkBindSubBack();
+  bindNav(screen);
+  var gen=$("#bank-gen",screen);
+  if(gen) gen.addEventListener("click",function(){
+    if(shopUI.busy) return;
+    if(!apiReadyFor(char)){ toast("还没配好 API，生成不了"); return; }
+    shopUI.busy="bank"; renderPeekApp();
+    bankEnsureProfile(char).then(function(bb){
+      shopUI.busy="";
+      if(!bb) toast("生成失败，再试一次");
+      if(nav.app==="peek"&&peekUI.app==="bank") renderPeekApp();
+    });
+  });
+  var regen=$("#bank-regen",screen);
+  if(regen) regen.addEventListener("click",function(){
+    confirmModal("重新生成收入情况？","现在的余额、收入和账单会被新的覆盖。",
+      "重新生成",function(){
+        if(!apiReadyFor(char)){ toast("还没配好 API，生成不了"); return; }
+        var bb=bankOf(char.id,true);
+        bb.profileAt=0;
+        shopUI.busy="bank"; renderPeekApp();
+        bankEnsureProfile(char).then(function(ok){
+          shopUI.busy="";
+          if(!ok) toast("生成失败，再试一次");
+          if(nav.app==="peek"&&peekUI.app==="bank") renderPeekApp();
+        });
+      });
+  });
+  var adjust=$("#bank-adjust",screen);
+  if(adjust) adjust.addEventListener("click",function(){
+    openModal('<h3>增减余额</h3>'
+      +'<p class="m-sub">当前余额 '+fmtMoney(b.balance)+'。正数是增加（奖金、家里给的），负数是减少（大额支出）。</p>'
+      +'<div class="field-label" style="margin-top:4px">金额（可带负号）</div>'
+      +'<input class="text-input" id="ba-amt" type="number" step="0.01" placeholder="如 500 或 -200">'
+      +'<div class="field-label">备注</div>'
+      +'<input class="text-input" id="ba-note" type="text" placeholder="如：年终奖">'
+      +'<div style="height:16px"></div>'
+      +'<button class="btn-primary" id="ba-ok" style="margin-bottom:11px">记一笔</button>'
+      +'<button class="btn-ghost" id="ba-cancel">取消</button>');
+    $("#ba-cancel").addEventListener("click",closeModal);
+    $("#ba-ok").addEventListener("click",function(){
+      var amt=shopRound($("#ba-amt").value);
+      if(!amt){ toast("先填金额"); return; }
+      var note=$("#ba-note").value.trim().slice(0,40);
+      bankTxn(char.id,amt,note||(amt>0?"收入":"支出"),"");
+      save(); closeModal(); renderPeekApp();
+      toast("已记账，余额 "+fmtMoney(bankOf(char.id).balance));
+    });
+  });
+  var income=$("#bank-income",screen);
+  if(income) income.addEventListener("click",function(){
+    openModal('<h3>改收入</h3>'
+      +'<div class="field-label" style="margin-top:4px">收入来源</div>'
+      +'<input class="text-input" id="bi-label" type="text" value="'+esc(b.incomeLabel||"")+'" placeholder="如：工资 / 稿费 / 生活费">'
+      +'<div class="field-label">每次到账约（元）</div>'
+      +'<input class="text-input" id="bi-amt" type="number" min="0" step="1" value="'+(b.incomeAmount||"")+'">'
+      +'<div class="field-label">到账周期</div>'
+      +'<select class="text-input" id="bi-cycle">'
+      +'<option value="month"'+(b.incomeCycle!=="day"?" selected":"")+'>每月</option>'
+      +'<option value="day"'+(b.incomeCycle==="day"?" selected":"")+'>每天</option></select>'
+      +'<div style="height:16px"></div>'
+      +'<button class="btn-primary" id="bi-ok" style="margin-bottom:11px">保存</button>'
+      +'<button class="btn-ghost" id="bi-cancel">取消</button>');
+    $("#bi-cancel").addEventListener("click",closeModal);
+    $("#bi-ok").addEventListener("click",function(){
+      b.incomeLabel=$("#bi-label").value.trim().slice(0,30)||"收入";
+      b.incomeAmount=Math.max(0,shopRound($("#bi-amt").value));
+      b.incomeCycle=$("#bi-cycle").value==="day"?"day":"month";
+      if(!b.lastIncomeAt) b.lastIncomeAt=Date.now();
+      save(); closeModal(); renderPeekApp(); toast("收入已更新");
+    });
+  });
+}
+
 loadState().then(function(loaded){
   S=loaded.state;
   if(!S||!Array.isArray(S.characters)) S=emptyState();
@@ -71378,6 +75119,8 @@ loadState().then(function(loaded){
     setTimeout(function(){ repoCheckNotifications(true); },3000);
   tickClock();
   setInterval(checkProactiveAndCalls,20000);
+  setInterval(function(){ if(typeof shopTick==="function") shopTick(); },15000);
+  setTimeout(function(){ if(typeof shopTick==="function") shopTick(); },4000);
   setInterval(checkFriendEvents,60000);
   setInterval(checkXAuto,90000);
   setInterval(checkForumAuto,90000);

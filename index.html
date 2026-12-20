@@ -15287,14 +15287,16 @@ function faceRefImageCount(refs){
 }
 /* 把每个人的外貌正面词拼进生图提示词；OpenAI 兼容没有反面词参数，
    反面词以 Avoid 形式写进提示词，NovelAI 的反面词走 negative_prompt。 */
-function faceRefPromptSuffix(refs,isNai){
+function faceRefPromptSuffix(refs,isNai,startIdx){
   refs=refs||[];
   if(!refs.length) return "";
   if(isNai){
     var parts=refs.map(function(r){return r.prompt;}).filter(Boolean);
     return parts.length?", "+parts.join(", "):"";
   }
-  var lines=[],idx=0,hasImg=false;
+  /* startIdx：前面已经占了几张图（P图时第一张是原照片，锁脸参考图
+     从第二张开始编号，提示词里的编号要和实际传图顺序对上） */
+  var lines=[],idx=startIdx||0,hasImg=false;
   refs.forEach(function(r){
     var n=(r.images||[]).length;
     if(n){
@@ -15632,6 +15634,10 @@ function novelAiErrorText(status,detail){
 function generateNovelAiImage(prompt,usageSource,opts){
   var cfg=ensureImageApi(),nai=cfg.novelai;
   var refs=(opts&&opts.refs)||[];
+  /* editBase：要编辑的原图（角色把自己P进对方照片）。NovelAI 走
+     img2img：原图当底图、强度 0.65 让画面里能多出一个人又不至于
+     把原照片重画一遍，锁脸参考图照常带。 */
+  var editBase=(opts&&opts.editBase)||"";
   var refImgs=[];
   refs.forEach(function(r){
     (r.images||[]).forEach(function(src){
@@ -15670,7 +15676,8 @@ function generateNovelAiImage(prompt,usageSource,opts){
   }
   var base=normalizeBase(nai.baseUrl)||"https://image.novelai.net";
   var endpoint=/\/ai\/generate-image$/.test(base)?base:(base+"/ai/generate-image");
-  var lockNote=refImgs.length?(" · 锁脸参考图 "+refImgs.length+" 张"):"";
+  var lockNote=(editBase?" · 原图编辑":"")
+    +(refImgs.length?(" · 锁脸参考图 "+refImgs.length+" 张"):"");
   var logUsage=beginApiUsage({source:usageSource||"图片生成",kind:"image",
     model:nai.model,api:"NovelAI",base:base,
     inChars:String(prompt||"").length,estimate:false,
@@ -15724,12 +15731,21 @@ function generateNovelAiImage(prompt,usageSource,opts){
       });
     });
   }
-  return prepareRefs().then(function(){
+  function prepareEditBase(){
+    if(!editBase) return Promise.resolve();
+    return refImagePngBase64(editBase).then(function(b64){
+      if(!b64) throw new Error("原照片读取失败，没法P图，换一张照片再试。");
+      params.image=b64;
+      params.strength=0.65;
+      params.noise=0;
+    });
+  }
+  return Promise.all([prepareRefs(),prepareEditBase()]).then(function(){
     return fetch(endpoint,{
     method:"POST",
     headers:{"Content-Type":"application/json","Authorization":"Bearer "+nai.token},
     body:JSON.stringify({input:String(prompt||""),model:nai.model,
-      action:"generate",parameters:params})
+      action:editBase?"img2img":"generate",parameters:params})
     });
   }).then(function(res){
     http=res.status;
@@ -15769,14 +15785,22 @@ function generateAiImage(prompt,usageSource,opts){
   var cfg=ensureImageApi();
   if(cfg.type==="novelai") return generateNovelAiImage(prompt,usageSource,opts);
   var refs=(opts&&opts.refs)||[];
-  var refBlobs=[];
+  /* editBase：要编辑的原图（角色把自己P进对方照片）。原图排第一张，
+     后面跟锁脸参考图，一起走 /images/edits；提示词里锁脸图的编号
+     从第二张算起。原图读不出来直接报错，不退回普通生图冒充P好。 */
+  var baseBlob=(opts&&opts.editBase)?dataUrlToBlob(opts.editBase):null;
+  if(opts&&opts.editBase&&!baseBlob)
+    return Promise.reject(new Error("原照片读取失败，没法P图，换一张照片再试。"));
+  var refBlobs=baseBlob?[baseBlob]:[];
   refs.forEach(function(r){
     (r.images||[]).forEach(function(src){
       var b=dataUrlToBlob(src); if(b) refBlobs.push(b);
     });
   });
-  prompt=String(prompt||"")+faceRefPromptSuffix(refs,false);
-  var lockNote=refBlobs.length?(" · 锁脸参考图 "+refBlobs.length+" 张"):"";
+  prompt=String(prompt||"")+faceRefPromptSuffix(refs,false,baseBlob?1:0);
+  var faceCount=refBlobs.length-(baseBlob?1:0);
+  var lockNote=(baseBlob?" · 原图编辑":"")
+    +(faceCount?(" · 锁脸参考图 "+faceCount+" 张"):"");
   if(!cfg.baseUrl||!cfg.model){
     return Promise.reject(new Error("还没配置图片 API：先去「设置 · 图片 API 连接」填 Base URL 和模型。"));
   }
@@ -15786,8 +15810,9 @@ function generateAiImage(prompt,usageSource,opts){
     inChars:String(prompt||"").length,estimate:false,
     note:imageSizeUsageNote(resolvedSize)+lockNote});
   var imgHttp=null,imgUsage=null,imgRetried=false;
-  /* 带锁脸参考图走 /images/edits（多图参考）；不带参考图仍走
-     /images/generations。edits 被拒时不退回普通生图——那等于没锁脸。 */
+  /* 带原图（P图）或锁脸参考图走 /images/edits（多图参考）；都不带
+     仍走 /images/generations。edits 被拒时不退回普通生图——那等于
+     没锁脸/没在原图上改。 */
   function request(withFormat,imgField){
     var headers={};
     if(cfg.apiKey) headers["Authorization"]="Bearer "+cfg.apiKey;
@@ -15821,7 +15846,7 @@ function generateAiImage(prompt,usageSource,opts){
           try{var j=JSON.parse(t);detail=(j.error&&(j.error.message||j.error))||detail;
             if(j.usage) imgUsage=j.usage;}catch(e){}
           var err=new Error("图片接口返回 "+res.status+"："+detail
-            +(refBlobs.length?"（带锁脸参考图走的是 /images/edits 接口，这个接口或模型可能不支持参考图生图）":""));
+            +(refBlobs.length?"（带原图/锁脸参考图走的是 /images/edits 接口，这个接口或模型可能不支持图片编辑或参考图生图）":""));
           err.detail=detail; err.httpStatus=res.status;
           throw err;
         });
@@ -19575,6 +19600,85 @@ function imageFormatLine(){
     +'people 写画面里出现的人：有你自己写 "char"，有对方写 "user"，你们两个都在画面里就两个都写，纯风景、食物、物品写 []）';
 }
 
+/* ---- 把自己P进对方照片 ----
+   对方在私聊里发了照片（自己的单人照、风景照等），角色看过之后
+   可以按自己的性格、关系、心情和上下文决定要不要把自己P进去：
+   想就带 photo_edit 元素，动作/位置/表情/穿着由他自己写，落库时
+   拿原图+他的锁脸参考图走图片编辑，把P好的图发回聊天；不想就
+   正常聊天。只在有「候选照片」时才在尾段告诉他这个选项——刚发来
+   还没回的照片，或对方明确说想让他P进去/同框的那张；已经P过的
+   不再重复提（对方重新开口要求除外）。不是每张照片都P，触发是
+   上下文判断，代码只管候选和执行，不管他想不想。 */
+var PHOTO_EDIT_ASK_RE=/(把你自己|把你|你也|你自己|自己|帮我|给我)\s*(P|p)|(P|p)(进去|进这|到这|一下|一张|个图|图)|修图|(把你|你也|你自己|自己).{0,4}(加|放|塞)进去|(来张|拍张|拍个|要张|想|能不能|可以|给我|我们|咱俩|和我).{0,6}(合照|合影|同框)|(合照|合影|同框)(一张|一下|吧|嘛|吗|好不好)|一起拍|站我旁边|站到我旁边|出现在(照片|画面|图)里/;
+function photoEditCandidate(char){
+  if(!char||char.isGroup) return null;
+  if(char.isMaskThread&&typeof maskStrangerGate==="function"
+      &&maskStrangerGate(char)) return null;
+  var msgs=S.chats[char.id]||[];
+  var cand=null,candIdx=-1;
+  for(var i=msgs.length-1;i>=0;i--){
+    var m=msgs[i];
+    if(m&&m.role==="me"&&m.kind==="image"&&m.image&&safeImgSrc(m.image)
+        &&m.imageSource!=="text"&&!m.failed){
+      cand=m; candIdx=i; break;
+    }
+  }
+  if(!cand||msgs.length-1-candIdx>40) return null;
+  var editedAt=0;
+  msgs.forEach(function(m){
+    if(m&&m.role==="assistant"&&m.kind==="image"
+        &&m.photoEditOf===cand.id&&(m.ts||0)>editedAt) editedAt=m.ts||0;
+  });
+  var pending=pendingMyMessages(msgs).some(function(m){return m.id===cand.id;});
+  var asked=false,askAt=0;
+  if(cand.caption&&PHOTO_EDIT_ASK_RE.test(cand.caption)){
+    asked=true; askAt=cand.ts||0;
+  }
+  for(var j=candIdx+1;j<msgs.length;j++){
+    var um=msgs[j];
+    if(um&&um.role==="me"&&!um.failed
+        &&PHOTO_EDIT_ASK_RE.test(scanTextOfMsg(um))){
+      asked=true; askAt=Math.max(askAt,um.ts||0);
+    }
+  }
+  if(pending&&!editedAt) return {msg:cand,asked:asked};
+  if(asked&&askAt>editedAt) return {msg:cand,asked:true};
+  return null;
+}
+/* P图提示词：原图是第一张，锁脸参考图随后。英文指令把「原图
+   不动、只多他一个人」说死，他自己定的位置/动作/表情/穿着拼
+   进去；NovelAI 的 img2img 吃 tag，他写的英文 prompt 直接用，
+   没写就用中文描述。 */
+function buildPhotoEditPrompt(char,it){
+  var spec=String((it&&it.imagePrompt)||"").trim();
+  var desc=String((it&&it.description)||"").trim();
+  if(imageApiIsNovelAi()) return spec||desc;
+  var add=spec||desc;
+  return "Edit the first image by adding one person into this exact photo: "
+    +char.name+". Keep the original photo itself unchanged — same "
+    +"background, scenery, lighting, composition and camera angle, and "
+    +"every person, object and detail already in the photo must stay "
+    +"exactly as they are: do not move, redraw, beautify or alter them, "
+    +"and do not add anyone else. Add only "+char.name+", placed "
+    +"naturally in the scene as follows: "+add+" Match the photo's "
+    +"perspective, scale, direction and quality of light, shadows, "
+    +"color grading and grain so the added person looks genuinely "
+    +"present in the original shot, photorealistic and seamless, with "
+    +"correct anatomy and hands. No text, no watermark, no border, "
+    +"no collage look.";
+}
+/* P好的图跟原照片同方向：量一下原图宽高比，尺寸按它选 */
+function photoEditAspect(src){
+  return new Promise(function(resolve){
+    var img=new Image();
+    img.onload=function(){
+      resolve(normalizeImageAspect(img.width/Math.max(1,img.height))||"3:2");
+    };
+    img.onerror=function(){ resolve("3:2"); };
+    img.src=src;
+  });
+}
+
 /* 跨应用发布动作的格式说明（聊天/群聊共用）：发动态、X 帖子、论坛帖子、
    YouTube 视频都带内容同轮落库，不再另外调一次生成。只在话题相关时带；
    没有账号/频道/成员身份时明说做不到，免得他嘴上答应却发不出去。 */
@@ -19645,7 +19749,7 @@ function publishFormatLines(char,topic){
 }
 function actionConsistencyLine(){
   return "[言行一致 · 最高优先级] 上面每一个动作元素都是真的会执行的：只要你在文字里说某个动作"
-    +"已经做了、正在做或答应现在就做——发图片/语音/表情包/位置/红包/转账、打电话、换头像、"
+    +"已经做了、正在做或答应现在就做——发图片/把自己P进对方照片/语音/表情包/位置/红包/转账、打电话、换头像、"
     +"发线下邀约、关注 X、分享论坛帖子/歌曲/YouTube 视频、订阅或取消订阅频道、发动态、"
     +"在饭的店下单、送亲属卡、帮朋友代付、开直播、直播 PK、在直播间送礼物、"
     +"发 X 帖子、发论坛帖子、发 YouTube 视频、抢红包、付群收款、收下或退回对方的钱、"
@@ -19665,7 +19769,7 @@ function chatFormatParts(char,topic){
   if(strangerGate) topic={avatar:false,x:false,forum:false,music:false,youtube:false,moments:false};
   var stable=[],tail=[];
   stable.push("[回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
-  stable.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。就按你平时发消息的样子自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
+  stable.push("你正在用手机和"+userNameFor(char)+"发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组写成紧凑的一行，不要换行、不要缩进排版；字符串里不要用英文双引号，要引述就用「」。数组中每个元素就是一条你发出的消息，按发送顺序排列。就按你平时发消息的样子自然分条：短句分开说，别把一大段话全塞进一条；通常 1~5 条，简单回应 1 条就够。");
   stable.push(innerVoiceLine("对方"));
   stable.push(st.autoTranslate
     ?'文字消息：{"type":"text","text":"消息正文（原文）","translation":"这条原文的简体中文译文，原文已是简体中文则留空"}'
@@ -19840,6 +19944,29 @@ function replyExtraSystem(char,continueMode){
         +"没有对应账号/频道或发不了时如实说，不要假装发了。");
     }
   }
+  /* 对方发了照片：他可以把自己P进去。只在有候选照片时提这一条，
+     想不想P由他按性格/关系/心情/照片内容现算，不是每张必P；
+     对方明确开口要求时，答应就必须同轮带 photo_edit 真P出来。 */
+  var peCand=photoEditCandidate(char);
+  if(peCand){
+    if(imageApiReady()){
+      var pePromptField=imageApiIsNovelAi()
+        ?'"prompt":"the edited photo as English comma-separated image tags, including you: your appearance, hair, outfit, pose, expression, where you are in the frame, and the original scene around you",'
+        :'"prompt":"English image-edit instruction for adding you into the photo: your appearance, where you are in the frame, pose, expression and outfit, matching the photo\'s lighting and perspective",';
+      parts.push("[照片 · 你可以把自己P进去] "+userNameFor(char)
+        +"发来一张照片，就是对话里最近那张图，你已经看到了。"
+        +(peCand.asked
+          ?"对方明确想让你把自己P进去、和他同框。你可以拒绝或嘴硬；但只要你答应、或说P好了，就必须在同一个 JSON 数组里带上 photo_edit 元素，只在文字里说P好了不算P，对方看不到图。明确拒绝就不要说P好了，也不要带这一条。"
+          :"要不要把你自己P进这张照片，由你自己决定：按你的性格、你们实际的关系、你此刻的心情和这张照片的内容现算——想凑过去和他同框、想站在那个风景里、想逗他开心，就P；没那个兴致、觉得别扭、照片不适合加人、或你就是不想，就不P，正常聊天回应照片本身。不要每张照片都P，也不要因为能P就P；P不P都不用解释，像真人顺手修了张图发回来，或者压根没动这个念头。")
+        +"决定P时，在 JSON 数组里加一个元素：{\"type\":\"photo_edit\","
+        +"\"description\":\"P好之后画面里你的样子：你的外貌特征、你站在或坐在画面什么位置、什么姿势动作、什么表情、穿什么，中文写具体些；照片里原来的人和景物不要改动、不要重述\","
+        +pePromptField
+        +"\"caption\":\"配文，可留空\"}"
+        +"（动作、位置、表情、穿着都由你自己定，符合你的性格和你们的关系，也要和照片的场景光线对得上：他单人照就站到他旁边同框，风景照就你一个人站在景里，食物、物品、截图这类不适合加人的就别硬P。文字消息照常说你想说的话，可以提一句P好了，也可以什么都不说直接把图发过去。不要另外再发一张普通图片冒充P好的。）");
+    }else if(peCand.asked){
+      parts.push("[照片] 对方想让你把自己P进刚发的照片，但你现在没法修图。按你的性格如实回应，做不到就说做不到，不要假装P好了，也不要发别的图冒充。");
+    }
+  }
   /* 头像正聊着时把言行一致放到尾段点名：答应换/说换了就必须同轮带动作，
      编号与 [你的头像] 里的候选列表一致（同一份候选、同一顺序） */
   if(!char.isMaskThread&&cs(char).allowAvatarChange!==false
@@ -19881,6 +20008,8 @@ function normalizeReplyItem(it){
   if(!it||typeof it!=="object") return null;
   var type=String(it.type||it.kind||"text").toLowerCase();
   var alias={txt:"text",message:"text",msg:"text",img:"image",photo:"image",picture:"image",
+    edit_photo:"photo_edit",photoedit:"photo_edit",p_photo:"photo_edit",
+    "P图":"photo_edit","p图":"photo_edit","修图":"photo_edit","把自己P进去":"photo_edit",
     audio:"voice",call:"voice_call",phone:"voice_call",video:"video_call",hongbao:"redpacket",
     money:"transfer",loc:"location",emoji:"sticker",accept:"accept_money",return:"return_money",
     admit:"admit_alt",deny:"deny_alt",inner_voice:"inner",thought:"inner",thinking:"inner",
@@ -19948,6 +20077,13 @@ function normalizeReplyItem(it){
     var tout={type:"text",text:tsp0.text.slice(0,2000)};
     if(ttr) tout.translation=ttr.slice(0,2000);
     return tout;
+  }
+  if(type==="photo_edit"){
+    var pd=pick("description","desc","text","caption");
+    var pp=pick("prompt","tags","edit","instruction");
+    return (pd||pp)?{type:"photo_edit",description:pd.slice(0,500),
+      imagePrompt:(pp&&pp!==pd)?pp.slice(0,800):"",
+      caption:pick("caption").slice(0,120)}:null;
   }
   if(type==="image"){
     var d=pick("description","desc","prompt","caption","text");
@@ -20189,58 +20325,175 @@ function normalizeReplyItem(it){
   }
   return null;
 }
-function parseReplyItems(raw){
-  var text=String(raw||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
-  if(!text) return [];
-  var parsed=null;
-  var a=text.indexOf("["),b=text.lastIndexOf("]");
-  if(a>=0&&b>a){
-    try{ parsed=JSON.parse(text.slice(a,b+1)); }
-    catch(e){
-      try{ parsed=JSON.parse(text.slice(a,b+1).replace(/,\s*([}\]])/g,"$1")); }catch(e2){}
+/* 回复解析容错：模型不总是输出紧凑合法 JSON——pretty 排版多行、
+   字符串里裸换行/未转义引号、尾随逗号、代码块包裹、弯引号，
+   或输出额度用完在数组中途被截断（心声+译文+P图字段一长就容易，
+   截图里就是 pretty 多行且在心声中途断掉）。旧解析只试严格
+   JSON.parse 和尾随逗号，抢救正则又拿 JSON.parse 解字段，裸换行
+   时二次失败，最后把原始 JSON 按行拆成气泡露给用户。现在多路
+   修复：修复裸换行与未转义引号 -> 补闭合截断 -> 砍尾部残缺字段
+   重试 -> 按 type/字段逐个抢救。原始 JSON 永不进气泡，心声只进
+   inner；实在抢救不出可见消息就返回空（私聊会纠正重生成一次），
+   纯文本回复仍按行拆气泡。 */
+function replyTryParseJson(s){
+  if(!s) return null;
+  var variants=[s,s.replace(/,\s*([}\]])/g,"$1")];
+  if(typeof novelRepairJson==="function"){
+    var repaired=novelRepairJson(s);
+    variants.push(repaired);
+    /* 截断补闭合：未闭合的字符串/括号补上；尾部残缺字段
+       （写一半的键名等）逐段砍掉再补，尽量保住已写完的部分 */
+    if(typeof workshopCloseTruncated==="function"){
+      var cur=repaired;
+      for(var t=0;t<24&&cur.length>8;t++){
+        variants.push(workshopCloseTruncated(cur));
+        var cut=cur.lastIndexOf(",");
+        if(cut<8) break;
+        cur=cur.slice(0,cut);
+      }
     }
   }
-  if(!parsed){
-    var c=text.indexOf("{"),d=text.lastIndexOf("}");
-    if(c>=0&&d>c){ try{ parsed=JSON.parse(text.slice(c,d+1)); }catch(e){} }
+  var smart=s.replace(/[“”]/g,'"');
+  if(smart!==s){
+    variants.push(smart);
+    if(typeof novelRepairJson==="function") variants.push(novelRepairJson(smart));
   }
-  if(parsed){
-    var arr=Array.isArray(parsed)?parsed:(parsed.messages||parsed.replies||parsed.items||[parsed]);
+  if(s.indexOf('"')<0&&s.indexOf("'")>=0) variants.push(s.replace(/'/g,'"'));
+  var seen={};
+  for(var i=0;i<variants.length;i++){
+    var v=variants[i];
+    if(!v||seen[v]) continue;
+    seen[v]=1;
+    try{
+      var parsed=JSON.parse(v);
+      if(parsed&&(Array.isArray(parsed)||typeof parsed==="object")) return parsed;
+    }catch(e){}
+  }
+  return null;
+}
+function replyJsonCandidates(text){
+  var out=[],seen={};
+  function push(s){
+    s=String(s||"").trim();
+    if(s&&!seen[s]){ seen[s]=1; out.push(s); }
+  }
+  /* 代码块包裹（闭合或截断未闭合都算） */
+  var fenceRe=/```(?:json|javascript|js)?[ \t]*\n?([\s\S]*?)(?:```|$)/gi,m;
+  while((m=fenceRe.exec(text))){
+    if(/[[{]/.test(m[1])) push(m[1]);
+    if(!m[0]) break;
+  }
+  var a=text.indexOf("["),b=text.lastIndexOf("]");
+  if(a>=0&&b>a) push(text.slice(a,b+1));
+  if(a>=0) push(text.slice(a)); /* 截断：没有收尾 ] */
+  var c=text.indexOf("{"),d=text.lastIndexOf("}");
+  if(c>=0&&d>c) push(text.slice(c,d+1));
+  if(c>=0) push(text.slice(c));
+  push(text);
+  return out;
+}
+/* 字段级抢救：手动扫字符串值，容忍裸换行、未转义引号和截断
+   （扫到结尾没闭合就取已写的部分），不依赖 JSON.parse */
+function replySalvageStringValue(seg,field){
+  var re=new RegExp("[\"'“]"+field+"[\"'”]\\s*:\\s*[\"'“]");
+  var m=re.exec(seg);
+  if(!m) return "";
+  var i=m.index+m[0].length,out="";
+  while(i<seg.length){
+    var ch=seg[i];
+    if(ch==="\\"){
+      var nxt=seg[i+1]||"";
+      if(nxt==="n") out+="\n";
+      else if(nxt==="t") out+="\t";
+      else if(nxt==="r") out+="\r";
+      else if(nxt==="u"&&/^[0-9a-fA-F]{4}$/.test(seg.substr(i+2,4))){
+        out+=String.fromCharCode(parseInt(seg.substr(i+2,4),16));
+        i+=4;
+      }else if(nxt) out+=nxt;
+      i+=2;
+      continue;
+    }
+    if(ch==='"'||ch==="'"||ch==="”"){
+      var j=i+1;
+      while(j<seg.length&&/\s/.test(seg[j])) j++;
+      var next=seg[j]||"";
+      if(!next||next===","||next==="}"||next==="]"||next===":") break;
+      out+=ch;
+      i++;
+      continue;
+    }
+    out+=ch;
+    i++;
+  }
+  return out.trim();
+}
+function replySalvageNumberValue(seg,field){
+  var m=seg.match(new RegExp("[\"'“]"+field+"[\"'”]\\s*:\\s*(-?\\d+(?:\\.\\d+)?)"));
+  return m?parseFloat(m[1]):null;
+}
+function replySalvageItems(text){
+  var typeRe=/["'“]type["'”]\s*:\s*["'“]([^"'”]{1,40})["'”]/g;
+  var marks=[],m;
+  while((m=typeRe.exec(text))) marks.push({type:m[1].trim(),index:m.index});
+  if(!marks.length) return [];
+  var strFields=["text","content","message","body","translation","description",
+    "prompt","caption","name","place","address","note","title","time","reason",
+    "gift","opponent","theme","category","action","visibility","topic",
+    "imageDescription","world","board","shop","kind","mode","pay","handle",
+    "videoId","postId","trackKey"];
+  var numFields=["amount","image","index","n","track","video","post","channel",
+    "count","qty","price","limit","durationSec","seconds","lat","lng"];
+  var items=[];
+  for(var k=0;k<marks.length&&items.length<8;k++){
+    var seg=text.slice(marks[k].index,
+      k+1<marks.length?marks[k+1].index:text.length);
+    var raw={type:marks[k].type};
+    strFields.forEach(function(f){
+      var v=replySalvageStringValue(seg,f);
+      if(v) raw[f]=v;
+    });
+    numFields.forEach(function(f){
+      var v=replySalvageNumberValue(seg,f);
+      if(v!=null) raw[f]=v;
+    });
+    var item=normalizeReplyItem(raw);
+    if(item) items.push(item);
+  }
+  return items;
+}
+function parseReplyItems(raw){
+  var text=String(raw||"")
+    .replace(/<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?\s*>/gi,"")
+    .trim();
+  if(!text) return [];
+  var cands=replyJsonCandidates(text);
+  for(var i=0;i<cands.length;i++){
+    var parsed=replyTryParseJson(cands[i]);
+    if(!parsed) continue;
+    var arr=Array.isArray(parsed)?parsed
+      :(parsed.messages||parsed.replies||parsed.items||[parsed]);
+    if(!Array.isArray(arr)) continue;
     var items=arr.map(normalizeReplyItem).filter(Boolean);
     if(items.length) return items.slice(0,8);
   }
-  /* 截断的 JSON：先抢救心声，再抢救已完整的 text 字段，不把原始 JSON 露给用户 */
+  var salvaged=replySalvageItems(text);
+  if(salvaged.length) return salvaged.slice(0,8);
+  /* 明显是 JSON 尝试却抢救不出：返回空让上层纠正重试/报错，
+     绝不把原始 JSON 按行拆成气泡 */
+  var unfenced=text.replace(/^```(?:json|javascript|js)?\s*/i,"");
+  if(/["'“]type["'”]\s*:/.test(text)||/^\s*[[{]\s*["'{“]/.test(unfenced))
+    return [];
+  /* 纯文本回退：按行拆气泡；[心声：…] 进心声不进气泡 */
   var innerSalvage=null;
-  var innerMatch=text.match(/"type"\s*:\s*"inner"[^}]*?"text"\s*:\s*"((?:\\.|[^"\\])*)"/);
-  if(innerMatch){
-    try{
-      var ivv=JSON.parse('"'+innerMatch[1]+'"');
-      if(ivv.trim()) innerSalvage={type:"inner",text:ivv.trim().slice(0,300)};
-    }catch(e){}
-    text=text.replace(/\{\s*"type"\s*:\s*"inner"[^}]*\},?/g,"");
-  }
-  if(/"type"\s*:\s*"text"/.test(text)){
-    var salvaged=[],
-      re=/"text"\s*:\s*"((?:\\.|[^"\\])*)"(?:\s*,\s*"translation"\s*:\s*"((?:\\.|[^"\\])*)")?/g,m;
-    while((m=re.exec(text))&&salvaged.length<8){
-      try{
-        var v=JSON.parse('"'+m[1]+'"');
-        var vtr=m[2]?JSON.parse('"'+m[2]+'"'):"";
-        if(v.trim()){
-          var sItem={type:"text",text:v.trim()};
-          if(vtr&&vtr.trim()) sItem.translation=vtr.trim();
-          salvaged.push(sItem);
-        }
-      }catch(e){}
-    }
-    if(salvaged.length) return innerSalvage?[innerSalvage].concat(salvaged):salvaged;
-  }
-  /* 纯文本回退：按行拆气泡（教程里的入门拆法） */
+  var innerTag=text.match(/\[心声[:：]([^\]]+)\]/);
+  if(innerTag&&innerTag[1].trim())
+    innerSalvage={type:"inner",text:innerTag[1].trim().slice(0,300)};
   var plain=text.replace(/\[(收下红包|退回红包|承认小号|继续否认|拉黑对方|身份说破)\]/g,"")
     .replace(/\[心声[:：][^\]]*\]/g,"")
     .replace(/\[表情包[:：][^\]]+\]/g,"").trim();
   var plainSp=splitPlainTranslation(plain);
-  var lines=plainSp.text.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean);
+  var lines=plainSp.text.split(/\n+/).map(function(l){return l.trim();})
+    .filter(function(l){return l&&!/^[[{\]}\s,]+$/.test(l);});
   if(lines.length>8) lines=lines.slice(0,7).concat([lines.slice(7).join("\n")]);
   var plainItems=lines.map(function(l){return {type:"text",text:l.slice(0,2000)};});
   if(plainSp.translation&&plainItems.length)
@@ -20427,8 +20680,38 @@ function ensureClaimedActions(char,items,opts){
     }
   }
 
+  /* P图：说把自己P进去了/P好了却没带 photo_edit，按他说出口的
+     样子补真P图；对方明确开口要求、他答应了却漏带元素也补。
+     没候选照片、没配图片 API、明确拒绝/说没P的都不补。 */
+  if(rich&&!group&&!stranger&&!has("photo_edit")&&!has("image")
+      &&typeof photoEditCandidate==="function"&&imageApiReady()){
+    var peBack=photoEditCandidate(char);
+    if(peBack&&!negated(/不P|没P|还没P|不想P|P不了|不修|没修|修不了/)){
+      var peClaimed=/(把自己|我)?\s*(P|p)(进去|进去了|好了|完了|上去了)|P好了|修好了|合照(发|给你|好了)|同框了/.test(spoken);
+      var peAgree=peBack.asked
+        &&((/(P|p|修图|合照|同框)/.test(spoken)
+            &&/(好|行|可以|这就|马上|现在|等我|没问题|来)/.test(spoken))
+          ||/^(好|行|可以|嗯|没问题|来吧)[啊呀吧。！!~～\s]*$/.test(spoken.trim()));
+      if(peClaimed||peAgree){
+        var peDesc="";
+        spoken.split(/[。！？!?\n]/).forEach(function(clause){
+          if(peDesc) return;
+          if(!/(P|p|修|合照|同框)/.test(clause)) return;
+          var cleaned=clause
+            .replace(/(把自己|我)?\s*(P|p)(进去|进去了|好了|完了|上去了)?/g,"")
+            .replace(/修好了|合照(发给你|发|好了)?|同框了/g,"")
+            .replace(/^(我|给你|你看看|看看|喏|诺|好|行)[，,、\s]*/,"").trim();
+          if(cleaned.length>=4) peDesc=cleaned.slice(0,160);
+        });
+        if(!peDesc) peDesc="你出现在对方刚发的这张照片里，站在画面里合适的位置，姿势动作和表情自然，和照片的场景光线对得上";
+        add({type:"photo_edit",description:peDesc,imagePrompt:"",
+          caption:"",sourceMsgId:peBack.msg.id},/(P|p|修|合照|同框)/);
+      }
+    }
+  }
+
   /* 图片：说照片发过去了却没带图片元素，按他说出口的画面补 */
-  if(rich&&!has("image")&&!negated(/不发(照片|图)|没发(照片|图)|还没发/)
+  if(rich&&!has("image")&&!has("photo_edit")&&!negated(/不发(照片|图)|没发(照片|图)|还没发/)
       &&/(照片|图片|自拍|图)发(给你|过去|了)|给你发了(张|个)?(照片|图片|自拍|图)|拍给你了|看我刚拍的/.test(spoken)){
     var imgDup=false,photoAsked=/照片|自拍|发图|图片|看看你|拍一张/.test(recentUser);
     if(!group){
@@ -20722,7 +21005,7 @@ function ensureClaimedActions(char,items,opts){
 
 function processReplyItems(char,items,opts){
   items=ensureClaimedActions(char,items,opts);
-  var out=[],moneyDecision=null,familyDecision=null,proxyDecision=null,shopSeen=false,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false,publishSeen={},publishBlockedNote="";
+  var out=[],moneyDecision=null,familyDecision=null,proxyDecision=null,shopSeen=false,altDecision=null,innerVoice="",avatarSeen=false,inviteSeen=false,xFollowSeen=false,forumShareSeen=false,musicShareSeen=false,musicActionSeen=false,altCreateSeen=false,ytShareSeen=false,ytSubSeen=false,blockDecision=null,maskRevealDecision=false,publishSeen={},publishBlockedNote="",photoEditSeen=false;
   var joinedText=items.filter(function(it){return it.type==="text";})
     .map(function(it){return it.text;}).join("\n");
   /* 他这轮说出口的话（文字+语音）：换头像/线下见面的判定都看这个，
@@ -20903,6 +21186,18 @@ function processReplyItems(char,items,opts){
         &&typeof canCreateAltNow==="function"&&canCreateAltNow(char)){
         altCreateSeen=true; out.push(it);
       }
+    }else if(it.type==="photo_edit"){
+      /* 把自己P进对方照片：每轮最多一张，只在私聊、有候选照片且
+         图片 API 配好时放行，原图 id 在这里钉住，落库时按它取图 */
+      if(!photoEditSeen&&!(opts&&opts.group)&&!(opts&&opts.noChatCards)
+          &&imageApiReady()&&typeof photoEditCandidate==="function"){
+        var peGate=photoEditCandidate(char);
+        if(peGate){
+          photoEditSeen=true;
+          it.sourceMsgId=peGate.msg.id;
+          out.push(it);
+        }
+      }
     }else out.push(it);
   });
   /* 言行一致：他嘴上说换了/答应现在换，动作必须同轮跟上。模型漏带
@@ -21005,6 +21300,16 @@ function generateChatItems(char,messages,opts){
   opts=opts||{};
   return generateWithTools(char,messages,opts).then(function(text){
     var items=processReplyItems(char,parseReplyItems(text),opts);
+    if(opts.retryEmptyVisible&&!items.length){
+      /* 格式坏掉/被截断到只剩心声、没有可见消息：纠正后自动重生成
+         一次（心声短一点、数组紧凑一行），不把原始 JSON 露给用户，
+         也不让用户对着报错手动重试。只私聊开这个开关，群聊有自己的
+         重试，主动消息/一起听看不额外多花一次调用。 */
+      var fix={role:"system",content:"[纠正] 你上一条回复的格式坏了或被截断，只剩心声、没有发出任何可见消息，对方什么都没收到。忘掉上一条的格式问题，现在直接接对方最后一句话重新回复：只输出一个紧凑一行的 JSON 数组，不要换行缩进排版、不要解释；心声 inner 写短一点，数组里必须至少有一条 {\"type\":\"text\",\"text\":\"...\"} 可见消息。"};
+      return generateWithTools(char,messages.concat([fix]),opts).then(function(text2){
+        return processReplyItems(char,parseReplyItems(text2),opts);
+      });
+    }
     if(!looksOutOfCharacter(items)) return items;
     /* 跳出身份的回复不展示：纠正后自动重生成一次 */
     var correction={role:"system",content:"[纠正] 你上一条回复跳出了身份，像个助手在点评设定、问对方要不要开始——那不是"+char.name+"会说的话，忘掉它。你就是"+char.name+"本人，已经在和"+userNameFor(char)+"聊天了。现在直接接对方最后一句话，像真人发消息那样回应，只输出 JSON 数组，不要解释。"};
@@ -21014,7 +21319,7 @@ function generateChatItems(char,messages,opts){
   });
 }
 function typingLabelForItem(it){
-  return {image:"正在发图片",voice:"正在发语音",transfer:"正在转账",redpacket:"正在发红包",
+  return {image:"正在发图片",photo_edit:"正在P图",voice:"正在发语音",transfer:"正在转账",redpacket:"正在发红包",
     group_redpacket:"正在发群红包",group_collect:"正在发起群收款",
     grab_redpacket:"正在抢红包",pay_collect:"正在付款",
     location:"正在发位置",voice_call:"正在拨打电话",video_call:"正在拨打视频电话",
@@ -21160,7 +21465,7 @@ function typingWaitMs(char,it,idx){
   var base;
   if(!it||it.type==="text"||it.type==="voice") base=Math.min(2000,380+len*45);
   else if(it.type==="sticker") base=650;
-  else if(it.type==="image") base=900;
+  else if(it.type==="image"||it.type==="photo_edit") base=900;
   else if(it.type==="x_follow"||it.type==="music_action"||it.type==="film_action"||it.type==="change_avatar"||it.type==="create_alt"||it.type==="moment_post"||it.type==="x_post"||it.type==="forum_post"||it.type==="youtube_upload") base=150;
   else base=800;
   if(idx===0) base*=0.6;
@@ -21340,6 +21645,39 @@ function materializeAssistantItem(char,it,flags){
       base({kind:"location",place:it.place,address:it.address||"",
         lat:typeof it.lat==="number"?it.lat:null,
         lng:typeof it.lng==="number"?it.lng:null})));
+  }
+  if(it.type==="photo_edit"){
+    /* 把自己P进对方刚发的照片：原图+他的锁脸参考图走图片编辑，
+       P好的图作为图片消息发回聊天，photoEditOf 记下原图（同一张
+       不再重复提P图）。失败明说，不拿文字图或普通生图冒充P好。 */
+    var peDesc=it.description||"",peCap=it.caption||"";
+    var peMsgs=S.chats[char.id]||[],peSrc=null;
+    peMsgs.forEach(function(m){ if(m&&m.id===it.sourceMsgId) peSrc=m; });
+    if(!peSrc){
+      var peNow=photoEditCandidate(char);
+      if(peNow) peSrc=peNow.msg;
+    }
+    if(!peSrc||!safeImgSrc(peSrc.image)||!imageApiReady()){
+      toast("P图没成：找不到原照片，或图片 API 还没配好");
+      return Promise.resolve(null);
+    }
+    var peRefs=collectFaceRefs("",{char:char,from:"char",people:["char"]});
+    return photoEditAspect(peSrc.image).then(function(aspect){
+      return generateAiImage(buildPhotoEditPrompt(char,it),
+        "聊天 · 把自己P进照片",
+        {editBase:peSrc.image,refs:peRefs,aspect:aspect,
+          defaultAspect:aspect,people:["char","user"]});
+    }).then(function(src){
+      return appendAssistantMessage(char,
+        "[图片 · 把自己P进了你的照片] "+(peCap||peDesc),
+        base({kind:"image",image:src,caption:peCap,
+          imageSource:"photo_edit",photoEditOf:peSrc.id}));
+    }).catch(function(err){
+      toast("P图失败："+apiErrorMessage(err));
+      pushSystemNote(char,displayName(char)+" 想把自己P进你的照片，但这次没P成");
+      if(typeof isViewingRoom==="function"&&isViewingRoom(char.id)) renderMsgs();
+      return null;
+    });
   }
   if(it.type==="image"){
     var desc=it.description,cap=it.caption||"";
@@ -25647,6 +25985,7 @@ function generateReply(prepared,continueMode){
   var mcpNotes=[];
   generateChatItems(char,built.messages,{
     stream:!!S.settings.stream,preset:built.preset,api:effectiveApi(char),
+    retryEmptyVisible:true,
     signal:room.abort?room.abort.signal:undefined,
     onMcpError:function(errs){mcpNotes=mcpNotes.concat(errs);},
     onToolCall:function(tool){ setRoomTyping(char,"正在调用工具 "+tool.name); },
@@ -27419,7 +27758,7 @@ function groupFormatBlock(member,group){
   var st=cs(member),rich=true; /* 特殊消息默认开启，不再设开关 */
   var lines=[];
   lines.push("[群聊回复格式 · 最高优先级，与上面任何说法冲突时以本条为准]");
-  lines.push("你正在群聊「"+groupDisplayName(group)+"」里发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人在群里聊天那样自然分条，通常 1~3 条，简单回应 1 条就够。");
+  lines.push("你正在群聊「"+groupDisplayName(group)+"」里发消息。只输出一个 JSON 数组，不要解释、不要 Markdown 代码块、不要在数组外写任何字。数组写成紧凑的一行，不要换行、不要缩进排版；字符串里不要用英文双引号，要引述就用「」。数组中每个元素就是一条你发出的消息，按发送顺序排列。像真人在群里聊天那样自然分条，通常 1~3 条，简单回应 1 条就够。");
   lines.push(innerVoiceLine("群里其他人"));
   lines.push(st.autoTranslate
     ?'文字消息：{"type":"text","text":"消息正文（原文）","translation":"这条原文的简体中文译文，原文已是简体中文则留空"}'

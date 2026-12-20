@@ -73457,11 +73457,26 @@ tickClock();
      控制：字幕 15 字上限与去标点、弹幕防冒充/防装熟过滤、粉丝
      涨跌钳制、礼物价格与钱包扣款、6 格拼图版式与切割、切图
      与字幕节奏、PK 时长与胜负结算。
-   内置提示词改动（本批）：新增 liveCustomPromptNote 注入块
-   （声明优先级与边界、带环节名），加到上述每一处生成指令的
-   输出格式要求之前；生图拼图提示词末尾拼英文说明
-   liveCustomImageNote（只取画面相关部分，固定锚点和拼图版式
-   不动）。其余内置指令原文未改，人设一个字没动。 */
+   · 当前真实时间：直播是正在发生的事，每一环生成指令都带当前
+     日期、星期和时段（liveTimeNote，生图拼图用英文版
+     liveTimeImageNote）——NPC 主播生成、角色/NPC 开播、观众与
+     嘉宾弹幕、主播台词/字幕、画面脚本、生图拼图、PK 惩罚、
+     直播私信全覆盖。标题、主题、正在做的事、吃的东西、场所
+     开关状态、台词弹幕里的时间、画面天光与室内光线都按现在
+     时段生成（下午就是午后日光和下午的活动），不默认夜晚；
+     非深夜不选「深夜电台」分类。旧标题/主题/场景锚点里与现在
+     时段冲突的时间与光线描写（夜宵、台灯夜色等）作废，人物、
+     衣着、地点、机位不变，内容本身可以接着播。例外只有用户/
+     直播专用提示词/人设明确指定了别的时段主题、或主播在别的
+     时区。角色环节不依赖聊天「时间感知」开关（默认关、只管
+     聊天组装），直播指令里直接写时间。
+   内置提示词改动（本批）：新增 liveNowPeriod / liveTimeNote /
+   liveCatTimeNote / liveTimeImageNote，注入上述每一环生成指令
+   （在直播专用提示词之前，专用提示词明确指定时段时按它来）；
+   liveAnchorNote 改为光线天色按当前时间、锚点里冲突的光线不
+   照抄；生图拼图主提示词、场景锚点说明和上一格参考图说明去掉
+   「光线与锚点/上一格一致」，改为光线天色按当前时段、只覆盖
+   光线不换人换景。其余内置指令原文未改，人设一个字没动。 */
 var LIVE_CATS=["全部","聊天","唱歌","游戏","户外","美食","学习","深夜电台","才艺"];
 var LIVE_GIFTS=[
   {id:"heart",name:"小心心",icon:"🩷",price:1},
@@ -73582,6 +73597,100 @@ function liveCustomImageNote(){
     +" default visual direction, but must not change the fixed person"
     +" and scene anchors, the exact 6-panel grid and gutters, and must"
     +" not add text or watermarks): "+p;
+}
+/* ---- 当前真实时间：之前所有直播生成指令都不带时间，模型按
+   「直播都在晚上」的印象默认夜晚（下午一点生成夜宵/闭馆前/
+   下班后）；角色环节走 buildPrompt 时，时间只在聊天「时间感知」
+   开着才进尾段（默认关）。现在每一环都直接带日期星期时段，
+   标题主题活动光线按现在时段生成。 ---- */
+function liveNowPeriod(d){
+  var h=d.getHours();
+  if(h<5) return {name:"凌晨",night:true,en:"the small hours, deep night",
+    light:"窗外天黑，靠室内灯光",
+    lightEn:"dark night sky outside, indoor artificial light",
+    activity:"熬夜、夜宵、睡不着闲聊这类深夜活动",
+    avoid:"清晨晨练、午饭、下午茶、正午日光、上班上学进行中"};
+  if(h<8) return {name:"清晨",en:"early morning",
+    light:"天刚亮、晨光进来（冬天可能还蒙蒙亮）",
+    lightEn:"soft early-morning daylight, sky just brightening",
+    activity:"刚起床、早餐、晨练、出门通勤这类清晨活动",
+    avoid:"夜宵、睡前晚安、下班后、闭馆前、窗外全黑的深夜氛围"};
+  if(h<11) return {name:"上午",en:"morning",
+    light:"明亮的上午日光从窗户进来，户外天光大亮",
+    lightEn:"bright morning daylight through windows, clear daytime sky outdoors",
+    activity:"上班上学办事进行中、上午的日常活动",
+    avoid:"夜宵、下班后、睡前晚安、窗外天黑、只靠台灯的夜晚氛围"};
+  if(h<13) return {name:"中午",en:"midday",
+    light:"正午日光最亮，户外阳光直射、窗边大亮",
+    lightEn:"bright midday sunlight, strong daylight through windows",
+    activity:"午饭、午休、上午的事收尾或下午的事开头",
+    avoid:"夜宵、晚饭后、睡前晚安、窗外天黑、下班后"};
+  if(h<18) return {name:"下午",en:"afternoon",
+    light:h>=17?"日头西斜、天色渐暗但还没全黑，窗边是傍晚前的斜阳"
+      :"午后日光，窗边和户外都亮着",
+    lightEn:h>=17?"late-afternoon golden light, sun low, sky still lit"
+      :"bright afternoon daylight through windows, sunny daytime sky outdoors",
+    activity:"午饭后、下午茶、工作学习进行中、户外晒太阳散步这类下午活动",
+    avoid:"夜宵、下班后、闭馆前、睡前晚安、窗外天黑、只靠台灯的夜晚氛围"};
+  if(h<20) return {name:"傍晚",en:"early evening, dusk",
+    light:"天色渐暗、晚霞或暮色，室内开始开灯",
+    lightEn:"dusk light, fading sunset sky, indoor lights coming on",
+    activity:"晚饭前后、下班放学路上、傍晚散步这类傍晚活动",
+    avoid:"正午日光、午饭、下午茶、夜宵深夜、睡前晚安"};
+  if(h<23) return {name:"晚上",night:true,en:"evening, night",
+    light:"窗外天黑，靠室内灯光",
+    lightEn:"dark night sky outside, warm indoor lighting",
+    activity:"晚饭后、夜里的休闲活动",
+    avoid:"午饭、下午茶、正午日光、刚起床、晨练"};
+  return {name:"深夜",night:true,en:"late night",
+    light:"夜深了，窗外天黑，靠室内灯光",
+    lightEn:"dark late-night sky outside, indoor artificial light",
+    activity:"夜宵、睡前闲聊、熬夜这类深夜活动",
+    avoid:"午饭、下午茶、正午日光、刚起床、上班上学进行中"};
+}
+function liveTimeNote(){
+  var d=new Date(),p=liveNowPeriod(d);
+  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
+  var pad=function(n){return ("0"+n).slice(-2);};
+  return "\n[当前真实时间] 现在是"+d.getFullYear()+"年"+(d.getMonth()+1)+"月"
+    +d.getDate()+"日 "+week+" "+p.name+" "+pad(d.getHours())+":"
+    +pad(d.getMinutes())+"，这场直播就发生在现在这个时段，不是别的时候。"
+    +"这一环生成的内容——标题、主题、正在做的事、吃的东西、场所是开着"
+    +"还是关着、台词和弹幕里提到的时间、画面里的天光和室内光线——都要和"
+    +p.name+"对得上："+p.light+"；活动也按"+p.name+"的日常来（比如"
+    +p.activity+"）。不要顺着「直播都在晚上」的印象默认夜晚，也不要写"
+    +"只有别的时段才成立的内容（比如"+p.avoid+"）。"
+    +"开播时定的标题、主题、场景锚点和此刻画面里如果有和现在时段对不上"
+    +"的时间或光线描写（比如标题写了夜宵、锚点写了台灯夜色），那部分"
+    +"作废：人物、衣着、地点、机位不变，内容本身可以接着播，但时间和"
+    +"光线换成现在的，也不要顺着旧标题继续往那个时段演。"
+    +"例外只有两种：用户、直播专用提示词或人设里明确指定了与现在不同的"
+    +"时段主题（比如点名要深夜电台），或主播明确在别的时区——那就按指定"
+    +"的来；除此之外一律按上面的真实时间。"
+    +"不要在台词里生硬报时，时间对得上就行。\n";
+}
+/* 分类也按时段选：现在不是晚上/深夜/凌晨，就不要选「深夜电台」。
+   只用在分类由生成决定的地方（NPC 生成、角色自选分类）；用户或
+   聊天里已经指定了分类时不加这句。 */
+function liveCatTimeNote(){
+  var p=liveNowPeriod(new Date());
+  if(p.night) return "";
+  return "分类也按现在时段选：现在是"+p.name+"，不要选「深夜电台」分类，"
+    +"也不要把内容写成深夜节目。";
+}
+/* 生图拼图那一环的英文版：光线天色按当前时段，锚点/上一格里
+   别的时段的光线只覆盖光线，人、衣服、房间、机位不动 */
+function liveTimeImageNote(){
+  var d=new Date(),p=liveNowPeriod(d);
+  var pad=function(n){return ("0"+n).slice(-2);};
+  return " Current real time is "+pad(d.getHours())+":"+pad(d.getMinutes())
+    +" ("+p.en+"). Lighting and sky in every panel must match this time"
+    +" of day: "+p.lightEn+". If the fixed anchors or the reference frame"
+    +" show lighting from a different time of day (for example night"
+    +" darkness or a warm desk-lamp mood in the afternoon), override the"
+    +" lighting and sky only; keep the same person, outfit, room, props"
+    +" and camera angle. Do not render a different time of day unless the"
+    +" user's live direction explicitly asks for it.";
 }
 /* ---- 账号：key 是 "me" / "char:角色id" / "npc:编号" ---- */
 function liveKeyKind(key){
@@ -74334,7 +74443,9 @@ function liveAnchorNote(session){
   return "这一场直播的人物和场景已经固定："
     +(session.anchorScene||session.sceneText||"")
     +"。之后每一批画面都是同一个人、同一身衣服、同一个地方、"
-    +"同一个镜头机位和光线，只变小动作、表情和手上在做的事；"
+    +"同一个镜头机位，只变小动作、表情和手上在做的事；光线和天色"
+    +"按当前真实时间（见时间说明），锚点里写的是别的时段的光线"
+    +"（比如台灯夜色）就以现在为准，不要照抄；"
     +"不要换衣服、不要换地方、不要换发型长相、不要新增大件道具。";
 }
 function liveCreateSession(hostKey,fields){
@@ -74654,6 +74765,7 @@ function liveRefreshNpcs(){
     +"每位有自己的昵称、直播标题、性格脾气和说话风格，像真实平台里形形色色的主播，"
     +"有热情的、佛系的、毒舌的、新手紧张的、老油条的，不要人人一个腔调。"
     +(existing.length?"已经在平台上的主播有："+existing.join("、")+"，新来的不要和他们重名、不要撞人设。":"")
+    +liveTimeNote()+liveCatTimeNote()
     +liveCustomPromptNote("生成一批 NPC 主播：他们的类型、性格、分类、标题和画面")
     +"\n只输出一个 JSON 数组，不要解释、不要代码块："
     +'[{"nick":"直播昵称","category":"分类","title":"这场直播的标题",'
@@ -74788,7 +74900,8 @@ function liveCharStartInstruction(char,fields){
     +'本来就有人气的按你的情况给）'
     +(acct&&!acct.bio?',"bio":"你的直播账号简介，一句话，按你的性格写"':"")
     +"}";
-  return head+liveCustomPromptNote("角色开播：这场主题、标题、画面和开场台词")
+  return head+(fields.category?"":liveCatTimeNote())+liveTimeNote()
+    +liveCustomPromptNote("角色开播：这场主题、标题、画面和开场台词")
     +rules+"）";
 }
 function liveStartCharSession(char,fields,opts){
@@ -74892,6 +75005,7 @@ function liveStartNpcSession(npc,fields){
       +"，这次开播还是同一个人、同一身衣服、同一个地方、同一个机位，只变动作表情。":"")
     +(npc.appearanceAnchor?"长相锚点（英文）原样复用："+npc.appearanceAnchor+"。":"")
     +"你现在要开一场直播"+(fields.theme?"，主题是「"+fields.theme+"」":"")+"。"
+    +liveTimeNote()
     +liveCustomPromptNote("NPC 主播开播：这场主题、标题、画面和开场台词")
     +"\n只输出一个 JSON 对象，不要解释、不要代码块："
     +'{"theme":"这场具体主题，一句话，按你的性格和直播习惯来，不要谁播都一样","topicPlan":"这场主要聊/做的 2 到 3 个具体点",'
@@ -75126,6 +75240,7 @@ function liveAudienceInstruction(session,trigger,hostDesc){
     +"绝对不要替主播「"+liveNick(session.hostKey)+"」说话：danmaku 里每一条都是"
     +"路人观众自己的话，不能用主播的昵称发弹幕，不能编造主播说过的话，"
     +"主播说的话只来自他自己。\n"
+    +liveTimeNote()
     +liveCustomPromptNote("观众弹幕：观众的类型、性格和弹幕风格")
     +"只输出一个 JSON 对象，不要解释、不要代码块："
     +'{"danmaku":[{"name":"观众昵称","persona":"性格短标签","text":"弹幕内容"}],'
@@ -75193,6 +75308,7 @@ function liveHostBatch(session,trigger){
       +"绝对不要替"+me+"说话：danmaku 里每一条都是路人观众自己的话，"
       +"不能用"+me+"的昵称发弹幕，不能编造"+me+"说过的话，"
       +me+"说的话只来自他自己发的弹幕。\n"
+      +liveTimeNote()
       +liveCustomPromptNote("主播回应台词/字幕和观众弹幕")
       +"只输出一个 JSON 对象，不要解释、不要代码块："
       +'{"host":"你对着镜头说的话，可以点名回应弹幕，接着本场主题往下聊，说一段连贯的话：拆成 3 到 6 个短分句，每条是一个完整的语义停顿单位、不超过 15 字，用逗号句号自然断句，不要把一个词组拆到两条里，也不要整段不分条；会一条条作为字幕按正常说话速度逐条显示在画面底部（和切图节奏无关），字幕不带标点；这一批你不想说话就留空，但 scene 写了新画面时 host 不能留空，要说一句和新画面对应的话",'
@@ -75257,6 +75373,7 @@ function liveHostBatch(session,trigger){
       +"绝对不要替观众「"+liveNick("me")+"」说话：danmaku 里每一条都是路人观众"
       +"自己的话，不能用「"+liveNick("me")+"」的昵称发弹幕，不能编造他说过的话，"
       +"他说的话只来自他自己发的弹幕。\n"
+      +liveTimeNote()
       +liveCustomPromptNote("主播回应台词/字幕和观众弹幕")
       +"只输出一个 JSON 对象，不要解释、不要代码块："
       +'{"host":"你对着镜头说的话，说一段连贯的话：拆成 3 到 6 个短分句，每条是一个完整的语义停顿单位、不超过 15 字，用逗号句号自然断句，不要把一个词组拆到两条里，也不要整段不分条；会一条条作为字幕按正常说话速度逐条显示在画面底部（和切图节奏无关），字幕不带标点；不想说话留空，但 scene 写了新画面时 host 不能留空，要说一句和新画面对应的话",'
@@ -75351,6 +75468,7 @@ function liveGuestBatch(session,trigger){
     +(isMyRoom?"":"弹幕围绕主播和直播内容聊，不要围着"+me+"说话、不要关心个不停，"
       +"你和"+me+"的私下关系不要带到弹幕区来表演。")
     +"绝对不要替"+me+"说话，不要编造"+me+"说过的话。"
+    +liveTimeNote()
     +liveCustomPromptNote("嘉宾角色在弹幕区说话和送礼")
     +(isMyRoom?"你也可以决定要不要给"+me+"送个礼物：送什么、花多少，"
       +"按你的性格、你们的关系和你的经济情况决定，不是每次都要送，"
@@ -75532,6 +75650,7 @@ function liveFrameScript(session){
     +"只变一点），和你在这一格期间对着镜头说的话。6 格的话连起来是"
     +"你这段时间自然说的一段话：接着刚才的话题和弹幕往下聊，不要"
     +"重复已经说过的，不要每格都打招呼或感谢，不要替观众说话。\n"
+    +liveTimeNote()
     +liveCustomPromptNote("画面脚本：每格动作、画面内容和主播字幕台词")
     +"只输出一个 JSON 对象，不要解释、不要代码块："
     +'{"scene":"这段时间画面整体的样子，必须和固定场景锚点一致：同一个人同一身衣服同一个地方同一个机位，只写动作状态的变化，60 到 120 字白话",'
@@ -75774,7 +75893,10 @@ function liveGenFrames(session){
     if(session.appearanceAnchor)
       anchorBits.push("Fixed appearance anchor, copy exactly: "
         +session.appearanceAnchor);
-    anchorBits.push("Fixed scene anchor, copy exactly: "+basePrompt);
+    anchorBits.push("Fixed scene anchor (copy the place, outfit, props"
+      +" and camera exactly; any lighting or sky in it may be from another"
+      +" time of day and must be replaced by the current-time lighting"
+      +" stated below): "+basePrompt);
     var prompt=anchorBits.join(". ")
       +". A contact sheet grid of exactly 6 equal panels ("+spec.desc+"), "
       +"grid lines at exactly one-third and two-thirds of the width and "
@@ -75786,13 +75908,14 @@ function liveGenFrames(session){
       +"the exact same person in every panel: same face, same hairstyle "
       +"and hair color, same age and body type, same outfit, same room, "
       +"same furniture and props, same background, same camera angle, "
-      +"framing, lighting and color grading as the fixed anchors"
+      +"framing as the fixed anchors (lighting and sky follow the current"
+      +" time of day stated below, not the anchors)"
       +(prevFrame?" and as the previous livestream frame in the reference image":"")
       +", continuous moments a few seconds apart: only slight pose, "
       +"expression and hand movement changes, do not redesign the "
       +"character, do not change clothes or place, no new large props, "
       +"like frames from one livestream, no text, no watermark, no captions"
-      +panelNote+liveCustomImageNote();
+      +panelNote+liveTimeImageNote()+liveCustomImageNote();
     /* 参考图：角色的锁脸参考图（人物形象 · 锁脸）+ 上一批最后一格。
        总数控制在 3 张内：有上一格时锁脸图最多带 2 张。 */
     var lockRefs=[];
@@ -75814,8 +75937,10 @@ function liveGenFrames(session){
     if(prevFrame){
       prevRef={name:liveNick(session.hostKey),images:[prevFrame],
         prompt:"same outfit, same room and background, same camera "
-          +"angle, framing and lighting as the previous livestream "
-          +"frame; only pose, expression and hand movement change slightly",
+          +"angle and framing as the previous livestream frame; lighting "
+          +"and sky follow the current time of day stated in the prompt, "
+          +"not the reference frame; only pose, expression and hand "
+          +"movement change slightly",
         negative:"different person, different face, changed hairstyle, "
           +"different outfit, different room",
         strength:0.62,fidelity:0.68};
@@ -76205,7 +76330,8 @@ function livePkPunishment(pk,customText,opts){
       +"按你的性格、你和对方的关系、你此刻的心情决定你认哪种罚、具体怎么做："
       +"可以愿赌服输大大方方，也可以嘴硬耍赖讨价还价，但选了就要真的做。"
       +"惩罚内容要具体明确，观众一眼能看懂你到底要做什么，不要含糊带过。\n";
-    instruction+=liveCustomPromptNote("PK 惩罚：惩罚的类型、尺度和认罚台词")
+    instruction+=liveTimeNote()
+      +liveCustomPromptNote("PK 惩罚：惩罚的类型、尺度和认罚台词")
       +"只输出一个 JSON 对象，不要解释、不要代码块："
       +'{"kind":"nickname 或 moment 或 perform",'
       +'"say":"你在直播间对着镜头说的话（你自己说，不要复述弹幕原文），拆成 2 到 4 个短分句，每条不超过 15 字、用逗号句号自然断句，会逐条作为字幕显示、字幕不带标点",'
@@ -76248,6 +76374,7 @@ function livePkPunishment(pk,customText,opts){
         +"不能换成别的；可以嘴硬害臊，但最后要做完。"
         :"按你的性格认罚，在直播间表演一个节目，惩罚内容具体明确，"
         +"观众一眼能看懂你到底要做什么。")
+      +liveTimeNote()
       +liveCustomPromptNote("PK 惩罚：惩罚的类型、尺度和认罚台词")
       +"\n只输出一个 JSON 对象："
       +'{"kind":"perform","say":"你对着镜头说的话（你自己说，不要复述弹幕原文），拆成 2 到 4 个短分句，每条不超过 15 字、用逗号句号自然断句，会逐条作为字幕显示、字幕不带标点",'
@@ -76470,6 +76597,7 @@ function liveDmReply(key){
     var instruction="（这是直播应用里的私信，"+me+" 在直播平台私信你。"
       +"你就是你本人，知道对面是"+me+"，按你们实际的关系和你的性格回，"
       +"像在直播平台私信里聊天一样自然，可以短、可以多条，不要模板腔。"
+      +liveTimeNote()
       +liveCustomPromptNote("直播私信回复")
       +"只输出你要发的话，不要解释、不要 JSON、不要心声。）";
     var built=buildPrompt(char,
@@ -76492,7 +76620,7 @@ function liveDmReply(key){
       +"你的性格："+(npc.persona||npc.bio||"随和")+"。"
       +"一位观众在直播平台私信你，你按你的性格回，像真人主播回私信："
       +"可以热情、可以敷衍、可以忙着没空细聊，都按你这个人来，不要模板腔，"
-      +"不要自称 AI。"+liveCustomPromptNote("直播私信回复")
+      +"不要自称 AI。"+liveTimeNote()+liveCustomPromptNote("直播私信回复")
       +"只输出你要发的话，1 到 3 句。";
     promise=callChatAPI([{role:"system",content:system}].concat(history),{
       stream:false,api:activeApi(),temperature:0.95,maxTokens:500,

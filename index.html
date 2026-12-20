@@ -361,6 +361,10 @@
     scale(.92)}to{opacity:1;transform:none}}
   .sao-desktop.booting .sao-friend,.sao-desktop.booting .sao-clock,
   .sao-desktop.booting .sao-hint{animation:none;opacity:0}
+  /* 已在桌面上时的原地重渲染（角标/订单等后台变化）不重播
+     入场动画，免得看起来像页面刷新了一次 */
+  .sao-desktop.sao-still .sao-friend,
+  .sao-desktop.sao-still .sao-clock{animation:none}
   /* ---- 菜单 ---- */
   .sao-menu{position:absolute;inset:0;z-index:20;display:none}
   .sao-menu.on{display:block}
@@ -12255,12 +12259,16 @@ function renderSaoDesktop(){
   ensureDesktopState();
   var boot=saoBootArmed;
   saoBootArmed=false;
+  /* 桌面已经在屏上时是原地重渲染（后台角标/订单变化等），
+     不重播面板入场动画，免得像刷新了一次；从别的 App
+     回桌面时屏上不是桌面，入场动画照常 */
+  var still=!boot&&!!screen.querySelector(".sao-desktop");
   var unread=totalUnread();
   var chevron='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
     +'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
     +'<path d="m5 9 7 7 7-7"/></svg>';
   screen.innerHTML='<div class="desktop sao-desktop'+(boot?" booting":"")
-    +'" id="desktop">'
+    +(still?" sao-still":"")+'" id="desktop">'
     +'<div class="sao-wall" style="background-image:url(\''
     +esc(saoWallpaperSrc())+'\')"></div>'
     +'<div class="sao-shade"></div>'
@@ -12277,6 +12285,27 @@ function renderSaoDesktop(){
     +homeBarHTML()+'</div>';
   bindSaoDesktop(boot);
   tickClock();
+}
+/* SAO 桌面在屏上时只原地更新菜单里的应用角标，不整页重渲染：
+   启动后仓库更新/通知检查回来时若整页重渲染，面板入场动画
+   会重播，看起来像点完 Welcome 又刷新了一次。返回是否处理 */
+function saoRefreshBadges(){
+  var desk=$("#desktop",screen);
+  if(!desk||!desk.classList.contains("sao-desktop")) return false;
+  var unread=totalUnread();
+  $all("[data-sao-app],[data-sao-fav-app]",desk).forEach(function(el){
+    var app=deskAppById(el.getAttribute("data-sao-app")
+      ||el.getAttribute("data-sao-fav-app"));
+    if(!app) return;
+    var circle=el.querySelector(".sao-app-circle,.sao-fav-circle");
+    if(!circle) return;
+    var old=circle.querySelector(".dot-badge");
+    var html=deskBadgeHTML(app,unread);
+    if(old&&html) old.outerHTML=html;
+    else if(old) old.remove();
+    else if(html) circle.insertAdjacentHTML("beforeend",html);
+  });
+  return true;
 }
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&saoActiveDesk&&saoActiveDesk.isConnected
@@ -30101,8 +30130,7 @@ function renderMaskThreadSettings(thread){
   var st=cs(thread);
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="cs-back" aria-label="返回聊天">'+ICONS.back+'</button>'
-    +'<div class="head-title"><h2>聊天设置</h2><div class="sub">'
-    +esc(thread.name)+' · 马甲「'+esc(mask?mask.name:"")+'」</div></div>'
+    +'<div class="head-title"><h2>聊天设置</h2></div>'
     +'<span class="head-spacer"></span></header>'
     +'<div class="scroll" id="cs-scroll">'
     +'<div class="group" style="margin-top:6px">'
@@ -30204,7 +30232,7 @@ function renderChatSettings(charId,keepScroll){
   };
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="cs-back" aria-label="返回聊天">'+ICONS.back+'</button>'
-    +'<div class="head-title"><h2>聊天设置</h2><div class="sub">'+esc(displayName(char))+'</div></div>'
+    +'<div class="head-title"><h2>聊天设置</h2></div>'
     +'<span class="head-spacer"></span></header>'
     +'<div class="scroll" id="cs-scroll" data-settings-scroll-key="'+csScrollKey+'">'
     /* 资料 */
@@ -30351,9 +30379,7 @@ function renderChatSettings(charId,keepScroll){
     var v=remarkInput.value.trim();
     if(v===(st.remark||"")) return;
     st.remark=v; save();
-    /* 不整页重渲染：点空白处失焦保存时，紧接着那一下点击（开关/返回等）不能被吞掉；只同步页眉副标题 */
-    var headSub=screen.querySelector(".head-title .sub");
-    if(headSub) headSub.textContent=displayName(char);
+    /* 不整页重渲染：点空白处失焦保存时，紧接着那一下点击（开关/返回等）不能被吞掉 */
     toast(st.remark?"备注名已保存":"已清除备注名");
   });
   remarkInput.addEventListener("keydown",function(e){
@@ -41860,7 +41886,8 @@ function xNpcBatch(opts){
     +(reservedText?"- 铁律：以下名字是已经存在的账号，网友绝不能冒充他们：不用相同或相近的昵称和用户名，不自称是他们，不编造他们的私事，也不要围绕他们写帖子："+reservedText+"。\n":"")
     +"- 语言跟随时间线里帖子的主要语言；时间线为空或看不出语言时用中文。"
     +"中文评论区里偶尔可以有一位海外网友用英文评论（最多一条）。\n\n"
-    +"[时间线最近的帖子]\n"+recentText+focusText+npcText;
+    +"[时间线最近的帖子]\n"+recentText+focusText+npcText
+    +genNowTimeNote("这些网友的发帖和评论");
   var messages=[
     {role:"system",content:"你负责模拟 X 上网友的活动：他们互不相识，每个人设鲜明、立场各异，按各自的性格发帖、评论、抬杠、点赞，评论区要像真实中文 X 一样有梗有火药味。只输出要求的 JSON。"+logicCoherenceReminder()},
     {role:"user",content:instruction}
@@ -45225,7 +45252,8 @@ var instruction="你正在模拟一个真实论坛里网友们的活动。只输
 +"- 偶尔（约四分之一）anonymous 为 true 匿名发帖或回帖，尤其是树洞、情感、敏感话题。\n"
 +"- 不要重复已有帖子的标题和内容，不要让所有网友观点一致。\n\n"
 +forumWorldContextText(world)
-+"\n\n[论坛最近的帖子]\n"+recent.text+focusText;
++"\n\n[论坛最近的帖子]\n"+recent.text+focusText
++genNowTimeNote("这些网友的发帖和回帖");
 var messages=[
 {role:"system",content:"你负责模拟一个虚构世界里的真实论坛：网友们按世界设定生活、发帖、回帖、抬杠、互助。只输出要求的 JSON。"+logicCoherenceReminder()},
 {role:"user",content:instruction}
@@ -45674,7 +45702,8 @@ var instruction="你正在模拟论坛网友「"+npc.name+"」在论坛「"+worl
 +"对方昵称是「"+forumMyName(world)+"」，你只把 TA 当论坛网友。"
 +"像真人发私信那样自然分条：只输出一个 JSON 数组，元素格式 {\"type\":\"text\",\"text\":\"消息正文\"}，通常 1~4 条，每条尽量不超过 60 字，不要解释。"
 +"私信的语言跟随世界设定和这个网友的身份：设定规定了语言或母语就用那种语言，不要默认中文；没提才用中文。\n\n"
-+forumWorldContextText(world)+"\n\n[私信记录]\n"+recent;
++forumWorldContextText(world)+"\n\n[私信记录]\n"+recent
++genNowTimeNote("这条私信回复");
 job=callChatAPI([
 {role:"system",content:"你模拟虚构论坛里的真实网友回私信，只输出要求的 JSON 数组。"+logicCoherenceReminder()},
 {role:"user",content:instruction}
@@ -66885,7 +66914,8 @@ var instruction="你正在模拟一款乙女游戏《恋我》的玩家论坛。
 +"- 不要重复已有帖子的标题和内容，不要让所有人观点一致。\n\n"
 +lwGameContextText()
 +(known?"\n\n[论坛里已有的玩家（优先复用他们的昵称与性格）]\n"+known:"")
-+"\n\n[论坛最近的帖子]\n"+recent.text+freshText+focusText;
++"\n\n[论坛最近的帖子]\n"+recent.text+freshText+focusText
++genNowTimeNote("这些玩家的发帖和回帖");
 return callChatAPI([
 {role:"system",content:"你负责模拟乙女游戏《恋我》的玩家论坛：玩家们讨论"
 +"卡池概率、氪金、周边和活动剧情。只输出要求的 JSON。"+logicCoherenceReminder()},
@@ -70312,7 +70342,8 @@ function repoCheckNotifications(force){
     repoUI.notifyUnsupported=false;
     var changed=repoSetNotifyCount(data.unreadCount||0);
     if(changed){
-      if(nav.app==="desktop") renderDesktop();
+      /* SAO 桌面只原地更新角标，整页重渲染会重播入场动画 */
+      if(nav.app==="desktop"){ if(!saoRefreshBadges()) renderDesktop(); }
       else if(nav.app==="repo"
           &&(repoUI.view==="home"||repoUI.view==="mine"))
         renderRepoApp();
@@ -70322,7 +70353,7 @@ function repoCheckNotifications(force){
     if(err&&err.status===404){
       repoUI.notifyUnsupported=true;
       if(repoSetNotifyCount(0)){
-        if(nav.app==="desktop") renderDesktop();
+        if(nav.app==="desktop"){ if(!saoRefreshBadges()) renderDesktop(); }
         else if(nav.app==="repo"
             &&(repoUI.view==="home"||repoUI.view==="mine"))
           renderRepoApp();
@@ -73264,7 +73295,8 @@ function ytNpcBatch(){
     +(reserved?"- 铁律：以下名字是已经存在的账号，绝不能冒充他们：不用相同或相近的频道名和 handle，不自称是他们，不编造他们的私事："+reserved+"。\n":"")
     +"- 语言以中文为主；偶尔可以有一个海外频道用英文标题和字幕（最多一个）。\n\n"
     +"[首页已有的视频（不要和它们撞题）]\n"+ytRecentTitlesText(8)
-    +ytExistingNpcText();
+    +ytExistingNpcText()
+    +genNowTimeNote("这些新视频和评论");
   var messages=[
     {role:"system",content:"你负责模拟 YouTube 上的频道与观众：每个频道定位鲜明，观众互不相识，评论区像真实中文 YouTube 一样有梗有共鸣。只输出要求的 JSON。"+logicCoherenceReminder()},
     {role:"user",content:instruction}
@@ -73345,7 +73377,8 @@ function ytCharPublish(account,opts){
     +ytFmtCount(ytSubsCount(account))+" 订阅）"
     +(account.bio?"\n简介："+account.bio:"")
     +(account.style?"\n频道风格："+account.style:"")
-    +"\n\n[你最近发过的视频，避免撞题]\n"+ownText;
+    +"\n\n[你最近发过的视频，避免撞题]\n"+ownText
+    +genNowTimeNote("这条新视频和它的观众评论");
   var messages=[
     {role:"system",content:"你就是「"+char.name+"」本人，在自己的 YouTube 频道发视频。只输出要求的 JSON。"+logicCoherenceReminder()},
     {role:"user",content:instruction}
@@ -73393,7 +73426,8 @@ function ytGenComments(video,count){
     +(video.desc?"\n简介："+clipText(video.desc,300):"")
     +"\n[视频分镜]\n"+sceneText
     +"\n\n[已有评论]\n"+existingText
-    +ytExistingNpcText();
+    +ytExistingNpcText()
+    +genNowTimeNote("这些观众评论");
   var messages=[
     {role:"system",content:"你负责模拟 YouTube 评论区的观众：互不相识，评论像真实中文 YouTube。只输出要求的 JSON。"+logicCoherenceReminder()},
     {role:"user",content:instruction}
@@ -73433,7 +73467,8 @@ function ytOwnerReply(video,myComment){
     +"直接回复这条评论，贴合你的性格和视频内容，10~80 字，口语自然，"
     +"不要解释、不要加引号、不要带 @，只输出回复正文。"
     +"这位观众是普通网友，你不认识他，不要写得像熟人，不要提私聊或线下见面。"
-    +personaText;
+    +personaText
+    +genNowTimeNote("这条回复");
   var messages=[
     {role:"system",content:"你就是频道「"+ytDisplayName(owner)+"」的 up 主本人，在回复观众评论。"+logicCoherenceReminder()},
     {role:"user",content:instruction}
@@ -75764,6 +75799,37 @@ function liveTimeImageNote(){
     +" lighting and sky only; keep the same person, outfit, room, props"
     +" and camera angle. Do not render a different time of day unless the"
     +" user's live direction explicitly asks for it.";
+}
+/* ---- 当前真实时间（通用版）：和直播同一个毛病——X 的 NPC 网友、
+   论坛 NPC 发帖回帖与网友私信、恋我论坛 NPC、YouTube 的 NPC 频道/
+   观众评论/角色发视频/频道主回评、饭的店客服与店家上新开店，
+   生成指令以前都不带时间，模型按印象默认夜晚（下午冒深夜、晚安、
+   下班后）。现在这几处都注入当前日期、星期和时段（时段表复用
+   liveNowPeriod，和直播共用一份），内容、活动、光线按现在走。
+   直播保留自己的 liveTimeNote（措辞贴直播场景）；角色聊天的时间
+   感知开关不动，角色在 X/论坛/恋我论坛的生成仍走聊天组装；
+   线下/工坊/记忆/钢琴不注入。extra 是某一环自己的补充口径
+   （客服的营业打烊、上新开店的长期经营）。 ---- */
+function genNowTimeNote(scope,extra){
+  var d=new Date(),p=liveNowPeriod(d);
+  var week=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"][d.getDay()];
+  var pad=function(n){return ("0"+n).slice(-2);};
+  return "\n[当前真实时间] 现在是"+d.getFullYear()+"年"+(d.getMonth()+1)+"月"
+    +d.getDate()+"日 "+week+" "+p.name+" "+pad(d.getHours())+":"
+    +pad(d.getMinutes())+"，"+scope+"就发生在现在这个时段，不是别的时候。"
+    +"这次生成的内容——标题、话题、正在做的事、吃的东西、场所或店铺开着"
+    +"还是关着、问候和话里提到的时间、画面里的天光和室内光线——都要和"
+    +p.name+"对得上："+p.light+"；活动也按"+p.name+"的日常来（比如"
+    +p.activity+"）。不要顺着印象默认夜晚，也不要写只有别的时段才成立"
+    +"的内容（比如"+p.avoid+"）。"
+    +(extra||"")
+    +"已有的帖子、视频、标题和记录里如果有和现在时段对不上的时间或光线"
+    +"描写，那是之前留下的：引用它本身可以照实，但不要把这次新生成的"
+    +"内容也顺着写成那个时段。"
+    +"例外只有一种：用户、设定或选题里明确指定了与现在不同的时段、时区"
+    +"或时代（比如点名要深夜内容、人在海外时区、异世界设定），那就按"
+    +"指定的来；除此之外一律按上面的真实时间。"
+    +"不要生硬报时，时间对得上就行。\n";
 }
 /* ---- 账号：key 是 "me" / "char:角色id" / "npc:编号" ---- */
 function liveKeyKind(key){
@@ -85432,10 +85498,10 @@ function shopCsChatHTML(thread){
 }
 function shopCsContext(thread){
   var lines=[];
-  var now=new Date();
-  lines.push("现在是 "+now.getFullYear()+"年"+(now.getMonth()+1)+"月"
-    +now.getDate()+"日 "+("0"+now.getHours()).slice(-2)+":"
-    +("0"+now.getMinutes()).slice(-2)+"。");
+  lines.push(genNowTimeNote("这次对话",
+    "问候、营业还是打烊、现在忙不忙、配送快慢都按现在说；店铺本身是"
+    +"早餐、夜宵这类固定时段生意时，照实说它的开门时间，不要把现在"
+    +"说成那个时段，也不要无缘无故下午就说晚安、夜里见、快打烊了。").trim());
   if(thread.kind==="food"){
     var shop=shopFoodShopById(thread.shopId);
     if(shop){
@@ -86412,6 +86478,11 @@ function shopAiNew(isFood){
       +"已有商品："+existingProducts.slice(0,60).join("、")+"。\n"
       +"只输出一个 JSON 数组，不要解释、不要代码块："
       +'[{"name":"商品名","cat":"分类","price":59,"desc":"一句话介绍"}]';
+  instruction+=genNowTimeNote(isFood?"这次开店":"这次上新",
+    "这一环有个例外：上新和开店是长期经营，商品和菜单本身可以覆盖全天，"
+    +"不用只挑现在这个时段卖的东西；只是店名、介绍文案和主推不要写成"
+    +"只有别的时段才成立的样子（比如下午文案说夜里见、主推深夜套餐），"
+    +"季节、节日和应季说法按上面日期来。");
   callChatAPI([{role:"user",content:instruction}],{
     stream:false,api:activeApi(),maxTokens:1000,maxTokensFloor:true,
     usageSource:"饭的店 · 店家"+(isFood?"开店":"上新")})
@@ -86669,13 +86740,20 @@ loadState().then(function(loaded){
   saoBootArmed=!repoTokenBack;
   goApp(repoTokenBack?"repo":"desktop");
   if(typeof repoCheckUpdates==="function")
-    setTimeout(function(){ repoCheckUpdates(true).then(function(){
-      /* SAO 启动光束/Welcome 播放中不重渲染桌面，免得把它们冲掉；
-         仓库角标在下次打开菜单/回桌面时自然刷新 */
-      if(nav.app==="desktop"
-        &&!document.querySelector("#sao-boot,#sao-welcome-wrap"))
-        renderDesktop();
-    }); },2500);
+    setTimeout(function(){
+      var updBefore=S.repo?(S.repo.updateCount||0):0;
+      repoCheckUpdates(true).then(function(){
+        if(nav.app!=="desktop") return;
+        /* SAO 桌面只原地更新角标：检查结果常在点掉 Welcome
+           之后才回来，整页重渲染会重播面板入场动画，看起来
+           像进入后又刷新了一次（光束/Welcome 播放中同理，
+           原地更新不冲掉它们） */
+        if(saoRefreshBadges()) return;
+        /* 默认桌面也只在仓库更新数真的变了时才重渲染 */
+        if((S.repo?(S.repo.updateCount||0):0)!==updBefore)
+          renderDesktop();
+      });
+    },2500);
   if(typeof repoCheckNotifications==="function")
     setTimeout(function(){ repoCheckNotifications(true); },3000);
   tickClock();

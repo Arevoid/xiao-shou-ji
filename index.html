@@ -1363,6 +1363,16 @@
   .time-window{display:flex;align-items:center;gap:7px;flex:none;margin-left:auto}
   .row select.hour-select{width:86px;padding:9px 8px;min-height:42px;font-size:13.5px;text-align:center}
   .time-window-sep{color:var(--ink3);font-size:13px;flex:none}
+  /* 主动联系子设置：开关开启后在同组内展开，关闭收起 */
+  .cs-expand{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;
+    transition:grid-template-rows .34s cubic-bezier(.32,.72,.24,1),opacity .26s ease,visibility 0s .34s}
+  .cs-expand.open{grid-template-rows:1fr;opacity:1;visibility:visible;
+    transition:grid-template-rows .34s cubic-bezier(.32,.72,.24,1),opacity .26s ease}
+  .cs-expand-inner{overflow:hidden;min-height:0}
+  .cs-expand .row{border-bottom:1px solid var(--line)}
+  .group>.cs-expand:last-child .row:last-child{border-bottom:none}
+  .group>.row:has(+.cs-expand:last-child:not(.open)){border-bottom:none}
+  @media (prefers-reduced-motion:reduce){.cs-expand,.cs-expand.open{transition:none}}
   .pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
   .pick-cell{position:relative;border-radius:16px;overflow:hidden;background:var(--card2);aspect-ratio:1;padding:0}
   .pick-cell img{width:100%;height:100%;object-fit:cover;display:block}
@@ -9785,6 +9795,7 @@ function defaultChatSettings(){
     proactive:false,proactiveStart:9,proactiveEnd:22,nextProactiveAt:0,
     offlineProactive:false,inviteStart:10,inviteEnd:21,nextInviteAt:0,
     proactiveCall:false,callStart:10,callEnd:21,nextCallAt:0,
+    proactiveMoment:false,momentStart:9,momentEnd:22,nextMomentAt:0,momentFreq:1,momentFailStreak:0,
     allowMcp:false,mcpServers:[],allowMoments:true,blocked:false,blockedAt:0,
     blockedByChar:false,blockedByCharAt:0,blockByCharReason:"",reapplyCount:0,pendingReapply:null,
     reapplyRejectReply:"",reapplyRejectTranslation:"",reapplyRejectAt:0,
@@ -9815,7 +9826,7 @@ function chatAvatarOf(c){
    （X 自动互动与自动发帖、论坛网友/角色自动活跃、一起听切歌点评、
    记忆自动整理）统一关掉一次，之后只有用户在各应用设置里
    亲自打开，才会不用手动触发就调用 API。主动消息、线下邀约、
-   主动来电、小号、自动翻译本来就是默认关、按角色开启，不受影响。 */
+   主动来电、主动发动态、小号、自动翻译本来就是默认关、按角色开启，不受影响。 */
 function migrateApiAutoDefaults(){
   if(!S.settings||S.settings.apiAutoAuditMigrated) return;
   S.settings.apiAutoAuditMigrated=true;
@@ -19383,24 +19394,36 @@ function pickMomentChar(){
   return list[Math.floor(Math.random()*list.length)];
 }
 var momentGenBusy=false;
-/* forcedCharId：在查手机的动态页点「让他发一条动态」时指定就是他 */
-function generateMoment(prepared,forcedCharId,topic){
-  if(momentGenBusy){ toast("正在生成动态，先等这一条发完"); return; }
-  if(!S.characters.length){toast("先去角色应用添加一位角色");return;}
+/* forcedCharId：在查手机的动态页点「让他发一条动态」时指定就是他。
+   opts.auto：主动发动态的定时触发——不弹「正在写/请求失败」，
+   发完按动态通知开关提醒，失败由调度延后重试。返回 Promise，
+   结果 {posted,reason} 给调度排下一次用，手动调用不看返回值。 */
+function generateMoment(prepared,forcedCharId,topic,opts){
+  var auto=!!(opts&&opts.auto);
+  if(momentGenBusy){
+    if(!auto) toast("正在生成动态，先等这一条发完");
+    return Promise.resolve({posted:false,reason:"busy"});
+  }
+  if(!S.characters.length){
+    if(!auto) toast("先去角色应用添加一位角色");
+    return Promise.resolve({posted:false,reason:"nochar"});
+  }
   var c=forcedCharId
     ?momentEligibleChars().filter(function(x){return x.id===forcedCharId;})[0]||null
     :pickMomentChar();
   if(!c){
-    if(!anyApiReady()) confirmModal("还没配置 API","让角色发动态需要调用你自己的接口。先去设置里填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
-    else toast("没有允许生成动态的角色，去聊天设置里开启「允许朋友圈生成内容」");
-    return;
+    if(!auto){
+      if(!anyApiReady()) confirmModal("还没配置 API","让角色发动态需要调用你自己的接口。先去设置里填 Base URL、Key 和模型。","去设置",function(){goApp("settings");});
+      else toast("没有允许生成动态的角色，去聊天设置里开启「允许朋友圈生成内容」");
+    }
+    return Promise.resolve({posted:false,reason:"nochar"});
   }
   if(!prepared&&embeddingReady()){
-    prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(function(){generateMoment(true,forcedCharId,topic);});
-    return;
+    var goMoment=function(){ return generateMoment(true,forcedCharId,topic,opts); };
+    return prepareMemoryQuery(c,c.name+" 最近的生活与心情").then(goMoment,goMoment);
   }
   momentGenBusy=true;
-  toast(displayName(c)+" 正在写动态…");
+  if(!auto) toast(displayName(c)+" 正在写动态…");
   var momentAspectTask=(imageApiReady()&&imageApiSizeIsAuto())
     ?"配图比例也由你按构图选，在 [配图] 那一行最后加 [比例] 2:3（从 1:1、3:2、2:3、16:9、9:16 里选：自拍半身 2:3，全身竖构图 9:16，风景合照 3:2，远景全景 16:9，食物物品特写 1:1，不要总选同一个）。"
     :"";
@@ -19488,7 +19511,7 @@ function generateMoment(prepared,forcedCharId,topic){
     return callChatAPI(built.messages,{stream:false,api:effectiveApi(c),preset:built.preset,
       maxTokens:budget,maxTokensFloor:true,
       onMeta:function(meta){ finishReason=meta.finishReason||""; },
-      usageSource:"动态 · "+displayName(c)+" 发动态"+(isRetry?"（截断重试）":"")
+      usageSource:"动态 · "+displayName(c)+(auto?" 主动发动态":" 发动态")+(isRetry?"（截断重试）":"")
     }).then(function(text){
       var parsed=parseMomentResult(text,finishReason);
       if(parsed.truncated&&!isRetry) return attemptMoment(4000,true);
@@ -19497,7 +19520,7 @@ function generateMoment(prepared,forcedCharId,topic){
       return parsed;
     });
   }
-  attemptMoment(2000,false).then(function(parsed){
+  return attemptMoment(2000,false).then(function(parsed){
     var body=parsed.body,imgDesc=parsed.imgDesc,imgPrompt=parsed.imgPrompt,
       imgAspect=parsed.imgAspect||"",visType=parsed.visType;
     /* 配图默认先展示文字图；画面描述存下来，文字图右上角按钮可再 AI 生图 */
@@ -19506,7 +19529,8 @@ function generateMoment(prepared,forcedCharId,topic){
       images:imgDesc?[makeTextCardImage(imgDesc,"white",displayName(c))]:[],
       imageKinds:imgDesc?["card"]:[],imageDescs:imgDesc?[imgDesc]:[],
       imagePrompts:imgDesc?[imgPrompt]:[],imageAspects:imgDesc?[imgAspect]:[],
-      visibility:{type:visType,friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[]};
+      visibility:{type:visType,friendIds:[]},ts:Date.now(),likes:0,liked:false,comments:[],
+      autoMoment:auto};
     S.moments.unshift(newMoment);
     var memScope=momentMemoryScope(newMoment);
     logMemoryEvent({sourceApp:"dynamic",charId:c.id,type:"moment_post",refId:newMoment.id,actor:c.id,
@@ -19536,11 +19560,15 @@ function generateMoment(prepared,forcedCharId,topic){
         if(nav.app==="chat"&&nav.chatTab==="moments"&&chatAppOnScreen()) renderChatApp({keepScroll:true});
         else if(nav.app==="peek"&&peekUI.app==="chat"&&peekUI.chatTab==="moments") renderPeekApp();
       }
-      toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":"")
+      if(!auto||S.settings.notify) toast(displayName(c)+" 发了一条动态"+(imgDesc?"，带配图":"")
         +(n>0?"，朋友们评论了":""));
+      return {posted:true};
     });
-  }).catch(function(err){ showApiError(err); })
-  .then(function(){ momentGenBusy=false; });
+  }).catch(function(err){
+    if(auto){ if(window.console&&console.warn) console.warn("[小手机] 主动发动态失败",err); }
+    else showApiError(err);
+    return {posted:false,reason:"error"};
+  }).then(function(res){ momentGenBusy=false; return res; });
 }
 function momentCommentCandidates(m){
   return S.characters.filter(function(c){
@@ -31679,12 +31707,17 @@ function renderChatSettings(charId,keepScroll){
   };
   var windowRow=function(id,title,sub,startH,endH){
     return '<div class="row window-row"><div class="r-main"><div class="r-title">'+title+'</div>'
-      +'<div class="r-sub">'+sub+'</div></div>'
+      +'<div class="r-sub" id="'+id+'-sub">'+sub+'</div></div>'
       +'<div class="time-window">'
       +'<select class="text-input hour-select" id="'+id+'-start" aria-label="'+title+'开始时间">'+hourOptions(startH)+'</select>'
       +'<span class="time-window-sep">到</span>'
       +'<select class="text-input hour-select" id="'+id+'-end" aria-label="'+title+'结束时间">'+hourOptions(endH)+'</select>'
       +'</div></div>';
+  };
+  /* 主动联系子设置折叠：关时收起，开启后在开关下方同组展开 */
+  var expandWrap=function(key,on,inner){
+    return '<div class="cs-expand'+(on?" open":"")+'" data-cs-expand="'+key+'">'
+      +'<div class="cs-expand-inner">'+inner+'</div></div>';
   };
   screen.innerHTML='<header class="head">'
     +'<button class="icon-btn back-btn" id="cs-back" aria-label="返回聊天">'+ICONS.back+'</button>'
@@ -31739,24 +31772,35 @@ function renderChatSettings(charId,keepScroll){
     /* 主动联系 */
     +'<div class="label">主动联系</div><div class="group">'
     +switchRow("proactive","主动发起消息","在这段时间里，角色会自己发消息找你",st.proactive)
-    +windowRow("cs-proactive","主动消息时间段",
+    +expandWrap("proactive",st.proactive,windowRow("cs-proactive","主动消息时间段",
       st.proactive&&st.nextProactiveAt?"下次约 "+esc(fmtTime(st.nextProactiveAt))
         :"每天 "+windowLabel(st.proactiveStart,st.proactiveEnd)+" 之间随机某个时刻",
-      st.proactiveStart,st.proactiveEnd)
+      st.proactiveStart,st.proactiveEnd))
     +switchRow("offlineProactive","主动线下邀约","聊到见面时发邀约卡，也会主动约你",st.offlineProactive)
-    +windowRow("cs-invite","线下邀约时间段",
+    +expandWrap("offlineProactive",st.offlineProactive,windowRow("cs-invite","线下邀约时间段",
       st.offlineProactive&&st.nextInviteAt?"下次约 "+esc(fmtTime(st.nextInviteAt))
         :"每天 "+windowLabel(st.inviteStart,st.inviteEnd)+" 之间，角色可能发来见面邀约",
-      st.inviteStart,st.inviteEnd)
+      st.inviteStart,st.inviteEnd))
     +switchRow("proactiveCall","主动来电","在这段时间里，角色会自己打电话给你",st.proactiveCall)
-    +windowRow("cs-call","主动来电时间段",
+    +expandWrap("proactiveCall",st.proactiveCall,windowRow("cs-call","主动来电时间段",
       st.proactiveCall&&st.nextCallAt?"下次约 "+esc(fmtTime(st.nextCallAt))
         :"每天 "+windowLabel(st.callStart,st.callEnd)+" 之间随机某个时刻来电",
-      st.callStart,st.callEnd)
+      st.callStart,st.callEnd))
+    +switchRow("proactiveMoment","主动发动态","在这段时间里，角色会自己发动态",st.proactiveMoment)
+    +expandWrap("proactiveMoment",st.proactiveMoment,windowRow("cs-moment","发动态时间段",
+      st.proactiveMoment&&st.nextMomentAt?"下次约 "+esc(fmtTime(st.nextMomentAt))
+        :"每天 "+windowLabel(st.momentStart,st.momentEnd)+" 之间随机某个时刻",
+      st.momentStart,st.momentEnd)
+    +'<div class="row"><div class="r-main"><div class="r-title">发动态频率</div>'
+    +'<div class="r-sub">每天约发几条，间隔随机</div></div>'
+    +'<select class="text-input freq-select" id="cs-moment-freq" aria-label="发动态频率">'
+    +[1,2,3].map(function(f){return '<option value="'+f+'"'+(momentFreqOf(st)===f?" selected":"")+'>每天约 '+f+' 条</option>';}).join("")
+    +'</select></div>')
     +'</div>'
     +'<div class="btn-row"><button class="btn-ghost" id="cs-test-proactive">立即发一条主动消息</button>'
     +'<button class="btn-ghost" id="cs-test-call">立即模拟来电</button></div>'
     +'<button class="btn-ghost" id="cs-test-invite" style="margin-top:11px;margin-bottom:4px">立即让角色发一张线下邀约</button>'
+    +'<button class="btn-ghost" id="cs-test-moment" style="margin-top:11px;margin-bottom:4px">立即让角色发一条动态</button>'
     /* 小号玩法 */
     +(char.isAlt
       ? '<div class="label">小号</div><div class="group">'
@@ -31780,7 +31824,7 @@ function renderChatSettings(charId,keepScroll){
     +'<div class="label">能力与权限</div><div class="group">'
     +switchRow("allowMcp","允许使用 MCP","聊天时可调用 MCP 服务器的工具",st.allowMcp)
     +navRowChat("cs-mcp","MCP 服务器",st.mcpServers.length?st.mcpServers.length+" 台 · "+esc(st.mcpServers.map(function(x){return x.name;}).join("、")):"还没添加，点这里添加")
-    +switchRow("allowMoments","允许朋友圈生成内容","关闭后不出现在动态生成中，已有动态保留",st.allowMoments!==false)
+    +switchRow("allowMoments","允许朋友圈生成内容","关闭后不生成新动态，已有保留；自己发动态在「主动联系」里开",st.allowMoments!==false)
     +'</div>'
     /* 角色音色 */
     +'<div class="label">角色音色</div><div class="group" style="padding-bottom:18px">'
@@ -31853,23 +31897,50 @@ function renderChatSettings(charId,keepScroll){
       if(key==="proactive") st.nextProactiveAt=on?scheduleInWindow(st.proactiveStart,st.proactiveEnd,10*60*1000):0;
       if(key==="offlineProactive") st.nextInviteAt=on?scheduleInWindow(st.inviteStart,st.inviteEnd,10*60*1000):0;
       if(key==="proactiveCall") st.nextCallAt=on?scheduleInWindow(st.callStart,st.callEnd,10*60*1000):0;
+      if(key==="proactiveMoment"){
+        if(on&&st.allowMoments===false) st.allowMoments=true;
+        st.nextMomentAt=on?scheduleMomentNext(char,false):0;
+      }
+      if(key==="allowMoments"&&!on&&st.proactiveMoment){
+        st.proactiveMoment=false; st.nextMomentAt=0;
+      }
       save();
-      if(key==="proactive"||key==="offlineProactive"||key==="proactiveCall") renderChatSettings(char.id,true);
+      /* 主动联系四项不整页重渲染：直接展开/收起开关下方的子设置 */
+      var expandEl=screen.querySelector('[data-cs-expand="'+key+'"]');
+      if(expandEl){
+        expandEl.classList.toggle("open",on);
+        var subInfo={
+          proactive:["cs-proactive-sub",st.nextProactiveAt,st.proactiveStart,st.proactiveEnd,"之间随机某个时刻"],
+          offlineProactive:["cs-invite-sub",st.nextInviteAt,st.inviteStart,st.inviteEnd,"之间，角色可能发来见面邀约"],
+          proactiveCall:["cs-call-sub",st.nextCallAt,st.callStart,st.callEnd,"之间随机某个时刻来电"],
+          proactiveMoment:["cs-moment-sub",st.nextMomentAt,st.momentStart,st.momentEnd,"之间随机某个时刻"]
+        }[key];
+        var subEl=subInfo&&document.getElementById(subInfo[0]);
+        if(subEl) subEl.textContent=(on&&subInfo[1])
+          ?"下次约 "+fmtTime(subInfo[1])
+          :"每天 "+windowLabel(subInfo[2],subInfo[3])+" "+subInfo[4];
+        if(key==="proactiveMoment"&&on){
+          var allowEl=screen.querySelector('[data-cs-switch="allowMoments"]');
+          if(allowEl) allowEl.classList.add("on");
+        }
+      }else if(key==="allowMoments") renderChatSettings(char.id,true);
       var labels={pinned:"置顶聊天",mute:"消息免打扰",filterBrackets:"过滤括号动作描写",timeAware:"时间感知",
         autoTranslate:"全部自动翻译",proactive:"主动发起消息",offlineProactive:"主动线下邀约",
-        proactiveCall:"主动来电",allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
+        proactiveCall:"主动来电",proactiveMoment:"主动发动态",
+        allowMcp:"允许使用 MCP",allowMoments:"允许朋友圈生成内容",
         allowStickerReply:"允许角色回表情包",stickerSuggest:"表情包关联",
         allowAvatarChange:"允许角色自己换头像",allowAlt:"允许角色创建小号"};
       toast((labels[key]||key)+(on?"已开启":"已关闭"));
     });
   });
-  function bindWindow(id,startKey,endKey,nextKey,onKey){
+  function bindWindow(id,startKey,endKey,nextKey,onKey,scheduleFn){
     ["start","end"].forEach(function(part){
       var el=$("#"+id+"-"+part);
       if(!el) return;
       el.addEventListener("change",function(e){
         st[part==="start"?startKey:endKey]=hourVal(e.target.value,0);
-        if(st[onKey]) st[nextKey]=scheduleInWindow(st[startKey],st[endKey],5*60*1000);
+        if(st[onKey]) st[nextKey]=scheduleFn?scheduleFn()
+          :scheduleInWindow(st[startKey],st[endKey],5*60*1000);
         save(); renderChatSettings(char.id,true);
         toast("时间段已设为每天 "+windowLabel(st[startKey],st[endKey]));
       });
@@ -31878,6 +31949,15 @@ function renderChatSettings(charId,keepScroll){
   bindWindow("cs-proactive","proactiveStart","proactiveEnd","nextProactiveAt","proactive");
   bindWindow("cs-invite","inviteStart","inviteEnd","nextInviteAt","offlineProactive");
   bindWindow("cs-call","callStart","callEnd","nextCallAt","proactiveCall");
+  bindWindow("cs-moment","momentStart","momentEnd","nextMomentAt","proactiveMoment",
+    function(){ return scheduleMomentNext(char,false); });
+  var momentFreqSel=$("#cs-moment-freq");
+  if(momentFreqSel) momentFreqSel.addEventListener("change",function(e){
+    st.momentFreq=momentFreqOf({momentFreq:e.target.value});
+    if(st.proactiveMoment) st.nextMomentAt=scheduleMomentNext(char,false);
+    save(); renderChatSettings(char.id,true);
+    toast("发动态频率已设为每天约 "+st.momentFreq+" 条");
+  });
   $("#cs-test-proactive").addEventListener("click",function(){
     if(st.blocked){toast("已拉黑，角色不会主动联系");return;}
     if(!apiReadyFor(char)){toast("先配置该角色生效的 API");return;}
@@ -31893,6 +31973,12 @@ function renderChatSettings(charId,keepScroll){
     if(!apiReadyFor(char)){toast("先配置该角色生效的 API");return;}
     toast(displayName(char)+" 正在准备线下邀约…");
     sendOfflineInvite(char,"manual");
+  });
+  $("#cs-test-moment").addEventListener("click",function(){
+    if(st.blocked){toast("已拉黑，角色不会发动态");return;}
+    if(st.allowMoments===false){toast("先开启「允许朋友圈生成内容」");return;}
+    if(!apiReadyFor(char)){toast("先配置该角色生效的 API");return;}
+    generateMoment(false,char.id);
   });
   var personaSel=$("#cs-persona");
   if(personaSel) personaSel.addEventListener("change",function(e){
@@ -34235,6 +34321,59 @@ function renderVideoCallScreen(char){
   }
   requestAnimationFrame(clampCallFloaters);
 }
+/* 主动发动态调度：默认关，按角色在聊天设置「主动联系」里开启。
+   只在设置的时间段内发，每天约 momentFreq 条（1~3），时刻随机、
+   条与条之间留间隔；错过这一段排下一段，不在段外补发。
+   今天已主动发了几条按动态本身数（autoMoment 标记），手动/聊天
+   触发的不占名额。生成失败不弹窗：延后重试，连续失败 3 次
+   就等下一段，避免接口坏了还反复调用。 */
+var autoMomentBusy=false;
+function momentFreqOf(st){
+  var f=parseInt(st&&st.momentFreq,10);
+  return (f===2||f===3)?f:1;
+}
+function autoMomentsInWindow(char,range){
+  return (S.moments||[]).filter(function(m){
+    return m.authorType==="char"&&m.authorId===char.id&&m.autoMoment
+      &&m.ts>=range.start&&m.ts<range.end;
+  }).length;
+}
+function lastMomentAt(char){
+  var t=0;
+  (S.moments||[]).forEach(function(m){
+    if(m.authorType==="char"&&m.authorId===char.id&&m.ts>t) t=m.ts;
+  });
+  return t;
+}
+function nextMomentWindowTime(char){
+  var st=cs(char),freq=momentFreqOf(st),now=Date.now();
+  var r=windowRangeAt(st.momentStart,st.momentEnd,now);
+  if(now>=r.start&&now<r.end) r=windowRangeAt(st.momentStart,st.momentEnd,r.end+1000);
+  var span=r.end-r.start;
+  var firstSpan=freq>1?span/freq:span;
+  return Math.round(r.start+Math.random()*Math.max(0,firstSpan-5*60*1000));
+}
+function scheduleMomentNext(char,afterPost){
+  var st=cs(char),freq=momentFreqOf(st),now=Date.now();
+  var r=windowRangeAt(st.momentStart,st.momentEnd,now);
+  if(now>=r.start&&now<r.end){
+    var remaining=freq-autoMomentsInWindow(char,r);
+    if(remaining>0){
+      var spanMs=r.end-r.start;
+      var minGap=Math.min((freq===3?90:freq===2?150:0)*60*1000,spanMs/(freq+1));
+      var lo=now+(afterPost?Math.max(minGap,30*60*1000):10*60*1000);
+      var last=lastMomentAt(char);
+      if(last&&!afterPost) lo=Math.max(lo,last+45*60*1000);
+      if(lo<r.end-5*60*1000){
+        var seg=(r.end-lo)/remaining;
+        var hi=Math.min(r.end-5*60*1000,lo+Math.max(10*60*1000,seg));
+        if(hi<lo) hi=lo;
+        return Math.round(lo+Math.random()*(hi-lo));
+      }
+    }
+  }
+  return nextMomentWindowTime(char);
+}
 function checkProactiveAndCalls(){
   var now=Date.now();
   S.characters.forEach(function(char){
@@ -34278,6 +34417,50 @@ function checkProactiveAndCalls(){
         }
       }else if(now>=st.nextCallAt){
         st.nextCallAt=scheduleInWindow(st.callStart,st.callEnd,5*60*1000); save();
+      }
+    }
+    /* 主动发动态：只在时间段内发，每天约 momentFreq 条 */
+    if(st.proactiveMoment){
+      if(st.allowMoments===false){
+        /* 朋友圈生成关了，主动发动态跟着关，不留开着却不发的开关 */
+        st.proactiveMoment=false; st.nextMomentAt=0; save();
+      }else if(!st.nextMomentAt||!inTimeWindow(st.momentStart,st.momentEnd,st.nextMomentAt)){
+        st.nextMomentAt=scheduleMomentNext(char,false); save();
+      }else if(now>=st.nextMomentAt&&inTimeWindow(st.momentStart,st.momentEnd,now)){
+        if(momentGenBusy||autoMomentBusy){
+          st.nextMomentAt=now+4*60*1000; save();
+        }else if(!apiReadyFor(char)){
+          var retryAt=now+30*60*1000;
+          st.nextMomentAt=(inTimeWindow(st.momentStart,st.momentEnd,retryAt)
+            &&retryAt<windowRangeAt(st.momentStart,st.momentEnd,now).end-5*60*1000)
+            ?retryAt:nextMomentWindowTime(char);
+          save();
+        }else{
+          autoMomentBusy=true;
+          st.nextMomentAt=now+30*60*1000; save();
+          var settleMoment=function(res){
+            autoMomentBusy=false;
+            var st2=cs(char);
+            if(!st2.proactiveMoment){ st2.nextMomentAt=0; save(); return; }
+            if(res&&res.posted){
+              st2.momentFailStreak=0;
+              st2.nextMomentAt=scheduleMomentNext(char,true);
+            }else if(res&&res.reason==="busy"){
+              var t=Date.now()+5*60*1000;
+              st2.nextMomentAt=inTimeWindow(st2.momentStart,st2.momentEnd,t)
+                ?t:scheduleMomentNext(char,false);
+            }else{
+              st2.momentFailStreak=(st2.momentFailStreak||0)+1;
+              st2.nextMomentAt=st2.momentFailStreak>=3
+                ?nextMomentWindowTime(char):scheduleMomentNext(char,true);
+            }
+            save();
+          };
+          generateMoment(false,char.id,null,{auto:true})
+            .then(settleMoment,function(){ settleMoment({posted:false,reason:"error"}); });
+        }
+      }else if(now>=st.nextMomentAt){
+        st.nextMomentAt=scheduleMomentNext(char,false); save();
       }
     }
   });
@@ -35763,7 +35946,7 @@ owner.altRevealPending=false;
 var ost=cs(owner);
 ost.chatAvatarDesc="";
 ost.rejectCount=0; ost.nextReapplyAt=0; ost.lastReapplyAt=0;
-ost.nextProactiveAt=0; ost.nextInviteAt=0; ost.nextCallAt=0;
+ost.nextProactiveAt=0; ost.nextInviteAt=0; ost.nextCallAt=0; ost.nextMomentAt=0;
 }
 /* 内存里的分享候选快照也别留，免得下一轮格式说明里还带着旧帖子/歌曲 */
 try{
@@ -40949,7 +41132,7 @@ screen.innerHTML=settingsHead("系统设置","外观与通知")
 +'<div class="label">通知</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">允许通知</div></div>'
 +'<button class="switch'+(S.settings.notify?" on":"")+'" id="set-notify" aria-label="允许通知开关"></button></div>'
-+'<div class="row"><div class="r-main"><div class="r-title">角色主动联系</div><div class="r-sub">在每个聊天的设置里按角色开启主动消息、线下邀约与来电，并设置时间段</div></div></div>'
++'<div class="row"><div class="r-main"><div class="r-title">角色主动联系</div><div class="r-sub">在每个聊天的设置里按角色开启主动消息、线下邀约、来电与发动态，并设置时间段</div></div></div>'
 +'</div>'
 +'<div class="label">提示音</div><div class="group">'
 +'<div class="row"><div class="r-main"><div class="r-title">线上默认</div>'

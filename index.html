@@ -283,16 +283,18 @@
   .wm-play svg{width:22px;height:22px}
   .wm-play:active{background:var(--accent);transform:scale(.93)}
   /* 纪念日小组件 */
-  .widget-anni{padding:16px;display:flex;flex-direction:column}
+  .widget-anni{padding:16px;display:flex;flex-direction:column;min-width:0}
   .wa-head{display:flex;align-items:center;gap:8px;min-width:0}
   .wa-ico{flex:none;width:30px;height:30px;border-radius:10px;background:#fdecec;color:#e5484d;
     display:flex;align-items:center;justify-content:center}
   .wa-ico svg{width:17px;height:17px}
   .wa-title{font-size:14.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .wa-days{margin-top:auto}
+  .wa-days{margin-top:auto;min-width:0;max-width:100%}
   .wa-num{font-size:42px;font-weight:700;line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
   .wa-num small{font-size:16px;font-weight:600;color:var(--ink2);margin-left:3px}
-  .wa-sub{font-size:12.5px;color:var(--ink2);margin-top:3px}
+  /* 「自2026年12月14日起」单行：不换行，字号收一点，实在放不下省略号 */
+  .wa-sub{font-size:11.5px;color:var(--ink2);margin-top:3px;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wa-ico{background:#47272b;color:#ff8589}}
   :root[data-theme="dark"] .wa-ico{background:#47272b;color:#ff8589}
   /* 添加小组件面板：画廊式——顶部搜索框，下方直接按真实比例展示
@@ -1424,6 +1426,30 @@
   .mem-chip:first-child{padding-left:14px}
   .mem-chip .avatar{width:26px;height:26px;border-radius:50%;font-size:12px}
   .mem-chip.on{background:var(--seg-on);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--dashed)}
+  /* 角色多时不堆多行标签、也不横向滑动：一行「全部角色 + 头像叠放选择器」，
+     点开是头像网格墙（底部弹窗，竖向滚动） */
+  .mem-charbar{display:flex;align-items:center;gap:8px;margin:4px 0 14px}
+  .mem-charbar .mem-chip{flex:none}
+  .mem-charpick{flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:var(--card);
+    border-radius:999px;padding:6px 13px 6px 8px;box-shadow:var(--card-shadow);
+    color:var(--ink);font-size:14px;font-weight:500;text-align:left}
+  .mem-charpick.on{background:var(--seg-on);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--dashed)}
+  .mem-charpick>svg{width:16px;height:16px;color:var(--ink3);flex:none;transform:rotate(90deg)}
+  .mem-stack{display:flex;flex:none}
+  .mem-stack .avatar{width:26px;height:26px;border-radius:50%;font-size:12px;
+    box-shadow:0 0 0 2px var(--card)}
+  .mem-stack .avatar+.avatar{margin-left:-9px}
+  .mem-stack .mem-stack-more{background:var(--card2);color:var(--ink2);
+    font-size:10.5px;font-weight:700}
+  .mem-charpick-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mem-chargrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px;padding:2px 0 6px}
+  .mem-charcell{display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:12px 2px 10px;border-radius:20px;color:var(--ink);font-size:12.5px;
+    font-weight:500;min-width:0}
+  .mem-charcell .avatar{width:48px;height:48px;border-radius:50%;font-size:18px}
+  .mem-charcell>span:last-child{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mem-charcell.on{background:var(--seg-on);box-shadow:inset 0 0 0 1.5px var(--dashed);font-weight:600}
+  .mem-charcell:active{background:var(--card2)}
   .mem-overview{background:var(--card);border-radius:28px;padding:18px 18px 16px;margin-bottom:16px;box-shadow:var(--card-shadow)}
   .mem-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
   .mem-stat{text-align:center;min-width:0}
@@ -32787,6 +32813,28 @@ html+=res.list.length?res.list.map(function(s){return memItemHTML(s);}).join("")
 }
 return html+'</div>';
 }
+/* 角色多时的选择器：头像网格墙弹窗（竖向滚动，不横向滑动） */
+function openMemCharPicker(){
+var chars=mainCharacters();
+openModal('<h3>选择角色</h3><div class="mem-chargrid">'
++'<button class="mem-charcell'+(memUI.charId==="all"?" on":"")+'" data-mem-pick="all">'
++'<span class="avatar" style="background:var(--card2);color:var(--ink2);font-size:13px;font-weight:700">全部</span>'
++'<span>全部角色</span></button>'
++chars.map(function(c){
+return '<button class="mem-charcell'+(memUI.charId===c.id?" on":"")
++'" data-mem-pick="'+c.id+'" title="'+esc(displayName(c))+'">'
++avatarHTML(displayName(c),c.avatar)
++'<span>'+esc(displayName(c))+'</span></button>';
+}).join("")
++'</div>');
+$all("[data-mem-pick]",modalSheet).forEach(function(el){
+el.addEventListener("click",function(){
+memUI.charId=el.getAttribute("data-mem-pick");
+memUI.recallResult=null;
+closeModal(); renderMemory();
+});
+});
+}
 function renderMemory(){
   navClearSubPage();
 ensureMemory();
@@ -32794,11 +32842,32 @@ if(memUI.charId!=="all"&&!charById(memUI.charId)) memUI.charId="all";
 var stats=memoryStats(memUI.charId);
 var char=memSelectedChar();
 var busy=char?!!memBusy[char.id]:Object.keys(memBusy).length>0;
-var chips='<button class="mem-chip'+(memUI.charId==="all"?" on":"")+'" data-mem-char="all">全部角色</button>'
-+mainCharacters().map(function(c){
+/* 角色少（≤3）直接一排标签；角色多改一行紧凑选择器：
+   「全部角色」+ 头像叠放 + 当前角色名，点开网格墙选，
+   不再多行换行堆叠，也不用横向滑动 */
+var memChars=mainCharacters();
+var chips;
+if(memChars.length<=3){
+chips='<div class="mem-chips">'
++'<button class="mem-chip'+(memUI.charId==="all"?" on":"")+'" data-mem-char="all">全部角色</button>'
++memChars.map(function(c){
 return '<button class="mem-chip'+(memUI.charId===c.id?" on":"")+'" data-mem-char="'+c.id+'">'
 +avatarHTML(displayName(c),c.avatar)+esc(displayName(c))+'</button>';
-}).join("");
+}).join("")+'</div>';
+}else{
+var memStack=memChars.slice(0,4).map(function(c){
+return avatarHTML(displayName(c),c.avatar);
+}).join("")
++(memChars.length>4
+  ?'<span class="avatar mem-stack-more">+'+(memChars.length-4)+'</span>':"");
+chips='<div class="mem-charbar">'
++'<button class="mem-chip'+(memUI.charId==="all"?" on":"")+'" data-mem-char="all">全部角色</button>'
++'<button class="mem-charpick'+(char?" on":"")+'" id="mem-char-pick" aria-label="选择角色">'
++'<span class="mem-stack">'+memStack+'</span>'
++'<span class="mem-charpick-name">'
++(char?esc(displayName(char)):"选一位角色")
++'</span>'+ICONS.chev+'</button></div>';
+}
 var segs=[["library","记忆库"],["timeline","时间线"],["profile","画像"],["archive","归档"],["recall","召回测试"]];
 var body="";
 if(memUI.seg==="library"){
@@ -32826,7 +32895,7 @@ screen.innerHTML='<header class="head">'
 +(char?esc(displayName(char))+"的记忆":"全部角色 · 跨应用共享")+'</div></div>'
 +'<button class="icon-btn" id="mem-settings-btn" aria-label="记忆设置" style="justify-self:end">'+ICONS.gear+'</button></header>'
 +'<div class="scroll">'
-+'<div class="mem-chips">'+chips+'</div>'
++chips
 +'<div class="mem-overview"><div class="mem-stats">'
 +'<div class="mem-stat"><b>'+stats.total+'</b><span>记忆总数</span></div>'
 +'<div class="mem-stat"><b>'+stats.pendingMsgs+'</b><span>待整理消息</span></div>'
@@ -32866,6 +32935,8 @@ memUI.recallResult=null;
 renderMemory();
 });
 });
+var memPick=$("#mem-char-pick");
+if(memPick) memPick.addEventListener("click",openMemCharPicker);
 $all("[data-mem-seg]",screen).forEach(function(el){
 el.addEventListener("click",function(){
 memUI.seg=el.getAttribute("data-mem-seg");
@@ -46006,6 +46077,7 @@ function musicLoadTrack(key,opts){
   musicRT.lyrics=parsed.lines; musicRT.lyricTimed=parsed.timed; musicRT.lyricIdx=-1;
   save();
   musicSyncMini();
+  if(typeof workshopMusicPush==="function") workshopMusicPush(false);
   if(nav.app==="music"&&typeof musicOnTrackChangedUI==="function") musicOnTrackChangedUI(sameKey);
   function startWithSrc(src){
     if(token!==musicRT.loadToken) return;
@@ -46212,6 +46284,7 @@ function musicSyncPlayUI(){
   }
   if(typeof desktopSyncMusicWidgets==="function") desktopSyncMusicWidgets();
   if(typeof islandSync==="function") islandSync();
+  if(typeof workshopMusicPush==="function") workshopMusicPush(false);
 }
 function musicSyncProgressUI(force){
   var pos=musicPosition(),dur=musicDuration();
@@ -46224,6 +46297,7 @@ function musicSyncProgressUI(force){
   if(miniProg) miniProg.style.width=pct+"%";
   var listenSub=$("[data-listen-now-sub]");
   if(listenSub) listenSub.textContent=musicListenNowSubText();
+  if(typeof workshopMusicPush==="function") workshopMusicPush(true);
 }
 function musicSyncLyricUI(force){
   if(!musicRT.lyricTimed) return;
@@ -57186,7 +57260,7 @@ function bindBeauty(){
    sandbox="allow-scripts" 的 iframe 里——拿不到宿主 DOM、
    localStorage 和 API Key，CSP 还封掉一切外网请求。作品只能
    通过 postMessage 桥接（window.MiniApp）请求宿主代办：
-   读写自己的数据、（用户授权后）调用 AI、读取角色名单、
+   读写自己的数据、（用户授权后）调用 AI、读取角色名单、控制音乐、
    弹提示、关闭自己或打开内置应用。权限逐项由用户开关，
    宿主逐次校验，作品自己改不了。 */
 /* 常用尺寸快捷按钮；也可以在设置里用宽/高步进器自己填
@@ -57268,7 +57342,7 @@ function sanitizeWorkshopPackage(raw){
       color:workshopColor(icon.color,name),img:workshopIconImg(icon.img)},
     size:kind==="widget"?normalizeWidgetSize(raw.size):"",
     permissions:{storage:perm.storage!==false,ai:!!perm.ai,
-      characters:!!perm.characters},
+      characters:!!perm.characters,music:!!perm.music},
     html:workshopStripActiveHtml(workshopStr(raw.html,160000)),
     css:workshopStr(raw.css,160000),
     js:workshopStr(raw.js,160000),
@@ -57304,7 +57378,7 @@ function workshopPackageById(id){
 function blankWorkshopPackage(kind){
   return sanitizeWorkshopPackage({kind:kind,name:"",description:"",
     icon:{glyph:kind==="widget"?"▦":"◆",color:"#2f6bff",img:""},
-    size:"2x2",permissions:{storage:true,ai:false,characters:false},
+    size:"2x2",permissions:{storage:true,ai:false,characters:false,music:false},
     html:"",css:"",js:"",data:{},chat:[]});
 }
 function workshopHasCode(pkg){
@@ -57624,7 +57698,11 @@ function workshopFrameDoc(pkg,context,token){
     "params=params||{};params.__ua=lastGesture?Date.now()-lastGesture:-1;",
     "parent.postMessage({__xsjMini:1,token:token,id:id,method:method,",
     "params:params},'*');});}",
+    "var musicListeners=[];",
     "window.addEventListener('message',function(e){var d=e.data;",
+    "if(d&&d.__xsjMiniEvt===1&&d.token===token&&d.event==='music'){",
+    "musicListeners.slice().forEach(function(cb){",
+    "try{cb(d.value);}catch(err){}});return;}",
     "if(!d||d.__xsjMiniRes!==1||d.token!==token)return;",
     "var p=pending[d.id];if(!p)return;delete pending[d.id];",
     "if(d.ok)p.resolve(d.value);",
@@ -57641,6 +57719,24 @@ function workshopFrameDoc(pkg,context,token){
     "ai:{chat:function(input,opts){",
     "return call('ai.chat',{input:input,opts:opts||{}});}},",
     "characters:{list:function(){return call('characters.list',{});}},",
+    "music:{",
+    "state:function(){return call('music.state',{});},",
+    "play:function(){return call('music.play',{});},",
+    "pause:function(){return call('music.pause',{});},",
+    "toggle:function(){return call('music.toggle',{});},",
+    "next:function(){return call('music.next',{});},",
+    "prev:function(){return call('music.prev',{});},",
+    "seek:function(sec){return call('music.seek',",
+    "{seconds:Number(sec)||0});},",
+    "like:function(){return call('music.like',{});},",
+    "onChange:function(cb){",
+    "if(typeof cb!=='function')return function(){};",
+    "musicListeners.push(cb);",
+    "call('music.subscribe',{}).then(function(s){",
+    "try{cb(s);}catch(e){}},function(){",
+    "try{cb(null);}catch(e){}});",
+    "return function(){var i=musicListeners.indexOf(cb);",
+    "if(i>=0)musicListeners.splice(i,1);};}},",
     "toast:function(msg){",
     "return call('toast',{message:String(msg==null?'':msg)});},",
     "close:function(){return call('close',{});},",
@@ -57785,6 +57881,86 @@ function workshopStorageDenyPrompt(entry,pkg){
       +"打开「保存数据」");
   }
 }
+/* 工坊音乐桥：作品（开「控制音乐」权限后）读正在播放的歌、
+   播放/暂停/上一首/下一首/拖进度/喜欢，和桌面音乐小组件
+   走同一套播放引擎。封面只给内嵌 data 图：沙盒 CSP 只许
+   data/blob 图片，网易云的 https 封面在作品里加载不了，
+   给空让作品用占位/渐变兜底，不给假图。 */
+function workshopMusicState(){
+  var t=(typeof musicCurrentTrack==="function")?musicCurrentTrack():null;
+  var loaded=!!t;
+  if(!t&&typeof deskMusicTrack==="function") t=deskMusicTrack();
+  if(!t) return null;
+  var cover=rawSafeImgSrc(t.cover);
+  if(cover&&cover.indexOf("data:")!==0) cover="";
+  if(cover&&cover.length>300000) cover="";
+  var m=(typeof musicState==="function")?musicState():{};
+  var lib=(typeof musicLibraryTrackByKey==="function")
+    ?musicLibraryTrackByKey(musicTrackKey(t)):null;
+  return {title:t.title||"未知歌曲",artist:t.artist||"",
+    album:t.album||"",cover:cover,
+    playing:loaded&&!!musicRT.playing,
+    loading:loaded&&!!musicRT.loading,
+    position:loaded?Math.floor(musicPosition()):0,
+    duration:Math.round(loaded?musicDuration():(t.duration||0)),
+    lyric:(loaded&&typeof musicCurrentLyricText==="function")
+      ?musicCurrentLyricText():"",
+    liked:!!(lib&&lib.liked),mode:m.mode||"",
+    queueIndex:typeof m.queueIndex==="number"?m.queueIndex:-1,
+    queueLength:Array.isArray(m.queue)?m.queue.length:0};
+}
+/* 播放状态变化推给订阅了的作品：切歌/播放暂停立刻推，
+   进度由 musicSyncProgressUI 节流到约 1 秒一次 */
+var workshopMusicPushAt=0;
+function workshopMusicPush(throttled){
+  var now=Date.now();
+  if(throttled&&now-workshopMusicPushAt<900) return;
+  workshopMusicPushAt=now;
+  var targets=workshopFrames.filter(function(e){
+    return e.musicSub&&e.frame.isConnected
+      &&e.pkg.permissions&&e.pkg.permissions.music;
+  });
+  if(!targets.length) return;
+  var state=workshopMusicState();
+  targets.forEach(function(e){
+    try{
+      e.frame.contentWindow.postMessage(
+        {__xsjMiniEvt:1,token:e.token,event:"music",value:state},"*");
+    }catch(err){}
+  });
+}
+var workshopMusicPrompted={};
+function workshopMusicDenyPrompt(entry,pkg){
+  if(!workshopMusicPrompted[pkg.id]
+    &&!modalWrap.classList.contains("on")){
+    workshopMusicPrompted[pkg.id]=true;
+    entry.lastMusicDenyAt=Date.now();
+    openModal("<h3>控制音乐没打开</h3>"
+      +'<p class="m-sub">「'+esc(pkg.name)
+      +'」想读取正在播放的歌并控制播放，但「控制音乐」权限关着。'
+      +"打开后它就能显示真实歌名、播放/暂停和切歌。</p>"
+      +'<button class="btn-primary" id="ws-music-open" '
+      +'style="margin-bottom:11px">打开「控制音乐」</button>'
+      +'<button class="btn-ghost" id="ws-music-later">先不打开</button>');
+    $("#ws-music-later").addEventListener("click",closeModal);
+    $("#ws-music-open").addEventListener("click",function(){
+      pkg.permissions.music=true;
+      var saved=workshopPackageById(pkg.id);
+      if(saved&&saved!==pkg) saved.permissions.music=true;
+      if(workshopUI.draft&&workshopUI.draft.id===pkg.id)
+        workshopUI.draft.permissions.music=true;
+      if(saved) save();
+      closeModal();
+      workshopMusicPush(false);
+    });
+    return;
+  }
+  var nowM=Date.now();
+  if(!entry.lastMusicDenyAt||nowM-entry.lastMusicDenyAt>30000){
+    entry.lastMusicDenyAt=nowM;
+    toast("「"+pkg.name+"」没打开「控制音乐」，去工坊的作品设置里打开");
+  }
+}
 function workshopBridgeHandle(entry,method,params){
   var pkg=entry.pkg;
   params=params||{};
@@ -57880,6 +58056,45 @@ function workshopBridgeHandle(entry,method,params){
         description:workshopStr(c.desc,300),
         avatar:(avatar&&avatar.length<300000)?avatar:""};
     }));
+  }
+  if(method.indexOf("music.")===0){
+    /* 先记订阅：权限随后被用户打开时，推送能直接送到这个作品 */
+    if(method==="music.subscribe") entry.musicSub=true;
+    var deniedM=needPerm("music","控制音乐");
+    if(deniedM){ workshopMusicDenyPrompt(entry,pkg); return deniedM; }
+    if(method==="music.state"||method==="music.subscribe")
+      return Promise.resolve(workshopMusicState());
+    var act=method.slice(6);
+    /* 播放/切歌必须由用户在作品里的真实点按触发，
+       防作品一上桌面就自己放歌；暂停不拦 */
+    if(["play","toggle","next","prev","seek","like"].indexOf(act)>=0
+      &&!(params.__ua>=0&&params.__ua<10000))
+      return workshopBridgeError("点一下作品里的按钮，再控制音乐。");
+    var track=deskMusicTrack();
+    if(!track&&act!=="pause")
+      return workshopBridgeError("音乐里还没有歌曲，先去「音乐」选一首。");
+    var mkey=track?musicTrackKey(track):"";
+    if(act==="pause") musicPause();
+    else if(act==="play"){
+      if(musicRT.key) musicPlay(); else musicPlayListAt([mkey],0);
+    }else if(act==="toggle"){
+      if(musicRT.key) musicToggle(); else musicPlayListAt([mkey],0);
+    }else if(act==="next"){
+      if(musicState().queue.length) musicNext(false);
+      else musicPlayListAt([mkey],0);
+    }else if(act==="prev"){
+      if(musicState().queue.length) musicPrev();
+      else musicPlayListAt([mkey],0);
+    }else if(act==="seek"){
+      if(!musicRT.key)
+        return workshopBridgeError("还没开始播放，先点播放。");
+      musicSeek(Math.max(0,parseFloat(params.seconds)||0));
+    }else if(act==="like") musicToggleLike(mkey);
+    else return workshopBridgeError("不支持的音乐操作："+act);
+    /* 操作后先推一次；加载/播放的异步变化再由
+       musicSyncPlayUI / 进度同步继续推 */
+    setTimeout(function(){ workshopMusicPush(false); },60);
+    return Promise.resolve(workshopMusicState());
   }
   if(method==="ai.chat"){
     var denied3=needPerm("ai","调用 AI");
@@ -58018,13 +58233,14 @@ function workshopImportFromText(text,trustStorage){
     if(!pkg||!workshopHasCode(pkg)) return;
     pkg.id=uid("workshop");
     pkg.source="imported";
-    /* 三个权限导入后一律默认关，包文件里自带的权限声明不算数；
+    /* 四个权限导入后一律默认关，包文件里自带的权限声明不算数；
        只有用户在导入弹窗里亲自打开「保存数据」才开。关着时
        作品存不住数据，写入被拒会弹提示（见桥接层），不会像
        以前那样换完头像刷新就清、还不吭声。 */
     pkg.permissions.storage=!!trustStorage;
     pkg.permissions.ai=false;
     pkg.permissions.characters=false;
+    pkg.permissions.music=false;
     pkg.chat=[];
     pkg.createdAt=Date.now();
     pkg.updatedAt=Date.now();
@@ -58122,6 +58338,7 @@ function workshopSystemPrompt(draft,simple){
     "- html 只写片段，不要 html/head/body 标签；不引用外部资源、图片和 CDN，图标用 emoji 或内联 SVG。",
     "- 不要 localStorage、alert、onclick；事件一律 addEventListener，初始渲染调用一次。",
     "- 需要保存数据时用 MiniApp.storage.get(键) / MiniApp.storage.set(键,值)（返回 Promise），打开时先读回来再渲染；弹提示用 MiniApp.toast(文字)。保存图片前先用 canvas 缩小压缩（最长边不超过 512、转 JPEG）再存，原图 data URL 会超上限存不进去；set 失败要 catch 并 toast 提示，不要静默吞掉。",
+    "- 音乐小组件/播放器必须绑真实音乐，不要自己编歌名、进度和假播放：MiniApp.music.onChange(function(s){...}) 订阅正在播放的歌（打开时先推一次，之后切歌、播放/暂停、进度约每秒推送；s 为 null 表示还没选歌，显示空状态提示去「音乐」选一首；s 字段 title/artist/album/cover/playing/loading/position/duration/lyric/liked，position 与 duration 单位秒，cover 可能为空字符串，要有占位图或渐变兜底）；也可以 MiniApp.music.state() 主动读一次。播放/暂停 MiniApp.music.toggle()，上一首 MiniApp.music.prev()，下一首 MiniApp.music.next()，还有 play()/pause()/seek(秒)/like()，都返回 Promise。用 onChange 推来的真实状态渲染歌名、进度和播放图标，按钮点了等推送校正，不要自己用定时器假装进度在走（进度条平滑动画可以，但数值以推送为准）。",
     simple?""
       :"- 需要调用 AI 时用 MiniApp.ai.chat(提示词)（返回 Promise，只在用户点按时调用，要有加载和失败重试）；需要角色名单时用 MiniApp.characters.list()。用不到就别写。",
     isWidget
@@ -58354,7 +58571,8 @@ function workshopPackageFromFences(raw,draft){
     permissions:{
       storage:/MiniApp\.storage\b/.test(js),
       ai:/MiniApp\.ai\b/.test(js),
-      characters:/MiniApp\.characters\b/.test(js)}
+      characters:/MiniApp\.characters\b/.test(js),
+      music:/MiniApp\.music\b/.test(js)}
   }};
 }
 function workshopParseAiReply(text,draft){
@@ -58607,6 +58825,7 @@ function workshopAiAttempt(messages,attempt,seq){
         merged.permissions.characters=false;
       if(!/MiniApp\.storage\b/.test(merged.js))
         merged.permissions.storage=false;
+      merged.permissions.music=/MiniApp\.music\b/.test(merged.js);
       merged.data=draft.data||{};
       merged.icon.img=(draft.icon&&draft.icon.img)||"";
       merged.source=draft.source;
@@ -58864,6 +59083,7 @@ function renderWorkshopDetail(){
   if(pkg.permissions.storage) permChips.push("保存数据");
   if(pkg.permissions.ai) permChips.push("调用 AI");
   if(pkg.permissions.characters) permChips.push("读取角色");
+  if(pkg.permissions.music) permChips.push("控制音乐");
   screen.innerHTML='<div class="wsapp">'
     +'<header class="head">'
     +'<button class="icon-btn back-btn" id="ws-detail-back" aria-label="返回工坊">'
@@ -59093,6 +59313,7 @@ function workshopEditorSettingsHTML(draft){
     +permRow("storage","保存数据","作品自己的记录，存在本机")
     +permRow("ai","调用 AI","用你配置的接口，会消耗额度")
     +permRow("characters","读取角色","角色名字、简介和头像")
+    +permRow("music","控制音乐","读正在播放的歌，播放/暂停/上一首/下一首")
     +"</div>";
 }
 function workshopEditorCodeHTML(draft){
@@ -68891,9 +69112,9 @@ function repoApplyPayload(cat,payload,existingLocalId){
     }
     pkg.id=uid("workshop");
     pkg.source="imported";
-    /* 仓库导入和文件导入一致：三个权限一律默认关，
+    /* 仓库导入和文件导入一致：四个权限一律默认关，
        包里自带的权限声明不算数，用户自己去工坊里开 */
-    pkg.permissions={storage:false,ai:false,characters:false};
+    pkg.permissions={storage:false,ai:false,characters:false,music:false};
     pkg.data={}; pkg.chat=[];
     pkg.createdAt=Date.now(); pkg.updatedAt=Date.now();
     var list=ensureWorkshopState().packages;
@@ -69735,7 +69956,7 @@ function renderRepoDetail(){
     +'" id="repo-import"'
     +(repoUI.busy?" disabled":"")+'>'+esc(importLabel)+'</button></div>'
     +(item.category==="app"||item.category==="widget"
-      ?'<p class="hint">导入到工坊后，保存数据、调用 AI、读取角色三个权限默认关，需要时自己在工坊里打开。</p>':"")
+      ?'<p class="hint">导入到工坊后，保存数据、调用 AI、读取角色、控制音乐四个权限默认关，需要时自己在工坊里打开。</p>':"")
     +(repoThemeKind(item.category)
       ?'<p class="hint">导入后进美化的'+btKindName(repoThemeKind(item.category))
         +'主题库，在美化里选用；不会立刻换掉你正在用的主题。</p>':"")

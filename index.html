@@ -21892,7 +21892,7 @@ function openVoiceSender(char){
     });
     $("#voice-upload").addEventListener("click",function(){
       syncTranscript();
-      pickFile("audio/*",function(f){
+      pickFile("audio/*,.mp3,.m4a,.aac,.wav,.ogg,.webm,.3gp",function(f){
         if(f.size>6*1024*1024){ toast("音频文件太大了（上限 6MB），本地存不下"); return; }
         state.busy=true; state.status="正在读取音频文件…"; render();
         blobToDataUrl(f).then(function(dataUrl){
@@ -41218,12 +41218,22 @@ toast("已删除提示音「"+(gone?gone.name:"")+"」");
 });
 var soundUpload=$("#set-sound-upload");
 if(soundUpload) soundUpload.addEventListener("click",function(){
-pickFile("audio/*",function(f){
+pickFile("audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm",function(f){
 if(f.size>3*1024*1024){ toast("提示音文件太大了，选 3MB 以内的短音频"); return; }
 var reader=new FileReader();
 reader.onload=function(){
 var data=String(reader.result||"");
-if(data.indexOf("data:audio")!==0&&data.indexOf("data:application/octet-stream")!==0){
+var b64=data.slice(data.indexOf(",")+1);
+var head="";
+try{ head=atob(b64.slice(0,24)); }catch(e){}
+var sniffed="";
+if(head.slice(4,8)==="ftyp") sniffed="audio/mp4";
+else if(head.slice(0,3)==="ID3"||(head.charCodeAt(0)===255&&(head.charCodeAt(1)&224)===224)) sniffed="audio/mpeg";
+else if(head.slice(0,4)==="RIFF") sniffed="audio/wav";
+else if(head.slice(0,4)==="OggS") sniffed="audio/ogg";
+else if(head.slice(0,4)==="fLaC") sniffed="audio/flac";
+if(sniffed) data="data:"+sniffed+";base64,"+b64;
+else if(data.indexOf("data:audio")!==0&&data.indexOf("data:application/octet-stream")!==0&&data.indexOf("data:;base64")!==0){
 toast("这个文件读不出音频，换一个试试"); return;
 }
 var name=String(f.name||"").replace(/\.[^.]+$/,"").trim().slice(0,24)

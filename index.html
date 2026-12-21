@@ -26502,9 +26502,13 @@ function buildPrompt(char,history,opts){
     (preset.prompts||[]).filter(function(p){return p.enabled!==false&&p.position==="in-chat"&&p.content;})
       .forEach(function(p){depthInserts.push({depth:p.depth==null?4:p.depth,role:p.role||"system",content:macro(p.content,char)});});
   }
+  /* 只带用户发的图：角色自己生成的图挂在 assistant 消息上，很多接口
+     直接拒收带图请求（只报 Load failed），之后每轮历史都带着它，
+     聊天就一直失败。角色的图只留文字说明进历史。 */
   var imgBudget=2,imgAttach={};
   for(var hi=hist.length-1;hi>=0&&imgBudget>0;hi--){
-    if(hist[hi].kind==="image"&&hist[hi].image&&safeImgSrc(hist[hi].image)){
+    if((hist[hi].role==="me"||hist[hi].role==="user")
+      &&hist[hi].kind==="image"&&hist[hi].image&&safeImgSrc(hist[hi].image)){
       imgAttach[hi]=true; imgBudget--;
     }
   }
@@ -26706,8 +26710,131 @@ function stripVisionMessages(messages){
     if(!Array.isArray(m.content)) return m;
     var text=m.content.filter(function(part){return part&&part.type==="text";})
       .map(function(part){return part.text||"";}).join("\n");
-    return {role:m.role,content:text||"[图片]"};
+    var out={}; Object.keys(m).forEach(function(k){ out[k]=m[k]; });
+    out.content=text||"[图片]";
+    return out;
   });
+}
+/* ================= 带图请求容错 =================
+   接口/模型不接受带图时，有的明确报错，有的直接断开只报
+   Load failed，旧逻辑把网络错误排除在去图重试之外，历史里的图
+   每轮原样带入，于是图片在就一直失败、删掉才好。现在三层：
+   1 发前规范化：data 图统一转 JPEG、长边限 1280、去掉 base64
+     里的空白和 jpg 这类不规范 mime；无效图直接去掉只留说明；
+     非 user 消息上的图一律不带（很多接口只认 user 带图）。
+   2 带图失败（包括 Load failed）自动去掉图片重试一次；用户主动
+     取消、鉴权/地址/限流类错误不重试，流式已出字也不重试。
+   3 去图重试成功就记住这个接口+模型不支持看图（存本机存档，
+     7 天后自动再试；换接口或模型是新组合，不受影响），之后
+     直接按图片说明发送，不再每轮先失败一次。 */
+var visionNormCache={},visionStripToasted={};
+function visionApiKey(opts){
+  var api=(opts&&opts.api)||activeApi();
+  return api?normalizeBase(api.baseUrl)+"|"+(api.model||""):"";
+}
+function visionUnsupportedMap(){
+  if(!S.settings) S.settings={};
+  if(!S.settings.visionUnsupported
+    ||typeof S.settings.visionUnsupported!=="object"
+    ||Array.isArray(S.settings.visionUnsupported))
+    S.settings.visionUnsupported={};
+  return S.settings.visionUnsupported;
+}
+function visionKnownUnsupported(opts){
+  var key=visionApiKey(opts);
+  if(!key) return false;
+  var map=visionUnsupportedMap(),ts=parseFloat(map[key])||0;
+  if(!ts) return false;
+  if(Date.now()-ts>7*24*3600*1000){
+    delete map[key];
+    try{ save(); }catch(e){}
+    return false;
+  }
+  return true;
+}
+function rememberVisionUnsupported(opts){
+  var key=visionApiKey(opts);
+  if(!key) return;
+  var map=visionUnsupportedMap();
+  map[key]=Date.now();
+  var keys=Object.keys(map);
+  if(keys.length>20){
+    keys.sort(function(a,b){ return (parseFloat(map[a])||0)-(parseFloat(map[b])||0); });
+    keys.slice(0,keys.length-20).forEach(function(k){ delete map[k]; });
+  }
+  try{ save(); }catch(e){}
+}
+function normalizeVisionImageUrl(url){
+  var raw=String(url||"").trim();
+  if(/^https:\/\//i.test(raw)) return Promise.resolve(raw);
+  var m=raw.match(/^data:image\/(png|jpe?g|gif|webp);base64,([\s\S]+)$/i);
+  if(!m) return Promise.resolve("");
+  var mime=m[1].toLowerCase()==="jpg"?"jpeg":m[1].toLowerCase();
+  var cleaned="data:image/"+mime+";base64,"+m[2].replace(/\s+/g,"");
+  var cacheKey=cleaned.length+"|"+cleaned.slice(0,80)+"|"+cleaned.slice(-80);
+  if(visionNormCache[cacheKey]) return visionNormCache[cacheKey];
+  var promise=new Promise(function(resolve){
+    if(typeof Image==="undefined"||typeof document==="undefined"){
+      resolve(cleaned); return;
+    }
+    var done=false;
+    var finish=function(v){ if(!done){ done=true; resolve(v); } };
+    var img=new Image();
+    var timer=setTimeout(function(){ finish(cleaned); },8000);
+    img.onload=function(){
+      clearTimeout(timer);
+      try{
+        var maxSide=Math.max(img.width,img.height);
+        if(mime==="jpeg"&&maxSide<=1280&&cleaned.length<=700000){
+          finish(cleaned); return;
+        }
+        var scale=Math.min(1,1280/Math.max(1,maxSide));
+        var cv=document.createElement("canvas");
+        cv.width=Math.max(1,Math.round(img.width*scale));
+        cv.height=Math.max(1,Math.round(img.height*scale));
+        var ctx=cv.getContext("2d");
+        ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        var out=cv.toDataURL("image/jpeg",0.82);
+        finish(mime==="jpeg"&&out.length>cleaned.length?cleaned:out);
+      }catch(e){ finish(cleaned); }
+    };
+    img.onerror=function(){ clearTimeout(timer); finish(""); };
+    img.src=cleaned;
+  });
+  var cacheKeys=Object.keys(visionNormCache);
+  if(cacheKeys.length>=12) delete visionNormCache[cacheKeys[0]];
+  visionNormCache[cacheKey]=promise;
+  return promise;
+}
+function prepareVisionMessages(messages,opts){
+  if(!messagesHaveVision(messages)) return Promise.resolve(messages);
+  if(visionKnownUnsupported(opts)){
+    var key=visionApiKey(opts);
+    if(!visionStripToasted[key]){
+      visionStripToasted[key]=true;
+      toast("当前接口不支持看图，已改用图片说明发送");
+    }
+    return Promise.resolve(stripVisionMessages(messages));
+  }
+  return Promise.all((messages||[]).map(function(m){
+    if(!Array.isArray(m.content)) return Promise.resolve(m);
+    return Promise.all(m.content.map(function(part){
+      if(!part||part.type!=="image_url") return Promise.resolve(part);
+      /* 只带用户发的图：assistant/system 上的图去掉，只留文字说明 */
+      if(m.role!=="user") return Promise.resolve(null);
+      var url=part.image_url&&part.image_url.url;
+      if(!rawSafeImgSrc(url)) return Promise.resolve(null);
+      return normalizeVisionImageUrl(url).then(function(normalized){
+        return normalized?{type:"image_url",image_url:{url:normalized}}:null;
+      });
+    })).then(function(parts){
+      var kept=parts.filter(Boolean);
+      var out={}; Object.keys(m).forEach(function(k){ out[k]=m[k]; });
+      out.content=kept.length?kept:"[图片]";
+      return out;
+    });
+  })).catch(function(){ return messages; });
 }
 /* 相同请求在途去重：同一接口、同一模型、同一份消息的并发调用只真正发一次，
    后来的调用共用同一次结果，避免连点或多处同时触发造成重复扣费。
@@ -26744,23 +26871,45 @@ function callChatAPI(messages,opts){
     }catch(e){ dedupeKey=""; }
   }
   if(dedupeKey&&apiInFlight[dedupeKey]) return apiInFlight[dedupeKey];
-  var promise=callChatAPIInner(messages,opts).catch(function(err){
-    var msg=(err&&err.message)||"";
-    /* 个别接口不认 stream_options：去掉它重试一次，聊天不受影响；
-       这次被拒的尝试不记调用记录（见 callChatAPIInner），只记重试那次 */
-    if(opts.stream&&!opts._noStreamUsage
-      &&/stream_options|include_usage/i.test(msg)){
-      var retryOpts={};
-      Object.keys(opts).forEach(function(k){ retryOpts[k]=opts[k]; });
-      retryOpts._noStreamUsage=true;
-      return callChatAPIInner(messages,retryOpts);
-    }
-    if(messagesHaveVision(messages)&&!/failed to fetch|networkerror|load failed/i.test(msg)
-      &&(/image|vision|multimodal|unsupported|content|invalid|接口返回 4(00|13|15|22)/i.test(msg))){
-      toast("当前接口或模型不支持看图，已改用图片说明发送");
-      return callChatAPIInner(stripVisionMessages(messages),opts);
-    }
-    throw err;
+  /* 流式已出字后失败就不再去图重试，免得正文重复/跳变 */
+  var sawDelta=false,innerOpts=opts;
+  if(opts.onDelta){
+    innerOpts={};
+    Object.keys(opts).forEach(function(k){ innerOpts[k]=opts[k]; });
+    innerOpts.onDelta=function(text){ sawDelta=true; opts.onDelta(text); };
+  }
+  var promise=prepareVisionMessages(messages,opts).then(function(prepared){
+    return callChatAPIInner(prepared,innerOpts).catch(function(err){
+      var msg=(err&&err.message)||"";
+      /* 个别接口不认 stream_options：去掉它重试一次，聊天不受影响；
+         这次被拒的尝试不记调用记录（见 callChatAPIInner），只记重试那次 */
+      if(opts.stream&&!opts._noStreamUsage
+        &&/stream_options|include_usage/i.test(msg)){
+        var retryOpts={};
+        Object.keys(innerOpts).forEach(function(k){ retryOpts[k]=innerOpts[k]; });
+        retryOpts._noStreamUsage=true;
+        return callChatAPIInner(prepared,retryOpts);
+      }
+      /* 带图失败自动去图重试：包括 Load failed 这类直接断开的——
+         不接受带图的接口常常就这样断，不重试的话历史里的图每轮
+         都把请求带崩。取消、鉴权/地址/限流错误和已出字的流式不重试 */
+      var aborted=(err&&err.name==="AbortError")
+        ||(opts.signal&&opts.signal.aborted);
+      var http=err&&err.httpStatus;
+      if(messagesHaveVision(prepared)&&!sawDelta&&!aborted
+        &&[401,403,404,429].indexOf(http)<0){
+        return callChatAPIInner(stripVisionMessages(prepared),innerOpts)
+          .then(function(result){
+            rememberVisionUnsupported(opts);
+            toast("当前接口带图失败，已改用图片说明发送");
+            return result;
+          },function(err2){
+            /* 去图也失败：有明确 HTTP 状态的那个错误更说明问题 */
+            throw (err2&&err2.httpStatus)?err2:err;
+          });
+      }
+      throw err;
+    });
   });
   if(dedupeKey){
     apiInFlight[dedupeKey]=promise;

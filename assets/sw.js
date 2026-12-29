@@ -1,5 +1,5 @@
 /* 小手机应用外壳缓存：离线也能打开界面，数据仍存在本机浏览器 */
-var CACHE = "xiaoshouji-shell-v5";
+var CACHE = "xiaoshouji-shell-v6";
 var SHELL = [
   "../index.html",
   "app.js",

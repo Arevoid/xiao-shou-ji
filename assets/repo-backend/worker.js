@@ -44,10 +44,11 @@
      GITHUB_CLIENT_SECRET  GitHub OAuth App 的 Client Secret（密钥）
      SESSION_SECRET        任意一长串随机字符（密钥），用来签登录令牌
    可选变量：
-     ALLOWED_ORIGINS  允许调用接口的小手机网址，逗号分隔，
-                      如 https://arevoid.github.io
-                      必填：不填时除本机调试外一律拒绝登录与接口调用
      ADMIN_LOGINS     管理员 GitHub 用户名，逗号分隔，可删任意内容/评论
+   任意域名可连：开源版部署在什么域名下都能调接口、能登录，
+   不用配来源白名单。GitHub 登录后、发令牌前会出一页确认写明
+   要回到的网址；站长把常用网址逐个写进 ALLOWED_ORIGINS
+   （逗号分隔）可免确认，其余域名都要确认。
    ============================================================ */
 
 const CATEGORIES = ["character", "world", "preset", "sticker", "desktop-theme", "chat-theme", "offline-theme", "app", "widget"];
@@ -121,33 +122,43 @@ function nowSec() { return Math.floor(Date.now() / 1000); }
 function clampStr(v, n) { return String(v == null ? "" : v).slice(0, n); }
 
 /* ---------- CORS ---------- */
-function allowedOrigins(env) {
-  return String(env.ALLOWED_ORIGINS || "").split(",")
-    .map(s => s.trim().replace(/\/$/, "")).filter(Boolean);
-}
+/* 任意域名可连：开源版部署在什么域名下都能调仓库接口，
+   不再维护来源白名单。接口靠 Authorization 里的登录令牌
+   认人、不用 Cookie，放行任意来源不会把谁的登录状态借出去；
+   没令牌的网站能读到的只有本来就公开的分享列表。 */
 function isLocalOrigin(origin) {
   return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "");
 }
 function corsHeaders(env, request) {
   const origin = request.headers.get("Origin") || "";
-  const list = allowedOrigins(env);
-  let allow = "";
-  if (list.indexOf(origin) >= 0 || isLocalOrigin(origin)) allow = origin;
-  const h = {
+  return {
+    "Access-Control-Allow-Origin": origin || "*",
     "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Repo-Receipt",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
-  if (allow) h["Access-Control-Allow-Origin"] = allow;
-  return h;
 }
 function originAllowed(env, origin) {
-  /* 默认拒绝：ALLOWED_ORIGINS 没配时只放行本机调试来源。
-     登录令牌会发回这个来源，放行任意网站等于谁都能骗走令牌。 */
-  const list = allowedOrigins(env);
+  /* GitHub 登录要把令牌发回打开小手机的网址：任意 https 域名
+     都放行（本机调试的 http 也行），只挡掉不是网址的来源。 */
   const clean = String(origin || "").replace(/\/$/, "");
-  return list.indexOf(clean) >= 0 || isLocalOrigin(clean);
+  return /^https:\/\/[^/]+$/.test(clean) || isLocalOrigin(clean);
+}
+function originTrusted(env, origin) {
+  /* 只有站长在 ALLOWED_ORIGINS 里逐个写明的网址（和本机调试）
+     免确认；其余任何域名——包括 github.io 这类谁都能部署的
+     公共后缀——GitHub 登录后都要先过一页确认才发令牌，
+     免得陌生网站骗用户登录后把令牌发到它自己那里。 */
+  const clean = String(origin || "").replace(/\/$/, "");
+  if (isLocalOrigin(clean)) return true;
+  const list = String(env.ALLOWED_ORIGINS || "").split(",")
+    .map(s => s.trim().replace(/\/$/, "")).filter(Boolean);
+  return list.indexOf(clean) >= 0;
+}
+function escHtml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 function json(env, request, data, status) {
   return new Response(JSON.stringify(data), {
@@ -495,13 +506,13 @@ async function authStart(env, request, url) {
   const origin = (url.searchParams.get("origin") || "").replace(/\/$/, "");
   const ret = url.searchParams.get("return") || "";
   if (popup && !originAllowed(env, origin))
-    return new Response("这个来源不在允许列表里（检查 ALLOWED_ORIGINS）。",
+    return new Response("这个来源不是有效的 https 网址。",
       { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   if (!popup) {
     let retOrigin = "";
     try { retOrigin = new URL(ret).origin; } catch (e) { /* 下面统一拒绝 */ }
     if (!retOrigin || !originAllowed(env, retOrigin))
-      return new Response("返回地址不在允许列表里（检查 ALLOWED_ORIGINS）。",
+      return new Response("返回地址不是有效的 https 网址。",
         { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
   const state = await signToken(env, {
@@ -557,6 +568,45 @@ async function authCallback(env, request, url) {
     "INSERT INTO users (id, login, name, avatar, created_at) VALUES (?, ?, ?, ?, ?) " +
     "ON CONFLICT(id) DO UPDATE SET login = excluded.login, name = excluded.name, avatar = excluded.avatar"
   ).bind(user.id, user.login, user.name, user.avatar, nowSec()).run();
+  const destOrigin = state.popup ? state.origin
+    : (function () { try { return new URL(state.ret).origin; }
+        catch (e) { return ""; } })();
+  if (!originTrusted(env, destOrigin)) {
+    /* 令牌交付前确认：这一页在后端自己的域名上，发起登录的
+       网站读不到页里的签名票据、也替用户点不了确认（页面禁
+       iframe 套框防点击劫持）。用户看清要回到的网址和账号，
+       点确认才发令牌；网址不对就关掉，令牌不会发出去。 */
+    const ticket = await signToken(env, {
+      deliver: true, popup: !!state.popup,
+      origin: state.origin || "", ret: state.ret || "",
+      user: user, nonce: uid("d"), exp: nowSec() + 600
+    });
+    const html = "<!doctype html><meta charset=\"utf-8\">" +
+      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+      "<title>确认登录</title><body style=\"font-family:sans-serif;" +
+      "padding:40px 24px;text-align:center;line-height:1.7\">" +
+      "<p>GitHub 账号 <b>" + escHtml(user.login) + "</b> 即将登录小手机仓库，<br>" +
+      "登录后会回到这个网址：</p>" +
+      "<p style=\"font-weight:700;word-break:break-all\">" +
+      escHtml(destOrigin) + "</p>" +
+      "<p>确认这是你打开小手机的网址再继续；<br>" +
+      "不是的话关掉这一页，不要确认。</p>" +
+      "<form method=\"POST\" action=\"/auth/deliver\">" +
+      "<input type=\"hidden\" name=\"ticket\" value=\"" + escHtml(ticket) + "\">" +
+      "<button type=\"submit\" style=\"background:#111;color:#fff;border:0;" +
+      "font-size:16px;padding:12px 28px;border-radius:999px\">" +
+      "确认，回到小手机</button></form></body>";
+    return new Response(html, { headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "frame-ancestors 'none'",
+      "Cache-Control": "no-store"
+    } });
+  }
+  return deliverAuth(env, state, user);
+}
+
+async function deliverAuth(env, state, user) {
   const token = await signToken(env, {
     sub: user.id, login: user.login, name: user.name, avatar: user.avatar,
     provider: "github", exp: nowSec() + TOKEN_TTL
@@ -569,11 +619,25 @@ async function authCallback(env, request, url) {
       "try{window.opener&&window.opener.postMessage(" + msg + "," +
       JSON.stringify(state.origin) + ");}catch(e){}" +
       "setTimeout(function(){window.close();},300);" +
-      "</script></body>";
-    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+      "</" + "script></body>";
+    return new Response(html, { headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store"
+    } });
   }
   const sep = state.ret.indexOf("#") >= 0 ? "&" : "#";
-  return Response.redirect(state.ret + sep + "repo_token=" + encodeURIComponent(token), 302);
+  return Response.redirect(state.ret + sep + "repo_token=" +
+    encodeURIComponent(token), 302);
+}
+
+async function authDeliver(env, request) {
+  const form = await request.formData().catch(() => null);
+  const ticket = form ? await verifyToken(env, String(form.get("ticket") || ""))
+    : null;
+  if (!ticket || !ticket.deliver || !ticket.user)
+    return new Response("确认链接已失效，回到小手机重新点登录。",
+      { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return deliverAuth(env, ticket, ticket.user);
 }
 
 /* ---------- 昵称 + 头像 + 密码注册/登录 ----------
@@ -1040,6 +1104,8 @@ export default {
             "notifications", "multi-preview"] });
       if (path === "/auth/github") return await authStart(env, request, url);
       if (path === "/auth/callback") return await authCallback(env, request, url);
+      if (path === "/auth/deliver" && request.method === "POST")
+        return await authDeliver(env, request);
       if (path === "/api/auth/register" && request.method === "POST")
         return await authRegister(env, request);
       if (path === "/api/auth/login" && request.method === "POST")

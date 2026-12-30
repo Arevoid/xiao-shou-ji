@@ -11,8 +11,7 @@ compatibility_date = "2025-01-01"
 
 [vars]
 GITHUB_CLIENT_ID = "填你的 GitHub OAuth App Client ID"
-# 允许调用接口的小手机网址，多个用逗号分隔（昵称登录和 GitHub 登录都受它限制）
-ALLOWED_ORIGINS = "https://arevoid.github.io"
+# 任意域名可连，不用配来源白名单
 ADMIN_LOGINS = "填你的 GitHub 用户名"
 
 [[d1_databases]]

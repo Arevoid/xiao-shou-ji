@@ -64,10 +64,13 @@ KV 存内容包、预览图（最多 9 张、第一张是主图）和昵称账�
 | `GITHUB_CLIENT_ID` | 上一步的 Client ID | 普通变量 |
 | `GITHUB_CLIENT_SECRET` | 上一步的 Client Secret | **Secret** |
 | `SESSION_SECRET` | 任意一长串随机字符（自己编，越长越好） | **Secret** |
-| `ALLOWED_ORIGINS` | `https://arevoid.github.io`（你的小手机域名，不带路径，必填，不填登录会被拒绝） | 普通变量 |
 | `ADMIN_LOGINS` | 你的 GitHub 用户名（可删任意内容和评论） | 普通变量 |
 
 保存后点 **Deploy** 让配置生效（改变量一般会自动重新部署）。
+任意域名可连：小手机部署在什么域名下都能调接口、能登录，
+不用把域名填进后端。GitHub 登录后、发令牌前会出一页确认，
+写明登录后要回到的网址，确认是自己打开小手机的地址再继续；
+站长把常用网址逐个写进 `ALLOWED_ORIGINS`（逗号分隔）可免确认。
 
 ## 第七步：回小手机填地址
 
@@ -93,9 +96,8 @@ KV 存内容包、预览图（最多 9 张、第一张是主图）和昵称账�
 多张预览图只会保存第一张主图并在发布时提示，
 更新分享时改分类也不会生效并在发布时提示；
 GitHub 登录和已登录状态不受影响。
-注意 `ALLOWED_ORIGINS` 要包含所有打开小手机的网址（多个用逗号分隔，
-如 `https://arevoid.github.io,https://ceshiji.3067396832.workers.dev,https://ceshiji.netlify.app`），
-不在白名单里的网址调不了接口，昵称登录也一样。
+新版任意域名可连：换了域名部署的小手机也能直接用仓库，
+不用再往后端加白名单（旧版的 `ALLOWED_ORIGINS` 变量可删）。
 
 ## 说明
 
